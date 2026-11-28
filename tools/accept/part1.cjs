@@ -31,7 +31,20 @@ const judge = (v, tg, tol, kind) => {
     const SRC = fs.readFileSync(path.join(root, 'src/analog/engine/steam.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/analog/engine/hx.js'), 'utf8');
     await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx, null, { timeout: 180000 });
     await page.waitForTimeout(1500);
-    await page.addScriptTag({ content: '(function(){' + SRC + ';window.BAL={hs:anHxHs,hw:anHxHw,tsat:steamTsat}})()' });
+    /* MEI 2026-11-28: the C of the feed heating train vessels for the stored heat of the heat rate row (snap st), taken from the engine
+       sources as they are (one copy: unit.js AN_LPF, fw.js AN_HP / AN_DA.Mm / anSteelCp, plant.js anWaterRho); the engine runs in its
+       Worker, so the page has none of them */
+    const take = (f, name) => {
+      const t = fs.readFileSync(path.join(root, 'src/analog/engine', f), 'utf8'), i = t.search(new RegExp('^(const|function) ' + name + '\\b', 'm'));
+      if (i < 0) throw new Error('no ' + name + ' in ' + f);
+      let j = t.indexOf('{', i), d = 0;
+      for (; j < t.length; j++) if (t[j] === '{') d++; else if (t[j] === '}' && --d === 0) break;
+      return t.slice(i, j + 1) + ';';
+    };
+    const daMm = +(/^const AN_DA = \{[\s\S]*?\bMm: ([\d.]+)/m.exec(fs.readFileSync(path.join(root, 'src/analog/engine/fw.js'), 'utf8')) || [])[1];
+    if (!(daMm > 0)) throw new Error('no AN_DA.Mm in fw.js');
+    const STC = take('unit.js', 'AN_LPF') + take('fw.js', 'AN_HP') + take('fw.js', 'anSteelCp') + take('plant.js', 'anWaterRho');
+    await page.addScriptTag({ content: '(function(){' + SRC + ';' + STC + ';window.BAL={hs:anHxHs,hw:anHxHw,tsat:steamTsat,ST:{AN_LPF,AN_HP,daMm:' + daMm + ',anSteelCp,anWaterRho}}})()' });
     await page.evaluate(async () => {
       await AN.ades();
       WORLD.set(true);
@@ -124,8 +137,32 @@ const judge = (v, tg, tol, kind) => {
         })(),
         MSF: U.ms, Pms: U.Pms - (typeof anMsDrop === 'function' ? anMsDrop(U, U.ms, U.mhp).msv : (+U.kln || 0) * U.ms * U.ms) + 1.0332 /* HB is at the MSVs: PT-MS1002 (SH outlet) less the main steam line drop (RIN 721), ata */, MSTt: isFinite(U.Tt) ? U.Tt : H.ms /* the turbine inlet (anMsT, RIN 721) */, Psh: U.Pms, MST: H.ms, RHT: H.rh,
         tEco: H.tEco, Tfw: tfw, FWf: U.fwMain + w1 + w2 - bd /* FE-FW1007 is before the SH spray tap (PD-017, beta.374) */, sp: w1 + w2, rsp: U.rhSp || 0, MW: U.MW, HR: U.MW > 1 ? (qT * 3600) / 4.1868 / (U.MW * 1000) * 1000 / 1000 : NaN,
-        bed: U.Tb, Tu: U.Tu, dp: pv('DPICFG108'), ahGi: U.aphGi, ahGo: U.aphGo, coal: U.Fc, lime: U.lm ? U.lm.q : NaN, air: air.reduce((a, b) => a + (b || 0), 0), PA: air[0], SA: air[1],
-        Psv: sv('PIC-COBM') + 1.0332 /* the main steam pressure SV, ata */, dpSv: sv('DPICFG108'), drum: (() => { let q = null; for (const sh of AN.sheets) for (const b of (sh.S && sh.S.procs) || []) if ((b.txt || [])[1] === 'LICBR1001' && sh.S.rt.pm && sh.S.rt.pm[b.id]) q = sh.S.rt.pm[b.id]; return q && typeof AN_CYC !== 'undefined' ? { y: +q.y, kgmm: +AN_CYC.kgmm.dr(q.y), mo: typeof AN_THERM !== 'undefined' && typeof anWaterRho === 'function' && isFinite(U.Tw) ? AN_THERM.vEvap * anWaterRho(U.Tw) : NaN /* KANA: the water outside the drum (economizer, walls, downcomers, R3-0-101 147 m3), kg */ } : null; })() /* KANA: the boiler water inventory as drum level q.y (mm, the mass integrator; the swell q.sw moves no mass) and kg per mm */, dpMd: (() => { try { return L.modeOf(L.fp('DPICFG108')); } catch (e) { return null; } })(), cdP: U.cdP /* condenser pressure, kg/cm2 abs (RIN: the heat rate split) */, hr: { W: U.pt && U.pt.shaft ? U.pt.shaft.W : NaN, Pm: U.Pm, xhp: U.pt && U.pt['ext.w_hp'] ? U.pt['ext.w_hp'].x : null, xlp: U.pt && U.pt['ext.w_lp'] ? U.pt['ext.w_lp'].x : null, Qgen: U.pt && U.pt['q.ccw.YUI'] ? U.pt['q.ccw.YUI'].Q : NaN, pH: U.tb && U.tb.pH, pI: U.tb && U.tb.pI } /* RIN: the steam path to U.MW split */, PAsv: sv('FICFA1071'), SAsv: sv('FICFA1081') /* the DCS air demands: PA = S1-LN12 + LN14, SA = the rest of LN5 (AOI 2026-11-27; FICFA1071 / FICFA1081 both REMOTE on the ABC-006 LN5 air demand, OPERATOR_GUIDE 1.2 and 5.4) */, O2: U.o2v, O2bal: window.LS_FG && typeof LS_FG.o2dry === 'function' ? LS_FG.o2dry(U.Fc, air.reduce((a, b) => a + (b || 0), 0)) : NaN /* AOI: the dry O2 the FHI Tab 2 mole balance gives at this coal and air (the judge below the DCS minimum air) */, eff: fuel > 0 ? (100 * steam) / fuel : NaN, trip: !!(AN.soeTrip && AN.soeTrip().mft.on)
+        bed: U.Tb, Tu: U.Tu, tgF: U.tgF /* the furnace outlet gas, FHI Fig 8 */, dp: pv('DPICFG108'), ahGi: U.aphGi, ahGo: U.aphGo, coal: U.Fc, lime: U.lm ? U.lm.q : NaN, air: air.reduce((a, b) => a + (b || 0), 0), PA: air[0], SA: air[1],
+        Psv: sv('PIC-COBM') + 1.0332 /* the main steam pressure SV, ata */, dpSv: sv('DPICFG108'), drum: (() => { let q = null; for (const sh of AN.sheets) for (const b of (sh.S && sh.S.procs) || []) if ((b.txt || [])[1] === 'LICBR1001' && sh.S.rt.pm && sh.S.rt.pm[b.id]) q = sh.S.rt.pm[b.id]; return q && typeof AN_CYC !== 'undefined' ? { y: +q.y, kgmm: +AN_CYC.kgmm.dr(q.y), mo: typeof AN_THERM !== 'undefined' && typeof anWaterRho === 'function' && isFinite(U.Tw) ? AN_THERM.vEvap * anWaterRho(U.Tw) : NaN /* KANA: the water outside the drum (economizer, walls, downcomers, R3-0-101 147 m3), kg */ } : null; })() /* KANA: the boiler water inventory as drum level q.y (mm, the mass integrator; the swell q.sw moves no mass) and kg per mm */, dpMd: (() => { try { return L.modeOf(L.fp('DPICFG108')); } catch (e) { return null; } })(), cdP: U.cdP /* condenser pressure, kg/cm2 abs (RIN: the heat rate split) */, st: (() => {
+          /* MEI 2026-11-28 (stored heat of the feed heating train, for the heat rate row of sweep-judge.cjs): [C kJ/K, T C] of each vessel,
+             the same C the model integrates: LP heater shell water V rho cp (unit.js AN_LPF V, D1-037; T = U.lpSh), deaerator water
+             and metal M cw + Mm anSteelCp (fw.js AN_DA, the C of its energy balance; T = U.da.T), HP heater metal and water Mm anSteelCp
+             + Mw cw (fw.js AN_HP, D1-036; T = U.hpT1 / U.hpT2). cw from the IF97 water enthalpy over 1 C. Sensible heat only: water that
+             moves between vessels is carried by the drum / feedwater rows */
+          const { AN_LPF, AN_HP, daMm, anSteelCp, anWaterRho } = BAL.ST, cw = T => hw(T + 0.5) - hw(T - 0.5), o = [], sh = U.lpSh || {}, da = U.da || {};
+          for (const k of ['H1', 'H2', 'H3']) o.push([AN_LPF[k].V * anWaterRho(sh[k]) * cw(sh[k]), sh[k]]);
+          o.push([da.M * 1000 * cw(da.T) + daMm * 1000 * anSteelCp(da.T), da.T]);
+          [U.hpT1, U.hpT2].forEach((T, i) => o.push([AN_HP.h[i].Mm * anSteelCp(T) + AN_HP.h[i].Mw * cw(T), T]));
+          return o;
+        })(), Qp: (() => {
+          /* the pegging steam into the deaerator from the aux steam header (port aux.peg, SUZU; fw.js reads the same port), kW = m (h - hf(T)),
+             only the share the header takes from the main steam (PCV-AS1010, U.asF.w1010): that steam is outside U.ms (the turbine CV
+             flow, RIN 2026-11-29), so its heat is not in qT. The share from the cold reheat (PCV-AS1020, w1020) is HP exhaust, already in
+             U.ms: counting it would count its heat twice */
+          const p = U.pt && U.pt['aux.peg'], T = U.da && U.da.T, F = U.asF || {}, wa = +F.w1010 || 0, wr = +F.w1020 || 0;
+          return p && isFinite(+p.m) && +p.m > 0 ? (wa + wr > 0 ? wa / (wa + wr) : 0) * (+p.m / 3.6) * (+p.h - hw(T)) : 0;
+        })(), hr: { W: U.pt && U.pt.shaft ? U.pt.shaft.W : NaN, Pm: U.Pm, xhp: U.pt && U.pt['ext.w_hp'] ? U.pt['ext.w_hp'].x : null, xlp: U.pt && U.pt['ext.w_lp'] ? U.pt['ext.w_lp'].x : null, Qgen: U.pt && U.pt['q.ccw.YUI'] ? U.pt['q.ccw.YUI'].Q : NaN, pH: U.tb && U.tb.pH, pI: U.tb && U.tb.pI } /* RIN: the steam path to U.MW split */, PAsv: sv('FICFA1071'), SAsv: sv('FICFA1081'),
+        /* AOI 2026-11-29 (air rows on the logic demand, team decision): the ABC-002 total air demand SI0021 (HS of S1-LN5 and S1-LN22,
+           x the O2 trim; = PA SV + SA SV + the FA blower flow), the O2 trim AICFG112 set point (SI0318 = S1-LN16 of the boiler master +
+           LN17 of the HS-O2 bias) and its mode */
+        TAFsv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S; if (!T) return NaN; for (const n in T.lab) if (T.lab[n] && T.lab[n].t === 'SI0021') return +T.rt.v[n]; return NaN; })(),
+        O2sv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'), d = b && b._pins && b._pins.dev; return d && d.i ? +T.rt.v[d.i[0]] : NaN; })() /* AOI 2026-11-29: the O2 set point the trim really controls to: ABC-002 the DEV input of AICFG112 = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 = S1-LN16 + LN17), through AMT M.0103; the faceplate SV is not on that path */,
+        O2mv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'); return b ? { v: +T.rt.v[b.o[b.o.length - 1]], lo: b.p.lo, hi: b.p.hi } : null; })() /* the trim output and its MV limits (S1-MDL010 ML 0 / MH 50 -> LN15 0.8 ~ 1.0) */, RHsv: sv('TICHR1002A') /* the RH outlet set point of ABC-020 (S2-LN6 of the lagged load) */, O2md: (() => { try { return L.modeOf(L.fp('AICFG112')); } catch (e) { return null; } })() /* the DCS air demands: PA = S1-LN12 + LN14, SA = the rest of LN5 (AOI 2026-11-27; FICFA1071 / FICFA1081 both REMOTE on the ABC-006 LN5 air demand, OPERATOR_GUIDE 1.2 and 5.4) */, O2: U.o2v, O2bal: window.LS_FG && typeof LS_FG.o2dry === 'function' ? LS_FG.o2dry(U.Fc, air.reduce((a, b) => a + (b || 0), 0) - (U.aphLkT || 0)) : NaN /* AOI: the dry O2 the FHI Tab 2 mole balance gives at this coal and the FURNACE air (fan air less the APH seal leak U.aphLkT, which joins the gas after the analyzers; 2026-11-29) (the judge below the DCS minimum air) */, eff: fuel > 0 ? (100 * steam) / fuel : NaN, trip: !!(AN.soeTrip && AN.soeTrip().mft.on)
       };
     });
     const win = async () => {
