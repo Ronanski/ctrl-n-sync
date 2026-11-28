@@ -59,7 +59,12 @@ const leakAt = s => {
 /* [label, sample key, curve points, x basis, document]. x: 'mcr' or 'load'. f = a function of the sample when the key is derived */
 const CURVES = [
   ['SH outlet temperature, C', 'MST', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6'],
-  ['RH outlet temperature, C', 'RHT', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6'],
+  /* RH BAND (team decision 2026-11-29 2:10 AM PHT, rule: set points = the DCS logic; KANA kana-rh-bias-damper-2026-11-28.md): below the
+     S2-LN6 knee the ABC-020 TICHR1002A set point (520 at 75 MW, 527 at ~90 MW) is under FHI Fig 6 (536 ~ 541), so the PID sits at its
+     low limit and the dampers at the LN3 bias: the logic holds the RH between its own SV and the design curve. The row passes inside
+     [min(SV, Fig 6), Fig 6], read to the same 5 C; where the SV is at or above Fig 6 it is the Fig 6 line as printed. A sample without
+     s.RHsv is judged on Fig 6 */
+  ['RH outlet temperature, C', 'RHT', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6; below the S2-LN6 knee the band from the DCS set point TICHR1002A to Fig 6', (s, y) => (isFinite(s.RHsv) && s.RHsv < y ? [s.RHsv, y] : y)],
   ['O2, %', 'O2', C.fhi.fig7_o2_pct.pts, 'mcr', 'the DCS O2 demand where the logic sets it: AICFG112 SV (ABC-002 SI0318 = S1-LN16 + LN17) with the O2 trim in AUTO; with the trim in MANUAL the flue gas balance at the air the logic gives (s.O2bal). FHI Fig 7 logged beside it (AIRLOG)', (s, y) => (/AUT/.test(s.O2md || '') ? s.O2sv : s.O2bal)],
   /* FHI P2S7 Fig 8: the y axis is printed "FURNACE FLUE GAS OUTLET TEMPERATURE, C" (YUA read, /mnt/project-files/aoi-cfb-heat-transfer-2026-11-28.md
      section 2), so the row reads the gas leaving the furnace top U.tgF (the cfb.js anchor: tgF 840 at MCR), not the height mean U.Tu (user
@@ -149,10 +154,10 @@ function judge(S) {
       if (y0 == null || !isFinite(s[key]) || t.tol == null) continue;
       /* a derived target the sample cannot give (e.g. no s.O2bal recorded yet) counts as a miss, never as a skip */
       const y = f ? f(s, y0) : y0,
-        d = !isFinite(y) ? Infinity : band ? Math.max(0, y - s[key], s[key] - band.hi) : t.kind === 'p' ? Math.abs(s[key] / y - 1) * 100 : Math.abs(s[key] - y);
+        d = Array.isArray(y) ? Math.max(0, y[0] - s[key], s[key] - y[1]) : !isFinite(y) ? Infinity : band ? Math.max(0, y - s[key], s[key] - band.hi) : t.kind === 'p' ? Math.abs(s[key] / y - 1) * 100 : Math.abs(s[key] - y);
       n++;
       if (d <= t.tol) ok++;
-      if (!worst || d > worst.d) worst = { d, x, v: s[key], y: band ? y + ' ~ ' + band.hi : y };
+      if (!worst || d > worst.d) worst = { d, x, v: s[key], y: Array.isArray(y) ? y[0] + ' ~ ' + y[1] : band ? y + ' ~ ' + band.hi : y };
     }
     const res = n === 0 ? 'NOT JUDGED' : ok === n ? 'PASS' : 'FAIL';
     if (res === 'PASS') pass++;
