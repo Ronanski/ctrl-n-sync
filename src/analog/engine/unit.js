@@ -185,6 +185,31 @@ function anMsKln(U) {
   return isFinite(rho) && rho > 0 ? (k0 * D.rho0) / rho : k0;
 }
 const AN_STORE = { cs: 3.6 * (13 + 32 + 0.4 * ((Math.PI / 4) * (0.3874 ** 2 * 132.8 + 0.273 ** 2 * 17.9)) + 0.88 * 69.9 * 0.23) /* 237, CALC above */ };
+/* Phase 11 KANA 2026-11-29 (storage inventory, /mnt/project-files/phase11/kana-storage-inventory-2026-11-29.md): THE HEAT OF WHAT SITS
+   AT SATURATION, kJ/K over 0.554 (the unit of the drum law, 0.554 MW), LIVE. Was the constant AN_UNIT.Cw 984 = (51 t x 6.4 + 437.7 t x 0.5)
+   / 0.554 of the 150 MW point: 6.4 was the secant 320 -> 340 C (the IF97 tangent at 335.5 C is 6.89, at 313.9 C 5.97, at 100 C 4.22)
+   and the 51 t the water of the 150 MW void (a cold boiler has no void: 94 t); the 437.7 t steel is on no row of the GA (below).
+   - water: the saturated water density at Tw (anWaterRho, IF97) x (downcomers 18.7 m3, 4 x 14" x 48 m + 6 x 8" x 26 m, FHI P2S7 Tab 1
+     + risers / walls 69.9 m3 (AN_RISER) less their steam volume U.vsR (plant.js anRiserStep, Astrom-Bell; 0 below boiling) + the drum
+     below NWL 9.8 m3, 30.7 % of 31.8 m3, K1AU3D-101 / -109), x dh_f/dT at Tw (IF97 anHxHw, central difference over 1 K);
+   - steel that sits at saturation, rows of FHI K1AU3-B-0-001 AS BUILT p6 "pressure parts empty weight" (YUA read
+     /mnt/project-files/yua-boiler-steel-drum-2026-11-29.md; the old 437.7 t is on no row and is dropped): DRUM 94.00 (item 170, the
+     whole drum, K1AU3-B-0-004 D-101 note 10: 94,000 kg empty; shell SA-299 ID 1648.4 x 125 t), DOWNCOMER 46.62 (167), RISER 20.84 (168),
+     EVP. inlet hdr 3.00 + outlet hdr 3.72 + tube 23.06 (161 - 163) = 191.24 t; + the furnace water walls out of "all panels and
+     division walls" 367.50 t (items 1 - 140; the sheet does not split water walls from the steam-cooled backpass walls, finding (c)):
+     DERIVED by heated area at one weight per m2 of membrane wall, furnace walls 2 x (15.5067 + 7.6835) m x (FL 42.527 - FL 6.4) =
+     1675.6 m2 (FHI Tab 2 combustor, grate FL 6.4 to the furnace top FL 42.527 of K1AU3C-201) against the backpass walls 1130 m2 (hx.js AN_HX.wA) -> 219.5 t. Total 410.7 t x 0.5 kJ/kg K.
+     NOT counted, finding (c): item 169 LINK PIPE 95.93 t (the sheet does not name its circuit) and the furnace roof;
+     the drum heads are inside the 94 t row (head thickness: D-103 NOT IN DOCS, not needed with the weight row).
+   Values (headless 2026-11-29): 150 MW (335.5 C, 16.1 m3 steam) 1010 (was 984); 45 MW (313.9 C) 1023; cold 100 C, no void 1089; 30 C 1110 */
+const AN_CW = { vDc: 18.7, vR: 69.9, vDr: 9.8, mSt: 94.0 + 46.62 + 20.84 + 3.0 + 3.72 + 23.06 + (367.5 * 1675.6) / (1675.6 + 1130), cSt: 0.5 };
+function anCwOf(U) {
+  const T = Math.max(0.5, Math.min(349.5, isFinite(U.Tw) ? U.Tw : 30)),
+    vs = isFinite(U.vsR) ? Math.max(0, Math.min(AN_CW.vR, U.vsR)) : 0,
+    mw = (anWaterRho(T) * (AN_CW.vDc + AN_CW.vR - vs + AN_CW.vDr)) / 1000 /* t */,
+    dh = anHxHw(T + 0.5) - anHxHw(T - 0.5) /* kJ/kg K */;
+  return (mw * dh + AN_CW.mSt * AN_CW.cSt) / 0.554;
+}
 const AN_UNIT = {
   on: false,
   /* sweep 34 (Mina beta.175: AN.unit.MW read NaN once right after a chip load): a load begins with the Reset (anStateInPlace back to
@@ -311,13 +336,7 @@ const AN_UNIT = {
      coal-dependent, set at commissioning). 350 and the straight line between are NO-SOURCE inside that bound. */
   Tburn0: 350 /* SOP-SOURCED (PR-OPE-5002 band, held 2026-11-28: no char kinetics for this coal in the docs; the Field rate gives 3.5 h at 850 C) */,
   Tburn1: 600 /* SOP-SOURCED, as Tburn0 */,
-  Cw: (51 * 6.4 + 437.7 * 0.5) / 0.554 /* 984 = 545 MJ/K in units of 0.554 MW. Phase 11 (KANA 2026-11-27): the stored heat of what sits at
-     saturation, DP-CALC at 150 MW (139.6 kg/cm2, Tsat 336 C, rho_f 620 kg/m3): water 51 t = downcomers 18.7 m3 full (4 x 14" x 48 m +
-     6 x 8" x 26 m, FHI P2S7 Tab 1) + risers / walls 69.9 m3 at the mean void 0.23 (plant.js AN_RISER, Astrom-Bell) = 53.8 m3 liquid +
-     the drum below NWL 9.8 m3 (30.7 % of 31.8 m3, K1AU3D-101 / -109), x dh_f/dT_sat 6.4 kJ/kg K (IF97, 1594.4 - 1462.2 over 320 -> 340
-     C); evaporative steel 437.7 t (B-0-001) x 0.5 kJ/kg K. Before: 1726 = water 175.6 t (FHI P2S8 Tab 2, hydro full at 15.5 C, with
-     the 55.4 t of the subcooled economizer and the drum full) x 4.18. OPEN: whether B-0-001 437.7 t holds the economizer steel (hx.js
-     has its own 112 MJ/K metal store); the inventory is held at the 150 MW point (does not follow the level / void) */,
+  /* Cw (the heat of what sits at saturation) is no longer a constant here: anCwOf(U) below, live (Phase 11 KANA 2026-11-29) */
   kcool: 60 /* 2.2.0-beta.21: cooling of the unfired boiler by the air, T/H steam-equivalent at the anchor air and 300 C (ASSUMED, Fig. 5) */,
   kamb: 1 /* 2.2.0-beta.21: bottled boiler loss to the ambient, T/H steam-equivalent at 300 C (ASSUMED) */,
   tauB: 900,
@@ -355,7 +374,7 @@ const AN_RHPIPE = {
   UA: (111.651 * 570 + 25.405 * 475 + 27.392 * 436) / (538 - 35) / 1000 /* kW/K */
 };
 
-const AN_UNIT_K = ['tcs', 'cvBias', 'fdRate', 'vRate', 'tauT', 'tauO2', 'mcr', 'droop', 'flowSpan', 'Hgen', 'dbRpm', 'rbIP', 'rbT', 'Tamb', 'ao', 'Tburn0', 'Tburn1', 'Cw', 'kcool', 'kamb', 'tauB', 'Tb0', 'vacUp', 'vacDn'];
+const AN_UNIT_K = ['tcs', 'cvBias', 'fdRate', 'vRate', 'tauT', 'tauO2', 'mcr', 'droop', 'flowSpan', 'Hgen', 'dbRpm', 'rbIP', 'rbT', 'Tamb', 'ao', 'Tburn0', 'Tburn1', 'kcool', 'kamb', 'tauB', 'Tb0', 'vacUp', 'vacDn'];
 /* the AI blocks of one address on every sheet (station | address, like "Start at 150 MW") */
 function anUnitAIs(key) {
   const out = [];
@@ -4477,6 +4496,7 @@ function anUnitStep0(dt) {
       r = B.kW / kWe,
       mDr = Math.max(0, U.ms + U.mb + (U.msb || 0) + (U.msv || 0) - (U.w1s || 0) - (U.w2s || 0)) + ((U.tlW || 0) * Math.max(0, anHxHw(ts) - he)) / Math.max(1, hg - he) /* a water wall leak: its water, replaced by feedwater, is heated to saturation */;
     U.kWe = kWe;
+    U.Cw = anCwOf(U) /* Phase 11 KANA: live (AN_CW); also read by the energy check of cfb.js */;
     if (U.Tw < ts - 0.01) {
       U.Qs = 0;
       U.Tw = Math.max(U.Tamb, Math.min(ts, U.Tw + ((qW - qL) * dt) / U.Cw));
