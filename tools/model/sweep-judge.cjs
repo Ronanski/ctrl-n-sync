@@ -90,7 +90,7 @@ const CURVES = [
   ['Hot reheat flow, T/H', 'HRHf', hb7('hrh_TH'), 'load', 'HB PPE-14-0725'],
   ['Hot reheat pressure, ata', 'Prh', hb7('hrh_ata'), 'load', 'HB PPE-14-0725'],
   ['Final feedwater temperature, C', 'Tfw', hb7('fw_C'), 'load', 'HB PPE-14-0725'],
-  ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the drum water storage rate of the minute (s.dMdt)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0)],
+  ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the boiler water storage rate of the minute (s.dMdt: drum + the 147 m3 outside it, R3-0-101)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0)],
   ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725; less the heat the feed heating train stores on a ramp, plus the DA pegging heat (MEI)']
 ];
 const at = (pts, x) => {
@@ -117,6 +117,8 @@ function judge(S) {
   for (let i = 1; i < S.length; i++) {
     const a = S[i - 1].drum, b = S[i].drum;
     if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
+    /* + the water outside the drum (plant.js AN_THERM.vEvap 147 m3, hydro test K1AU3-R3-0-101): its density follows the drum pressure */
+    if (isFinite(S[i].dMdt) && a && b && isFinite(a.mo) && isFinite(b.mo)) S[i].dMdt += ((b.mo - a.mo) / 1000) * 60;
   }
   /* LOGGED DIFFERENCE (MEI 2026-11-28, team decision 2026-11-29 "FULL FORCE"; /mnt/project-files/phase11/mei-heat-rate-stored-heat-proposal-2026-11-28.md):
      the HB heat rate is a steady heat balance. On a ramp the feed heating train gives back (load down) or takes up the heat stored in
