@@ -2165,6 +2165,18 @@ function anCompile(S) {
           d.neg = /^PV$/i.test(m[1]) !== (sg !== null && sg > 0);
         }
       }
+    /* Phase 11 (2026-11-29, RIN / MARIA / YUA): S1-LN55 "T/B Override MW" is printed against the X axis "MSP PIC-COBM PV-SV"
+       (linear-curves-fx.xls sheet S1-LN55, chart text, YUA read; points = aln.json, rising with X), but its input net is the DEV 55
+       of ABC-001C Rev 1, drawn SV + / PV - (SV - PV, the same net PIC-COBM reads as drawn). The sheet conflicts with itself: the curve
+       axis and the DCMP 54 texts "PV-SV < -1.0 / > 1.5 Kg/cm2" read PV - SV, the DEV marks SV - PV. The DEV and PIC-COBM stay as
+       drawn; LN55 reads its own axis, x = -(SV - PV) = PV - SV (low pressure -> -2 MW: the turbine gives load back). Not fxrev (a
+       scale status). Log: docs/versions/updates/phase11-ln55-axis-2026-11-29.md */
+    for (const b of S.blk)
+      if (b.k === 'FX' && b.p && b.p.ln === 'LN55' && b.i && b.i.length) {
+        const dv = (S.drv[b.i[0]] || []).find(q => q.k === 'DEV'),
+          sg = dv ? devPV(dv) : null;
+        b.fxneg = sg !== null && sg < 0 /* only when the PV input is read as subtracted (MARIA review) */;
+      }
   }
   /* tracking providers: block whose output net feeds the A input of a selector */
   for (const b of blk)
