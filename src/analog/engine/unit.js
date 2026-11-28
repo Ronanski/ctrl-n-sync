@@ -191,7 +191,9 @@ const AN_STORE = { cs: 3.6 * (13 + 32 + 0.4 * ((Math.PI / 4) * (0.3874 ** 2 * 13
    and the 51 t the water of the 150 MW void (a cold boiler has no void: 94 t); the 437.7 t steel is on no row of the GA (below).
    - water: the saturated water density at Tw (anWaterRho, IF97) x (downcomers 18.7 m3, 4 x 14" x 48 m + 6 x 8" x 26 m, FHI P2S7 Tab 1
      + risers / walls 69.9 m3 (AN_RISER) less their steam volume U.vsR (plant.js anRiserStep, Astrom-Bell; 0 below boiling) + the drum
-     below NWL 9.8 m3, 30.7 % of 31.8 m3, K1AU3D-101 / -109), x dh_f/dT at Tw (IF97 anHxHw, central difference over 1 K);
+     below NWL 9.8 m3, 30.7 % of 31.8 m3, K1AU3D-101 / -109; LIVE since 2026-11-29 b: the drum water at the level read, U.vDr of
+     plant.js anDrumWaterV, so the water the riser steam pushes into the drum (swell) stays counted until the level control drains it;
+     before, the riser steam volume left the storage at the first boil: 1094 -> 923 at 100 C, S10), x dh_f/dT at Tw (IF97 anHxHw, central difference over 1 K);
    - steel that sits at saturation, rows of FHI K1AU3-B-0-001 AS BUILT p6 "pressure parts empty weight" (YUA read
      /mnt/project-files/yua-boiler-steel-drum-2026-11-29.md; the old 437.7 t is on no row and is dropped): DRUM 94.00 (item 170, the
      whole drum, K1AU3-B-0-004 D-101 note 10: 94,000 kg empty; shell SA-299 ID 1648.4 x 125 t), DOWNCOMER 46.62 (167), RISER 20.84 (168),
@@ -206,7 +208,8 @@ const AN_CW = { vDc: 18.7, vR: 69.9, vDr: 9.8, mSt: 94.0 + 46.62 + 20.84 + 3.0 +
 function anCwOf(U) {
   const T = Math.max(0.5, Math.min(349.5, isFinite(U.Tw) ? U.Tw : 30)),
     vs = isFinite(U.vsR) ? Math.max(0, Math.min(AN_CW.vR, U.vsR)) : 0,
-    mw = (anWaterRho(T) * (AN_CW.vDc + AN_CW.vR - vs + AN_CW.vDr)) / 1000 /* t */,
+    vd = isFinite(U.vDr) ? U.vDr : AN_CW.vDr /* the drum water at the level read (plant.js anDrumWaterV); 9.8 m3 = NWL */,
+    mw = (anWaterRho(T) * (AN_CW.vDc + AN_CW.vR - vs + vd)) / 1000 /* t */,
     dh = anHxHw(T + 0.5) - anHxHw(T - 0.5) /* kJ/kg K */;
   return (mw * dh + AN_CW.mSt * AN_CW.cSt) / 0.554;
 }
