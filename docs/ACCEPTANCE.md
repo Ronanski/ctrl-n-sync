@@ -38,7 +38,7 @@ Steady na takbo, 30 min na walang ginagalaw, naka-AUTO ang lahat ng loop. 45 / 9
 | Turbine heat rate, kcal/kWh | 2331 (36.88 %) | 2079 (41.35 %) | 1989 (43.23 %) | ±1 % | HB PPE-14-0725 | hindi pa nasusukat |
 | **Gas, bed at hangin** | | | | | | |
 | Bed temperature, °C | 745 ±25 (kinuwenta, logic air) | 850 ~ 870 | 850 ~ 870 | sa band | SU:10198; normal 850 ~ 900, hanggang 950 sa mahabang takbo, lampas 900 tawag sa FHI (P2S4 p2-4-8); 45 MW kinuwenta: energy balance ng bed sa logic air 446 T/H (team-files/plant-study/16-part-load-bed-2026-11-24.md, D14), sa FHI air 365 nasa band | hindi pa nasusukat |
-| Furnace average temperature, °C | 610 | 755 | 840 | ±15 °C | FHI Fig 8 (average, hindi exit); 45 MW: Fig 2 table (halos pantay ang riser ng CFB) | hindi pa nasusukat |
+| Furnace flue gas outlet temperature, °C | 610 | 755 | 840 | ±15 °C | FHI Fig 8: ang y axis ay "FURNACE FLUE GAS OUTLET TEMPERATURE" (YUA read, aoi-cfb-heat-transfer-2026-11-28.md seksyon 2), kaya U.tgF ang binabasa, hindi ang average ng taas (user 2026-11-29 1:01 AM PHT; dati "average, hindi exit"); 45 MW: Fig 2 table | hindi pa nasusukat |
 | Bed inventory (furnace DP), mmH2O | 1380 (low 1150) | 1380 (low 1150) | 1630 (low 1450) | low ~ 2100, basa ±20 | FHI Fig 9: 1380 sa 40 ~ 60 %, 1440 sa 70, 1550 sa 85, 1630 sa 100; high limit 2100 | hindi pa nasusukat |
 | Economizer outlet gas = air heater gas in, °C | 265 | 285 | 322 | ±10 °C | L20 Howden APH duties 322 / 285 / 272 sa 100 / 60 / 40 %; 45 MW kinuwenta: L20 line pinahaba | hindi pa nasusukat |
 | Air heater gas out, °C | — | — | 135 (128.4 corrected) | ±10 °C | FHI Tab 3, L20 | hindi pa nasusukat |

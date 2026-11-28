@@ -871,6 +871,7 @@ function anAphStep(U, dt) {
       go = anAphOut(z.gi, v[0] - lp, tpa, pa, v[1] - ls, tsa, sa, v[2]),
       gg = (v[0] - lp + v[1] - ls + v[2]) * K.gm;
     U.aphGo = lp + ls > 0.01 && gg > 1 ? (gg * go + lp * tpa + ls * tsa) / (gg + lp + ls) : go;
+    U.aphLkT = lp + ls /* T/H of seal leak air (PA + SA) that bypasses the furnace and joins the gas after it: the O2 analyzers of ABC-002 read the furnace gas without it (sweep O2 balance, AOI 2026-11-29) */;
     /* the ESP (AN_ESP): all the air ends in the flue gas, the leak too */
     const qN = ((v[0] + v[1] + v[2]) * K.gm * 1000) / AN_ESP.rhoN;
     U.dustIn = qN > 1000 ? ((U.flyA || 0) * 1e9) / qN : 0;

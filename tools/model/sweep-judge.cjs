@@ -24,11 +24,26 @@ const HB = C.hb,
    floor; PA and SA against the logic demands (AOI 2026-11-27: PA = S1-LN12 coal -> PA demand + LN14 HIC-TADBS bias, SA = the rest of
    the LN5 air demand; recorded as s.PAsv / s.SAsv, the FICFA1071 / FICFA1081 set points), and O2 against the flue gas balance at the
    air actually given (s.O2bal, AOI's mole balance from FHI Tab 2, recorded by tools/accept/part1.cjs), not against FHI Fig 7. Above
-   that point FHI Fig 12 / Fig 7 hold as printed. */
+   that point FHI Fig 12 / Fig 7 hold as printed. (Superseded for the four air rows by AIRLOG below, 2026-11-29.) */
+/* AIRLOG, LOGGED DIFFERENCE (team decision, phase thread 2026-11-29 1:15 AM PHT; rule: set points = the DCS logic, a logic is never changed
+   to meet a design curve): the DCS logic sets the air at every load, so the four air rows are judged against the logic demand of that
+   minute, and FHI Fig 12 / Fig 7 are kept in the report beside it (the figure is still the x range of the row: outside 40 ~ 100 % MCR
+   the row is not judged). The logic and the figures differ:
+   - total air: S1-LN5 (boiler master -> air demand) and S1-LN22 (total fuel -> air), high select, floor 446 T/H (the fluidizing
+     minimum). At 81 T/H BM LN5 gives 616 at the fan side, against Fig 12 596 into the furnace (+ the 53 T/H L20 seal leak);
+   - PA: S1-LN12 (total coal -> PA demand, floor 285) + LN14 (HIC-TADBS bias, -30 ~ +30). FHI Fig 12 PA 354 at MCR is into the furnace;
+   - SA: the rest of the total demand after PA and the FA blower flow (FIFA1055), times the O2 trim;
+   - total air: the fans follow PA SV + SA SV + FA; the SA SV is after the O2 trim ratio (ABC-002 SI0043 = SI0042 x LN15), so the
+     ABC-002 total demand SI0021 is above the fan demand whenever the trim takes air away (75 % MCR: SI0021 553.7, PA SV + SA SV + FA 531);
+   - O2: the trim AICFG112 holds SV = S1-LN16 (BM -> O2 demand: 8.0 % up to 35 T/H, 6.2 at 42.8, 4.6 at 61.9, 3.5 from 81) + LN17
+     (HS-O2 bias, -4 ~ +4); FHI Fig 7 is 8.8 / 4.6 / 3.6 / 3.6 at 40 / 50 / 60 / 100 %. With the trim in MANUAL the logic does not set
+     O2, and the row takes the flue gas balance at the air the logic gives (s.O2bal).
+   The tolerances are not changed (docs/accept/part1-targets.json). Before this, the rows took max(Fig 12, logic) above the minimum air
+   and Fig 7 for O2, so a model that gives exactly the logic air failed (the 100 % MCR total: 614 against Fig 12 + leak 648). */
 const MINAIR = { total: 446 };
-/* LOGGED DIFFERENCE (phase thread 2026-11-28, same team rule): the bed DP set point of DPICFG108 (ABC-009A) has the DCS limits 1450 ~ 2100
-   mmH2O (AOI); FHI Fig 9 below about 45 % MCR (1380 at 40 %) is under the 1450 low limit, so there the furnace DP is judged against 1450 */
-const DPMIN = 1450;
+/* AOI 2026-11-29: the O2 trim sets O2 only while it can move: AUTO and its output inside the MV limits (1 % margin). At a stop the air is
+   the LN5 / LN22 demand x the end of LN15 (or the 446 floor), and O2 is what that air gives. Old samples without O2mv: AUTO only */
+const o2Trim = s => /AUT/.test(s.O2md || '') && isFinite(s.O2sv) && (!s.O2mv || (s.O2mv.v > s.O2mv.lo + 0.5 && s.O2mv.v < s.O2mv.hi - 0.5));
 /* LOGGED DIFFERENCE (AOI 2026-11-28, same rule): the ABC-002 total air demand is the high select of S1-LN5 (boiler master) and S1-LN22
    (total fuel -> air), trimmed by the O2 ratio LN16; at part load both logic curves give more air than FHI Fig 12 (60 %: Fig 12 371,
    LN22 about 519 T/H at 57.8 T/H coal). Where the logic demand (FICFA1071 SV + FICFA1081 SV + the fluidizing air FIFA1055 = air - PA - SA, part of the ABC-006 total air and of its 446 floor) is above Fig 12, total air is judged against
@@ -49,14 +64,26 @@ const leakAt = s => {
 /* [label, sample key, curve points, x basis, document]. x: 'mcr' or 'load'. f = a function of the sample when the key is derived */
 const CURVES = [
   ['SH outlet temperature, C', 'MST', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6'],
-  ['RH outlet temperature, C', 'RHT', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6'],
-  ['O2, %', 'O2', C.fhi.fig7_o2_pct.pts, 'mcr', 'FHI Fig 7; below the DCS minimum air: the flue gas balance at the air given (s.O2bal)', (s, y) => (minAir(s) ? s.O2bal : y)],
-  ['Furnace average temperature, C', 'Tu', C.fhi.fig8_furnace_avg_C.pts, 'mcr', 'FHI Fig 8'],
-  ['Furnace DP (bed inventory), mmH2O', 'dp', C.fhi.fig9_furnace_dp_mmH2O.pts, 'mcr', 'FHI Fig 9; DPICFG108 SV low limit 1450 floor', (s, y) => Math.max(y, DPMIN)],
+  /* RH BAND (team decision 2026-11-29 2:10 AM PHT, rule: set points = the DCS logic; KANA kana-rh-bias-damper-2026-11-28.md): below the
+     S2-LN6 knee the ABC-020 TICHR1002A set point (520 at 75 MW, 527 at ~90 MW) is under FHI Fig 6 (536 ~ 541), so the PID sits at its
+     low limit and the dampers at the LN3 bias: the logic holds the RH between its own SV and the design curve. The row passes inside
+     [min(SV, Fig 6), Fig 6], read to the same 5 C; where the SV is at or above Fig 6 it is the Fig 6 line as printed. A sample without
+     s.RHsv is judged on Fig 6 */
+  ['RH outlet temperature, C', 'RHT', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6; below the S2-LN6 knee the band from the DCS set point TICHR1002A to Fig 6', (s, y) => (isFinite(s.RHsv) && s.RHsv < y ? [s.RHsv, y] : y)],
+  ['O2, %', 'O2', C.fhi.fig7_o2_pct.pts, 'mcr', 'the DCS O2 demand where the logic sets it: the set point AICFG112 controls to (ABC-002 SI0053 = RAMPB / LAG 180 s of SI0318 = S1-LN16 + LN17) with the trim in AUTO and its output inside its MV limits; otherwise (trim in MANUAL, at its 0 / 50 % stop, or the air on the 446 floor) the logic sets the AIR and the row takes the flue gas balance at the furnace air the logic gives (s.O2bal, fan air less the seal leak). FHI Fig 7 logged beside it (AIRLOG)', (s, y) => (o2Trim(s) ? s.O2sv : s.O2bal)],
+  /* FHI P2S7 Fig 8: the y axis is printed "FURNACE FLUE GAS OUTLET TEMPERATURE, C" (YUA read, /mnt/project-files/aoi-cfb-heat-transfer-2026-11-28.md
+     section 2), so the row reads the gas leaving the furnace top U.tgF (the cfb.js anchor: tgF 840 at MCR), not the height mean U.Tu (user
+     2026-11-29 1:01 AM PHT: the team's recommendation) */
+  ['Furnace flue gas outlet temperature, C', 'tgF', C.fhi.fig8_furnace_avg_C.pts, 'mcr', 'FHI Fig 8'],
+  /* the bed DP is judged as a BAND, not a line (team decision 2026-11-29 1:12 AM PHT, user rule: a check change with a design source is
+     the team's; ACCEPTANCE Part 1 row 'Bed inventory': "low ~ 2100, basa ±20"): within the FHI Fig 9 low limit (1150 at 40 ~ 60 %, 1450
+     at 100 %) and the Fig 9 high limit 2100 mmH2O, read to ±20. The DCS runs the bed DP inside its own band (DPICFG108 SV, ash cooler
+     speed logic), so a fixed line is not what the design asks */
+  ['Furnace DP (bed inventory), mmH2O', 'dp', C.fhi.fig9_furnace_dp_mmH2O.low, 'mcr', 'FHI Fig 9 low ~ high limit (2100), ACCEPTANCE row 42', null, { hi: C.fhi.fig9_furnace_dp_mmH2O.high }],
   ['SH spray, T/H', 'sp', C.fhi.fig10_sh_spray_pct_of_MSF.pts, 'mcr', 'FHI Fig 10 (% of MSF x MSF)', (s, y) => (y * s.MSF) / 100],
-  ['Total air, T/H', 'air', C.fhi.fig12_air_TH.total, 'mcr', 'FHI Fig 12 + the air heater seal leak (L20); where the DCS air demand is higher, the demand (PA + SA SV + the FA blower flow FIFA1055, AOI)', (s, y) => Math.max(y + leakAt(s), MINAIR.total, s.PAsv + s.SAsv + (s.air - s.PA - s.SA))],
-  ['Primary air, T/H', 'PA', C.fhi.fig12_air_TH.pa, 'mcr', 'FHI Fig 12 + the PA seal leak (L20, fan side); at the DCS minimum air the logic PA demand (FICFA1071 SV)', (s, y) => (minAir(s) ? s.PAsv : y * (1 + LEAK.pa))],
-  ['Secondary air, T/H', 'SA', C.fhi.fig12_air_TH.sa, 'mcr', 'FHI Fig 12 + the SA seal leak (L20, fan side); at the DCS minimum air the logic SA demand (FICFA1081 SV)', (s, y) => (minAir(s) ? s.SAsv : y * (1 + LEAK.sa))],
+  ['Total air, T/H', 'air', C.fhi.fig12_air_TH.total, 'mcr', 'the DCS air demand the fans follow: PA SV (FICFA1071) + SA SV (FICFA1081) + the FA blower flow FIFA1055. SA SV = (ABC-002 SI0021 - PA - FA) x the O2 trim ratio LN15 (0.8 ~ 1.0), so SI0021 itself is the demand before the trim. FHI Fig 12 + the L20 seal leak logged beside it (AIRLOG)', s => s.PAsv + s.SAsv + (s.air - s.PA - s.SA)],
+  ['Primary air, T/H', 'PA', C.fhi.fig12_air_TH.pa, 'mcr', 'the DCS PA demand FICFA1071 SV (ABC-002 SI0310 = S1-LN12 of the total coal + LN14 of the HIC-TADBS bias). FHI Fig 12 + the PA seal leak logged beside it (AIRLOG)', s => s.PAsv],
+  ['Secondary air, T/H', 'SA', C.fhi.fig12_air_TH.sa, 'mcr', 'the DCS SA demand FICFA1081 SV (ABC-002 SI0317 = SI0021 less PA and FA, x the O2 trim). FHI Fig 12 + the SA seal leak logged beside it (AIRLOG)', s => s.SAsv],
   ['Coal, T/H', 'coal', C.fhi.fig13_coal_TH.pts, 'mcr', 'FHI Fig 13'],
   ['Air heater gas in, C', 'ahGi', C.fhi.l20_aph_gas_in_C.pts, 'mcr', 'L20 Howden APH'],
   ['Main steam flow, T/H', 'MSF', hbPts(HB.ms_TH), 'load', 'HB PPE-14-0725'],
@@ -68,8 +95,8 @@ const CURVES = [
   ['Hot reheat flow, T/H', 'HRHf', hb7('hrh_TH'), 'load', 'HB PPE-14-0725'],
   ['Hot reheat pressure, ata', 'Prh', hb7('hrh_ata'), 'load', 'HB PPE-14-0725'],
   ['Final feedwater temperature, C', 'Tfw', hb7('fw_C'), 'load', 'HB PPE-14-0725'],
-  ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the drum water storage rate of the minute (s.dMdt)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0)],
-  ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725']
+  ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the boiler water storage rate of the minute (s.dMdt: drum + the 147 m3 outside it, R3-0-101)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0)],
+  ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725; less the heat the feed heating train stores on a ramp, plus the DA pegging heat (MEI)']
 ];
 const at = (pts, x) => {
   if (!pts || !pts.length) return null;
@@ -95,11 +122,34 @@ function judge(S) {
   for (let i = 1; i < S.length; i++) {
     const a = S[i - 1].drum, b = S[i].drum;
     if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
+    /* + the water outside the drum (plant.js AN_THERM.vEvap 147 m3, hydro test K1AU3-R3-0-101): its density follows the drum pressure */
+    if (isFinite(S[i].dMdt) && a && b && isFinite(a.mo) && isFinite(b.mo)) S[i].dMdt += ((b.mo - a.mo) / 1000) * 60;
+  }
+  /* LOGGED DIFFERENCE (MEI 2026-11-28, team decision 2026-11-29 "FULL FORCE"; /mnt/project-files/phase11/mei-heat-rate-stored-heat-proposal-2026-11-28.md):
+     the HB heat rate is a steady heat balance. On a ramp the feed heating train gives back (load down) or takes up the heat stored in
+     its water and metal (LP heater shells, deaerator, HP heaters), so the turbine draws less (more) extraction per MW. That heat is
+     taken out of the cycle heat: P_st kW = sum over the vessels of C (T now - T a minute before) / 60 s (s.st, part1.cjs: the C the
+     model integrates). The deaerator pegging steam (s.Qp, kW) comes from the aux header, not the turbine, so it is put in: HR = (Q +
+     Qp - P_st) / MW, Q = the cycle heat of part1.cjs (s.HR x MW). At a hold P_st is 0 and with pegging closed Qp is 0: the row is the
+     raw heat rate. s.HRraw keeps the value before. The tolerance is unchanged */
+  for (let i = 0; i < S.length; i++) {
+    const s = S[i], a = i > 0 ? S[i - 1].st : null, b = s.st;
+    if (!isFinite(s.HR) || !(s.MW > 1)) continue;
+    let pst = 0;
+    if (a && b && a.length === b.length)
+      for (let k = 0; k < b.length; k++) {
+        const d = ((a[k][0] + b[k][0]) / 2) * (b[k][1] - a[k][1]);
+        pst += isFinite(d) ? d / 60 : NaN;
+      }
+    const Q = (s.HR * s.MW * 1000 * 4.1868) / 3600;
+    s.HRraw = s.HR;
+    s.Pst = pst;
+    s.HR = ((Q + (isFinite(s.Qp) ? s.Qp : NaN) - pst) * 3600) / 4.1868 / (s.MW * 1000);
   }
   const rows = [];
   let pass = 0,
     fail = 0;
-  for (const [label, key, pts, xb, doc, f] of CURVES) {
+  for (const [label, key, pts, xb, doc, f, band] of CURVES) {
     const t = TOL[key] || { tol: null, kind: 'a' };
     let n = 0,
       ok = 0,
@@ -111,10 +161,10 @@ function judge(S) {
       if (y0 == null || !isFinite(s[key]) || t.tol == null) continue;
       /* a derived target the sample cannot give (e.g. no s.O2bal recorded yet) counts as a miss, never as a skip */
       const y = f ? f(s, y0) : y0,
-        d = !isFinite(y) ? Infinity : t.kind === 'p' ? Math.abs(s[key] / y - 1) * 100 : Math.abs(s[key] - y);
+        d = Array.isArray(y) ? Math.max(0, y[0] - s[key], s[key] - y[1]) : !isFinite(y) ? Infinity : band ? Math.max(0, y - s[key], s[key] - band.hi) : t.kind === 'p' ? Math.abs(s[key] / y - 1) * 100 : Math.abs(s[key] - y);
       n++;
       if (d <= t.tol) ok++;
-      if (!worst || d > worst.d) worst = { d, x, v: s[key], y };
+      if (!worst || d > worst.d) worst = { d, x, v: s[key], y: Array.isArray(y) ? y[0] + ' ~ ' + y[1] : band ? y + ' ~ ' + band.hi : y };
     }
     const res = n === 0 ? 'NOT JUDGED' : ok === n ? 'PASS' : 'FAIL';
     if (res === 'PASS') pass++;
@@ -127,7 +177,7 @@ function md(J) {
   const f = x => (x == null || !isFinite(x) ? '-' : Math.abs(x) >= 100 ? x.toFixed(1) : x.toFixed(2));
   const o = ['| Curve | Document | x | Tolerance | Samples in range | Within | Result | Worst (x: app / design) |', '|---|---|---|---|---|---|---|---|'];
   for (const r of J.rows)
-    o.push(`| ${r.label} | ${r.doc} | ${r.basis} | ${r.tol} | ${r.n} | ${r.ok} | ${r.res} | ${r.worst ? f(r.worst.x) + ': ' + f(r.worst.v) + ' / ' + f(r.worst.y) : '-'} |`);
+    o.push(`| ${r.label} | ${r.doc} | ${r.basis} | ${r.tol} | ${r.n} | ${r.ok} | ${r.res} | ${r.worst ? f(r.worst.x) + ': ' + f(r.worst.v) + ' / ' + (typeof r.worst.y === 'string' ? r.worst.y.replace(/(\d+\.\d)\d+/g, '$1') : f(r.worst.y)) : '-'} |`);
   o.push('', `${J.samples} samples (one a plant minute). Curves PASS ${J.pass}, FAIL ${J.fail}, not judged ${J.rows.length - J.pass - J.fail}.`);
   return o.join('\n');
 }

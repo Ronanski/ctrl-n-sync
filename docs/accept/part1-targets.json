@@ -22,7 +22,7 @@
   {"key": "MW", "row": "Generator output", "label": "Generator MW", "t": [45, 90, 150], "tol": 1, "kind": "a", "src": "HB PPE-14-0725"},
   {"key": "HR", "row": "Turbine heat rate", "label": "Turbine heat rate kcal/kWh", "t": [2331, 2079, 1989], "tol": 1, "kind": "p", "src": "HB PPE-14-0725"},
   {"key": "bed", "row": "Bed temperature", "label": "Bed temperature C", "t": [[720, 770], [850, 870], [850, 870]], "tol": 0, "kind": "band", "src": "SU:10198; 45 MW kinuwenta 745 +-25 (plant-study 16, D14)"},
-  {"key": "Tu", "row": "Furnace average temperature", "label": "Furnace average temperature C", "t": [610, 755, 840], "tol": 15, "kind": "a", "src": "FHI Fig 8; 45 MW Fig 2 table"},
+  {"key": "tgF", "row": "Furnace flue gas outlet temperature", "label": "Furnace flue gas outlet temperature C", "t": [610, 755, 840], "tol": 15, "kind": "a", "src": "FHI Fig 8 (y axis: furnace flue gas outlet); 45 MW Fig 2 table"},
   {"key": "dp", "row": "Bed inventory", "label": "Furnace DP mmH2O", "t": [1380, 1380, 1630], "tol": 20, "kind": "a", "src": "FHI Fig 9"},
   {"key": "ahGi", "row": "Economizer outlet gas", "label": "Air heater gas in C", "t": [265, 285, 322], "tol": 10, "kind": "a", "src": "L20 Howden APH"},
   {"key": "ahGo", "row": "Air heater gas out", "label": "Air heater gas out C", "t": [null, null, 135], "tol": 10, "kind": "a", "src": "FHI Tab 3, L20"},

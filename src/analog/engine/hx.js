@@ -50,8 +50,7 @@
      slope (CALC). Blade travel: MV 0 - 100 % (4 - 20 mA positioner, linear) = 15 - 90 deg open (th0 below; beta.336).
      Source of the 15 deg: both vendor curves (p15 RH pass, p16 SH pass) are drawn from 15 deg; their four design cases (Normal, BMCR,
      70 % gas to RH, 60 % gas to SH) give the control range the damper pair was sized for: RH share 40 - 70 %. With 0 - 90 deg the
-     chain gave 13 - 88 % at 150 MW (RH 0 % / SH 100 % and back), far past it; with 15 - 90 deg it gives 28 - 73 %. Check against
-     the plant at 150 MW (scenario 1: RH 11 % / SH 89 %): RH share 37 % (heat balance CALC of the plant: 40 %); 0 - 90 deg gave 22 %.
+     chain gave 13 - 88 % at 150 MW (RH 0 % / SH 100 % and back), far past it; with 15 - 90 deg it gives 28 - 73 %.
      Check: both dampers full open -> RH pass 48.6 % of the gas; the vendor design flows give 49.1 % (p8 / p11).
    - Tube metal: GA p6 K1AU3A-201 (SH 353.26 t, RH 243.1 t, steel 0.5 kJ/kg K); economizer metal 112.2 MJ/K:
      the economizer of the same GA table (team-files/plant-study/13-thermal-masses: loop 189.00 t + common link 15.83 t + headers
@@ -76,7 +75,8 @@ const AN_HX = {
   ntu0: 3,
   W: 12.2428 /* backpass width, m */,
   sig: 5.67e-8,
-  pC: 0.268 /* atm, CO2 + H2O partial pressure */,
+  pC: 0.268 /* atm, CO2 + H2O partial pressure of the design gas (FHI Tab 2 fuel at 20 % excess air: x CO2 0.140 + x H2O 0.128); in a
+     scan the live value of the mole balance (I.pC, cfb.js anFgMol via U.fgM) replaces it, this one only where there is none */,
   /* bank geometry: OD m, St m, Sl m, legs, elements, pass depth m */
   gR: [
     [0.05715, 0.1143, 0.1143, 24, 106, 3.3719],
@@ -167,10 +167,13 @@ const AN_HX_WS = [
   [6.516, -0.2504e-1, 6.112e-4, -3.882e-7, 6.528e-11],
   [131.9, 2.718e-1, -3.118e-4, 1.221e-7, -1.612e-11]
 ];
+/* Phase 11 KANA 2026-11-29 (AOI): the CO2 + H2O partial pressure of this scan, atm. Was the design 0.268 at every load; at 45 MW the
+   DCS minimum air dilutes the gas to ~0.13, so the gas radiation was too high */
+let anHxPcNow = AN_HX.pC;
 function anHxEps(T, L) {
   const K = T + 273.15;
   let e = 0;
-  for (const w of AN_HX_WS) e += (w[1] + w[2] * K + w[3] * K * K + w[4] * K * K * K) * (1 - Math.exp(-w[0] * AN_HX.pC * L));
+  for (const w of AN_HX_WS) e += (w[1] + w[2] * K + w[3] * K * K + w[4] * K * K * K) * (1 - Math.exp(-w[0] * anHxPcNow * L));
   return Math.max(0, e);
 }
 /* outside tube area (m2) of a bank g */
@@ -303,6 +306,7 @@ function anHxGas(Tm, g, m, Tg, rf) {
 /* the whole chain, one scan. I = inputs (numbers), U.hxM = the metal temperatures (numbers only: SAVE keeps U as JSON) */
 function anHxStep(U, I, dt) {
   const K = AN_HX;
+  anHxPcNow = isFinite(I.pC) && I.pC > 0 ? I.pC : K.pC;
   let M = U.hxM;
   if (!M || !isFinite(M.wl)) {
     /* a cold boiler: every bank at the water (or the room); a loaded boiler: the design metal, then settled on the inputs */
