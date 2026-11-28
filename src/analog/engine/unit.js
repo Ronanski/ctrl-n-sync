@@ -78,7 +78,10 @@ function anIdfN(m) {
      /mnt/project-files/kana-pipe-tube-2026-11-27.md): MS-1-001 18" SCH120 ID 387.4 mm x 132.8 m = 15.65 m3, MS-1-002 / -003
      12" SCH120 ID 273.0 mm x 17.9 m = 1.05 m3; 16.7 m3 (the BOM lengths are an upper bound: the isos are not in the documents),
      0.4 kg/m3 per kg/cm2 = 6.7 kg. Before: NO-SOURCE, about 20 m3 (8 kg).
-   51.7 kg per kg/cm2 = 186 (T/H) x s per kg/cm2 (CALC). The old field C of a save is not read */
+   - Phase 11 KANA 2026-11-29 (storage inventory): the steam in the risers / walls. Their volume 69.9 m3 (plant.js AN_RISER, FHI P2S7
+     Tab 1) at the mean void 0.23 of the 150 MW point (Astrom-Bell, the same point as Cw) = 16.1 m3 of saturated steam, 0.88 kg/m3
+     per kg/cm2 (IF97 at 139.6 kg/cm2 g: 0.887) = 14.2 kg. Before: left out.
+   65.9 kg per kg/cm2 = 237 (T/H) x s per kg/cm2 (CALC). The old field C of a save is not read */
 /* Phase 11 (KANA, 2026-11-27): THE SUPERHEATER PRESSURE DROP, drum to SH outlet. Turbulent flow in the SH tubes at a Reynolds number
    far above the transition (the friction factor nearly constant): dP = f (L / D) rho V^2 / 2 = k m^2 / rho, the mass flow m and the
    mean steam density rho of the superheaters. k from the one design point, DESIGN-SRC: FHI P2S7 Tab 3 (page 2-7-TAB_3-1) at MCR:
@@ -181,7 +184,7 @@ function anMsKln(U) {
   const rho = steamRho(U.Pms, U.hxO && isFinite(U.hxO.ms) ? U.hxO.ms : 0) /* steamRho takes saturation at least */;
   return isFinite(rho) && rho > 0 ? (k0 * D.rho0) / rho : k0;
 }
-const AN_STORE = { cs: 3.6 * (13 + 32 + 0.4 * ((Math.PI / 4) * (0.3874 ** 2 * 132.8 + 0.273 ** 2 * 17.9))) /* 186, CALC above */ };
+const AN_STORE = { cs: 3.6 * (13 + 32 + 0.4 * ((Math.PI / 4) * (0.3874 ** 2 * 132.8 + 0.273 ** 2 * 17.9)) + 0.88 * 69.9 * 0.23) /* 237, CALC above */ };
 const AN_UNIT = {
   on: false,
   /* sweep 34 (Mina beta.175: AN.unit.MW read NaN once right after a chip load): a load begins with the Reset (anStateInPlace back to
