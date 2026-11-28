@@ -3898,6 +3898,9 @@ function anHxRun(U, dt, tsat) {
     {
       Tg: tG,
       mG: isFinite(U.mG) ? U.mG : 0,
+      /* Phase 11 KANA (AOI): CO2 + H2O partial pressure of the gas, atm = their mole fraction in the wet gas of the mole balance (U.fgM,
+         cfb.js anFgMol) x the backpass pressure 98.6 kPa abs (hx.js anHxRho, damper data sheet -282 mmAq) / 101.325 */
+      pC: U.fgM && U.fgM.wet > 0 && U.fgM.n ? ((U.fgM.n.CO2 + U.fgM.n.H2O) / U.fgM.wet) * (98.6 / 101.325) : NaN,
       Tb: isFinite(U.TuP) ? U.TuP : isFinite(U.Tu) ? U.Tu : U.Tb /* the panels see the mean of their own zone (Phase 11 AOI zoned profile, cfb.js anBbSus); beta.256 the whole-height mean */,
       phi: isFinite(U.phi) ? U.phi : 0,
       Tamb: U.Tamb,
