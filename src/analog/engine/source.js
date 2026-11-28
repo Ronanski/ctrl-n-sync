@@ -4,7 +4,7 @@
    had a PV: ABC-017 sootblower steam 0.3 ~ 50 kg/cm2 with the boiler cold, ABC-028 diesel oil pump outlet 12.9 kg/cm2 with the
    pump stopped, ABC-032 condensate flow 380 T/H with no condensate pump. Here every loop of the loop map (docs: "Mapa ng mga loop")
    that the unit model does not write gets the condition of its medium, from the unit model (steam pressures and flows, turbine,
-   coal) and from the running memories of the machines on the ABC sheets (memory lists, hmi-op.js AN_HMI_DI):
+   coal) and from the running memories of the machines on the ABC sheets (memory lists):
      mul  = share of the medium that is there (0 = none): PV = mul x model + (1 - mul) x base (base = bottom of the range, or the
             ambient for a temperature), with the lag of the loop;
      cap  = the PV cannot be above the pressure of its source (a reducing station: sootblower, aux steam, oil after the pump);

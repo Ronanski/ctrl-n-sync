@@ -212,8 +212,6 @@ function anResetAll() {
   AN.unitSheets = [];
   AN.load150 = null;
   /* and what the first 150 MW load set (hmi-op.js: the DI of the HMI snapshots, ditl150.js reads them): a fresh page has none (Winter, "h") */
-  delete AN.hmiDI;
-  delete AN.hmiComp;
   /* the unit model as AN.unit (unit.js anUnitStart sets it; the keyframe 'u'): a fresh page has none until a start (Winter's diag_abc4) */
   delete AN.unit;
   AN.steady = false;

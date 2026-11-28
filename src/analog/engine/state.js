@@ -12,7 +12,7 @@ const AN_STATE_OBJ = () => ({ AN_UNIT, AN_SRC, AN_CYC, AN_SW, AN_MU, AN_ACW, AN_
 const AN_STATE_FLAGS = ['i', 'plantOn', 'procDefault', 'startState', 'steady', 'spd', 'run', 'view', 'tierK', '_cold0', 'load150', 'ramp', 'cat', 'restartKind' /* Mina beta.169: the PLANT chip (Warm / Hot restart) reads it on the page in Worker mode */, 'restartPd' /* Mina S179-1: the guide blow-off hold (guide.js holdP) reads it on the page in Worker mode */];
 /* the sheets a step takes besides the linked ones (links.js actSet): names, and the second sheet of the page (a sheet) */
 const AN_STATE_SETS = ['hmiSheets', 'plantSheets', 'unitSheets', 'checkSheets', 'worldSheets', 'p2'];
-const anStateTabs = () => ({ AN_HMI_OP, AN_HMI_AI, AN_HMI_DI, AN_HMI_DI_COLD });
+const anStateTabs = () => ({ AN_HMI_OP, AN_HMI_DI_COLD });
 function anStateRefs() {
   const ref = new Map();
   ref.set(AN.sheets, { $all: 1 }); /* the list itself (AN_SRC.bitsOf: a cache made for this list) */
@@ -278,8 +278,8 @@ function anStateCapture() {
   for (const k of AN_STATE_FLAGS) flags[k] = AN[k];
   const sets = {};
   for (const k of AN_STATE_SETS) sets[k] = AN[k];
-  /* AN.unit: the unit model once started (unit.js anUnitStart); AN.hmiDI / hmiComp: set by the first 150 MW load (hmi-op.js) */
-  return anStateEnc({ map: anStateMap(), sh, obj: AN_STATE_OBJ(), flags, sets, u: AN.unit === AN_UNIT ? 1 : 0, h: AN.hmiDI === AN_HMI_DI ? 1 : 0, xs: anXsGet(), tce: tcsShSave() }, ref);
+  /* AN.unit: the unit model once started (unit.js anUnitStart) */
+  return anStateEnc({ map: anStateMap(), sh, obj: AN_STATE_OBJ(), flags, sets, u: AN.unit === AN_UNIT ? 1 : 0, xs: anXsGet(), tce: tcsShSave() }, ref);
 }
 function anStateApply(kf) {
   const objs = AN_STATE_OBJ(),
@@ -323,8 +323,6 @@ function anStateApply(kf) {
   for (const k of AN_STATE_SETS) AN[k] = st.sets[k];
   if (st.u) AN.unit = AN_UNIT;
   else delete AN.unit;
-  if (st.h) (AN.hmiDI = AN_HMI_DI), (AN.hmiComp = hmiComp);
-  else delete AN.hmiDI, delete AN.hmiComp;
   tcsShLoad(st.tce); /* the TCS soft logic program (tcs-sheets.js) */
   anXsPut(M ? null : st.xs); /* the one-address groups follow the sheet order: rebuilt when it changed */
   AN._asc = null; /* the step sets kept while a starting state loads */
