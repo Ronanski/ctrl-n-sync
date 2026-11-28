@@ -73,7 +73,8 @@ const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, hA: 120, mF: 138e3, mB: 642e
      are an image without text). Check: 42.7 / 15.33 = 2.79 t of coal per t of oil, against the plant figure 2.55 (PR-OPE-5002).
    - air in: PA / SA at the hot air temperatures of the air heater model (boiler.js anAphStep), FA at the ambient; air cp 1.005
      kJ/kg K (textbook). All the air crosses the bed zone (PA grate, SA nozzles of the lower furnace, FA through the seal pots; P2S4).
-   - Cb: bed solids (U.bedI, t, the bed inventory model) x 0.84 kJ/kg K (sand / ash, textbook) + the lower furnace refractory 191.1 ~
+   - Cb: bed solids (U.bedI, t, the bed inventory model) x cp of quartz at the bed temperature (anBedCp below; was 0.84 kJ/kg K, the
+     room value) + the lower furnace refractory 191.1 ~
      218.2 t, centre 204.65 t x 1.0 kJ/kg K (13-thermal-masses A6, textbook refractory).
    - wall heat by the circulating solids: (ua0 - uag) x phi x (Tb - water). ua0 = the design wall conductance uaW 0.976 T/H per K
      (AN_UNIT, CALC from the design heat balance) x 554 kW per T/H (the unit of Cw / Qs) = 541 kW/K. phi = the solids that the gas
@@ -116,7 +117,8 @@ const AN_BB = {
   fUC: 0.032,
   lhvO: 42700 / 3.6,
   cpA: 1.005,
-  cpS: 0.84,
+  cpS: 0.84 /* the room value of sand / ash, kJ/kg K: now only the base of the solids anchor cSol below (a duty CALC); the bed
+               heat capacity of the balance is anBedCp(T) (Phase 11 AOI 2026-11-29) */,
   mRef: 204650,
   /* 1.0.0-beta.256 (JENNIE): the first CALC of the upper furnace suspension (was ua0w 289.3 kW/K, bed and exit both at 850 C) took its
      bed from a plant screen. Replaced by the design anchor of beta.348 below, with the same sinks (git history has the old working) */
@@ -232,6 +234,34 @@ const AN_BB = {
 function anBbMeanH(phi, a, b) {
   const k = -Math.log(Math.max(1e-12, phi));
   return Math.abs(k) < 1e-6 ? 1 : (Math.exp(-k * a) - Math.exp(-k * b)) / (k * (b - a));
+}
+/* Phase 11 AOI 2026-11-29 (phase thread; MEI mei-storage-time-constants-2026-11-29.md): THE BED HEAT CAPACITY AT ITS TEMPERATURE.
+   The bed is the FHI P2S7 Tab 3 silica sand + ash (the ash has no design cp, NO-SOURCE: quartz is taken for the whole bed). The cp was
+   0.84 kJ/kg K, quartz near 100 C; at the 150 MW bed (~870 C) quartz is ~1.17, so the bed heat capacity of the balance was 28 % low.
+   DESIGN-SRC (material property): NIST Chemistry WebBook SRD 69, silicon dioxide (quartz), Shomate equation (Chase 1998, NIST-JANAF 4th
+   ed.), cp = A + B t + C t^2 + D t^3 + E / t^2 J/mol K, t = T(K) / 1000, M 60.0843 g/mol:
+     alpha quartz 298 ~ 847 K: A -6.076591, B 251.6755, C -324.7964, D 168.5604, E 0.002548;
+     beta quartz 847 ~ 1996 K: A 58.75, B 10.279, C -0.131384, D 0.025210, E 0.025601.
+   CALC: 25 C 0.742, 500 C 1.203, 860 C 1.170 kJ/kg K. Below 298 K the 298 K value. The scan integrates m cp(T) dT, so the stored heat of
+   anStoredE uses the same integral (anBedH, no latent heat at the alpha / beta change: the scan has none either). Steady states do not
+   change (Cb is only in dTb/dt). */
+const AN_QZ = { M: 60.0843, Tt: 847, a: [-6.076591, 251.6755, -324.7964, 168.5604, 0.002548], b: [58.75, 10.279, -0.131384, 0.02521, 0.025601] };
+function anBedCp(T) {
+  const K = Math.max(298, Math.min(1996, (isFinite(T) ? T : 25) + 273.15)),
+    c = K < AN_QZ.Tt ? AN_QZ.a : AN_QZ.b,
+    t = K / 1000;
+  return (c[0] + c[1] * t + c[2] * t * t + c[3] * t * t * t + c[4] / (t * t)) / AN_QZ.M;
+}
+/* kJ/kg from 25 C: the integral of anBedCp (Shomate H: A t + B t^2 / 2 + C t^3 / 3 + D t^4 / 4 - E / t, kJ/mol) */
+function anBedH(T) {
+  const h = (c, K) => {
+      const t = K / 1000;
+      return c[0] * t + (c[1] * t * t) / 2 + (c[2] * t ** 3) / 3 + (c[3] * t ** 4) / 4 - c[4] / t;
+    },
+    K = Math.max(298, Math.min(1996, (isFinite(T) ? T : 25) + 273.15)),
+    Q = AN_QZ;
+  const kj = K < Q.Tt ? h(Q.a, K) - h(Q.a, 298.15) : h(Q.a, Q.Tt) - h(Q.a, 298.15) + h(Q.b, K) - h(Q.b, Q.Tt);
+  return (kj * 1000) / Q.M;
 }
 /* gas radiation (WSGG) + convection of the upper furnace gas at tg to the walls at tw, kW/K (AN_BB above) */
 function anBbUag(tg, tw) {
@@ -451,7 +481,7 @@ const AN_FG0 = anFgMol(89.5, 1, 0, 596, 12, 1 - 200 / 1822, 0);
    stores, so a judge of a steady design curve on a ramp minute can take out the stored heat that leaves or enters (dE/dt). Read only,
    changes no plant state. Only dE/dt has a meaning (absolute temperatures, no reference state). The terms are the same capacities the
    scan integrates, nothing new:
-   - bed: inventory U.bedI t x AN_BB.cpS x U.Tb (unit.js bed balance Cb);
+   - bed: inventory U.bedI t x anBedH(U.Tb) (the integral of the cp of the unit.js bed balance Cb);
    - lining: AN_BB.mRef kJ/K x U.Trf;
    - drum water and evaporative steel: U.Cw (T/H s per K) x AN_BB.kW x U.Tw (unit.js drum law, r = B.kW / kWe);
    - drum steam space and flash: AN_STORE.cs (T/H s per kg/cm2) x U.kWe x U.Pd (the same drum law);
@@ -472,7 +502,7 @@ function anStoredE(U) {
       else hx += n(K[k][0]) * n(m);
     }
   return (
-    n(U.bedI) * 1000 * B.cpS * n(U.Tb) +
+    n(U.bedI) * 1000 * anBedH(n(U.Tb)) +
     B.mRef * n(U.Trf) +
     n(U.Cw) * B.kW * n(U.Tw) +
     AN_STORE.cs * n(U.kWe) * n(U.Pd) +
