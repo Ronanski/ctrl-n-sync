@@ -150,10 +150,12 @@ const judge = (v, tg, tol, kind) => {
           [U.hpT1, U.hpT2].forEach((T, i) => o.push([AN_HP.h[i].Mm * anSteelCp(T) + AN_HP.h[i].Mw * cw(T), T]));
           return o;
         })(), Qp: (() => {
-          /* the pegging steam into the deaerator from the aux steam header (port aux.peg, SUZU; fw.js reads the same port): heat from outside
-             the turbine, kW = m (h - hf(T)) */
-          const p = U.pt && U.pt['aux.peg'], T = U.da && U.da.T;
-          return p && isFinite(+p.m) && +p.m > 0 ? (+p.m / 3.6) * (+p.h - hw(T)) : 0;
+          /* the pegging steam into the deaerator from the aux steam header (port aux.peg, SUZU; fw.js reads the same port), kW = m (h - hf(T)),
+             only the share the header takes from the main steam (PCV-AS1010, U.asF.w1010): that steam is outside U.ms (the turbine CV
+             flow, RIN 2026-11-29), so its heat is not in qT. The share from the cold reheat (PCV-AS1020, w1020) is HP exhaust, already in
+             U.ms: counting it would count its heat twice */
+          const p = U.pt && U.pt['aux.peg'], T = U.da && U.da.T, F = U.asF || {}, wa = +F.w1010 || 0, wr = +F.w1020 || 0;
+          return p && isFinite(+p.m) && +p.m > 0 ? (wa + wr > 0 ? wa / (wa + wr) : 0) * (+p.m / 3.6) * (+p.h - hw(T)) : 0;
         })(), hr: { W: U.pt && U.pt.shaft ? U.pt.shaft.W : NaN, Pm: U.Pm, xhp: U.pt && U.pt['ext.w_hp'] ? U.pt['ext.w_hp'].x : null, xlp: U.pt && U.pt['ext.w_lp'] ? U.pt['ext.w_lp'].x : null, Qgen: U.pt && U.pt['q.ccw.YUI'] ? U.pt['q.ccw.YUI'].Q : NaN, pH: U.tb && U.tb.pH, pI: U.tb && U.tb.pI } /* RIN: the steam path to U.MW split */, PAsv: sv('FICFA1071'), SAsv: sv('FICFA1081') /* the DCS air demands: PA = S1-LN12 + LN14, SA = the rest of LN5 (AOI 2026-11-27; FICFA1071 / FICFA1081 both REMOTE on the ABC-006 LN5 air demand, OPERATOR_GUIDE 1.2 and 5.4) */, O2: U.o2v, O2bal: window.LS_FG && typeof LS_FG.o2dry === 'function' ? LS_FG.o2dry(U.Fc, air.reduce((a, b) => a + (b || 0), 0)) : NaN /* AOI: the dry O2 the FHI Tab 2 mole balance gives at this coal and air (the judge below the DCS minimum air) */, eff: fuel > 0 ? (100 * steam) / fuel : NaN, trip: !!(AN.soeTrip && AN.soeTrip().mft.on)
       };
     });
