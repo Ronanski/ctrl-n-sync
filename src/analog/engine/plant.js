@@ -554,6 +554,8 @@ function anFlashG(Pd, Tw, col) {
 /* 3.2.3-beta.182 (Mina S177-3, beta.177 shutdown: the drum level stood at +218.83 mm for 6.7 h while the bottled boiler cooled, no
    shrink): ON. It was OFF until the drain valves (lower header drain, MBD, CBD) were in the Training; they are since beta.51. Probe (Hot restart, faster cooling): water 309 -> 292 C, level +166 -> -199 mm */
 const AN_THERM = { vEvap: 147, on: true }; /* not in AN_CYC: a loaded state replaces AN_CYC's fields */
+/* read by the acceptance sweep snap (tools/accept/part1.cjs drum.mo: the water outside the drum, kg); numbers only, no behaviour */
+if (typeof window !== 'undefined') (window.AN_THERM = AN_THERM), (window.anWaterRho = anWaterRho);
 /* Phase 11 (KANA, 2026-11-27, GO FIX 11 rank 7): SHRINK AND SWELL of the drum level from the steam in the risers (natural circulation),
    replacing the lag term ks 10 mm per kg/cm2 / tauS 60 s (NO-SOURCE). The water walls and the evaporator panels carry a mixture of water
    and steam bubbles up to the drum; the bubbles take room that the water would fill, so the drum shows
