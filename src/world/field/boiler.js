@@ -415,6 +415,17 @@ FIELD.add(lane, [
     rel: d.replace(/^Air preheater /, ''), src: 'IO list STN103 ' + a + '; DITL-43 output ' + o + ' (field contact on the output wire)' })));
 }
 
+/* 12. Phase 11 (AOI 2026-11-29, Cold ID fan start): the air preheater drive panel NOT TRIP contact, DITL-43 input row 5 "AIR PREHEATER NOT
+   TRIP" I.0651 = IO list STN103 I.0651 XA-FA1052M1 "#1 Air preheater electric trouble" (the trouble relay wired as a not-trip contact,
+   made while the drive is healthy, stopped or running). It had no source: the 150 MW save carried it as a set bit, and a Cold load (the
+   cold DITL clears every field bit) left it 0, so the APH inverter of DITL-43 (03b-sim.js invStep, INV ok row 4) took it as a trip,
+   refused the START COMMAND, and DITL-25B rows 27 ~ 29 (APH RUNNING / SPEED NOT LOW / NOT L.L.) blocked the ID fan start. Same as the
+   other APH panel contacts (sections 8 and 11): a field state at the documented normal service state, made (1); the trainer trips it. */
+FIELD.state(lane, [{ id: 'FA1052.notTrip', tag: 'XA-FA1052M1', normal: 1, t: 'Air preheater drive electric trouble (trip)', g: 'Air and flue gas',
+  src: 'IO list STN103 I.0651 XA-FA1052M1 "Air preheater electric trouble"; DITL-43 row 5 AIR PREHEATER NOT TRIP (made in service)' }]);
+FIELD.add(lane, [{ stn: 3, di: 1, tag: 'XA-FA1052M1', adr: 'I.0651', sheet: 'DITL-43', v: (U, X) => X.state('FA1052.notTrip'), rel: 'drive not tripped',
+  src: 'IO list STN103 I.0651; DITL-43 input row 5 AIR PREHEATER NOT TRIP' }]);
+
 /* Phase 6 (2026-11-26, PC read of the limestone sheets 160 / 190 and the limestone O&M 2.10.3 / 2.10.4 / 2.10.7 / 2.10.8): the seal pressure
    switches of the two silo dome valves, vent PS-LM1814A (I.016B) and balance PS-LM1814B (I.016C). The O&M: seal > 5 bar = the dome valve
    is closed and sealed, < 5 bar while it is open. The as-built sheets take the close / open fault from ZSO / ZSC (I.017B ~ I.017E), not from
