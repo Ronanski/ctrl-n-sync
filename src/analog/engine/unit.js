@@ -3959,7 +3959,7 @@ function anHxRun(U, dt, tsat) {
     {
       Tg: tG,
       mG: isFinite(U.mG) ? U.mG : 0,
-      Tb: isFinite(U.Tu) ? U.Tu : U.Tb /* beta.256: the panels see the upper furnace mean (AN_BB) */,
+      Tb: isFinite(U.TuP) ? U.TuP : isFinite(U.Tu) ? U.Tu : U.Tb /* the panels see the mean of their own zone (Phase 11 AOI zoned profile, cfb.js anBbSus); beta.256 the whole-height mean */,
       phi: isFinite(U.phi) ? U.phi : 0,
       Tamb: U.Tamb,
       Tm0: U.hxT0,
@@ -4465,9 +4465,9 @@ function anUnitStep0(dt) {
           p = [hm.p1, hm.p2].filter(isFinite);
         /* beta.342: the metal is weighted by each panel conductance (uaP1 / uaP2 of hx.js) */
         const Tp = p.length === 2 && typeof AN_HX !== 'undefined' ? (AN_HX.uaP1 * p[0] + AN_HX.uaP2 * p[1]) / (AN_HX.uaP1 + AN_HX.uaP2) : p.length ? p.reduce((a, v) => a + v, 0) / p.length : U.Tw;
-        return { U: p.length ? p.length * uaP * anBbPanF(isFinite(U.Tu) ? U.Tu : U.Tb, Tp, phi) : 0 /* beta.286: gas + solids (AN_BB fgP) */, T: Tp };
+        return { U: p.length ? p.length * uaP * anBbPanF(isFinite(U.TuP) ? U.TuP : isFinite(U.Tu) ? U.Tu : U.Tb, Tp, phi) : 0 /* beta.286: gas + solids (AN_BB fgP) */, T: Tp };
       })() /* the SH panels: conductance and metal of the last scan */,
-      sus = anBbSus(U.Tb, U.Tw, gcp, phi, up, U.Tu) /* the suspension above (uag at the mean Tu of the last scan) */,
+      sus = anBbSus(U.Tb, U.Tw, gcp, phi, up, isFinite(U.TuW) ? U.TuW : U.Tu) /* the suspension above (uag at the wall zone mean of the last scan) */,
       qWu = sus.qW /* kW, the suspension to the upper walls (both signs) */,
       qSol = qWu + qRW /* kW, to the furnace walls: the upper walls + through the lower refractory */,
       qPan = isFinite(U.hxQp) ? U.hxQp : 0 /* kW, to the in-furnace SH panels (hx.js, last scan, from Tu) */,
@@ -4505,6 +4505,8 @@ function anUnitStep0(dt) {
     /* the furnace exit gas and the mean of the upper furnace (the panels of hx.js take Tu): the suspension above */
     U.tgF = sus.tgF;
     U.Tu = sus.Tu;
+    U.TuW = sus.TuW;
+    U.TuP = sus.TuP;
     U.gcp = gcp;
     /* 1.0.0-beta.14 (JENNIE, live test F-t): only the water wall leak leaves the furnace with the gas. The economizer leak enters the
        gas at the No.1 economizer (hx.js, I.mL), after the superheaters and reheaters: adding it here sent its mass through the SH / RH
