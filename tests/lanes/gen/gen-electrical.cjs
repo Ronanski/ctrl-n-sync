@@ -84,17 +84,17 @@ const { load } = require(path.join(root, 'tools', 'trace', 'world.cjs'));
   ok(same(r.p.If, r.g.If, 1e-6), 'one generator: page field ' + r.p.If.toFixed(2) + ' A = TCS ' + r.g.If.toFixed(2) + ' A');
   const Ip = r.MW / (Math.sqrt(3) * r.p.kV * r.p.pf);
   ok(same(r.p.kA, Ip, 0.01 * Ip), 'page current = P / (sqrt3 V pf) ' + Ip.toFixed(3) + ' kA');
-  /* the stator and cooling gas temperatures go to their design value: cold gas = cooling water + 8 K (37 C water -> 45 C gas, GAE-2013-0136
-     R2 / nameplate 310SD18-613), stator = cold gas + 78 K x (I / 7.384 kA)^2 (123 C limit by RTD at the rating, GEE-2014-0322 R2 p4), lag 600 s */
-  const th = () => JSON.parse(E.js(`JSON.stringify({ts:AN.unit.genT.ts.slice(),ta:AN.unit.genT.ta.slice(),cw:AN.unit.acT2,kA:AN.gen().kA})`));
+  /* the stator and cooling gas temperatures go to their design value: cold gas = cooling water + 8 K x cooler duty / 1,792 kW (37 C water ->
+     45 C gas at the rating, GAE-2013-0136 R2 / nameplate 310SD18-613; fixed flows, PPE-14-0733 400 m3/h, so the approach goes with the duty), stator = cold gas + 78 K x (I / 7.384 kA)^2 (123 C limit by RTD at the rating, GEE-2014-0322 R2 p4), lag 600 s */
+  const th = () => JSON.parse(E.js(`JSON.stringify({ts:AN.unit.genT.ts.slice(),ta:AN.unit.genT.ta.slice(),cw:AN.unit.acT2,kA:AN.gen().kA,qc:AN.unit.pt['q.ccw.YUI'].Q})`));
   const t0 = th();
   E.step(1);
   const t1 = th(),
-    air = t1.cw + 8,
+    air = t1.cw + 8 * (t0.qc / 1792),
     a = 0.5 / 600,
     eTa = t0.ta.map(v => v + (air - v) * a),
     eTs = t0.ts.map(v => v + (air + 78 * (t1.kA / 7.384) ** 2 - v) * a);
-  ok(t1.ta.every((v, i) => Math.abs(v - eTa[i]) < 2e-3), 'cooling gas after the coolers goes to the cooling water + 8 K (45 C gas at 37 C water, nameplate 310SD18-613) = ' + air.toFixed(1) + ' C');
+  ok(t1.ta.every((v, i) => Math.abs(v - eTa[i]) < 2e-3), 'cooling gas after the coolers goes to the cooling water + 8 K x ' + (t0.qc / 1792).toFixed(3) + ' (duty / rated 1,792 kW; 45 C gas at 37 C water at the rating, nameplate 310SD18-613) = ' + air.toFixed(1) + ' C');
   ok(t1.ts.every((v, i) => Math.abs(v - eTs[i]) < 2e-3), 'stator coil goes to ' + (air + 78 * (t1.kA / 7.384) ** 2).toFixed(1) + ' C at ' + t1.kA.toFixed(2) + ' kA (123 C at 7.384 kA)');
   /* the generator losses = the segregated loss test LM-GEE-2014-0822 R0 p31 (2,032 kW at 176.5 MVA): armature 3 I^2 Ra, field If^2 Rf,
      exciter 29 kW (If / 1,141)^2, stray 283 kW (I / In)^2, core 388 kW V^2, friction and windage 875 kW n^3; the coolers get it less the
@@ -180,10 +180,15 @@ const { load } = require(path.join(root, 'tools', 'trace', 'world.cjs'));
   E3.js("WORLD.ftrip('gen.52g',true)");
   let vMin = 9,
     vMax = 0,
-    vhz3 = 0;
+    vhz3 = 0,
+    nPk = 0,
+    tNrv = -1;
   for (let i = 0; i < 20; i++) {
     E3.step(1);
-    const v = +E3.js('AN.unit.gen.V');
+    const v = +E3.js('AN.unit.gen.V'),
+      nr = JSON.parse(E3.js('JSON.stringify({n:AN.unit.tb.rpm,a:AN.unit.dev.nrv.ex3p.p,b:AN.unit.dev.nrv.ex3s.p})'));
+    nPk = Math.max(nPk, nr.n);
+    if (tNrv < 0 && nr.a === 0 && nr.b === 0) tNrv = i + 1;
     vMin = Math.min(vMin, v);
     vMax = Math.max(vMax, v);
     vhz3 = Math.max(vhz3, +E3.js("AN.unit.pt['relay.gen'].x.vhz"));
@@ -191,6 +196,10 @@ const { load } = require(path.join(root, 'tools', 'trace', 'world.cjs'));
   const r3 = JSON.parse(E3.js(`JSON.stringify({st:AN.unit.tb.st,trip:!!(AN.unit.tc&&AN.unit.tc.trip),f41:AN.unit.gen.f41,lo:AN.unit.lo86,b52:AN.unit.pt.gen.x.b52g,el:AN.elec(),c:AN.turbine('gen',{op:'close52g'})})`));
   E3.step(2);
   const st3 = E3.js('AN.unit.tb.st');
+  /* load rejection (RIN 2026-11-28): with the steam to the turbine cut by the PLU the deaerator flashes back up its extraction line;
+     the No.3 swing checks (azbil VCL-5101-H, tcs-dev.js) shut on that reverse flow, so the back-steam cannot hold the overspeed */
+  /* the time itself follows the turbine side (the speed and PLU of RIN, turbine-rejection.cjs judges the peak): here only that they shut */
+  ok(tNrv > 0, '52G trip: extraction No.3 NRVs shut by reverse flow ' + tNrv + ' s after 52G opens (speed peak ' + ((nPk / 3600) * 100).toFixed(1) + ' %)');
   ok(r3.st === 'roll' && r3.b52 === 0 && !r3.trip && r3.f41 && !r3.lo.a && !r3.lo.b && vMin > 0.9 && vMax < 1.1 && r3.el.exp < 0 && Math.abs(r3.el.exp + r3.el.aux + r3.el.uatLoss + r3.el.mtLoss) < 1e-6 && st3 !== 'sync' && st3 !== 'load',
     '52G trip: open, turbine not tripped, field on, voltage ' + vMin.toFixed(3) + ' ~ ' + vMax.toFixed(3) + ' pu, peak V/Hz ' + vhz3.toFixed(1) + ' % (relay.gen), house load ' + r3.el.aux.toFixed(1) + ' MW from the grid, no reclose while the trip stands');
   E.js("AN.turbine('trip')");
