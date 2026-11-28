@@ -200,18 +200,20 @@ const AN_STORE = { cs: 3.6 * (13 + 32 + 0.4 * ((Math.PI / 4) * (0.3874 ** 2 * 13
      EVP. inlet hdr 3.00 + outlet hdr 3.72 + tube 23.06 (161 - 163) = 191.24 t; + the furnace water walls out of "all panels and
      division walls" 367.50 t (items 1 - 140; the sheet does not split water walls from the steam-cooled backpass walls, finding (c)):
      DERIVED by heated area at one weight per m2 of membrane wall, furnace walls 2 x (15.5067 + 7.6835) m x (FL 42.527 - FL 6.4) =
-     1675.6 m2 (FHI Tab 2 combustor, grate FL 6.4 to the furnace top FL 42.527 of K1AU3C-201) against the backpass walls 1130 m2 (hx.js AN_HX.wA) -> 219.5 t. Total 410.7 t x 0.5 kJ/kg K.
+     1675.6 m2 (FHI Tab 2 combustor, grate FL 6.4 to the furnace top FL 42.527 of K1AU3C-201) against the backpass walls 1130 m2 (hx.js AN_HX.wA) -> 219.5 t. Total 410.7 t x the steel cp at Tw (fw.js anSteelCp, Incropera Table A.1: 0.56 at 335 C; was 0.5, MEI 2026-11-29).
      NOT counted, finding (c): item 169 LINK PIPE 95.93 t (the sheet does not name its circuit) and the furnace roof;
      the drum heads are inside the 94 t row (head thickness: D-103 NOT IN DOCS, not needed with the weight row).
-   Values (headless 2026-11-29): 150 MW (335.5 C, 16.1 m3 steam) 1010 (was 984); 45 MW (313.9 C) 1023; cold 100 C, no void 1089; 30 C 1110 */
-const AN_CW = { vDc: 18.7, vR: 69.9, vDr: 9.8, mSt: 94.0 + 46.62 + 20.84 + 3.0 + 3.72 + 23.06 + (367.5 * 1675.6) / (1675.6 + 1130), cSt: 0.5 };
+   Values (headless 2026-11-29): 150 MW (335.5 C, 16.1 m3 steam) 1010 (was 984); 45 MW (313.9 C) 1023; cold 100 C, no void 1089; 30 C 1110.
+   With the steel cp at Tw (anSteelCp, MEI 2026-11-29), the steel part moves by 410.7 t x (cp(Tw) - 0.5) / 0.554 (CALC): 150 MW +47.8,
+   45 MW +40.3, 100 C -20.2, 30 C -47.7 */
+const AN_CW = { vDc: 18.7, vR: 69.9, vDr: 9.8, mSt: 94.0 + 46.62 + 20.84 + 3.0 + 3.72 + 23.06 + (367.5 * 1675.6) / (1675.6 + 1130) };
 function anCwOf(U) {
   const T = Math.max(0.5, Math.min(349.5, isFinite(U.Tw) ? U.Tw : 30)),
     vs = isFinite(U.vsR) ? Math.max(0, Math.min(AN_CW.vR, U.vsR)) : 0,
     vd = isFinite(U.vDr) ? U.vDr : AN_CW.vDr /* the drum water at the level read (plant.js anDrumWaterV); 9.8 m3 = NWL */,
     mw = (anWaterRho(T) * (AN_CW.vDc + AN_CW.vR - vs + vd)) / 1000 /* t */,
     dh = anHxHw(T + 0.5) - anHxHw(T - 0.5) /* kJ/kg K */;
-  return (mw * dh + AN_CW.mSt * AN_CW.cSt) / 0.554;
+  return (mw * dh + AN_CW.mSt * anSteelCp(T)) / 0.554 /* steel cp at Tw (fw.js anSteelCp, Incropera Table A.1; was 0.5 = cSt) */;
 }
 const AN_UNIT = {
   on: false,

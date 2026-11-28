@@ -52,7 +52,7 @@
      70 % gas to RH, 60 % gas to SH) give the control range the damper pair was sized for: RH share 40 - 70 %. With 0 - 90 deg the
      chain gave 13 - 88 % at 150 MW (RH 0 % / SH 100 % and back), far past it; with 15 - 90 deg it gives 28 - 73 %.
      Check: both dampers full open -> RH pass 48.6 % of the gas; the vendor design flows give 49.1 % (p8 / p11).
-   - Tube metal: GA p6 K1AU3A-201 (SH 353.26 t, RH 243.1 t, steel 0.5 kJ/kg K); economizer metal 112.2 MJ/K:
+   - Tube metal: GA p6 K1AU3A-201 (SH 353.26 t, RH 243.1 t, steel 0.5 kJ/kg K, x anSteelCp(T) / 0.5 in anHxStep); economizer metal 112.2 MJ/K:
      the economizer of the same GA table (team-files/plant-study/13-thermal-masses: loop 189.00 t + common link 15.83 t + headers
      19.59 t = 224.42 t) x 0.5 kJ/kg K (beta.292, JENNIE, was 120 MJ/K NO-SOURCE; the bank split below kept, each x 112.21 / 120). */
 const AN_HX = {
@@ -459,7 +459,11 @@ function anHxStep(U, I, dt) {
     sE3 = anHxSide(M.e3, mW, K.e3[1], Pe, h2, true),
     hEco = isFinite(sE3.h) ? sE3.h : anHxHw(M.e3);
   /* ---- metal ---- */
-  const up = (T, qg, qs, Mk) => Math.max(I.Tamb, T + ((qg - qs) * dt) / Mk);
+  /* Phase 11 KANA 2026-11-29 (MEI, phase11/mei-storage-time-constants-2026-11-29.md): the metal kJ/K above are the GA masses x
+     0.5 kJ/kg K, the steel cp near 150 C; at the metal temperature T the steel takes anSteelCp(T) (fw.js, Incropera Table A.1 plain
+     carbon steel, 0.434 at 27 C ... 0.685 at 527 C; DESIGN-SRC material property, the same law as the heater shells: one path).
+     Mk x cp(T) / 0.5: the SH and RH metal at 400 ~ 545 C holds +20 ~ +37 % */
+  const up = (T, qg, qs, Mk) => Math.max(I.Tamb, T + ((qg - qs) * dt) / ((Mk * anSteelCp(T)) / 0.5));
   M.wl = up(M.wl, gWl.q, sWl.q, K.wl[0]);
   M.p1 = up(M.p1, qP1, sP1.q, K.p1[0]);
   M.p2 = up(M.p2, qP2, sP2.q, K.p2[0]);
