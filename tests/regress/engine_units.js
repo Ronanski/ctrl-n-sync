@@ -47,7 +47,7 @@ const R=await page.evaluate(()=>{
    /* a vertical step in the table (two points with the same X, e.g. LN44 -1 -> 1 / 0) has two values at that X: checked just beside it */
    const dup=x=>t.filter(q=>q[0]===x).length>1;const cs=[];t.forEach((q,i)=>{if(!dup(q[0]))cs.push([q[0],q[1]]);if(i&&t[i-1][0]!==q[0])cs.push([(q[0]+t[i-1][0])/2,(q[1]+t[i-1][1])/2])});
    const sp=Math.abs(t[t.length-1][0]-t[0][0])||1;cs.push([t[0][0]-sp*.2,t[0][1]],[t[t.length-1][0]+sp*.2,t[t.length-1][1]]);
-   for(const [x,y] of cs){F[b.i[0]]=x;stepN(sh,1);const v=S.rt.v[b.o[0]];if(Math.abs(v-y)>1e-6*Math.max(1,Math.abs(y))){bad.push(sh.name+' '+(b.p.ln||b.tag||b.id)+' x '+x+' want '+y+' got '+v);break}}clean(S)}
+   for(const [x,y] of cs){F[b.i[0]]=b.fxneg?-x:x/* fxneg: LN55 reads PV - SV, its chart axis (phase11-ln55-axis-2026-11-29.md) */;stepN(sh,1);const v=S.rt.v[b.o[0]];if(Math.abs(v-y)>1e-6*Math.max(1,Math.abs(y))){bad.push(sh.name+' '+(b.p.ln||b.tag||b.id)+' x '+x+' want '+y+' got '+v);break}}clean(S)}
   ck(n&&!bad.length,'ABC F(X) ('+n+' blocks): every table point, every segment middle, below the first and above the last point','table values',bad.length?bad.length+' wrong: '+bad.slice(0,3).join('; '):'table values')}
  {const L=blocks('DIV').filter(([,,b])=>b.nu>=0&&b.de>=0&&b.o&&b.o.length);let bad=[];for(const [sh,S,b] of L.slice(0,40)){clean(S);const F=S.rt.force;F[b.nu]=50;F[b.de]=2;stepN(sh,2);const g=S.rt.v[b.o[0]];F[b.de]=0;stepN(sh,2);const z=S.rt.v[b.o[0]];if(!isFinite(z)||Math.abs(z-g)>1e-6)bad.push(sh.name+'#'+b.id+' '+g+'->'+z);clean(S)}
   ck(L.length&&!bad.length,'ABC DIV by zero ('+Math.min(40,L.length)+' blocks): output holds the last good value, never Inf / NaN','hold',bad.length?bad.slice(0,3).join('; '):'hold')}
