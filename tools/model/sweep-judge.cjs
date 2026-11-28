@@ -95,7 +95,7 @@ const CURVES = [
   ['Hot reheat flow, T/H', 'HRHf', hb7('hrh_TH'), 'load', 'HB PPE-14-0725'],
   ['Hot reheat pressure, ata', 'Prh', hb7('hrh_ata'), 'load', 'HB PPE-14-0725'],
   ['Final feedwater temperature, C', 'Tfw', hb7('fw_C'), 'load', 'HB PPE-14-0725'],
-  ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the boiler water storage rate of the minute (s.dMdt: drum + the 147 m3 outside it, R3-0-101)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0)],
+  ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the boiler water storage rate of the minute (s.dMdt: drum + the 147 m3 outside it, R3-0-101); the feedwater of the same minute (s.FWfm)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0), null, 'FWfm'],
   ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725; less the heat the feed heating train stores on a ramp, plus the DA pegging heat (MEI)']
 ];
 const at = (pts, x) => {
@@ -124,6 +124,11 @@ function judge(S) {
     if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
     /* + the water outside the drum (plant.js AN_THERM.vEvap 147 m3, hydro test K1AU3-R3-0-101): its density follows the drum pressure */
     if (isFinite(S[i].dMdt) && a && b && isFinite(a.mo) && isFinite(b.mo)) S[i].dMdt += ((b.mo - a.mo) / 1000) * 60;
+    /* the feedwater of the SAME minute (NANA 2026-11-29, item (b)): s.dMdt is the mass change over the minute before the sample, so the
+       feedwater it pairs with is the mean of that minute (trapezoid of the two samples), not the reading at its end. When the drum level
+       loop moves the feedwater fast (71 MW hold after the ramp: 218 -> 206 -> 198 T/H in two minutes) the end reading alone is 5 ~ 6 T/H
+       off the minute; with the minute mean, FW - steam - storage closes within 1.8 T/H on every minute of the 90 -> 60 MW leg */
+    if (isFinite(S[i].FWf) && isFinite(S[i - 1].FWf)) S[i].FWfm = (S[i].FWf + S[i - 1].FWf) / 2;
   }
   /* LOGGED DIFFERENCE (MEI 2026-11-28, team decision 2026-11-29 "FULL FORCE"; /mnt/project-files/phase11/mei-heat-rate-stored-heat-proposal-2026-11-28.md):
      the HB heat rate is a steady heat balance. On a ramp the feed heating train gives back (load down) or takes up the heat stored in
@@ -149,7 +154,7 @@ function judge(S) {
   const rows = [];
   let pass = 0,
     fail = 0;
-  for (const [label, key, pts, xb, doc, f, band] of CURVES) {
+  for (const [label, key, pts, xb, doc, f, band, vk] of CURVES) {
     const t = TOL[key] || { tol: null, kind: 'a' };
     let n = 0,
       ok = 0,
@@ -158,13 +163,14 @@ function judge(S) {
       if (s.trip) continue;
       const x = xb === 'mcr' ? (s.MSF / MCR) * 100 : (s.MW / 150) * 100,
         y0 = at(pts, x);
-      if (y0 == null || !isFinite(s[key]) || t.tol == null) continue;
+      const v = vk && isFinite(s[vk]) ? s[vk] : s[key];
+      if (y0 == null || !isFinite(v) || t.tol == null) continue;
       /* a derived target the sample cannot give (e.g. no s.O2bal recorded yet) counts as a miss, never as a skip */
       const y = f ? f(s, y0) : y0,
-        d = Array.isArray(y) ? Math.max(0, y[0] - s[key], s[key] - y[1]) : !isFinite(y) ? Infinity : band ? Math.max(0, y - s[key], s[key] - band.hi) : t.kind === 'p' ? Math.abs(s[key] / y - 1) * 100 : Math.abs(s[key] - y);
+        d = Array.isArray(y) ? Math.max(0, y[0] - v, v - y[1]) : !isFinite(y) ? Infinity : band ? Math.max(0, y - v, v - band.hi) : t.kind === 'p' ? Math.abs(v / y - 1) * 100 : Math.abs(v - y);
       n++;
       if (d <= t.tol) ok++;
-      if (!worst || d > worst.d) worst = { d, x, v: s[key], y: Array.isArray(y) ? y[0] + ' ~ ' + y[1] : band ? y + ' ~ ' + band.hi : y };
+      if (!worst || d > worst.d) worst = { d, x, v, y: Array.isArray(y) ? y[0] + ' ~ ' + y[1] : band ? y + ' ~ ' + band.hi : y };
     }
     const res = n === 0 ? 'NOT JUDGED' : ok === n ? 'PASS' : 'FAIL';
     if (res === 'PASS') pass++;
