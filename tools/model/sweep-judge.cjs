@@ -73,7 +73,7 @@ const CURVES = [
   ['Hot reheat pressure, ata', 'Prh', hb7('hrh_ata'), 'load', 'HB PPE-14-0725'],
   ['Final feedwater temperature, C', 'Tfw', hb7('fw_C'), 'load', 'HB PPE-14-0725'],
   ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the drum water storage rate of the minute (s.dMdt)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0)],
-  ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725']
+  ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725; less the heat the feed heating train stores on a ramp, plus the DA pegging heat (MEI)']
 ];
 const at = (pts, x) => {
   if (!pts || !pts.length) return null;
@@ -99,6 +99,27 @@ function judge(S) {
   for (let i = 1; i < S.length; i++) {
     const a = S[i - 1].drum, b = S[i].drum;
     if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
+  }
+  /* LOGGED DIFFERENCE (MEI 2026-11-28, team decision 2026-11-29 "FULL FORCE"; /mnt/project-files/phase11/mei-heat-rate-stored-heat-proposal-2026-11-28.md):
+     the HB heat rate is a steady heat balance. On a ramp the feed heating train gives back (load down) or takes up the heat stored in
+     its water and metal (LP heater shells, deaerator, HP heaters), so the turbine draws less (more) extraction per MW. That heat is
+     taken out of the cycle heat: P_st kW = sum over the vessels of C (T now - T a minute before) / 60 s (s.st, part1.cjs: the C the
+     model integrates). The deaerator pegging steam (s.Qp, kW) comes from the aux header, not the turbine, so it is put in: HR = (Q +
+     Qp - P_st) / MW, Q = the cycle heat of part1.cjs (s.HR x MW). At a hold P_st is 0 and with pegging closed Qp is 0: the row is the
+     raw heat rate. s.HRraw keeps the value before. The tolerance is unchanged */
+  for (let i = 0; i < S.length; i++) {
+    const s = S[i], a = i > 0 ? S[i - 1].st : null, b = s.st;
+    if (!isFinite(s.HR) || !(s.MW > 1)) continue;
+    let pst = 0;
+    if (a && b && a.length === b.length)
+      for (let k = 0; k < b.length; k++) {
+        const d = ((a[k][0] + b[k][0]) / 2) * (b[k][1] - a[k][1]);
+        pst += isFinite(d) ? d / 60 : NaN;
+      }
+    const Q = (s.HR * s.MW * 1000 * 4.1868) / 3600;
+    s.HRraw = s.HR;
+    s.Pst = pst;
+    s.HR = ((Q + (isFinite(s.Qp) ? s.Qp : NaN) - pst) * 3600) / 4.1868 / (s.MW * 1000);
   }
   const rows = [];
   let pass = 0,
