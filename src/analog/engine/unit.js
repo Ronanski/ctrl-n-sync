@@ -55,8 +55,7 @@ function anIdfN(m) {
    460 T/H, SH outlet 129 kg/cm2 G and 541 C, "Superheater Pressure Drop 16 kg/cm2" (drum 145 kg/cm2 G). rho = the mean of the
    saturated steam at the drum and the steam at the SH outlet (IF97, steam.js). Same law at every load and state; the flow is the steam
    through the SH (main steam to the turbine; the other outlets are taken after the SH outlet, as the drawing PD-012 shows).
-   Before: kdp = (drum - MSP) / MSF^2 of the plant snapshot at 150 MW (134.2 - 122.6 at 474.1 T/H), a constant fitted to one plant (NO-FIT-OK: history note)
-   reading with no density term (no-fit baseline, Audit 3 ranking 5). U.kdp is kept as the name the valve flow solve reads. */
+   U.kdp is kept as the name the valve flow solve reads. */
 /* The tap pressures inside the chain, PT-BR1130 (after SH panel #1 = spray 1 point) and PT-BR1150 (finishing SH inlet = spray 2
    point), are the drum less the share s1 / s2 of this drop. Phase 11 KANA 2026-11-28: the shares are the design spray points, the
    outlet pressure P2 of the spray valves at the MCR spray of FHI Fig 10 (2.7 % x 460 = 12.4 T/H): control valve data sheet
@@ -91,7 +90,7 @@ function anShKdp(U) {
    273.0 mm (ASME B36.10), at 474 T/H, 122.4 kg/cm2 G, 536 C: IF97 rho 35.3 kg/m3, 31.7 m/s, Colebrook f 0.0125 (e 0.046 mm, Re 1.4e7),
    Crane K (LR elbow 0.2, gate 0.1, MOV 0.1, 45 0.2, split 0.5, tee branch 1.0): 18" 1.41 + 12" 0.34 = 1.74 kg/cm2. The BOM lengths are
    all the MS installation pipe of each size (the isometrics M1-201 ~ 214 are not in the documents), so this drop is an UPPER BOUND.
-   Before: kln = (MSP - PT-MS1006) / MSF^2 of the 150 MW start (0.50 kg/cm2 at 464 T/H; a constant from the snapshot taps, no density; NO-FIT-OK: history note) */
+*/
 /* Phase 11 RIN 2026-11-28 (one owner of the line drop from here on, phase thread): WHICH FLOW EACH SECTION CARRIES, flow diagram PD-011
    rev 0 2015-03-03 (A1-0-001-R0 p8; YUA /mnt/project-files/rin-ms-line-pd011-2026-11-28.md). Along the line from the SH outlet: FT-MS1031,
    PT-MS1002 (the MSP), the 8" blow-off take-off to PCV-MS1001, ZV-MS1001, the gear stop valve V-MS1001, PT-MS1901-1/2, PT-MS1006-1/2,
@@ -211,7 +210,7 @@ const AN_UNIT = {
   vRate: 0.1,
   MWinit: 4.5 /* MW: TCE190 LOAD CONTROL(1) p.132 initial load set 4.5 MW (3 %) outside hot mode (7.5 MW, 5 %, hot mode: the ATS sets
     U.MWinit from TCS.init, tcs.js); this is the value before an ATS start */,
-  rateUp: 7.5 /* MW/min = 5 % / min (PR-OPE-5002 LOAD UP), AI0421 max load-up rate 0 ~ 5 %/min */,
+  rateUp: 7.5 /* MW/min = 5 % / min of 150 MW: the top of the TCS load up rate, AO TCE970-2 MAX TURBINE LOAD UP RATE 0 ~ 5 %/MIN (TCE185, rin-lms027-reads), AI0421 0 ~ 5 %/min */,
   tauT: 362 /* metal over steam: SH steel 232 t (B-0-001) x 0.5 kJ/kg K = 116 MJ/K, over 128 kg/s x 2.5 kJ/kg K = 0.32 MW/K */,
   tauO2: 20,
   mcr: 460 /* T/H, boiler MCR (SECT_7) */,
@@ -220,8 +219,7 @@ const AN_UNIT = {
        M.3220 "52G1 OPENED (BC FROM S2)" <- I.0932 "GCB 52G1 off"): the station wiring broadcasts the S2 inputs to S1 (bcast below,
        so one input of the operator trips the whole DCS). The TCS closes the turbine valves (closing times AN_TBV, turbine.js, derived from the actuator and trip oil data): no steam to the
        turbine, MW 0; the HP bypass (ABC-050) and the blow-off (ABC-013) take the steam. TURBINE TRIP is an MFT first out of the
-       DITL (STN104 memory list M.053F / B.125F "TURBINE TRIP FIRST OUT"; PR-OPE-5003: the alarm is bypassed only for a normal
-       shutdown), so the boiler trips with the turbine and cools down through the bypass; the pulse M.0124 / M.0256 of ABC-050 is
+       DITL (STN104 memory list M.053F / B.125F "TURBINE TRIP FIRST OUT"), so the boiler trips with the turbine and cools down through the bypass; the pulse M.0124 / M.0256 of ABC-050 is
        also for HOUSE LOAD / 52G OPEN (I.0932 / I.0937), where the boiler keeps running (not in the trip test).
      - NO BFWP RUNNING (ABC-010 M.3343 / M.3344 <- STN103): the feedwater flow is 0 whatever the valve (FICFW1007 and the start-up
        valve LICBR1001B: plant.js pr.mul); the drum level falls at the steam flow (plant.js integrating level) to the low low
@@ -256,8 +254,8 @@ const AN_UNIT = {
      ambient, no coal, turbine valves shut (U.turb false until the turbine is rolled, M4 step 4). The physics added here:
      - FIRING = coal + oil of the four start-up burners (ABC-003A ~ D FICDO1043A ~ D, PV SI0070 / 0380 / 0460 / 0480 = AI0515 / 0546 /
        0517 / 0548 0 ~ 3.5 T/H after the gate of the SUPPLY OIL VALVE CLOSE M.3410 / 3411 / 3416 / 3417). One T/H of oil makes ao
-       times the steam of one T/H of coal (ao = 2.55: PR-OPE-5002 "2.55 TPH coal = 1 TPH diesel"; the heating values of the design
-       data Tab_1 are an image without text); the offset of the firing line (m0 - a x F0) fades out below
+       times the steam of one T/H of coal (ao = the diesel LHV over the coal LHV, the two heats of cfb.js AN_BB: 42.7 MJ/kg over FHI
+       Tab 3 3,662 kcal/kg = 2.78, DERIVED); the offset of the firing line (m0 - a x F0) fades out below
        30 % of the anchor coal so that a small fire makes a small steam flow and the anchored behaviour above stays the same.
      - WATER HEAT-UP: below the saturation temperature of the drum pressure the firing heats the water (no steam): Cw (T/H) x s of
        steam-equivalent per C of the boiler water (ASSUMED 200 t of water: 200 t x 4.19 MJ/t/C / 2000 MJ/t x 3600 = 1508); at
@@ -272,7 +270,7 @@ const AN_UNIT = {
   Tamb: 30,
   /* Phase 11 KANA: the SH / RH tube metal (shM / rhM) and the old lumped gas UAs (shUA / rhUA) are deleted: the scan uses the hx.js banks
      (AN_HX [metal kJ/K] per bank, GA p6 K1AU3A-201: SH 353.26 t, RH 243.1 t x 0.5 kJ/kg K) */
-  ao: 2.55 /* PR-OPE-5002 4.3.x: "Approximately: 2.55 TPH coal = 1 TPH diesel" (2.2.0-beta.15; beta.14 had 2 ASSUMED) */,
+  ao: 42700 / (3662 * 4.1868) /* = 2.78, DERIVED: diesel LHV 42.7 MJ/kg (textbook, cfb.js AN_BB.lhvO) / coal LHV 3,662 kcal/kg (FHI Tab 3, AN_BB.lhvC) */,
   /* 2.2.0-beta.15 (M4 step 2, coal transfer): the coal burns only in a hot bed: burnt share 0 at 350 C, 1 at 600 C; the rest leaves
      unburnt. 3.2.3-beta.91 sources: Tburn1 600 = PR-OPE-5002 continuous feeding above 600 C. Tburn0 is bounded, not given: below 400 C,
      because PR-OPE-5002 (start-up 6.x b / c) batch-fires at 400 ~ 450 C and checks the CO, SOx and lower furnace temperature rise of
@@ -292,8 +290,8 @@ const AN_UNIT = {
   tauB: 900,
   Tb0: 850,
   /* 3.2.0-beta.15 (phase B, utilities): CONDENSER VACUUM. The turbine exhausts to the condenser, cooled by the seawater pumps (SWP-A ~ C
-     M.3353 ~ M.3355) with the condensate pumps (CP-A / B M.3350 / M.3351) taking the water out (PR-OPE-5002: SWP, CEP and VACUUM UP
-     before the turbine is rolled). The vacuum (share 0 ~ 1) rises in vacUp s once a SWP and a CEP run (vacUp below, ED 066 p15) and is
+     M.3353 ~ M.3355) with the condensate pumps (CP-A / B M.3350 / M.3351) taking the water out (the TCS roll permissive asks the
+     vacuum, below). The vacuum (share 0 ~ 1) rises in vacUp s once a SWP and a CEP run (vacUp below, ED 066 p15) and is
      lost in vacDn s when they stop (1 min, NO-SOURCE: no vacuum decay curve in the docs). The turbine cannot be rolled below 90 %; a
      turning or loaded turbine is tripped by the TCS below 60 % (LOW VACUUM TRIP -> ABC-050 I.0400 TURBINE TRIP) */
   vacUp: 1846 /* ED 066 p15: starting ejector 0.345 kg/cm2 A at 20 min, 65 % of full vacuum */,
@@ -350,7 +348,7 @@ function anUnitVal(list) {
   }
   return NaN;
 }
-/* x: one value for every block, or a function of the index (2.2.0-beta.11: each transmitter keeps its own offset of the snapshot) */
+/* x: one value for every block, or a function of the index (each transmitter of a list its own value) */
 function anUnitWrite(list, x) {
   list.forEach(([S, b], i) => {
     const s = S.rt.st[b.id];
@@ -360,7 +358,7 @@ function anUnitWrite(list, x) {
     const r = b.rng,
       y = r ? Math.max(r.lo, Math.min(r.hi, xi)) : xi;
     s.val = s.act = y;
-    s.src = 1; /* beta.530 (AKIHO): the model writes this point: it is live (the 150 MW snapshot seed sets s.snap only) */
+    s.src = 1; /* beta.530 (AKIHO): the model writes this point: it is live (a start seed sets s.snap only) */
   });
 }
 /* the value of every block of the list now (anchor of "Start at 150 MW"), kept on the list */
@@ -382,7 +380,7 @@ function anUnitStop() {
     }
   U.cold = false;
   U.turb = true;
-  U.etLvl = NaN; /* 3.2.0-beta.63: the expansion tank starts again at its level of 27.PNG (AN_MU) */
+  U.etLvl = NaN; /* 3.2.0-beta.63: the expansion tank level starts again from its start value (AN_MU) */
   U.cwPrime = NaN; /* live test #50: the closed cooling loop primed as V-CW1001 of the start state (AN_MU) */
   U.mt = {};
   U.iaP = U.paP = NaN; /* 3.2.0-beta.68: the air tanks are set again by the start state (AN_AIR) */
@@ -796,7 +794,7 @@ function anUnitStart() {
   /* 3.2.0-beta.23: the bed thermocouples on the logic sheets (the bed temperature, see the step), by their I/O list address; the
      cyclone outlet and seal pot thermocouples are on no sheet (their pages read U.gCy / U.gSp) */
   U.tbed = AN_IO_T.bed.map(k => anUnitAIs(k)).filter(l => l.length);
-  /* 3.2.0-beta.39 (roadmap 2, HMI thread: in Cold, all fans stopped, the air preheater outlet kept the 150 MW snapshot): the air
+  /* 3.2.0-beta.39 (roadmap 2, HMI thread: in Cold, all fans stopped, the air preheater outlet kept its 150 MW value): the air
      preheater outlet air temperatures TT-FA1086 / 1087 (SA, ABC-003A) and TT-FA1076 / 1077 (PA, ABC-006) follow the hot gas like
      the bed thermocouples; the SA pressures PT-FA1085 (SAF outlet, ABC-057) and PT-FA1088 (hot SA, ABC-003A) go with the square
      of the SA flow FT-FA1081 (fan law). The ID fan speed ST-LO1756 (ABC-008 AI0481) is the hydraulic coupling PICFG108 over the
@@ -814,7 +812,7 @@ function anUnitStart() {
      into this build had no U.idfN and the Worker engine stopped at each scan (TypeError U.idfN is not a function, plant frozen) */
   U.idfRpm = [350, 1140];
   U.idfCrv = AN_IDF_CRV;
-  /* ---- 3.2.0 roadmap 3 (starting points: Cold = a cold plant, not the 150 MW snapshot) and the P1 fix queue of
+  /* ---- 3.2.0 roadmap 3 (starting points: Cold = a cold plant, not the 150 MW state) and the P1 fix queue of
      docs/versions/v3.2.0/INSTRUMENT_VALVE_COVERAGE.md ---- */
   /* P2 #14: the second drum pressure transmitter PT-BR1001-2 (ABC-010 AI0385) reads the drum too (it kept 134.1 kg/cm2 in a cold plant) */
   U.drum = U.drum.concat(anUnitAIs(s1 + '|AI0385'));
@@ -824,7 +822,7 @@ function anUnitStart() {
   /* the first stage pressure of the turbine is not the only pressure that goes with the turbine steam: extraction no.4 PT-TS1022 (ABC-056,
      deaerator heating steam) too */
   U.pist = U.pist.concat([ais('ABC-056', 'AI0562')].filter(l => l.length));
-  /* temperatures that kept the 150 MW snapshot in a cold plant (roadmap 3), each written from the model with the metal lag:
+  /* temperatures that kept their 150 MW value in a cold plant (roadmap 3), each written from the model with the metal lag:
      - TT-CR1004 cold reheat (ABC-051): the HP turbine exhaust (the anchor 370 C moves with the main steam) and the HP bypass outlet
        TT-MS1022 (after its spray), mixed by their steam; no steam = it cools to the ambient
      - TT-CR1005-1 / -2 (ABC-019, after the RH spray): the cold reheat less the cooling of the RH spray (39 C at the anchor spray)
@@ -868,7 +866,7 @@ function anUnitStart() {
     X.T = {};
   }
   /* P1 #1: VALVE POSITION = VALVE COMMAND. The position transmitter (ZT) of a damper / control valve follows the command of its station
-     (actuator lag tauZT, ASSUMED 3 s); before, it kept the snapshot (ZT-FA1053-1 35 % with the damper shut in a cold plant) */
+     (actuator lag tauZT, ASSUMED 3 s) */
   U.tauZT = 3;
   const manOut = (k, t) => {
     const x = shOf(k),
@@ -978,7 +976,7 @@ function anUnitStart() {
   anFwStart(U); /* Phase 11 (NANA): PT-CD1104 is written by the deaerator model */
   anBoilerStart(U); /* 3.2.1 SEULGI: the boiler-side plant model (boiler.js) */
   U.on = true;
-  /* 3.2.0-beta.68: "Start at 150 MW" = the air compressors in service, the tanks at their pressure (AN_AIR, 39.PNG 7.0 kg/cm2) */
+  /* 3.2.0-beta.68: "Start at 150 MW" = the air compressors in service, the tanks at their set pressure (AN_AIR_SP: IHI PIC1 0.800 / 0.700 MPa) */
   U.iaP = AN_AIR_SP.ia;
   U.paP = AN_AIR_SP.pa;
   U.avH = {};
@@ -996,10 +994,10 @@ function anUnitStart() {
   U.asP = U.gsP = U.gsY = U.cdAirP = NaN;
   U.asT1 = U.asT3 = U.asT17 = NaN;
   U.asTAI = null;
-  U.tco = null; /* 3.2.0-beta.66: the oil-only state of the snapshot (tcs.js tcsOilState) starts again */
+  U.tco = null; /* 3.2.0-beta.66: the oil-only state of the start (tcs.js tcsOilState) starts again */
   U.tc =
-    null; /* 3.2.0-beta.38: the snapshot of "Start at 150 MW": the TCS model only in a start-up / shutdown (Cold, warm, hot, live) */
-  /* 3.2.0-beta.14: the snapshot plant has its diesel oil pump in service (source.js field equipment) */
+    null; /* 3.2.0-beta.38: "Start at 150 MW": the TCS model only in a start-up / shutdown (Cold, warm, hot, live) */
+  /* 3.2.0-beta.14: the plant at load has its diesel oil pump in service (source.js field equipment; the oil supply stands ready for the burners) */
   AN_SRC.field.hypo = true;
   AN_SRC.field.hypoB = false; /* live test 2026-11-04: dosing pump B standby, unloading pump stopped (field, HCDSP) */
   AN_SRC.field.hypoU = false;
@@ -1020,7 +1018,7 @@ function anUnitStart() {
   AN_SRC.lhdPct = 0;
   U.cwPrime = 1;
   AN_SRC.field.esp = true;
-  /* 3.2.3 SOHEE: the dosing pumps A in service, B standby, agitator stopped (PR-OPE-5002 one pump each); the chemistry at its target */
+  /* 3.2.3 SOHEE: the dosing pumps A in service, B standby, agitator stopped (one pump each, NO-SOURCE: the duty count); the chemistry at its target */
   Object.assign(AN_SRC.field, {
     tspA: true,
     tspB: false,
@@ -1102,7 +1100,7 @@ function anUnitCold() {
   AN_SRC.lhdPct = 0;
   U.cwPrime = 0;
   AN_SRC.field.esp = false;
-  /* 3.2.3 SOHEE: cold = the dosing pumps stopped (PR-OPE-5002 starts them in the start-up); no phosphate yet, the cycle water conditioned */
+  /* 3.2.3 SOHEE: cold = the dosing pumps stopped (started in the start-up); no phosphate yet, the cycle water conditioned */
   Object.assign(AN_SRC.field, {
     tspA: false,
     tspB: false,
@@ -1241,15 +1239,14 @@ const AN_FV0 = {
   'V-MU0013': 100,
   'V-MU0015': 100,
   'V-MU0017': 100,
-  /* the line to T-1109 MU-1-021 (PD-024): V-MU1031, XV-MU1109 with its bypass V-MU1033, V-MU1032. PR-OPE-5002 section 7 "Ensure Expansion
-     tank inlet valve is open (V-MU1031 and V-MU1032)". XV-MU1109 is spring opening: with no instrument air these are the only way to stop the fill (Mina F33) */
+  /* the line to T-1109 MU-1-021 (PD-024): V-MU1031, XV-MU1109 with its bypass V-MU1033, V-MU1032; the isolation valves V-MU1031 / 1032
+     open, the fill line in service (PD-024). XV-MU1109 is spring opening: with no instrument air these are the only way to stop the fill (Mina F33) */
   'V-MU1031': 100,
   'V-MU1032': 100,
   'V-IA1101': 100,
   'V-PA1087': 100,
   'V-PA0013': 0,
-  /* 3.2.1 (IRENE: FEEDWATER): the BFWP suction manual valves, PR-OPE-5002 19.16 "Fully OPEN BFPs suction (V-FW1002/V-FW1001) ...
-     Check if the limit switch is touched" (IO list STN102 I.028F ZSO-FW1031 BFWP-A / I.032F ZSO-FW1032 BFWP-B suction manual valve
+  /* 3.2.1 (IRENE: FEEDWATER): the BFWP suction manual valves V-FW1001 / 1002 open, their limit switches made (IO list STN102 I.028F ZSO-FW1031 BFWP-A / I.032F ZSO-FW1032 BFWP-B suction manual valve
      open; V-FW1001 = A, V-FW1002 = B by the number order of the discharge MOVs MV-FW1001 A / MV-FW1002 B). Normal line-up: both open
      (the standby pump lined up for its auto start) */
   'V-FW1001': 100,
@@ -1287,8 +1284,7 @@ const AN_SW_V0 = {
      cooler       O&M L2 TG 2-3 LUBE OIL COOLER R2 (H-n921A / B, plate type, 146.94 m2, 2 x 100 %): oil 2,660 L/min max, cooling water
                   170,000 kg/h max, water inlet 37 C max, oil outlet 46 C, 1,300 kW max -> clean UA 95.8 kW/K (counter flow, oil
                   63.0 -> 46 C, water 37 -> 43.6 C); Mass Balance K1AU3-MB-021 items 12 / 13: 170 T/H, 34 -> 41 C;
-     snapshot     36.PNG (149 MW): oil in TILO1001 62 C, out 46 C; 27.PNG: TCV-CW1201 53.1 %, ACW supply 38 C;
-     heat         Phase 11 (SUZU 2026-11-27, NO-FIT-OK: history, was oil 64.5 kW/K and 1,032 kW fitted on snapshot 36.PNG): the vendor
+     heat         Phase 11 (SUZU 2026-11-27): the vendor
                   design point of the cooler itself (O&M L2 TG 2-3): 1,300 kW with the oil 63.0 -> 46 C, so the oil flow is 1,300 / 17 =
                   76.5 kW/K (2,670 L/min of ISO VG 32 at 0.86 kg/L x 2.0 kJ/kg K = the 2,660 L/min maximum of the sheet); the bearing
                   heat 1,300 kW at 3600 rpm x (speed / 3600)^2 while the lube oil flows (bearing oil pressure above 1.05 kg/cm2, tcs.js):
@@ -1873,27 +1869,20 @@ function anLphStep(U, dt) {
   anAsTagStep(U, dt);
   anHxTagStep(U, dt);
 }
-/* audit 2026-11-21 B1 (HX pages: transmitters that no logic sheet reads showed '-----'). Each value from the model, anchored on the
-   HMI snapshot of the plant at 150 MW (hmi-op.js AN_HMI_AI) where a share is needed:
-     TT-MS1007    turbine main steam = finishing S/H outlet TT-MS1004 (AI0612) less the heat the main steam line loses. A lagged pipe
-                  loses about the same heat at any flow, so the drop goes with 1 / flow: 542 - 538 = 4 C at MCR 472.7 T/H (snapshot),
-                  never below the ambient; under 5 % flow it is held at the 5 % drop (the line cools with no steam: not modelled).
-                  Design beside it (Audit 3 ranking 5, user Q4 "close to the DCS 150 MW data, tuned from design, small tolerance"):
-                  FHI P2S7 Tab 3 S/H outlet 541 C less the heat balance 150 MW turbine inlet 538.0 C (Hitachi 310SD07-485, 458.3 T/H)
-                  = 3 C. The plant reads 4 C: inside the tolerance, so the plant value stays.
-     PT-HR1001    reheat outlet header = hot reheat at the turbine PT-HR1003-1 (AI0421) + the line DP, flow squared: 35.0 - 34.3 =
-                  0.7 kg/cm2 at MCR (snapshot), the reheat flow = HP exhaust + HP bypass (U.ms + U.mhp). Design beside it: FHI Tab 3
-                  R/H outlet 35.1 kg/cm2 g = 36.1 ata less the heat balance IP inlet 34.77 ata = 1.3 kg/cm2 at 400.9 T/H, a design
-                  upper bound (piping margin); the plant reads 0.7 and stays (Q4).
+/* audit 2026-11-21 B1 (HX pages: transmitters that no logic sheet reads showed '-----'). Each value from the model:
+     TT-MS1007    turbine main steam at the HP bypass tee: see anHxTagStep (RIN, Phase 11: anMsT / anMsDrop, AN_MSLN / AN_MSQ).
+     PT-HR1001    reheat outlet header: PT-HR1003 + the hot reheat line drop anHrDrop (AN_HRLN, FHI P2S7 against HB case 1).
      TT-BR1020    No.1 economizer outlet water, TT-BR1030 No.2 (R + S), TT-BR1040 No.3 = the water into the drum: the heat transfer
                   chain (hx.js); TT-BR1110 S/H No.1 inlet = the steam leaving the wall (hx.js wl).
      TT-BR1120-1 / -2  S/H No.1 outlet header: the steam leaving panel 1 of the chain (hx.js p1o), both thermocouples.
      PT-BR1130    No.2 S/H panel inlet and PT-BR1150 finishing S/H inlet = drum PT-BR1001-1 (AI0128) less the S/H DP to there, flow
-                  squared: 134.2 - 127.8 = 6.4 and 134.2 - 124.9 = 9.3 kg/cm2 at MCR, the same as the spray water DP of anFwTagStep.
+                  squared, the shares AN_SHDP s1 / s2 of the design S/H drop from the spray valve sheet K1AU3-E2-0-123 (KANA PR 753).
      PT-FG1009-A2 / B2  seal pot fluidizing pressure (2), the lower tap: tap (1) (the furnace pressure AI0132, see below) + the solids column between the
-                  taps, its weight a share of the bed inventory (U.bedI / AN_BI.t0): 533 + 82 = 615 and 308 + 84 = 392 mmH2O (snapshot).
+                  taps, its weight a share of the bed inventory (U.bedI / AN_BI.t0); the 615 / 392 mmH2O column is AOI's open Rule 0 item.
      LT-CL1008-A ~ C  coal bunker level: the bunkers stand (simulator scope 2026-11-07, the coal yard is outside the model, like the
-                  ash silos): the snapshot 4.56 / 3.65 / 3.89 m.
+                  ash silos; coal unlimited, user 2026-11-24): a boundary value, one level for all three silos, the middle of the
+                  alarm band of the same transmitter (alarm list 20160912 sheet LT, PD-061: LOW 2.0 m, HIGH 7.0 m), (2.0 + 7.0) / 2
+                  = 4.5 m. The silo drawing normal level is NOT IN DOCS.
      MIA-CL1061-x1  coal feeder totalized coal (t): the feeder feedrate (ABC-004x AI0480 / 0512 / 0544, T/H) summed in time since
                   the start of the simulator. */
 /* beta.241 (Rosé, real-click test of beta.240: the Reheat page showed '-----' on first open while paused). The display transmitters that
@@ -1908,6 +1897,8 @@ function anTagsNow(U) {
   if (U.hxM && isFinite(U.hxM.wl) && typeof steamTsat === 'function') anHxRun(U, 0, steamTsat(U.Pd)); /* beta.245: the chain outputs of the loaded plant (no settle: a loaded metal only) */
   anHxTagStep(U, 0);
 }
+/* coal silo level, m: the middle of the alarm list band LOW 2.0 / HIGH 7.0 m of LT-CL1008-A ~ C (see the tag list above) */
+const AN_COAL_LVL = (2.0 + 7.0) / 2;
 function anHxTagStep(U, dt) {
   const C = U.hxtC || (U.hxtC = {}),
     ai = k => anUnitVal(C[k] || (C[k] = anUnitAIs(k))),
@@ -1948,9 +1939,10 @@ function anHxTagStep(U, dt) {
        is NO-SOURCE (no elevation in the docs read). Was the screen value of PT-FG1009-A1 / B1 (AI0146 / AI0147, on no sheet) */
     'PT-FG1009-A2': Math.round(ai('1|AI0132') + 615 * fr),
     'PT-FG1009-B2': Math.round(ai('1|AI0132') + 392 * fr),
-    'LT-CL1008-A': 4.56,
-    'LT-CL1008-B': 3.65,
-    'LT-CL1008-C': 3.89
+    /* NO-FIT-OK: boundary, unlimited coal (user 2026-11-24); DERIVED middle of the alarm list LOW 2.0 / HIGH 7.0 m (see above) */
+    'LT-CL1008-A': AN_COAL_LVL,
+    'LT-CL1008-B': AN_COAL_LVL,
+    'LT-CL1008-C': AN_COAL_LVL
   });
   /* IT-SB01 (I/O list STN2 AI0804 "#1 Sootblower system current", MCC --> DCS): the current of the Unit 1 460 V sootblower MCC SB-11.
      Source: LV MCC drawing K1AU3-E1-0-107 (ABB/Xiamen LV, 1TNR003746D1007 SLD for UNIT 1 460V SYSTEM SB-11): incomer 3P MCCB with CT 75/5 A,
@@ -2248,7 +2240,10 @@ const AN_AS = {
      260 C = 0.424, 6" 197.6 at 337 = 0.654, 8" 244.8 at 369 = 0.733 W/m K, other sizes linear in the outside diameter (12" 0.895,
      4" 0.497, 14" 0.944). The FHI aux steam insulation thickness is NOT IN DOCS (isometric field blank): the same MHPS design basis
      (surface <= 60 C at 35 C) is used for those lines. G17 (the TT-AS1017 pipe coupling to the gland header while PV-GS1031 is
-     shut) is SNAPSHOT-TO-REPLACE */
+     shut) is NO-SOURCE: pipe wall conduction k A / L (8" S40) gives ~0.02 W/K per 10 m, so the coupling depends on where TT-AS1017
+     sits against PV-GS1031 and the header. YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
+     GS-n-021 8" 1.2 m to the header GS-n-001 8" 10.1 m, one drain GS-n-004 2" / orifice 5 mm at the tie-in, no vent; the TT-AS1017
+     location is NOT IN DOCS (IO list only: 0 ~ 300 C, JB1T-T210, to TCS). Not fitted to any value meanwhile */
   sprA: 1000 /* kg/h TCV-CD1124 full open, NO-SOURCE */,
   sprG: 300 /* kg/h gland desuperheater spray full open, NO-SOURCE */,
   cps: 2.2 /* kJ/kg K steam */,
@@ -2258,7 +2253,7 @@ const AN_AS = {
   UA3: 0.106 /* kW/K, DERIVED 105.9 W/K (see above) */,
   Mc17: 447 /* kJ/K, DERIVED 913 kg x 0.49 (see above) */,
   UA17: 0.018 /* kW/K, DERIVED 18.0 W/K (see above) */,
-  G17: 0.0433 /* kW/K, SNAPSHOT-TO-REPLACE (see above) */,
+  G17: 0.0433 /* kW/K, NO-SOURCE (see above) */,
   k: { sh: null }
 };
 /* steam through a control valve, kg/h (ISA-75.01, see AN_AS): P kg/cm2 G, T C */
@@ -3993,13 +3988,11 @@ function anUnitStep0(dt) {
   /* 3.2.0-beta.15: condenser vacuum (see AN_UNIT vacUp): with no seawater or condensate pump the TCS trips the turbine on LOW VACUUM */
   {
     if (!isFinite(U.vac)) U.vac = 1;
-    /* raised by the vacuum pumps at a steady rate, lost first order. 3.2.0-beta.37 (CHECKLIST 0.5, user 2026-10-25 "bakit wala ang
-       vacuum up at gland steam at auxiliary steam"): PR-OPE-5002 VACUUM UP needs the steam ejectors and the gland sealing, both on
-       the auxiliary steam ("Auxiliary steam pressure is > 10 Kg/cm2"), and the aux steam is taken from the main steam ("AUXILLIARY
-       WARMING UP, REQUIREMENT: MS Pressure > 12 Kg/cm2", MV-AS1391). No aux steam: the vacuum does not rise (it is held, not lost) */
-    /* 3.2.0-beta.38: with the TCS model (tcs.js) the ejectors raise the vacuum: aux steam > 10, gland sealing in service, vacuum breaker
-       MV-AV1391 closed (PR-OPE-5002 6545); an open vacuum breaker breaks it */
-    /* an ATS program that began at a trip from Start 150 MW: the snapshot keeps the vacuum as at load, not through the start-up ejector line-up */
+    /* Phase 11 Rule 0 (MEI 2026-11-28): no pressure gate. The ejectors raise the vacuum only with motive steam and the gland seals
+       only with seal steam, both from the aux steam header mass balance (anAuxStep: PCV-AS1010 / MV-AS1391 from the main steam, the
+       ejector and gland flows from the header pressure); the vacuum breaker MV-AV1391 (DITL-56) open breaks it. Was the PR-OPE-5002
+       start-up text "aux steam > 10 kg/cm2" / "MS > 12 kg/cm2", which the code no longer uses (SOP is not a plant model source) */
+    /* an ATS program that began at a trip from Start 150 MW: the start state keeps the vacuum as at load, not through the start-up ejector line-up */
     const tcx = U.tc && !U.tc.fromLoad ? U.tc : null;
     /* P2 #13 (INSTRUMENT_VALVE_COVERAGE.md): with the one world the ejectors and the vacuum breaker are the DITL MOVs, not a separate
        panel state: start-up ejector MV-AS1395 (DITL-54), steam jet air ejector MV-AS1396 (DITL-55), vacuum breaker MV-AV1391 (DITL-56).
@@ -4161,7 +4154,7 @@ function anUnitStep0(dt) {
        ICV); without U.tc (U.tco, the oil-only state) 'roll' is reached only by a load rejection, where the swing equation drives it */
   } else if (!U.turb) tb.rpm = Math.max(0, tb.rpm - (3600 * dt) / 600);
   /* turbine valves (TCS): MW to the turbine master demand */
-  /* DCS control mode ON (CCS, 33.PNG): the TCS follows the turbine master of the DCS (EIC-TM output, AO0359 TO TCS; in AUTO it is
+  /* DCS control mode ON (CCS): the TCS follows the turbine master of the DCS (EIC-TM output, AO0359 TO TCS; in AUTO it is
      the unit load demand of HIC-ULD + the pressure correction; in MANUAL the operator's MW). OFF: the TCS keeps its own target
      (2.2.0-beta.17: the operator's target on the TCS panel, tb.aim, reached at rateUp MW/min: INITIAL LOAD, LOAD UP) */
   const on = U.dcs < 0 || +v[U.dcs] > 0.5,
@@ -4733,7 +4726,7 @@ function anUnitStep0(dt) {
   }
   /* bed inventory and the furnace pressure drop */
   if (U.paNet >= 0) {
-    /* only a running cooler takes ash out (DITL-21A and its instances); 16.PNG: all four stopped at 150 MW */
+    /* only a running cooler takes ash out (DITL-21A and its instances) */
     const rpm = (U.bedSc || []).reduce(
         (a, o, i) =>
           a +
