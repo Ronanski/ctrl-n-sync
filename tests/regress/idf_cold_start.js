@@ -1,4 +1,4 @@
-// Phase 11 (YUI 2026-11-29): the ID fan starts from a Cold load through the DITL, as the operator lines it up, and the air preheater
+// Phase 11 (YUI 2026-11-29): the ID fan, then the SA and PA fans, start from a Cold load through the DITL, as the operator lines it up, and the air preheater
 // drive can be tripped and reset at its field panel (faceplate FIELD · LOCAL PANEL, RELAY TRIP / RESET).
 //   Line-up (drawings): DITL-25A I.0042 IDF REMOTE = the field LOCAL / REMOTE selector at the HV panel (LS_OP.dremote, field operator);
 //   ABC-008 M.0201 DAMPER CONTROL select (memory list 101), so PICFG108A takes its MAN value (in HYDRAULIC CONTROL M.0202 it follows LN13);
@@ -84,6 +84,35 @@ const html =
     const r17 = await rows('DITL-25A', [18]),
       p = await fp();
     ck(r17 === '1' && p < 0, 'ID fan START P.B.: IDF RUNNING (DITL-25A row 18) in 10 s, furnace pressure ' + p.toFixed(1) + ' mmH2O');
+    /* then the SAF and the PAF (DITL-27A / 26A), as their drawings ask: field REMOTE, the inlet vane closed (row 5 M.3112 / row 4), the
+       FA blower running (DITL-28A, its inlet FCD at 25 %: DITL-28B row 27 M.3115 FCD DEMAND AT 25 % = FAB A FCD READY), the PAF lube oil
+       pump running (DITL-24), and the drum level L.L. interlock bypassed while the furnace is below 150 C (DITL-03E rows 26 / 27 M.0550,
+       M.3331): the Cold drum is below L.L. */
+    const miss = d => page.evaluate(d => ((WORLD.live = true), LS_OP.interlock(d).miss.map(m => m.no + ' ' + m.svc)), d),
+      runO = d => page.evaluate(d => LS_OP.runOut(d), d);
+    await page.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-27A', 'SAF')));
+    await T('man', 'FICFA1081', 0);
+    await run(20);
+    const mS = await miss('DITL-27A');
+    await T('motor', 'DITL-27A', true);
+    await run(20);
+    ck(!mS.length && (await runO('DITL-27A')) === 1, 'SAF: REMOTE, inlet vane closed, START P.B.: running (interlock missing: ' + (mS.join(', ') || 'none') + ')');
+    await page.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-26A', 'PAF'), LS_OP.dremote('DITL-24', 'PAF lube oil pump'), LS_OP.dremote('DITL-28A', 'FA blower A')));
+    await T('man', 'FICFA1055A', 25);
+    await run(3);
+    await T('motor', 'DITL-24', true);
+    await T('motor', 'DITL-28A', true);
+    await run(30);
+    ck((await runO('DITL-24')) === 1 && (await runO('DITL-28A')) === 1, 'PAF lube oil pump A (DITL-24) and FA blower A (DITL-28A, inlet FCD 25 %) running');
+    await page.evaluate(() => ((WORLD.live = true), WORLD.dpress(S.sheets.find(x => /DITL-03E$/.test(x.name)).name, 25)));
+    await T('man', 'FICFA1071', 0);
+    await run(20);
+    const mP = await miss('DITL-26A');
+    await T('motor', 'DITL-26A', true);
+    await run(30);
+    const pf = await fp(),
+      all = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
+    ck(!mP.length && all === '111' && pf < 0, 'PAF: drum level L.L. bypass (furnace < 150 C), inlet vane closed, START P.B.: ID / SA / PA fans running (' + all + '), furnace ' + pf.toFixed(1) + ' mmH2O (interlock missing: ' + (mP.join(', ') || 'none') + ')');
     ck(!errs.length, 'no page error' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));
   } catch (e) {
     ck(false, 'ERR ' + e.message);

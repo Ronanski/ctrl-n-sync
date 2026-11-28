@@ -30,4 +30,12 @@ Review and second fix (YUI, 2026-11-29):
 - Fixed in src/ui/plant/fp-pop.js: a NOT TRIP row that a lane field state drives is held out of normal through that state (AN.fault fs.FA1052.notTrip, the same path as the Plant menu). TRIP stops the APH; RESET lets it start again.
 - Test: tests/regress/idf_cold_start.js (browser, in Checks): Cold, APH START, faceplate TRIP / RESET, then the full ID fan line-up and START. IDF RUNNING in 10 s, furnace -0.8 mmH2O. The TRIP / RESET checks fail without the fp-pop.js fix.
 
-Not tested: the PAF / SAF start after the ID fan (DITL-26A / 27A).
+SA and PA fans after the ID fan (YUI, same Cold load, browser, in the same test): no bug, every miss is a drawn line-up step.
+- SAF (DITL-27A): field REMOTE (I.0522) and inlet vane closed (row 5 M.3112, FICFA1081 MAN 0 %), then START: running.
+- PAF (DITL-26A):
+  - field REMOTE (I.0362);
+  - PAF lube oil pump running (DITL-24);
+  - FA blower A running (DITL-28A). It needs FAB A FCD READY = DITL-28B row 27 M.3115 "INLET FCD DEMAND AT 25 %" (ABC-014 FICFA1055A MAN 25 %).
+  - Drum level L.L. bypassed: the Cold drum is below L.L. (-300 mm), and DITL-03E row 26 M.0550 DRUM LEVEL L.L. INTERLOCK BYPASS P.B. is taken while row 27 M.3331 FURNACE TEMP. < 150 C.
+  - Inlet vane closed (row 4, FICFA1071 MAN 0 %).
+  - Then START: ID, SA and PA fans all running, furnace -0.7 mmH2O.
