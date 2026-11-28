@@ -19,3 +19,9 @@ The user decided this at 1:01 AM PHT, following the team's recommendation.
 
 ## Not tested
 - The sweep count with tgF. It comes from the next save point round.
+
+# Second commit: the bed DP row is judged as the Fig 9 band (team decision 2026-11-29 1:12 AM PHT)
+- Rule (user 1:12 AM PHT): a check change that has a design source is the team's call.
+- Source: ACCEPTANCE Part 1 row "Bed inventory", "low ~ 2100, basa ±20"; FHI P2S7 Fig 9 low limit (1150 at 40 ~ 60 %, 1450 at 100 %) and high limit 2100 mmH2O (`curves.json` fig9 `low` / `high`).
+- `sweep-judge.cjs`: the row passes when the bed DP is between the Fig 9 low limit and 2100, read to ±20 (tolerance unchanged). The old 1450 floor (DPMIN) is deleted.
+- On the design-rate samples of 2026-11-28 the row reads 166 / 166 (was 0 / 166 against the normal line). Worst: 1793 at 99.8 % MCR, which is inside 1449 ~ 2100.
