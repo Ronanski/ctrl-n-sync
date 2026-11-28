@@ -656,10 +656,29 @@ const AN_VLV = {
   /* the RH blow-off MV-HR1391: a motor valve with no valve sheet (Cv NOT IN DOCS, YUA 2026-11-27); its silencer Z-1006 is rated 200 T/H
      (Equipment List p2): kept as that flow x opening x hot reheat pressure / 150 MW reheat pressure, NO-SOURCE (was U.rhb 0.42 x m0) */
   rhbT: 200,
-  /* the reheater + reheat piping steam storage, (T/H) x s per kg/cm2 of hot reheat pressure (was U.Crh; the FHI reheater 60 m3 and a
-     piping volume NO-SOURCE about 200 m3: audit B5, piping ISO volumes from YUA next) */
-  Crh: 400
+  /* Phase 11 RIN 2026-11-29: Crh 400 (T/H) x s per kg/cm2 (NO-SOURCE, "piping about 200 m3") is deleted: the storage is tbCrh below,
+     from the design volumes (AN_RHV) at the IF97 density of this scan */
 };
+/* Phase 11 RIN 2026-11-29: THE REHEAT STEAM VOLUMES (m3), HP exhaust to the IP inlet, from design geometry:
+     crh  24.1  cold reheat piping, ISO (YUA read, /mnt/project-files/rin-turbine-volumes-2026-11-28.md: the CRH line set to the reheater)
+     rh   60    the reheater, FHI P2S8 T8 Tab 2 (60,068 kg of water at the hydro test = 60 m3)
+     hrh  37.5  hot reheat piping 36.4 (ISO: 24" S-30 105.65 m 28.02 m3, 24" S-80 6 m 1.41, 18" S-30 24.41 m 3.63, 18" S-80 1 m 0.13,
+                16" S-30 27.39 m 3.23) + the CRV to IP inlet leads 1.1 (DERIVED, OL E-E, ICV bore 476 mm, about 3 m each)
+   Not counted: the HP exhaust casing space (NOT IN DOCS) */
+const AN_RHV = { crh: 24.1, rh: 60, hrh: 37.5 };
+/* the steam stored per kg/cm2 of hot reheat pressure, (T/H) x s per kg/cm2: sum of V x d(rho)/dP (IF97, steam.js steamRho) x 3.6, the
+   CRH at the HP exhaust temperature (port crh.rh_in), the hot reheat at the reheater outlet (hx.js U.hxO.rh), the reheater at their mean,
+   all at the hot reheat pressure (lumped: the CRH runs about 4 kg/cm2 higher). At 150 MW (34.9 kg/cm2 g, 372 / 538 C): 24.1 x 0.376 +
+   60 x 0.315 + 37.5 x 0.274 = 38.2 kg per kg/cm2 = 138 (CALC; was 400). Below the saturation temperature steamRho takes the dry
+   saturated steam, so a cold reheater stores as saturated steam */
+function tbCrh(U, Pg) {
+  const P = Math.max(0, +Pg || 0),
+    cr = U.pt && U.pt['crh.rh_in'],
+    Tc = cr && isFinite(cr.T) ? cr.T : steamTsat(P),
+    Th = U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : Tc,
+    d = T => steamRho(P + 0.5, T) - steamRho(P - 0.5, T);
+  return 3.6 * Math.max(1e-3, AN_RHV.crh * d(Tc) + AN_RHV.rh * d((Tc + Th) / 2) + AN_RHV.hrh * d(Th));
+}
 /* the full stroke times of the bypass valves (s): PCV-MS1020 and PCV-HR1010 sheets (K1AU3-D1-0-043 R0 p11 / p9, rev 01 / 02): "< 2 s"
    trip open on the 24 VDC solenoid (energise to open), "< 5 s" on the 4-20 mA positioner. The vendor gives upper limits only: the
    valve here takes the full limit (the slowest the sheet allows), NO-SOURCE for the actual commissioning time */

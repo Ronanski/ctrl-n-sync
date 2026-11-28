@@ -244,7 +244,7 @@ const AN_UNIT = {
      hot reheat pressure ((T/H) x s per kg/cm2; the reheater alone is 60 m3 (FHI T8T2 60,068 kg of water, hydro test 60 m3; RH alone Crh = 120), the piping volume is NO-SOURCE, about 200 m3 in all kept: steam at
      7.6 kg/cm2 is about 4 kg/m3, so about 110 kg per kg/cm2 = 400 (T/H) x s; 40 T/H through the HP bypass fills 0 -> 7.6 kg/cm2 in
      about 75 s); rhb = size of the RH blow-off as a share of the anchor flow at the anchor reheat pressure (silencer, below) */
-  /* Crh (the reheater steam storage) and rhb (RH blow-off) are turbine.js AN_VLV.Crh / rhbT (engine constants, Phase 11 rank 9) */
+  /* the reheat steam storage is turbine.js tbCrh (design volumes AN_RHV at the IF97 density, Phase 11 RIN 2026-11-29; the Crh 400 of the note above is deleted); rhb (RH blow-off) is AN_VLV.rhbT */
   /* 2.2.0-beta.17 (M4 step 4, turbine roll / sync / load up; the TCS ATS of tcs.js, TCE / TCA 331DM09784): the turbine and its TCS are a black box outside
      the DCS drawings (the DCS only sees the TCS digital inputs of the I/O list and the TARGET MW feedback AI0420). State U.tb:
      st 'off' (stop valves shut) -> 'roll' (the ATS of tcs.js sets the speed and the ICV)
@@ -4693,7 +4693,7 @@ function anUnitStep0(dt) {
     U.qlp = qlp;
     /* in: the HP exhaust to the reheater (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands and the No.6 extraction) + the
        HP bypass; before: the whole main steam U.ms + U.mhp */
-    U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 - qout) * dt) / (AN_VLV.Crh * Prh0));
+    U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
   }
   /* live Cold start F12 (user 2026-11-13 "may steam naba sa reheat line?"): an empty reheater reads 0 kg/cm2 on PT-HR1003-1 / -2, a live
      4 mA signal. Written as exactly 0 the SELECT CIRCUIT of ABC-052 (SI0180) took both as lost and held its last value 0.6 kg/cm2 on
