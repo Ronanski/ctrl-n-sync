@@ -363,8 +363,11 @@ const judge = (v, tg, tol, kind) => {
          100.0 at 30 %) agrees with the HB line the goal follows */
       const SJ0 = require(path.join(root, 'tools/model/sweep-judge.cjs')), PMS = SJ0.CURVES.find(c => c[1] === 'Pms')[2];
       const PMS_FALL = 2.1; /* kg/cm2 a minute, DERIVED above from the FHI 83 C/h saturation limit */
-      const slide = async () => {
-        const s = await st(), y = SJ0.at(PMS, Math.max(PMS[0][0], (s.MW / 150) * 100));
+      /* SUZU 2026-11-29 (item b): after the ramp (slide45) the goal is the HB pressure of the AIM load, not of the MW of that minute: the
+         ramp ends within 1 MW of the aim, and at 46 MW the HB line gives 100.3 ata, so the SV stopped 1.2 kg/cm2 above the 30 % point
+         (98.9 ata) and the hold read 99.2 ~ 104 against 98.9 +- 1.5 (leg D from main-57f6332 sp60) */
+      const slide = async aim => {
+        const s = await st(), y = SJ0.at(PMS, Math.max(PMS[0][0], ((aim == null ? s.MW : aim) / 150) * 100));
         if (y == null || !isFinite(s.sv)) return true;
         const goal = y - 1.0332, sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
         if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
@@ -375,7 +378,7 @@ const judge = (v, tg, tol, kind) => {
          case 7 sliding pressure (PPE-14-0725, 98.9, the Pms target of this column). The operator slides
          the PIC-COBM SV down at most PMS_FALL kg/cm2 a minute on its faceplate (no step: a step to 98.9 cut the coal to 17 T/H and tripped on
          FURNACE TEMP. INADEQUATE FOR COAL FIRING) */
-      if (at('slide45')) for (let m = 0; m < 80 && !(await slide()); m++) { await run(1); await operate(); await onMinute(); }
+      if (at('slide45')) for (let m = 0; m < 80 && !(await slide(OP.aim)); m++) { await run(1); await operate(); await onMinute(); }
       if (at('settle45')) await runOpL(SETTLE);
       if (at('win45')) { R[45] = await win(); await savePt('sp45'); }
     } catch (e) { if (e !== LEGEND) throw e; }
