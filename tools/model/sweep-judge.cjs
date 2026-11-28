@@ -51,7 +51,10 @@ const CURVES = [
   ['SH outlet temperature, C', 'MST', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6'],
   ['RH outlet temperature, C', 'RHT', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6'],
   ['O2, %', 'O2', C.fhi.fig7_o2_pct.pts, 'mcr', 'FHI Fig 7; below the DCS minimum air: the flue gas balance at the air given (s.O2bal)', (s, y) => (minAir(s) ? s.O2bal : y)],
-  ['Furnace average temperature, C', 'Tu', C.fhi.fig8_furnace_avg_C.pts, 'mcr', 'FHI Fig 8'],
+  /* FHI P2S7 Fig 8: the y axis is printed "FURNACE FLUE GAS OUTLET TEMPERATURE, C" (YUA read, /mnt/project-files/aoi-cfb-heat-transfer-2026-11-28.md
+     section 2), so the row reads the gas leaving the furnace top U.tgF (the cfb.js anchor: tgF 840 at MCR), not the height mean U.Tu (user
+     2026-11-29 1:01 AM PHT: the team's recommendation) */
+  ['Furnace flue gas outlet temperature, C', 'tgF', C.fhi.fig8_furnace_avg_C.pts, 'mcr', 'FHI Fig 8'],
   ['Furnace DP (bed inventory), mmH2O', 'dp', C.fhi.fig9_furnace_dp_mmH2O.pts, 'mcr', 'FHI Fig 9; DPICFG108 SV low limit 1450 floor', (s, y) => Math.max(y, DPMIN)],
   ['SH spray, T/H', 'sp', C.fhi.fig10_sh_spray_pct_of_MSF.pts, 'mcr', 'FHI Fig 10 (% of MSF x MSF)', (s, y) => (y * s.MSF) / 100],
   ['Total air, T/H', 'air', C.fhi.fig12_air_TH.total, 'mcr', 'FHI Fig 12 + the air heater seal leak (L20); where the DCS air demand is higher, the demand (PA + SA SV + the FA blower flow FIFA1055, AOI)', (s, y) => Math.max(y + leakAt(s), MINAIR.total, s.PAsv + s.SAsv + (s.air - s.PA - s.SA))],
