@@ -2122,7 +2122,7 @@ function anStep(S, dt) {
         break;
       }
       case 'FX': {
-        let x = rd(b.i[0]);
+        let x = b.fxneg ? -rd(b.i[0]) : rd(b.i[0]) /* LN55 on its own PV-SV axis (compile-step.js, Phase 11 2026-11-29) */;
         const q = b.fxin;
         if (q) {
           if (q.k === 'ratio') x = x * 100;

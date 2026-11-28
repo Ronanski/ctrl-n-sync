@@ -90,7 +90,7 @@ for(const plant of PL==='both'?['off','on']:[PL]){
      case 'HS':case 'LLIM':return b.cmp?(r(b.cmpA)>r(b.cmpB)?1:0):Math.max(...b.i.map(r));
      case 'LS':case 'HLIM':return b.cmp?(r(b.cmpA)<r(b.cmpB)?1:0):Math.min(...b.i.map(r));
      case 'SEL':{const xs=b.i.map(r),md=P.mode||'AVG',ki=md!=='AVG'&&b.mi?b.mi[md]:null;return ki!=null?xs[ki]:xs.reduce((a,c)=>a+c,0)/xs.length}
-     case 'FX':{let y=r(b.i[0]);const q=b.fxin;if(q){if(q.k==='ratio')y*=100;else if(q.k==='rng')y=(y-q.lo)/(q.hi-q.lo)*100}return fx(P,y)}
+     case 'FX':{let y=b.fxneg?-r(b.i[0]):r(b.i[0]);/* fxneg: LN55 on its own PV-SV axis (S1-LN55 chart vs DEV 55 SV - PV, ABC-001C Rev 1; phase11-ln55-axis-2026-11-29.md) */const q=b.fxin;if(q){if(q.k==='ratio')y*=100;else if(q.k==='rng')y=(y-q.lo)/(q.hi-q.lo)*100}return fx(P,y)}
      case 'HC':case 'LC':case 'HLC':case 'CMPK':{const y=r(b.i[0]),sp=P.ref>=0?r(P.ref):P.sp;return P.op==='>'?((P.inc?y>=sp:y>sp)?1:0):((P.inc?y<=sp:y<sp)?1:0)}
      case 'PVSV':return r(b.pv)<r(b.sv)?1:0;
      case 'NOT':return B(r(b.i[0]))?0:1;
