@@ -6,7 +6,7 @@
 //   (DITL-25A rows 5 / 6), ID fan inlet vane closed (row 7 M.3117 <= 2 %), coupling 13 %; then the ID fan START P.B. (DITL-25A row 1).
 //   APH NOT TRIP DITL-43 row 5 I.0651 is a field state (src/world/field/boiler.js 12): the faceplate TRIP holds it out of normal
 //   (AN.fault fs.FA1052.notTrip), the drive stops; RESET puts it back, the drive starts again.
-//   Then the drum fill and the furnace purge (DITL-01 / 02 / 03A) to the MFT reset, the start point of the light-off.
+//   Then the drum fill, the furnace purge (DITL-01 / 02 / 03A) to the MFT reset, and the light-off of start-up burner A (DITL-07 ~ 18).
 // Usage: node tests/regress/idf_cold_start.js [html]
 const fs = require('fs');
 const { open } = require('./lib.js');
@@ -167,6 +167,33 @@ const html =
     const mft = await dOut('DITL-03A', 'MASTER FUEL TRIP'),
       fans4 = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-28A'), await runO('DITL-26A')].join('');
     ck(tC >= 290 && tC <= 330 && mft === 0 && fans4 === '1111', 'FURNACE PURGE COMPLETED after ' + tC + ' s (5 min), MFT reset (MASTER FUEL TRIP ' + mft + '), ID / SA / FA / PA running (' + fans4 + ')');
+    /* LIGHT-OFF of start-up burner A (DITL-07 permission, DITL-09 command, DITL-12 / 13 lighting cycle, DITL-14 shutdown): atomizing
+       air = plant air (PA compressor A at its local panel, DITL-114 row 6: PSL-PA1043-A1 NOT LOW), diesel oil pump A (DITL-31), the
+       unit 1 supply FCV-DO1012 (HICDO1012) open with the ring back pressure PICDO1008 in AUTO, the burner S.A. damper at the ignition
+       position 16 % (FICFA1043A, M.3124 14 ~ 18 %), the oil FCV at the ignition position 25 % (FICDO1043A, M.312C 23 ~ 27 %), and the
+       SA fan vane up until BURNER A SEC. AIR FLOW < 18.7 % (DITL-14 row 22, M.3128) is clear: it holds BURNER A SHUTDOWN COMMAND */
+    await page.evaluate(() => ((WORLD.live = true), LS_OP.fieldRow('DITL-114', 5, 1, 'PA compressor A local start'), LS_OP.dremote('DITL-31', 'DOP A')));
+    await run(3);
+    await T('motor', 'DITL-31', true);
+    await T('man', 'FICFA1043A', 16);
+    await T('man', 'FICDO1043A', 25);
+    await T('man', 'HICDO1012', 50);
+    await T('auto', 'PICDO1008');
+    await T('man', 'FICFA1081', 16);
+    await run(120);
+    const rI = await page.evaluate(() => { const a = S.sheets.find(x => /DITL-07$/.test(x.name)); return (DUI.outs(a) || []).find(q => /PERMISSION TO START BURNER A/.test(q.name)).row; }),
+      pB = await page.evaluate(r => ((WORLD.live = true), (LS_OP.interlock('DITL-07@' + r).miss || []).map(m => m.no + ' ' + m.svc)), rI),
+      sdC = await dOut('DITL-14', 'SHUTDOWN COMMAND · 10-20');
+    ck(!pB.length && sdC === 0 && (await runO('DITL-31')) === 1, 'burner A line-up (plant air, DOP A, HICDO1012 / PICDO1008, S.A. damper 16 %, oil FCV 25 %, SAF vane 16 %): PERMISSION TO START BURNER A (missing: ' + (pB.join(', ') || 'none') + '), no SHUTDOWN COMMAND (' + sdC + ')');
+    await page.evaluate(() => ((WORLD.live = true), WORLD.dpress(S.sheets.find(x => /DITL-09$/.test(x.name)).name, 8)));
+    let tS = 0;
+    for (let k = 1; k <= 12 && !tS; k++) (await run(5), (await dOut('DITL-12', 'BURNER A IN SERVICE')) === 1 && (tS = k * 5));
+    await run(30);
+    const svc = await dOut('DITL-12', 'BURNER A IN SERVICE'),
+      fl = await dOut('DITL-18', 'BURNER A FLAME DETECTOR ON'),
+      mft2 = await dOut('DITL-03A', 'MASTER FUEL TRIP'),
+      fans5 = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-28A'), await runO('DITL-26A')].join('');
+    ck(tS > 0 && svc === 1 && fl === 1 && mft2 === 0 && fans5 === '1111', 'BURNER A "ON" P.B.: lighting cycle, BURNER A IN SERVICE in ' + tS + ' s, FLAME DETECTOR ON (' + fl + ') 30 s later, no MFT (' + mft2 + '), fans ' + fans5);
     ck(!errs.length, 'no page error' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));
   } catch (e) {
     ck(false, 'ERR ' + e.message);

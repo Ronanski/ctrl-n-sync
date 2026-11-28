@@ -15,6 +15,14 @@ Test: `tests/regress/idf_cold_start.js` (Checks step COLD ID FAN START AND PURGE
   (rows 2 ~ 5, 23 ~ 27 %). Then FURNACE PURGE START P.B. (row 6, M.0500). The press only takes after FURNACE PURGE READY.
 - FURNACE PURGE COMPLETED after 310 s; MFT reset; ID / SA / FA / PA running.
 
+## Light-off of start-up burner A (no bug found)
+- Atomizing air is plant air: PA compressor A at its local panel (DITL-114 row 6), PSL-PA1043-A1 NOT LOW (DITL-07 row 12).
+- Diesel oil pump A (DITL-31, REMOTE then START); unit 1 supply FCV-DO1012 (HICDO1012) 50 %, ring back pressure PICDO1008 AUTO.
+- Ignition positions: S.A. damper A 16 % (FICFA1043A, M.3124 14 ~ 18 %), oil FCV A 25 % (FICDO1043A, M.312C 23 ~ 27 %).
+- BURNER A SHUTDOWN COMMAND (DITL-14) is held while BURNER A SEC. AIR FLOW < 18.7 % (row 22, M.3128): with the damper at 16 % the
+  SA fan vane must come up (FICFA1081 16 %) so the burner air passes the limit.
+- BURNER A ON P.B. (DITL-09 row 9): lighting cycle, BURNER A IN SERVICE in 25 s, FLAME DETECTOR ON, no MFT, all fans running.
+
 ## Findings for the owners (not changed here)
 - Furnace draft (AOI, boiler.js / unit.js anIdDraft): with the ID fan at coupling 13 % and the damper loop in AUTO, the vane ramp gives up
   to +274 mmH2O and the damper loop takes minutes to bring it back (after the purge -30 ~ -40 mmH2O). The closed-vane leakage of the
