@@ -267,56 +267,84 @@ const judge = (v, tg, tol, kind) => {
     };
     const runOp = async mins => { for (let m = 0; m < mins; m++) { await run(1); await operate(); } };
     const R = {};
-    const savePt = async nm => { if (!process.env.SAVE_DIR) return; const o = await page.evaluate(() => ({ kf: AN.engState.capture(), kd: (typeof ditlCapture === 'function' ? ditlCapture : window.DITL.ditlCapture)(), ver: 'sweep save ' + Math.round(AN.unit.MW) + ' MW' })); fs.writeFileSync(require('path').join(process.env.SAVE_DIR, nm + '.json'), JSON.stringify(o)); console.log('saved', nm); };
-    const FROM = process.env.FROM; /* segment mode (user 2026-11-28 8:47 PM PHT: use save points, run the legs in parallel). SAVE_DIR=<dir> writes sp90 (the settled 90 MW
-       hold) and sp45 with the app's own save (AN.engState.capture + ditlCapture, loaded by DITL150.savePut). FROM=<sp90.json> runs only the
-       90 -> 45 leg; STOP_AT=90 runs only 150 -> 90. Join the two sample files with tools/accept/sweep-join.cjs, then sweep-judge.cjs.
-       Remake the save points after any model change (a stale sp90 tests the old plant). Check 2026-11-28: the joined legs gave the same
-       5/22 as the one full run, per curve within 1 ~ 3 % of the samples */
-    if (FROM) {
-      const sv = JSON.parse(fs.readFileSync(FROM, 'utf8'));
-      await page.evaluate(async o => { await DITL150.savePut(o); }, sv);
-      await run(2);
-    } else {
-    await run(5);
-    R[150] = await win();
-    R.t90 = await press(90);
-    await run(SETTLE);
-    R[90] = await win();
-    await savePt('sp90');
-    }
-    const STOP90 = process.env.STOP_AT === '90'; /* segment mode A: 150 -> 90 only (run beside the FROM=sp90 segment; the samples are joined) */
-    if (STOP90) { R[45] = R[90]; R.t45 = NaN; } else {
-    R.t45 = await press(45);
-    OP.aim = 45;
-    /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
-    /* the operator slides the PIC-COBM SV with the load on the HB sliding pressure line (PPE-14-0725: 126 ata from 60 % load down to
-       98.9 ata at 30 %), during the ramp too (the sweep judges every minute). HB is ATA, the SV is gauge (- 1.0332); before 2026-11-27
-       the SV went to 98.9 gauge after the ramp. Rate limit: no design pressure-rate or load-rate spec exists (FHI P2 Sect 7 / Sect 8
-       searched, YUA read /mnt/project-files/phase-msp-fhi-reads-2026-11-28.md); the only printed rule is the drum saturation
-       temperature limit 83 C/h falling (FHI Fig. 1, Sect 8 Tab 9). DERIVED: at 100 ~ 126 kg/cm2G dTsat/dP ~ 0.66 C per kg/cm2, so
-       83 / 60 / 0.66 = 2.1 kg/cm2 a minute falling (was 0.5, NO-SOURCE). FHI Fig. 11 (SH outlet 125.6 ~ 129 kg/cm2G from 40 to 100 %,
-       100.0 at 30 %) agrees with the HB line the goal follows */
-    const SJ0 = require(path.join(root, 'tools/model/sweep-judge.cjs')), PMS = SJ0.CURVES.find(c => c[1] === 'Pms')[2];
-    const PMS_FALL = 2.1; /* kg/cm2 a minute, DERIVED above from the FHI 83 C/h saturation limit */
-    const slide = async () => {
-      const s = await st(), y = SJ0.at(PMS, Math.max(PMS[0][0], (s.MW / 150) * 100));
-      if (y == null || !isFinite(s.sv)) return true;
-      const goal = y - 1.0332, sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
-      if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
-      return sv <= goal + 1e-6;
+    /* SAVE POINTS AND LEGS (user 2026-11-28 8:47 PM PHT: use the app's save points and run the legs in parallel). The sweep is four legs:
+       A 150 -> 120 MW (on the ramp), B 120 -> the 90 MW hold, C 90 -> 60 MW (on the ramp), D 60 -> the 45 MW hold. SAVE_DIR=<dir> writes
+       sp120 / sp90 / sp60 / sp45 with the app's own save (AN.engState.capture + ditlCapture, loaded by DITL150.savePut) plus the leg state
+       of this tool (stage, minutes done, the scripted operator OP). FROM=<spNN.json> starts there; STOP_AT=120|90|60 ends there. One leg
+       alone: e.g. STOP_AT=120 = leg A, FROM=sp120 STOP_AT=90 = leg B. Join the sample files of the legs (tools/accept/sweep-join.cjs), then
+       tools/model/sweep-judge.cjs. Remake the save points after any model change (one full run with SAVE_DIR): a stale point tests the
+       old plant. Check 2026-11-28 (main 1b21225): the four legs joined gave the same
+       count on every curve as the one full run (4/22, 288 samples); wall time 70 min for the full run, legs 16 / 16 / 11 / 27 min.
+       tools/accept/sweep-legs.cjs runs the four legs in parallel, joins and judges them */
+    const FROM = process.env.FROM ? JSON.parse(fs.readFileSync(process.env.FROM, 'utf8')) : null, STOP = +process.env.STOP_AT || 0;
+    if (FROM && !FROM.leg) throw new Error(process.env.FROM + ': a save point without the leg state (made before the four legs); remake it with SAVE_DIR');
+    const CUT = { 120: 'settle90', 60: 'ramp45' }; /* the stage in which the ramp passes each mid-ramp point */
+    const ORDER = ['win150', 'settle90', 'win90', 'press45', 'ramp45', 'slide45', 'settle45', 'win45'];
+    let stage = FROM ? FROM.leg.stage : 'win150', done = FROM ? FROM.leg.done : 0;
+    const LEGEND = {};
+    const savePt = async nm => {
+      if (!process.env.SAVE_DIR) return;
+      const o = await page.evaluate(() => ({ kf: AN.engState.capture(), kd: (typeof ditlCapture === 'function' ? ditlCapture : window.DITL.ditlCapture)(), ver: 'sweep save ' + Math.round(AN.unit.MW) + ' MW' }));
+      o.leg = { stage, done, OP, R };
+      fs.writeFileSync(path.join(process.env.SAVE_DIR, nm + '.json'), JSON.stringify(o));
+      console.log('saved', nm, 'at', stage, done, 'min');
     };
-    for (let m = 0; m < 120 && Math.abs((await st()).MW - OP.aim) > 1; m++) { await slide(); await runOp(1); }
-    /* 1.0.0-beta.356 (D15, user 2026-11-24 "Ang design ang masusunod"): the design main steam pressure of the 45 MW point is the HB
-       case 7 sliding pressure (PPE-14-0725, 98.9, the Pms target of this column). The operator slides
-       the PIC-COBM SV down at most PMS_FALL kg/cm2 a minute on its faceplate (no step: a step to 98.9 cut the coal to 17 T/H and tripped on
-       FURNACE TEMP. INADEQUATE FOR COAL FIRING) */
-    for (let m = 0; m < 80 && !(await slide()); m++) await runOp(1);
-    await runOp(SETTLE);
-    R[45] = await win();
-    await savePt('sp45');
+    /* the minute hook: counts the minutes of the stage, and at a mid-ramp point saves and/or ends the leg */
+    const cutAt = new Set(Object.keys(CUT).map(Number).filter(L => !FROM || ORDER.indexOf(CUT[L]) > ORDER.indexOf(FROM.leg.stage) || (CUT[L] === FROM.leg.stage && L < Math.round(FROM.leg.mw))));
+    const onMinute = async () => {
+      done++;
+      for (const L of cutAt) {
+        if (CUT[L] !== stage) continue;
+        const mw = await page.evaluate(() => AN.unit.MW);
+        if (mw > L) continue;
+        cutAt.delete(L);
+        await savePt('sp' + L);
+        if (STOP === L) throw LEGEND;
+      }
+    };
+    const at = nm => { const go = ORDER.indexOf(nm) >= ORDER.indexOf(stage); if (go && nm !== stage) { stage = nm; done = 0; } return go; };
+    if (FROM) {
+      await page.evaluate(async o => { await DITL150.savePut(o); }, FROM);
+      Object.assign(OP, FROM.leg.OP); Object.assign(R, FROM.leg.R);
+      FROM.leg.mw = await page.evaluate(() => AN.unit.MW);
     }
-    if (FROM) { R[150] = R[45]; R[90] = R[45]; R.t90 = NaN; }
+    const runL = async n => { for (let m = done; m < n; m++) { await run(1); await onMinute(); } };
+    const runOpL = async n => { for (let m = done; m < n; m++) { await run(1); await operate(); await onMinute(); } };
+    try {
+      if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
+      if (at('settle90')) await runL(SETTLE);
+      if (at('win90')) { R[90] = await win(); at('press45'); await savePt('sp90'); if (STOP === 90) throw LEGEND; }
+      if (at('press45')) R.t45 = await press(45);
+      OP.aim = 45;
+      /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
+      /* the operator slides the PIC-COBM SV with the load on the HB sliding pressure line (PPE-14-0725: 126 ata from 60 % load down to
+         98.9 ata at 30 %), during the ramp too (the sweep judges every minute). HB is ATA, the SV is gauge (- 1.0332); before 2026-11-27
+         the SV went to 98.9 gauge after the ramp. Rate limit: no design pressure-rate or load-rate spec exists (FHI P2 Sect 7 / Sect 8
+         searched, YUA read /mnt/project-files/phase-msp-fhi-reads-2026-11-28.md); the only printed rule is the drum saturation
+         temperature limit 83 C/h falling (FHI Fig. 1, Sect 8 Tab 9). DERIVED: at 100 ~ 126 kg/cm2G dTsat/dP ~ 0.66 C per kg/cm2, so
+         83 / 60 / 0.66 = 2.1 kg/cm2 a minute falling (was 0.5, NO-SOURCE). FHI Fig. 11 (SH outlet 125.6 ~ 129 kg/cm2G from 40 to 100 %,
+         100.0 at 30 %) agrees with the HB line the goal follows */
+      const SJ0 = require(path.join(root, 'tools/model/sweep-judge.cjs')), PMS = SJ0.CURVES.find(c => c[1] === 'Pms')[2];
+      const PMS_FALL = 2.1; /* kg/cm2 a minute, DERIVED above from the FHI 83 C/h saturation limit */
+      const slide = async () => {
+        const s = await st(), y = SJ0.at(PMS, Math.max(PMS[0][0], (s.MW / 150) * 100));
+        if (y == null || !isFinite(s.sv)) return true;
+        const goal = y - 1.0332, sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
+        if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
+        return sv <= goal + 1e-6;
+      };
+      if (at('ramp45')) for (let m = 0; m < 120 && Math.abs((await st()).MW - OP.aim) > 1; m++) { await slide(); await run(1); await operate(); await onMinute(); }
+      /* 1.0.0-beta.356 (D15, user 2026-11-24 "Ang design ang masusunod"): the design main steam pressure of the 45 MW point is the HB
+         case 7 sliding pressure (PPE-14-0725, 98.9, the Pms target of this column). The operator slides
+         the PIC-COBM SV down at most PMS_FALL kg/cm2 a minute on its faceplate (no step: a step to 98.9 cut the coal to 17 T/H and tripped on
+         FURNACE TEMP. INADEQUATE FOR COAL FIRING) */
+      if (at('slide45')) for (let m = 0; m < 80 && !(await slide()); m++) { await run(1); await operate(); await onMinute(); }
+      if (at('settle45')) await runOpL(SETTLE);
+      if (at('win45')) { R[45] = await win(); await savePt('sp45'); }
+    } catch (e) { if (e !== LEGEND) throw e; }
+    const LEG = !!(FROM || STOP); /* one leg: the three-load table below needs all three windows; a leg fills the missing ones from those it has */
+    for (const L of [150, 90, 45]) if (!R[L]) R[L] = R[45] || R[90] || R[150];
+    if (LEG) console.log('leg', FROM ? 'from ' + process.env.FROM : '150 MW start', '->', STOP || 45, ': the table below is not a judge (use the joined sweep)');
     const f = x => (isFinite(x) ? (Math.abs(x) >= 100 ? x.toFixed(1) : x.toFixed(2)) : '-');
     const out = ['| Item | 45 MW app / design | 90 MW app / design | 150 MW app / design |', '|---|---|---|---|'];
     let pass = 0, fail = 0;
