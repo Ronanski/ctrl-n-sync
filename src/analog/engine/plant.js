@@ -488,6 +488,19 @@ AN_CYC.kgmm = {
     return A * (anWaterRho(typeof AN_UNIT !== 'undefined' && isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000);
   }
 };
+/* Phase 11 KANA 2026-11-29: the WATER VOLUME in the drum at the level L (mm from NWL), m3, for the drum storage (unit.js anCwOf):
+   9.8 m3 below NWL (30.7 % of 31.8 m3, K1AU3D-101 / -109) + the volume between NWL and L of the same drum geometry as kgmm.dr above
+   (shell: circular segment x 12,481 mm; the two hemispherical heads: one spherical cap, pi h^2 (3R - h) / 3; h = height from the
+   bottom). CALC. The level is the one the transmitter reads (swell included): the water the riser steam pushes out of the risers sits
+   in the drum and stays at saturation until the level control drains it */
+function anDrumWaterV(L) {
+  const R = 0.8242,
+    vg = y => {
+      const h = Math.max(0, Math.min(2 * R, R + y));
+      return (R * R * Math.acos((R - h) / R) - (R - h) * Math.sqrt(Math.max(0, 2 * R * h - h * h))) * 12.481 + (Math.PI * h * h * (3 * R - h)) / 3;
+    };
+  return Math.max(0, 9.8 + vg(-0.254 + (isFinite(L) ? L : 0) / 1000) - vg(-0.254));
+}
 /* 3.2.3: the water volume outside the drum that heats with it (thermal expansion above): Boiler Hydrostatic Test Procedure K1AU3-R3-0-101
    R0 p.6: boiler without the reheater (economizer, drum, waterwall, superheater to the hydro boundary) about 252 m3 (290 m3 with a
    15 % margin; reheater 60 m3, total 312 m3, p.5). Less the drum (K1AU3D-101: R 824.2 mm, shell 12.481 m, hemispherical heads,
@@ -1148,6 +1161,7 @@ function anProcStep(S, dt) {
         if (!isFinite(q.vr0) || AN.steady) q.vr0 = Vs;
         AN_UNIT.vsR = Vs /* m3 of steam in the risers, for the drum storage (unit.js anCwOf) */;
         q.sw = (-1000 * (Vs - q.vr0)) / Math.max(1, AN_CYC.kgmm.dr(q.y) / (anWaterRho(isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000));
+        AN_UNIT.vDr = anDrumWaterV(q.y - q.sw) /* m3 of water in the drum at the level read (anDrumWaterV), for unit.js anCwOf */;
       } else q.sw = 0;
       q.h.length = 0;
     } else if (pr.cyc && dt > 0) {
