@@ -378,6 +378,19 @@
         if (id) call(() => window.lsEventAdd(nm, 'FIELD', 'FAULT: ' + WORLD.ftrip(id, false)));
       }
       if (ntR != null && !etU) {
+        /* Phase 11 (YUI 2026-11-29, Cold ID fan line-up): a NOT TRIP contact that a lane field state drives (FIELD.add row with the same
+           address and sheet, FIELD.state of its tag: DITL-43 row 5 I.0651 XA-FA1052M1) is held out of normal through that state (AN.fault
+           fs.<id>, the same as the Plant menu); a row write would be ORed back to 1 by the field switch at the next scan */
+        const ad = call(() => DUI.rowInfo(s, ntR).tag, ''),
+          FL = window.FIELD || {},
+          fr = (FL.rows || []).find(r => r.di && r.adr === ad && (!r.sheet || String(s.name || '').endsWith(r.sheet))),
+          fs = fr && (FL.states || []).find(q => q.tag === fr.tag);
+        if (fs && window.AN && AN.fault) {
+          const t = AN.fault(fs.id, !!on);
+          if (window.WORLD && WORLD.live) WORLD.busy = true;
+          call(() => window.lsEventAdd(nm, 'FIELD', 'Field operator: ' + (on ? 'TRIP ' : 'RESET ') + M.n + ' (' + t + ')'));
+          return;
+        }
         dk.fieldRow(nm, ntR, on ? 0 : 1, M.n + (on ? ' TRIP' : ' NOT TRIP (trip reset in the field)'));
         return;
       }
