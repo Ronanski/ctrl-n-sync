@@ -16,6 +16,36 @@ function anIdfDmp() {
   }
   return anIdfDc;
 }
+/* THE FURNACE PRESSURE THE ID FAN HOLDS, WITH THE AIR THE DRAFT ITSELF DRAWS IN (Phase 11 AOI 2026-11-28, Rule 0: the cold law of
+   the start-up procedure is deleted). taf = the air of the running fans (T/H), saQ = the SA flow (T/H), bedI = the bed (t), Tg = the
+   gas at the ID inlet (C), idf = running, n = speed (rpm), d = inlet damper open %, pl = a plugged air heater DP.
+   With the SAF stopped, the furnace suction pulls air in through the SA path: the IDF start line-up of DITL-25A row 5 (M.3113
+   SAF VANE OPENED) leaves that path open. Its flow is the D2-003 SA system loss from the SAF to the SA ports, square law
+   (AN_FD.sa: 521 mmH2O at 236.95 T/H): q = Q x sqrt(-p / L). The PA path is closed by the bed: the air goes in under the grate
+   only once the suction is more than the weight of the bed (DP U.bedI x AN_BI.dp0 / t0), the same square law (AN_FD.pa 770 at
+   387.62). The FA blower path and the casing inleakage are left out (NO-SOURCE). The furnace pressure is where the ID fan flow
+   equals the air in (bisection on the gas, the ID fan laws of anIdPf): the IDF starting with its inlet vane closed (DITL-25A
+   row 6, M.3117) holds the furnace near 0, the vane opening deepens the draft as the fan curve and the damper give it */
+function anIdDraft(taf, saQ, bedI, Tg, idf, n, d, pl) {
+  const at = m => anIdPf((m * AN_FD.ga.G) / AN_FD.ga.A, Tg, idf, n, d, pl),
+    qNat = pf => {
+      if (!(pf < 0)) return 0;
+      const bed = bedI > 0 ? (bedI * AN_BI.dp0) / AN_BI.t0 : 0,
+        sa = saQ < 1 ? AN_FD.sa.Q * Math.sqrt(-pf / AN_FD.sa.L) : 0,
+        pa = taf - saQ < 1 && -pf > bed ? AN_FD.pa.Q * Math.sqrt((-pf - bed) / AN_FD.pa.L) : 0;
+      return sa + pa;
+    },
+    p0 = at(taf);
+  if (!idf || !(qNat(p0) > 0)) return p0;
+  let lo = taf,
+    hi = taf + AN_FD.sa.Q + AN_FD.pa.Q;
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if (taf + qNat(at(m)) > m) lo = m;
+    else hi = m;
+  }
+  return at((lo + hi) / 2);
+}
 function anIdfN(m) {
   const c = AN_IDF_CRV,
     x = Math.max(0, Math.min(100, +m || 0)),
@@ -278,8 +308,8 @@ const AN_UNIT = {
      because PR-OPE-5002 (start-up 6.x b / c) batch-fires at 400 ~ 450 C and checks the CO, SOx and lower furnace temperature rise of
      each batch (so coal burns at 400 C); the ignition temperature of the coal is not in the docs (FHI T9 p5: the coal permissive is
      coal-dependent, set at commissioning). 350 and the straight line between are NO-SOURCE inside that bound. */
-  Tburn0: 350,
-  Tburn1: 600,
+  Tburn0: 350 /* SOP-SOURCED (PR-OPE-5002 band, held 2026-11-28: no char kinetics for this coal in the docs; the Field rate gives 3.5 h at 850 C) */,
+  Tburn1: 600 /* SOP-SOURCED, as Tburn0 */,
   Cw: (51 * 6.4 + 437.7 * 0.5) / 0.554 /* 984 = 545 MJ/K in units of 0.554 MW. Phase 11 (KANA 2026-11-27): the stored heat of what sits at
      saturation, DP-CALC at 150 MW (139.6 kg/cm2, Tsat 336 C, rho_f 620 kg/m3): water 51 t = downcomers 18.7 m3 full (4 x 14" x 48 m +
      6 x 8" x 26 m, FHI P2S7 Tab 1) + risers / walls 69.9 m3 at the mean void 0.23 (plant.js AN_RISER, Astrom-Bell) = 53.8 m3 liquid +
@@ -4870,33 +4900,13 @@ function anUnitStep0(dt) {
       mv = U.idfV ? Math.max(0, Math.min(100, +U.idfV.S.rt.v[U.idfV.n] || 0)) : 0,
       dO = anIdfDmp(),
       dmp = dO ? Math.max(0, Math.min(100, +dO.S.rt.v[dO.n] || 0)) : 100,
-      pfP = anIdPf((taf * AN_FD.ga.G) / AN_FD.ga.A, U.aphGo, idf, anIdfN(mv), dmp, AN_APL.dp * (U.aphPl || 0));
+      saQ = U.taf.length > 1 ? +U.tafS.rt.v[U.taf[1]] || 0 : 0,
+      pfP = anIdDraft(taf, saQ, U.bedI, U.aphGo, idf, anIdfN(mv), dmp, AN_APL.dp * (U.aphPl || 0));
     U.pfSS = pfP;
     for (const p of U.fp) {
       p.pr.uf = undefined;
       p.pr.ld = undefined;
-      /* 3.2.0-beta.51 (#99) / live check #105 #107 (PR-OPE-5002 IDF / PAF START-UP: "Hydraulic Coupling Furnace Pressure Control at
-         13 %", "Adjust manually (commonly reduce) ... maintaining -15 mmH2O", "Once the Hydraulic Coupling is at 16 % MV and Furnace
-         Pressure is Stable at around -15 mmH2O, set the HC Control in AUTO"): the cold furnace (no fire) is a gas path, the ID fan
-         suction against the loss of the air pushed through it: fp = -A * speed^2 + Kq * (total air / 406 T/H)^2, speed of the fan
-         manual (350 ~ 1140 rpm on the coupling). A: the IDF alone at 13 % = about -19.5 mmH2O (the operator reduces it, SOP); Kq: the
-         purge air of the SOP (PA 180 + SA 200 + FA 26 = 406 T/H) at 16 % = -15 mmH2O. The fan curve with no air in gives -248 at 13 %:
-         the cold furnace takes air in through the open paths of the stopped plant (inleakage NO-SOURCE), so the SOP law stays until
-         the bed is hot and the air is up (ia), as before.
-         Jennie beta.192: a hot bed with no fire and no air is the same gas path as the cold furnace, fully on the fan curve from half
-         the purge air of the SOP (203 of 406 T/H), so the Hot / Warm restart starts the fans like the Cold one */
-      const tb = isFinite(+U.Tb) ? +U.Tb : 30,
-        ia = idf && U.idf && U.idf.S.rt.pm ? Math.max(0, Math.min(1, (tb - 100) / 200)) * Math.max(0, Math.min(1, taf / 203)) : 1;
-      let y = pfP;
-      if (ia < 1) {
-        const sp = anIdfN(mv) / AN_IDF_CRV[2][1],
-          sp13 = anIdfN(13) / AN_IDF_CRV[2][1],
-          sp16 = anIdfN(16) / AN_IDF_CRV[2][1],
-          A = 19.5 / (sp13 * sp13),
-          Kq = A * sp16 * sp16 - 15,
-          ylo = -A * sp * sp + Kq * Math.pow(taf / 406, 2);
-        y = ia * pfP + (1 - ia) * ylo;
-      }
+      const y = pfP;
       if (!p.pr.src) {
         /* the target of the loop model (plant.js ss: y = smul * y + (1 - smul) * sbase); its own lag makes the response */
         p.pr.smul = 0;
