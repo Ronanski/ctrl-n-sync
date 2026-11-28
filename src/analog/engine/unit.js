@@ -3285,8 +3285,11 @@ function anGenEl() {
    - cooling gas after the four air coolers H-1971A ~ D (TIGE10041 ~ 44): the cooler water is the closed (auxiliary) cooling water supply
      (AN_ACW, U.acT2). DESIGN-SRC: nameplate 310SD18-613 (generator O&M GAE-2014-0791 R0 PDF p180, read by YUA 2026-11-27) "cold air
      45 C", with GAE-2013-0136 R2 p1 "Temperatures Cooling Water Max. 37 C": the coolers hold 45 C gas with 37 C water, approach
-     45 - 37 = 8 K (was 40 C, the IEC 60034-1 reference coolant, before the nameplate was read). The cooler duty itself changes by about a
-     third between no load and rated (the friction, windage and core loss are there at no load too); the 8 K is held at every load.
+     45 - 37 = 8 K (was 40 C, the IEC 60034-1 reference coolant, before the nameplate was read) at the rating, where the coolers take
+     2,032 - 240 = 1,792 kW (the loss test below). Away from the rating the approach goes with the duty: both flows are fixed (the rotor
+     fans at 3600 rpm; cooler water 400 m3/h for the six cooler sections, MHPS PPE-14-0733 item 2, read by YUA 2026-11-28,
+     /mnt/project-files/yui-reads-6.md), so the effectiveness is fixed and cold gas - water = (1 - e) / e x Q / C gas, linear in Q:
+     approach = 8 K x Q / 1,792 kW (about 4.9 K at no load, 1,090 kW). Before (11-27): 8 K at every load (2026-11-28 YUI).
    - stator coil (TIGE10061 ~ 66, six RTD in the slots): stator rise class B, indirectly air cooled (GAE-2013-0136 R2), total limit
      123 C by RTD at the rating (GEE-2014-0322 R2 p4; O&M GAE-2014-0791 p35 "stator <= 123 C") over the 45 C cold air of the nameplate:
      78 K at the rated current 7,384 A; the rise is the I2R loss of the armature (3 I^2 Ra, Ra 0.001051 ohm at 95 C, GAE-2013-0136 R2;
@@ -3320,6 +3323,7 @@ function anGenEl() {
 const AN_GENT = {
   tCold: 45 /* C, cold air of the nameplate 310SD18-613 (GAE-2014-0791 R0 PDF p180) */,
   tCw: 37 /* C, cooling water max (GAE-2013-0136 R2) */,
+  qCr: 2032 - 240 /* kW to the air coolers at the rating, where the nameplate approach 45 - 37 K holds (loss test p31 less the bearings) */,
   tLim: 123 /* C, stator winding total limit by RTD (GEE-2014-0322 R2 p4) */,
   In: 7.384 /* kA rated (GAE-2013-0136 R2) */,
   tau: 600,
@@ -3341,7 +3345,8 @@ function anGenTemp(U, G, dt) {
     T = U.genT || (U.genT = { ta: [Ta, Ta, Ta, Ta], ts: [Ta, Ta, Ta, Ta, Ta, Ta], ex: Ta }),
     a = Math.min(1, dt / K.tau),
     cw = isFinite(U.acT2) ? U.acT2 : Ta,
-    air = turn ? cw + (K.tCold - K.tCw) : Ta,
+    qC = isFinite(T.L) ? Math.max(0, T.L - K.qBr * Math.max(0, Math.min(1.2, ((U.tb && U.tb.rpm) || 0) / 3600)) ** 3) : K.qCr,
+    air = turn ? cw + (K.tCold - K.tCw) * (qC / K.qCr) : Ta /* the approach goes with the cooler duty of the last step, above */,
     rise = (K.tLim - K.tCold) * (G.kA / K.In) ** 2;
   T.ta.forEach((v, i) => (T.ta[i] += (air - v) * a));
   T.ts.forEach((v, i) => (T.ts[i] += (air + rise - v) * a));
