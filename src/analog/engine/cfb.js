@@ -141,10 +141,14 @@ const AN_BB = {
        102 kg/m2 s over the 119 m2 grate: the top of the CFB range 10 ~ 100 kg/m2 s, Basu ch. 2; an isothermal furnace at MCR is what
        the design curve says, bed 860 and exit 840);
      - the profile (anBbSus) at these: Tu 849.9 C, Uw = 146.45 MW / (849.9 - 338.5) = 286.4 kW/K, gas radiation uag(849.9) 100.6 (WSGG):
-       uaS 185.8 kW/K. Checked by anBbSus itself: tgF 840.0, walls 146.47, panels 62.51 MW (scratchpad d3solve.cjs, the app's laws) */
+       uaS 185.8 kW/K. Checked by anBbSus itself: tgF 840.0, walls 146.47, panels 62.51 MW (scratchpad d3solve.cjs, the app's laws).
+     Phase 11 (AOI 2026-11-29): the same CALC on the zoned profile (anBbSus: no wall below xW, the panels from xP): same Cs 10,448 kW/K,
+     same duties (walls 146.45, panels 62.52 MW), drum 338.5 C, panel metals 412.7 / 465.8 C: wall zone mean TuW 851.4 C, uag(851.4)
+     100.8, uaS 184.7 kW/K; panel zone mean TuP 846.6 C (tuA below), uaP 76.7 each (AN_HX); tgF 840.0 (CALC, AOI container
+     /tmp/claude-0/sol/anc.cjs, the app's laws in a vm; energy check Cs (Tb - tgF) - walls - panels = 0) */
   tbA: 860,
   cSol: 10211,
-  uaS: 185.8,
+  uaS: 184.7 /* kW/K, Phase 11 zoned profile CALC above (was 185.8, the one-zone profile) */,
   uaL: 18,
   uaBR: 30.8 /* kW/K, bed -> refractory centre (beta.263, see the bed balance) */,
   uaRW: 43.1 /* kW/K, refractory centre -> water */,
@@ -224,7 +228,7 @@ const AN_BB = {
   fgP: (610 * (0.0514 + 0.01)) / 152.2,
   aPan: 610 /* m2, panel faces (K1AU3C-201, CALC above) */,
   lPan: 1.03 /* m, lane beam between two panels */,
-  tuA: 849.9 /* beta.348: the design anchor (D9 above) */,
+  tuA: 846.6 /* the panel zone mean at the design anchor (Phase 11 zoned profile CALC, AN_BB uaS above; was 849.9 the whole-height mean, beta.348 D9) */,
   /* 1.0.0-beta.334 (JENNIE, whole boiler balance 2026-11-23, plant-study/15-boiler-balance-2026-11-23.md): THE SOLIDS DENSITY ALONG
      THE HEIGHT. The law of beta.282 (Kunii & Levenspiel) makes the density fall with the height as e^(-a h), a = c / U, and phi is its
      share at the furnace top. The walls and the panels gave both phi (the top), but they do not sit at the top: the upper walls run
@@ -232,10 +236,7 @@ const AN_BB = {
      height (anBbMeanH): at the anchor (phi 1) every mean is 1, nothing changes at 150 MW; at part load the walls keep more solids
      than the panels. Heights (sourced): grate FL +6,400 and refractory top FL +14,264.6 (thermal masses 01.01), SH panels FL 27,774 to
      42,527 = the furnace top (K1AU3C-201): H = 36.13 m, upper walls from x = 7.865 / 36.13 = 0.218, panels from 21.374 / 36.13 =
-     0.592 (CALC). The solids that carry the heat up (Cs = gas + phi x cSol) stay the top flux.
-     Check against the plant (scenario 2 trend A, the load-up day, coal only, cyclone out TIFG1095 median by load): 40 / 50 / 60 / 70
-     / 90 / 150 MW = 556 / 596 / 634 / 661 / 711 / 875 C. App before: 45 MW 600, 72 MW 702, 90 MW 769, 150 MW 865; now 557, 667, 720,
-     864. Scenario 1 at 90 MW (MST 522, 2nd spray 0): before MST 541 with sprays 3 + 5 T/H, now 525 with no spray. */
+     0.592 (CALC). The solids that carry the heat up (Cs = gas + phi x cSol) stay the top flux. */
   xW: 0.218 /* upper walls start, share of the furnace height (CALC above) */,
   xP: 0.592 /* SH panels start (CALC above) */
 };
@@ -269,18 +270,45 @@ function anBbPanF(tu, tm, phi) {
   return B.fgP * (gA > 0 && isFinite(tu) ? hL(tu) / gA : 0) + (1 - B.fgP) * Math.sqrt(anBbMeanH(phi, B.xP, 1)) /* beta.334: the panels' own height */;
 }
 /* the upper furnace suspension of the bed balance (unit step): exit tgF and mean Tu of the gas + circulating solids that leave the bed
-   at Tb, with the walls (Uw, sink Tw) and the SH panels (Up, sink Tp) in parallel; uag at the mean of the last scan (tu0) */
+   at Tb, with the walls (Uw, sink Tw) and the SH panels (Up, sink Tp); uag at the wall zone mean of the last scan (tu0).
+   Phase 11 (AOI 2026-11-29, KANA's part-load spray excess): THE SINKS SIT AT THEIR OWN HEIGHTS. Before, the walls and the panels were
+   spread over the whole height (one exponential, the panels on the whole-height mean Tu). The drawing puts them higher (AN_BB xW / xP,
+   K1AU3C-201 and thermal masses 01.01): no upper wall below xW 0.218 (the refractory lower furnace is its own term, uaBR / uaRW),
+   the walls from xW to the roof (Uw spread evenly over 1 - xW), the panels from xP 0.592 to the roof. So the profile has three zones
+   (each exact, T -> its sink exponentially):
+     0 ~ xW: no sink, T = Tb;  xW ~ xP: the walls only;  xP ~ 1: the walls + the panels;
+   and the panels take the mean of THEIR zone (TuP), the gas radiation of the walls the mean of the wall zone (TuW). Cs (Tb - tgF) =
+   walls + panels stays exact. At MCR the profile is nearly flat (phi 1: Cs is large), so nothing moves there (the anchor CALC on the
+   same design duties, AN_BB uaS / AN_HX uaP); at part load phi is small, the gas cools along the height and the panel zone is colder
+   than the whole-height mean (CALC at the 90 MW save point: 783 against 826 C), which is where the panel heat was too high. */
 function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
   const B = AN_BB,
     Uw = anBbUag(isFinite(tu0) ? tu0 : Tb, Tw) + Math.sqrt(anBbMeanH(phi, B.xW, 1)) * B.uaS /* beta.282: h ~ rho^0.5 (AN_BB); beta.334: over the walls' height */,
     Cs = gcp + phi * B.cSol,
     Ut = Uw + up.U;
-  if (!(Cs > 0.01) || !(Ut > 0)) return { tgF: Tb, Tu: Tb, Uw, qW: 0, qP: 0 };
-  const Ts = (Uw * Tw + up.U * up.T) / Ut,
-    N = Ut / Cs,
-    e = Math.exp(-N),
-    Tu = Ts + ((Tb - Ts) * (1 - e)) / N;
-  return { tgF: Ts + (Tb - Ts) * e, Tu, Uw, qW: Uw * (Tu - Tw), qP: up.U * (Tu - up.T) };
+  if (!(Cs > 0.01) || !(Ut > 0)) return { tgF: Tb, Tu: Tb, TuW: Tb, TuP: Tb, Uw, qW: 0, qP: 0 };
+  const zone = (Tin, U, Ts) => {
+      /* one zone: conductance U spread over it, sink Ts: its outlet and its mean */
+      const N = U / Cs,
+        e = Math.exp(-N);
+      return N > 1e-9 ? { out: Ts + (Tin - Ts) * e, mean: Ts + ((Tin - Ts) * (1 - e)) / N } : { out: Tin, mean: Tin };
+    },
+    uw = Uw / (1 - B.xW) /* wall conductance per share of height */,
+    zB = zone(Tb, uw * (B.xP - B.xW), Tw),
+    Uc = uw * (1 - B.xP) + up.U,
+    Tsc = (uw * (1 - B.xP) * Tw + up.U * up.T) / Uc,
+    zC = zone(zB.out, Uc, Tsc),
+    qW = uw * (B.xP - B.xW) * (zB.mean - Tw) + uw * (1 - B.xP) * (zC.mean - Tw),
+    qP = up.U * (zC.mean - up.T);
+  return {
+    tgF: zC.out,
+    Tu: B.xW * Tb + (B.xP - B.xW) * zB.mean + (1 - B.xP) * zC.mean /* the whole-height mean */,
+    TuW: ((B.xP - B.xW) * zB.mean + (1 - B.xP) * zC.mean) / (1 - B.xW) /* the wall zone mean */,
+    TuP: zC.mean /* the panel zone mean */,
+    Uw,
+    qW,
+    qP
+  };
 }
 /* 1.0.0-beta.256 (JENNIE; coordinator 2026-11-22: every save point must load and run without a trip): A SAVE POINT OF AN OLDER ENGINE.
    Its bed was solved by the one-temperature model (the bed and the furnace exit both at Tb, walls ua0w 289.3 kW/K, panels uaP 75 at Tb).
