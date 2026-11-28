@@ -1146,6 +1146,7 @@ function anProcStep(S, dt) {
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && isFinite(AN_UNIT.Pd)) {
         const Vs = anRiserStep(q, AN_UNIT.Pd, AN_UNIT.Qs, dt, !!AN.steady) /* U.Qs is 0 below saturation */;
         if (!isFinite(q.vr0) || AN.steady) q.vr0 = Vs;
+        AN_UNIT.vsR = Vs /* m3 of steam in the risers, for the drum storage (unit.js anCwOf) */;
         q.sw = (-1000 * (Vs - q.vr0)) / Math.max(1, AN_CYC.kgmm.dr(q.y) / (anWaterRho(isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000));
       } else q.sw = 0;
       q.h.length = 0;
