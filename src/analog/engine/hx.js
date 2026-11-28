@@ -50,8 +50,7 @@
      slope (CALC). Blade travel: MV 0 - 100 % (4 - 20 mA positioner, linear) = 15 - 90 deg open (th0 below; beta.336).
      Source of the 15 deg: both vendor curves (p15 RH pass, p16 SH pass) are drawn from 15 deg; their four design cases (Normal, BMCR,
      70 % gas to RH, 60 % gas to SH) give the control range the damper pair was sized for: RH share 40 - 70 %. With 0 - 90 deg the
-     chain gave 13 - 88 % at 150 MW (RH 0 % / SH 100 % and back), far past it; with 15 - 90 deg it gives 28 - 73 %. Check against
-     the plant at 150 MW (scenario 1: RH 11 % / SH 89 %): RH share 37 % (heat balance CALC of the plant: 40 %); 0 - 90 deg gave 22 %.
+     chain gave 13 - 88 % at 150 MW (RH 0 % / SH 100 % and back), far past it; with 15 - 90 deg it gives 28 - 73 %.
      Check: both dampers full open -> RH pass 48.6 % of the gas; the vendor design flows give 49.1 % (p8 / p11).
    - Tube metal: GA p6 K1AU3A-201 (SH 353.26 t, RH 243.1 t, steel 0.5 kJ/kg K); economizer metal 112.2 MJ/K:
      the economizer of the same GA table (team-files/plant-study/13-thermal-masses: loop 189.00 t + common link 15.83 t + headers
