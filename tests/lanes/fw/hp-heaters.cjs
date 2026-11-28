@@ -1,4 +1,4 @@
-/* Phase 11 rank 5 (NANA, 2026-11-27): the HP heaters of fw.js (anHpSolve: energy balance + three-zone heat transfer, UA from the
+/* Phase 11 rank 5 (NANA, 2026-11-27): the HP heaters of fw.js (anHpSolve: energy balance at the specified TD / DC, HB PPE-14-0725 and K1AU3-D2-0-036; was three zones from the
    K1AU3-D1-0-036 design point only) against the Hitachi heat balance PPE-14-0725 R1, all 8 cases. The extraction ports come from the
    turbine steam path of turbine.js (tbPath, RIN) at the heat balance inputs of each case (the same data as
    tests/lanes/model/turbine-hb.cjs), so the chain turbine -> heater is tested, not a table. Checks:
