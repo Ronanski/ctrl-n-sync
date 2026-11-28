@@ -33,12 +33,17 @@ const HB = C.hb,
      minimum). At 81 T/H BM LN5 gives 616 at the fan side, against Fig 12 596 into the furnace (+ the 53 T/H L20 seal leak);
    - PA: S1-LN12 (total coal -> PA demand, floor 285) + LN14 (HIC-TADBS bias, -30 ~ +30). FHI Fig 12 PA 354 at MCR is into the furnace;
    - SA: the rest of the total demand after PA and the FA blower flow (FIFA1055), times the O2 trim;
+   - total air: the fans follow PA SV + SA SV + FA; the SA SV is after the O2 trim ratio (ABC-002 SI0043 = SI0042 x LN15), so the
+     ABC-002 total demand SI0021 is above the fan demand whenever the trim takes air away (75 % MCR: SI0021 553.7, PA SV + SA SV + FA 531);
    - O2: the trim AICFG112 holds SV = S1-LN16 (BM -> O2 demand: 8.0 % up to 35 T/H, 6.2 at 42.8, 4.6 at 61.9, 3.5 from 81) + LN17
      (HS-O2 bias, -4 ~ +4); FHI Fig 7 is 8.8 / 4.6 / 3.6 / 3.6 at 40 / 50 / 60 / 100 %. With the trim in MANUAL the logic does not set
      O2, and the row takes the flue gas balance at the air the logic gives (s.O2bal).
    The tolerances are not changed (docs/accept/part1-targets.json). Before this, the rows took max(Fig 12, logic) above the minimum air
    and Fig 7 for O2, so a model that gives exactly the logic air failed (the 100 % MCR total: 614 against Fig 12 + leak 648). */
 const MINAIR = { total: 446 };
+/* AOI 2026-11-29: the O2 trim sets O2 only while it can move: AUTO and its output inside the MV limits (1 % margin). At a stop the air is
+   the LN5 / LN22 demand x the end of LN15 (or the 446 floor), and O2 is what that air gives. Old samples without O2mv: AUTO only */
+const o2Trim = s => /AUT/.test(s.O2md || '') && isFinite(s.O2sv) && (!s.O2mv || (s.O2mv.v > s.O2mv.lo + 0.5 && s.O2mv.v < s.O2mv.hi - 0.5));
 /* LOGGED DIFFERENCE (AOI 2026-11-28, same rule): the ABC-002 total air demand is the high select of S1-LN5 (boiler master) and S1-LN22
    (total fuel -> air), trimmed by the O2 ratio LN16; at part load both logic curves give more air than FHI Fig 12 (60 %: Fig 12 371,
    LN22 about 519 T/H at 57.8 T/H coal). Where the logic demand (FICFA1071 SV + FICFA1081 SV + the fluidizing air FIFA1055 = air - PA - SA, part of the ABC-006 total air and of its 446 floor) is above Fig 12, total air is judged against
@@ -65,7 +70,7 @@ const CURVES = [
      [min(SV, Fig 6), Fig 6], read to the same 5 C; where the SV is at or above Fig 6 it is the Fig 6 line as printed. A sample without
      s.RHsv is judged on Fig 6 */
   ['RH outlet temperature, C', 'RHT', C.fhi.fig6_sh_rh_temp_C.pts, 'mcr', 'FHI Fig 6; below the S2-LN6 knee the band from the DCS set point TICHR1002A to Fig 6', (s, y) => (isFinite(s.RHsv) && s.RHsv < y ? [s.RHsv, y] : y)],
-  ['O2, %', 'O2', C.fhi.fig7_o2_pct.pts, 'mcr', 'the DCS O2 demand where the logic sets it: AICFG112 SV (ABC-002 SI0318 = S1-LN16 + LN17) with the O2 trim in AUTO; with the trim in MANUAL the flue gas balance at the air the logic gives (s.O2bal). FHI Fig 7 logged beside it (AIRLOG)', (s, y) => (/AUT/.test(s.O2md || '') ? s.O2sv : s.O2bal)],
+  ['O2, %', 'O2', C.fhi.fig7_o2_pct.pts, 'mcr', 'the DCS O2 demand where the logic sets it: the set point AICFG112 controls to (ABC-002 SI0053 = RAMPB / LAG 180 s of SI0318 = S1-LN16 + LN17) with the trim in AUTO and its output inside its MV limits; otherwise (trim in MANUAL, at its 0 / 50 % stop, or the air on the 446 floor) the logic sets the AIR and the row takes the flue gas balance at the furnace air the logic gives (s.O2bal, fan air less the seal leak). FHI Fig 7 logged beside it (AIRLOG)', (s, y) => (o2Trim(s) ? s.O2sv : s.O2bal)],
   /* FHI P2S7 Fig 8: the y axis is printed "FURNACE FLUE GAS OUTLET TEMPERATURE, C" (YUA read, /mnt/project-files/aoi-cfb-heat-transfer-2026-11-28.md
      section 2), so the row reads the gas leaving the furnace top U.tgF (the cfb.js anchor: tgF 840 at MCR), not the height mean U.Tu (user
      2026-11-29 1:01 AM PHT: the team's recommendation) */
@@ -76,7 +81,7 @@ const CURVES = [
      speed logic), so a fixed line is not what the design asks */
   ['Furnace DP (bed inventory), mmH2O', 'dp', C.fhi.fig9_furnace_dp_mmH2O.low, 'mcr', 'FHI Fig 9 low ~ high limit (2100), ACCEPTANCE row 42', null, { hi: C.fhi.fig9_furnace_dp_mmH2O.high }],
   ['SH spray, T/H', 'sp', C.fhi.fig10_sh_spray_pct_of_MSF.pts, 'mcr', 'FHI Fig 10 (% of MSF x MSF)', (s, y) => (y * s.MSF) / 100],
-  ['Total air, T/H', 'air', C.fhi.fig12_air_TH.total, 'mcr', 'the DCS total air demand ABC-002 SI0021 (HS of S1-LN5 and S1-LN22 x the O2 trim, floor 446) = PA SV + SA SV + the FA blower flow. FHI Fig 12 + the L20 seal leak logged beside it (AIRLOG)', (s, y) => (isFinite(s.TAFsv) ? s.TAFsv : s.PAsv + s.SAsv + (s.air - s.PA - s.SA))],
+  ['Total air, T/H', 'air', C.fhi.fig12_air_TH.total, 'mcr', 'the DCS air demand the fans follow: PA SV (FICFA1071) + SA SV (FICFA1081) + the FA blower flow FIFA1055. SA SV = (ABC-002 SI0021 - PA - FA) x the O2 trim ratio LN15 (0.8 ~ 1.0), so SI0021 itself is the demand before the trim. FHI Fig 12 + the L20 seal leak logged beside it (AIRLOG)', s => s.PAsv + s.SAsv + (s.air - s.PA - s.SA)],
   ['Primary air, T/H', 'PA', C.fhi.fig12_air_TH.pa, 'mcr', 'the DCS PA demand FICFA1071 SV (ABC-002 SI0310 = S1-LN12 of the total coal + LN14 of the HIC-TADBS bias). FHI Fig 12 + the PA seal leak logged beside it (AIRLOG)', s => s.PAsv],
   ['Secondary air, T/H', 'SA', C.fhi.fig12_air_TH.sa, 'mcr', 'the DCS SA demand FICFA1081 SV (ABC-002 SI0317 = SI0021 less PA and FA, x the O2 trim). FHI Fig 12 + the SA seal leak logged beside it (AIRLOG)', s => s.SAsv],
   ['Coal, T/H', 'coal', C.fhi.fig13_coal_TH.pts, 'mcr', 'FHI Fig 13'],

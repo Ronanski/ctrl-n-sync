@@ -383,90 +383,52 @@ function anFwStep(U, dt) {
   U.fwRc = n ? Math.max(0, (n * q * sg) - ffw - (U.hlW ? U.hlW[0] + U.hlW[1] : 0)) : 0;
   U.fwDh = n && mk > 0 ? Ph / mk : 0;
 }
-/* Phase 11 rank 5 (NANA, user 2026-11-27 "Go fix 11"): THE HP HEATERS by energy balance and heat transfer, in place of the old
-   model (3.2.1 IRENE: FW out = saturation + a fixed TTD, extraction = design flow x feedwater / 458.684 x rise / design rise, shell
-   pressure = design x anHb, a MOV under 20 % open = a linear throttle, a 120 s lag; all deleted here).
+/* Phase 11 (NANA, 2026-11-27, part-load law 2026-11-29): THE HP HEATERS by energy balance at the heater's specified performance.
    Feedwater: deaerator -> No.1 HPH H-1105 (extraction II, MV-TS1002 DITL-95) -> No.2 HPH H-1106 (extraction I = cold reheat,
    MV-TS1001 DITL-94) -> economizer inlet.
-   DESIGN-SRC: K1AU3-D1-0-036 R0 heater specifications (PC 2026-11-27, /mnt/project-files/phase11/fw/pc-reads-2026-11-27.md):
-     No.1 HPH (PDF p3): shell 14.12 ata, steam in 417.8 C, drain out 166.3 C, 69.347 t/h out (own + the No.2 cascade 45.147 = own
-       24.2 t/h, as HB PPE-14-0725 case 1 No.5 24,200 kg/h); tubes 160.7 -> 195.7 C, 458.684 t/h; area 515.5 m2; fabricated 22,200 kg,
-       operating 29,300 kg.
-     No.2 HPH (PDF p6): steam in 370.2 C, drain out 201.3 C, 45.147 t/h; tubes 195.7 -> 245.4 C, 458.684 t/h; area 516 m2; fabricated
-       25,700 kg, operating 29,000 kg. Shell 37.48 ata of the FHI heater O&M L15-4 p14 nominal thermal characteristics (sat 245.37 C,
-       TTD -0.05; the spec sheet prints 36.48, which gives no condensing temperature for 245.4 C out: the O&M value is the heat balance
-       one). At the turbine (HB case 1): cold reheat 38.64 ata, No.5 14.87 ata: the line drop to the shell 1.16 / 0.75 kg/cm2.
-   Check of the design data with IF97 (steam.js): No.2 duty 28.70 MW = 45.11 t/h x (h 370.2 C - h 201.3 C), sheet 45.147;
-   No.1 19.37 MW = 24.18 t/h with the cascade flash, sheet 24.2. The data close to 0.1 %.
+   DESIGN-SRC: K1AU3-D2-0-036 R0 "Procuring Specification of HP Heater" (FHI, 2015-01-14) sheets 1/3 - 2/3, the heater duty table at
+     100 / 85 / 50 / 40 % and VWO (YUA PC read, /mnt/project-files/yua-hph-partload-2026-11-29.md), and HB PPE-14-0725 R1 cases 1 ~ 7:
+     the terminal difference TD (saturation at the shell - feedwater out) and the drain cooler approach DC (drain out - feedwater in)
+     are the same at every load: No.1 HPH TD -1.1, No.2 HPH TD 0, DC 5.6 C on both (HB prints them for each case; the spec table gives
+     the same within the steam table, YUA). The heater is bought to these at every load, so they are its performance, not a fit.
+     K1AU3-D1-0-036 R0: No.1 HPH shell 14.12 ata, steam 417.8 C, drain 166.3 C, 69.347 t/h out (own 24.2 + the No.2 cascade 45.147);
+     tubes 160.7 -> 195.7 C, 458.684 t/h. No.2 HPH steam 370.2 C, drain 201.3 C, 45.147 t/h; tubes 195.7 -> 245.4 C. Shell 37.48 ata
+     (O&M L15-4 p14 nominal, sat 245.37 C; the spec sheet prints 36.48). At the turbine (HB case 1): cold reheat 38.64 ata, No.5
+     14.87 ata: the line drop to the shell 1.16 / 0.75 kg/cm2.
+   Was (2026-11-27 ~ 11-28): three zones in e-NTU with the UA of the design point x (feedwater / design)^0.8. It gave a TD that grows
+     with falling load (No.2 -1.4 C at 60 %, -1.8 at 30 %, against 0 of the spec): final feedwater +2.0 ~ +2.6 C at the HB inputs
+     (/mnt/project-files/phase11/fw/nana-tfw-item17-2026-11-29.md). It is deleted here.
    THE MODEL, each heater, each step (steady state of the step, the metal as a lag):
      shell pressure  Ps = P port (ext.hp2 / ext.hp1 of the turbine, RIN) - line drop dP0 (e / e0)^2 (P0 / P) / a^2: the drop of a gas
                      line goes with m^2 v (v ~ 1 / P), a = MOV opening (a gate valve: flow area in line with the stroke).
-     three zones in counterflow (the heater layout of the O&M: drain cooler, condensing, desuperheating):
-       drain cooler  the drain (own + cascade) from saturation Ts down, the feedwater from in to Ta, e-NTU counterflow;
-       condensing    Tb = Ts - (Ts - Ta) exp(-UAc / Cfw);
-       desuperheat   the steam from its port temperature down to Ts, the feedwater from Tb to out, e-NTU counterflow, at most
-                     e (h steam - hg).
-     UA of each zone: from the design point above (zone duties from IF97, LMTD), times (feedwater / design)^0.8 off design (the tube side
-     film controls, Dittus-Boelter Nu ~ Re^0.8; the condensing shell film is several times higher). No other constant.
-     extraction e   from the energy balance of the heater: e (h steam - h drain) + cascade (h cascade - h drain) = feedwater duty.
-     metal / water  the outlet follows its steady value with tau = (metal x anSteelCp + water x cp) / (feedwater x cp), metal = the
-                    fabricated weight (D1-036: H-1105 22,200 kg, operating 29,300 kg, the heater alone; the 16,900 / 22,320 of the
-                    support table is one saddle of two), water = operating - fabricated weight; shells SA516-70 + SA387-11 CL2, heads
-                    SA516-70 (YUA PC read 2026-11-28); the water cp is IF97 at the tube pressure and the outlet temperature; no
-                    feedwater = no change. */
+     feedwater out   To = Tsat(Ps) - TD, never above the steam at the port, never below the water in.
+     drain out       Td = Ti + DC, never above Tsat(Ps).
+     extraction e    from the energy balance of the heater: e (h steam - h drain) + cascade (h cascade - h drain) = feedwater duty.
+                     When the cascade alone carries the duty (e < 0), e = 0 and the water takes the cascade heat only.
+     metal / water   the outlet follows its steady value with tau = (metal x anSteelCp + water x cp) / (feedwater x cp), metal = the
+                     fabricated weight (D1-036: H-1105 22,200 kg, operating 29,300 kg, the heater alone; the 16,900 / 22,320 of the
+                     support table is one saddle of two), water = operating - fabricated weight; shells SA516-70 + SA387-11 CL2, heads
+                     SA516-70 (YUA PC read 2026-11-28); the water cp is IF97 at the tube pressure and the outlet temperature; no
+                     feedwater = no change. */
 const AN_HP = {
-  m0: 458.684 /* t/h feedwater, DESIGN-SRC: K1AU3-D1-0-036 */,
-  nRe: 0.8 /* Dittus-Boelter exponent, DESIGN-SRC: textbook (Incropera 8.60) */,
-  /* No.1 HPH (H5, extraction II, port ext.hp1), No.2 HPH (H6, cold reheat, port ext.hp2); DESIGN-SRC: K1AU3-D1-0-036, HB case 1 */
+  /* No.1 HPH (H5, extraction II, port ext.hp1), No.2 HPH (H6, cold reheat, port ext.hp2); DESIGN-SRC: K1AU3-D1-0-036, HB case 1;
+     TD / DC: HB PPE-14-0725 R1 (every case), K1AU3-D2-0-036 R0 */
   h: [
-    { k: 'H5', port: 'ext.hp1', mov: 'DITL-95', Ps: 14.12, Px: 14.87, Tx: 417.8, Td: 166.3, Ti: 160.7, To: 195.7, e: 24.2, cas: 45.147, Tc: 201.3, Mm: 22200, Mw: 7100 },
-    { k: 'H6', port: 'ext.hp2', mov: 'DITL-94', Ps: 37.48, Px: 38.64, Tx: 370.2, Td: 201.3, Ti: 195.7, To: 245.4, e: 45.147, cas: 0, Tc: 0, Mm: 25700, Mw: 3300 }
+    { k: 'H5', port: 'ext.hp1', mov: 'DITL-95', Ps: 14.12, Px: 14.87, e: 24.2, TD: -1.1, DC: 5.6, Mm: 22200, Mw: 7100 },
+    { k: 'H6', port: 'ext.hp2', mov: 'DITL-94', Ps: 37.48, Px: 38.64, e: 45.147, TD: 0, DC: 5.6, Mm: 25700, Mw: 3300 }
   ]
 };
 const HP_A = 0.0980665; /* MPa per ata */
 /* water h kJ/kg at P ata, T C (IF97 region 1) and steam h at P ata, T C (region 2) */
 const hpHw = (P, T) => steamR1(P * HP_A, T + 273.15).h,
   hpHs = (P, T) => steamR2(P * HP_A, T + 273.15).h;
-/* the design UA of the three zones (kW/K), once, from the design data and IF97 */
-function anHpGeo() {
-  if (AN_HP.g) return AN_HP.g;
-  const lm = (a, b) => (Math.abs(a - b) < 1e-6 ? a : (a - b) / Math.log(a / b));
-  AN_HP.g = AN_HP.h.map(d => {
-    const S = steamSatM(d.Ps * HP_A),
-      Ts = S.T - 273.15,
-      m = (AN_HP.m0 * 1000) / 3600,
-      cp = (hpHw(160, d.To) - hpHw(160, d.Ti)) / (d.To - d.Ti),
-      hd = hpHw(d.Ps + 5, d.Td),
-      Qdc = (((d.e + d.cas) * 1000) / 3600) * (S.hf - hd),
-      Qds = ((d.e * 1000) / 3600) * (hpHs(d.Ps, d.Tx) - S.hg),
-      Ta = d.Ti + Qdc / (m * cp),
-      Tb = d.To - Qds / (m * cp);
-    return {
-      dc: Qdc / lm(Ts - Ta, d.Td - d.Ti),
-      c: m * cp * Math.log((Ts - Ta) / (Ts - Tb)),
-      ds: Qds / lm(d.Tx - d.To, Ts - Tb),
-      dP: d.Px - d.Ps
-    };
-  });
-  return AN_HP.g;
-}
-/* counterflow effectiveness of NTU and Cmin / Cmax */
-function anHpEff(ntu, cr) {
-  if (!(ntu > 0)) return 0;
-  if (cr > 0.999) return ntu / (1 + ntu);
-  const x = Math.exp(-ntu * (1 - cr));
-  return (1 - x) / (1 - cr * x);
-}
 /* one heater at steady state. m feedwater t/h through the tubes, Ti C, Pt tube ata, Px / hx extraction port (ata, kJ/kg), a MOV 0 ~ 1,
    cas cascade drain t/h at hc kJ/kg, e guess t/h. Returns { e, To, Td, Ps } (Ps ata) */
 function anHpSolve(i, m, Ti, Pt, Px, hx, a, cas, hc, eg) {
   const d = AN_HP.h[i],
-    G = anHpGeo()[i],
     ms = (m * 1000) / 3600,
     cs = (Math.max(0, cas) * 1000) / 3600,
-    cp = ms > 0 ? (hpHw(Pt, Ti + 20) - hpHw(Pt, Ti)) / 20 : 4.3,
-    Cc = ms * cp,
-    f = Math.pow(Math.max(0, m) / AN_HP.m0, AN_HP.nRe);
+    dP0 = d.Px - d.Ps;
   let e = Math.max(0, isFinite(eg) ? eg : d.e),
     r = { e: 0, To: Ti, Td: Ti, Ps: Math.max(0.05, Px || 0) };
   if (!(ms > 0) || !(Px > 0) || !(a > 0.005) || !isFinite(hx)) {
@@ -474,33 +436,24 @@ function anHpSolve(i, m, Ti, Pt, Px, hx, a, cas, hc, eg) {
     if (cs > 0 && Px > 0 && a > 0.005) r.Td = steamTsatK(r.Ps * HP_A) - 273.15;
     return r;
   }
+  const Tx = steamPhM(Px * HP_A, hx).T - 273.15,
+    hi = hpHw(Pt, Ti);
   for (let it = 0; it < 30; it++) {
-    const es = (e * 1000) / 3600,
-      Ps = Math.max(0.05, Px - (G.dP * (e / d.e) * (e / d.e) * (d.Px / Px)) / (a * a)),
-      S = steamSatM(Ps * HP_A),
-      Ts = S.T - 273.15;
+    const Ps = Math.max(0.05, Px - (dP0 * (e / d.e) * (e / d.e) * (d.Px / Px)) / (a * a)),
+      Ts = steamTsatK(Ps * HP_A) - 273.15;
     if (Ts <= Ti + 0.01) {
       r = { e: 0, To: Ti, Td: Ti, Ps };
       break;
     }
-    /* drain cooler: drain (own + cascade) at Ts, liquid cp from IF97 */
-    const cpl = (S.hf - hpHw(Ps + 5, Ts - 20)) / 20,
-      Ch = (es + cs) * cpl,
-      Cmin = Math.min(Ch, Cc),
-      Qdc = Ch > 0 ? anHpEff((G.dc * f) / Cmin, Cmin / Math.max(Ch, Cc)) * Cmin * (Ts - Ti) : 0,
-      Td = Ch > 0 ? Ts - Qdc / Ch : Ts,
-      Ta = Ti + Qdc / Cc,
-      /* condensing */
-      Tb = Ts - (Ts - Ta) * Math.exp(-(G.c * f) / Cc),
-      /* desuperheater: the steam from its port temperature down to Ts */
-      Tx = steamPhM(Px * HP_A, hx).T - 273.15,
-      cps = Tx > Ts + 0.1 ? (hx - S.hg) / (Tx - Ts) : 0,
-      Cs = es * cps,
-      Cm2 = Math.min(Cs, Cc),
-      Qds = Cs > 0 ? Math.min(es * (hx - S.hg), anHpEff((G.ds * f) / Cm2, Cm2 / Math.max(Cs, Cc)) * Cm2 * (Tx - Tb)) : 0,
-      To = Tb + Qds / Cc,
-      hd = hpHw(Ps + 5, Td),
-      en = Math.max(0, ((Cc * (To - Ti) - cs * (hc - hd)) / Math.max(1, hx - hd)) * 3.6);
+    const Td = Math.min(Ts, Ti + d.DC),
+      hd = hpHw(Ps + 5, Td);
+    let To = Math.max(Ti, Math.min(Ts - d.TD, Tx)),
+      en = ((ms * (hpHw(Pt, To) - hi) - cs * (hc - hd)) / Math.max(1, hx - hd)) * 3.6;
+    if (en < 0) {
+      /* the cascade alone heats the water: no own steam */
+      en = 0;
+      To = Math.max(Ti, Math.min(To, Ti + (cs * Math.max(0, hc - hd)) / (ms * Math.max(1, (hpHw(Pt, Ti + 20) - hi) / 20))));
+    }
     r = { e: en, To, Td, Ps };
     if (Math.abs(en - e) < 1e-4) break;
     e = 0.5 * (e + en);
