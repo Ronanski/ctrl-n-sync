@@ -37,4 +37,10 @@ Each failure below is in the plant model. The checks stay as they are.
 
 BFWP A trip: all PLANT checks PASS (no MFT, level min -20 mm, MW 151).
 
-Not tested: the load ramp headless (the browser test `tests/regress/load_ramp.js` in sim-tests covers 150 -> 90 -> 150 at 1.2 MW/min), Cold to sync (it needs the bed heat-up, blocked by #11 blocker (a)).
+## Load ramp (operator target MW and rate): ALL PASS
+
+`tests/regress/load_ramp.js` (sim-tests, browser) was broken since GO NO SOP 2026-11-21: it called the removed guide `target`, so HIC-ULD never moved and the load stayed at 150 MW (FAIL "90 MW reached (151.0)"). Now the test sets the HIC-ULD value in MANUAL (its faceplate value; plant.js 3.2.5-beta.9: a hand station in MANUAL holds the operator's value), HIC-MWRL 1.2 MW/min.
+- 150 -> 90 MW at exactly 1.2 MW/min (6 MW per 5 min), 90.1 MW at 55 min; 90 -> 150 MW the same way, 149.9 MW.
+- MSP within -0.6 .. +0.6 kg/cm2 of its SV, drum level max 20 mm, MST 536 ~ 545 C, RHT 533 ~ 542 C, no trip.
+
+Not tested: Cold to sync (it needs the bed heat-up, blocked by #11 blocker (a)).
