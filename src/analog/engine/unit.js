@@ -26,8 +26,8 @@ function anIdfDmp() {
    387.62). The FA blower path and the casing inleakage are left out (NO-SOURCE). The furnace pressure is where the ID fan flow
    equals the air in (bisection on the gas, the ID fan laws of anIdPf): the IDF starting with its inlet vane closed (DITL-25A
    row 6, M.3117) holds the furnace near 0, the vane opening deepens the draft as the fan curve and the damper give it */
-function anIdDraft(taf, saQ, bedI, Tg, idf, n, d, pl) {
-  const at = m => anIdPf((m * AN_FD.ga.G) / AN_FD.ga.A, Tg, idf, n, d, pl),
+function anIdDraft(taf, mG, saQ, bedI, Tg, idf, n, d, pl) {
+  const at = m => anIdPf(m + (isFinite(mG) ? mG : taf) - taf, Tg, idf, n, d, pl) /* m = the air in (T/H); the gas = the furnace gas mG (unit.js U.mIdG) + the air the draft draws in beyond the fans */,
     qNat = pf => {
       if (!(pf < 0)) return 0;
       const bed = bedI > 0 ? (bedI * AN_BI.dp0) / AN_BI.t0 : 0,
@@ -4514,6 +4514,11 @@ function anUnitStep0(dt) {
     U.TuW = sus.TuW;
     U.TuP = sus.TuP;
     U.gcp = gcp;
+    /* Phase 12 AOI 2026-11-29 (trip test: the draft after an MFT): the gas the ID fan draws = this mole balance gas of the furnace (fgm.m,
+       the wall leak steam in it) + the air heater seal leak air that joins it after the furnace (lkA) + the economizer leak steam (U.tlE,
+       into the gas at the No.1 economizer, hx.js). The draft (anIdDraft below) read the fan air x 732.73 / 596: the fuel never moved the
+       gas, and the leak air already in the fan air was counted a second time by the ratio */
+    U.mIdG = fgm.m + lkA.reduce((a, x) => a + (x || 0), 0) + (U.tlE || 0);
     /* 1.0.0-beta.14 (JENNIE, live test F-t): only the water wall leak leaves the furnace with the gas. The economizer leak enters the
        gas at the No.1 economizer (hx.js, I.mL), after the superheaters and reheaters: adding it here sent its mass through the SH / RH
        banks at the furnace exit temperature and the hot reheat went HIGH-HIGH (live run S87, 75 MW, 63 T/H leak) */
@@ -4888,15 +4893,15 @@ function anUnitStep0(dt) {
        the rise of the p157 fan curve at the coupling speed (ST-LO1756, anIdfN of the PICFG108 MV) and the gas density at the ID inlet
        (air heater gas out U.aphGo), less the inlet damper loss (PICFG108A MV). The loop model keeps only its lag. Before: the loop model
        anchored at the 150 MW state (its MV / PV of the snapshot, the gain Ka) plus a load term kfp x (gas / U.taf0 - 1), the air of the
-       "Start at 150 MW" state. Gas = total air (+ the leak steam as air moles) x the D2-003 ID inlet gas over the FHI Fig 12 total air
-       (732.73 / 596, CALC). The ID fan stopped: the gas leaves through it with no rise (the furnace open to the stack) */
+       "Start at 150 MW" state. Gas (Phase 12 AOI 2026-11-29) = U.mIdG of the bed balance: the furnace gas of the mole balance + the air heater seal leak air +
+       the economizer leak (was the fan air x 732.73 / 596: no fuel term, the leak air counted twice). The ID fan stopped: the gas leaves through it with no rise (the furnace open to the stack) */
     const idf = !U.idf || +U.idf.S.rt.v[U.idf.n] > 0.5,
-      taf = U.taf.reduce((a, n) => a + (+U.tafS.rt.v[n] || 0), 0) + (((U.tlW || 0) + (U.tlE || 0)) * 28.9) / 18,
+      taf = U.taf.reduce((a, n) => a + (+U.tafS.rt.v[n] || 0), 0) /* the air of the running fans (the SA flow law of anIdDraft) */,
       mv = U.idfV ? Math.max(0, Math.min(100, +U.idfV.S.rt.v[U.idfV.n] || 0)) : 0,
       dO = anIdfDmp(),
       dmp = dO ? Math.max(0, Math.min(100, +dO.S.rt.v[dO.n] || 0)) : 100,
       saQ = U.taf.length > 1 ? +U.tafS.rt.v[U.taf[1]] || 0 : 0,
-      pfP = anIdDraft(taf, saQ, U.bedI, U.aphGo, idf, anIdfN(mv), dmp, AN_APL.dp * (U.aphPl || 0));
+      pfP = anIdDraft(taf, U.mIdG, saQ, U.bedI, U.aphGo, idf, anIdfN(mv), dmp, AN_APL.dp * (U.aphPl || 0));
     U.pfSS = pfP;
     for (const p of U.fp) {
       p.pr.uf = undefined;
