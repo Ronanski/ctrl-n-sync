@@ -6,7 +6,9 @@
    not change with this move; the dead bed laws (AN_BED / anBedSS, the start-up exponent kBedSU, tauBc and uaW of AN_UNIT: no reader
    since beta.256, rule-0 list 2026-11-24 item 5) are deleted.
    Rule 0 (RULES.md 3.12): physics from first principles and the design data only; the open fits of this file are on
-   docs/audit/rule0-fit-list-2026-11-24.md items 1 (kKL) and 2 (bed inventory anchor) and go away in the next steps of Phase 11. */
+   docs/audit/rule0-fit-list-2026-11-24.md item 2 (bed inventory anchor); item 1 (kKL 9.2) is replaced by the Johnsson & Leckner law
+   per size class of the equilibrium bed (AN_BB jl, anBedPsd, Phase 11 2026-11-29): kKL is kept only as the law the old 150 MW start was
+   settled on (settle blend AN.jlW). */
 /* FIFA1079 (hot PA to the grate plenum) over FIFA1071 (the PA fan flow). Phase 11 AOI 2026-11-28: DESIGN-SRC
    the FHI mass balance at 100 % BMCR, PA sheet (YUA read, /mnt/project-files/aoi-design-reads-2026-11-28.md): PAF outlet 388 t/h, of it
    325 to the grate plenum (4 x 81.25), 27 to the coal pipes, 3 cold to the feeder seals, 33 lost in the air heater. The loop seals and
@@ -212,7 +214,20 @@ const AN_BB = {
      rms 32, 1,427 at 60 % against 1,380) and the FHI 60 % thermal point gives 3.80 (/mnt/project-files/phase11/aoi-kkl-from-fig9-
      2026-11-28.md). It stays only because the design value leaves the 150 MW pressure loop (PIC-COBM as the manual) under-damped:
      the steam answers the firing in ~6 min (bed lag) against the 165 s integral time. Goes out when the fast-answer physics is found. */
-  kKL: 9.2 /* RULE 0 VIOLATION, fit, contradicts FHI Fig 9 (temporary placeholder, see above) */,
+  kKL: 9.2 /* RULE 0 VIOLATION, fit, contradicts FHI Fig 9. Since 2026-11-29 NOT the law of the plant: read only by the settle blend
+               (AN.jlW < 1, tools/steady150/init/jl-blend.js) to leave the old start; delete with the blend once st150 is settled on J&L */,
+  /* Phase 11 2026-11-29 (phase thread; AOI / KANA law, /mnt/project-files/phase11/blocker-a-bed-law-2026-11-29.md): THE SOLIDS LAW IS
+     JOHNSSON & LECKNER (1995, Chem. Eng. Sci. 50, the transport zone of large CFB boilers), PER SIZE CLASS of the equilibrium bed.
+     The solids density of class i above the bed falls as e^(-K h / (U - ut_i)); the share at the top against MCR is
+     phi = f(U) / f(U0), f(V) = sum x_i e^(-K H / (V - ut_i)), x_i the mass share of class i in the loop (anBedPsd below).
+     Why per class: one size (sand d50 0.20 mm) gives d ln phi / d ln U = 2.69 at MCR and the 150 MW pressure loop (PIC-COBM as drawn)
+     swings and grows (15 min); the bed of the design feed (coal ash + limestone, below) gives 10.9 and the 150 MW hold is steady
+     (headless 80 min, Pd 142.88 ~ 142.90). Constants: */
+  jl: {
+    K: 0.23 /* 1/m x m/s, Johnsson & Leckner 1995 (textbook correlation) */,
+    H: 34.9 /* m, bed surface FL 7.6 (grate FL 6.4 + the FHI P2S7 Fig 9 bed DP 1630 mmH2O at ~1300 kg/m3) to the furnace top FL 42.527 (K1AU3C-201) */,
+    U0: 4.92 /* m/s, MCR gas 184.2 kg/s (FHI P2S7 Tab 3) at 860 C (rho 0.314, M 29.2) over 15.5067 x 7.6835 = 119.1 m2 (FHI Tab 2): CALC */
+  },
   /* 1.0.0-beta.286 (JENNIE, F3 of report 282: start-up save points S10 / S12 / S29): beta.282 gave the SH panels only the solids part
      (uaP x phi^0.5), so at the low air of a start-up (phi ~ 1e-4) they took no heat at all (S12: 0.0 ~ 0.4 MW, was 1.3 ~ 2.0; the panel
      outlet steam 156 C after 30 min, was 176) and the bed rose 40 C faster. The gas in the upper furnace radiates to the panels as it
@@ -297,9 +312,77 @@ function anBbUag(tg, tw) {
   const K1 = tg + 273.15, K2 = tw + 273.15;
   return B.aUp * (B.hcUp + (B.fwUp * anHxEps(tg, B.lUp) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tw));
 }
-/* 1.0.0-beta.282: the circulating solids share phi at the gas velocity share u (AN_BB kKL above; u capped 1.2 as before) */
+/* THE EQUILIBRIUM BED BY SIZE (Phase 11 2026-11-29, phase thread; coordinator: "mass balance per size class -> equilibrium PSD -> J&L
+   per class"). Kunii & Levenspiel (Fluidization Engineering 2nd ed., ch. 17) population balance at steady state, 160 log classes
+   5 um ~ 12 mm, from the coarsest down: feed_i + shrink-in_i = (cyclone loss_i + bottom ash_i + shrink-out_i) x W_i.
+   - Feed (DESIGN-SRC): coal ash 6.82 % x 89 T/H = 6.07 T/H (K1AU3-D2-0-017 RA 2.04) at the crushed coal size, d50 1.1 mm (0.7 ~ 1.5),
+     99 % under 7.5 mm (6 ~ 9) (K1AU3-D2-0-102 p2, FHI P2S7 Tab 3) as Rosin-Rammler; limestone 12 T/H (FHI Tab 2 mole balance) x 0.59
+     solids left after calcination (CaCO3 -> CaO / CaSO4, KANA kana-furnace-dp) at d50 0.4 mm (0.3 ~ 0.5, FHI Tab 3), the same spread.
+     NOT IN DOCS: the coal ash size after burnout (taken = the coal size), the limestone spread, sand make-up (0).
+   - Cyclone loss_i = (1 - eta_i) x the J&L top flux of class i per kg of it: c (U0 - ut_i) e^(-K H / (U0 - ut_i)), c = A rhoP (1 - eps)
+     / W (dense bed voidage eps 0.55, textbook); eta_i = 1 / (1 + (d50c / d_i)^2), Lapple cut d50c = sqrt(9 mu Wi / (2 pi Ne vi rhoP)):
+     inlet 1.985 x 6.392 m, cylinder 8.437, cone 9.748 (K1AU3-C-0-007 04.01 / 03.01, C-0-002), vi = MCR gas / 2 / rho / inlet -> 31.6 um.
+   - Bottom ash: 20 % of the ash (L5-1 Sect 1), the same rate on every class (the coolers draw the mixed bed).
+   - Shrink (attrition): one rate R m/s for all sizes, solved so that the loop holds W = 194.2 t (FHI P2S7 Fig 9 at MCR): 10.5 um/h.
+   - Terminal velocity: Haider & Levenspiel 1989, gas 4.47e-5 Pa s, 0.314 kg/m3 at 860 C; particle 2650 kg/m3 (quartz, NOT IN DOCS).
+   Result: x_i and ut_i of the classes that the gas can lift (ut < 1.25 U0). d ln phi / d ln U at MCR = 10.9 (10.5 ~ 13.6 over every
+   doc band and NOT IN DOCS choice). Open (c): the bed is coarse (d50 1.45 mm) against FHI P2S4 p9 "bed 100-300 um"; a finer coal ash
+   keeps 11.9 ~ 13.6. One calculation at load, no fitted number */
+const AN_PSD = {
+  coal: { F: 6.07, d50: 1.1e-3, d99: 7.5e-3 },
+  lime: { F: 12 * 0.59, d50: 0.4e-3 },
+  bot: 0.2, Wt: 194.2, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
+  cyc: { w: 1.985, h: 6.392, lb: 8.437, lc: 9.748 }, A: 15.5067 * 7.6835
+};
+function anBedPsd() {
+  if (AN_PSD.out) return AN_PSD.out;
+  const P = AN_PSD, J = AN_BB.jl, g = 9.81, N = 160,
+    ut = d => {
+      const ds = d * Math.cbrt((P.rhoG * (P.rhoP - P.rhoG) * g) / P.mu ** 2),
+        us = 1 / (18 / ds ** 2 + 0.591 / Math.sqrt(ds));
+      return us * Math.cbrt((P.mu * (P.rhoP - P.rhoG) * g) / P.rhoG ** 2);
+    },
+    n = Math.log(Math.log(100) / Math.log(2)) / Math.log(P.coal.d99 / P.coal.d50) /* Rosin-Rammler spread from d50 and d99 */,
+    cdf = (d, d50) => 1 - Math.exp(-((d / (d50 / Math.log(2) ** (1 / n))) ** n)),
+    e = Array.from({ length: N + 1 }, (_, i) => 5e-6 * (12e-3 / 5e-6) ** (i / N)),
+    d = e.slice(1).map((x, i) => Math.sqrt(x * e[i])),
+    C = P.cyc, Ne = (C.lb + C.lc / 2) / C.h, vi = P.gMcr / 2 / P.rhoG / (C.w * C.h),
+    d50c = Math.sqrt((9 * P.mu * C.w) / (2 * Math.PI * Ne * vi * (P.rhoP - P.rhoG))),
+    F = d.map((_, i) => ((P.coal.F * (cdf(e[i + 1], P.coal.d50) - cdf(e[i], P.coal.d50)) + P.lime.F * (cdf(e[i + 1], P.lime.d50) - cdf(e[i], P.lime.d50))) / 3.6)),
+    U = d.map(ut), c = (P.A * P.rhoP * (1 - P.eps)) / (P.Wt * 1000),
+    el = d.map((x, i) => (1 - 1 / (1 + (d50c / x) ** 2)) * c * Math.max(0, J.U0 - U[i]) * Math.exp((-J.K * J.H) / Math.max(J.U0 - U[i], 0.05))),
+    dr = (P.bot * F.reduce((a, x) => a + x, 0)) / (P.Wt * 1000),
+    solve = R => {
+      const W = new Array(N).fill(0);
+      let inflow = 0;
+      for (let i = N - 1; i >= 0; i--) {
+        const k = R / (e[i + 1] - e[i]);
+        W[i] = (F[i] + inflow) / (el[i] + dr + k);
+        inflow = W[i] * k * (e[i] / e[i + 1]) ** 3 /* the mass that shrinks into the next finer class; the rest leaves as fines */;
+      }
+      return W;
+    };
+  let lo = 1e-14, hi = 1e-6;
+  for (let k = 0; k < 200; k++) {
+    const R = Math.sqrt(lo * hi);
+    solve(R).reduce((a, x) => a + x, 0) > P.Wt * 1000 ? (lo = R) : (hi = R);
+  }
+  const W = solve(Math.sqrt(lo * hi)), sw = W.reduce((a, x) => a + x, 0), ut_ = [], x_ = [];
+  W.forEach((w, i) => { if (U[i] < 1.25 * J.U0) { ut_.push(U[i]); x_.push(w / sw); } });
+  return (AN_PSD.out = { ut: ut_, x: x_, d50c, R: Math.sqrt(lo * hi) });
+}
+/* the circulating solids share phi at the top at the gas velocity share u (Johnsson & Leckner per size class, AN_BB jl and anBedPsd above;
+   u capped 1.2 as before; a class slower than its terminal velocity stays in the bed).
+   AN.jlW (0 ~ 1, default 1): a SETTLE input, not a model constant, as AN.aphLeakShare (boiler.js). Only tools/steady150/init/jl-blend.js
+   sets it, to bring the law from kKL (the law the old start was settled on) to J&L over 30 plant minutes: phi = e^((1 - w) ln phiKL + w ln phiJL).
+   Nothing in src writes it; tests/lanes/model/jl-law.cjs checks that the app runs w = 1 */
 function anBbPhiV(u) {
-  return u > 0.05 ? Math.exp(-AN_BB.kKL * (1 / Math.min(1.2, u) - 1)) : 0;
+  if (!(u > 0.05)) return 0;
+  const J = AN_BB.jl, S = anBedPsd(), us = Math.min(1.2, u),
+    f = V => S.ut.reduce((a, t, i) => a + S.x[i] * Math.exp((-J.K * J.H) / Math.max(V - t, 0.05)), 0),
+    pj = f(J.U0 * us) / f(J.U0),
+    w = typeof AN !== 'undefined' && isFinite(AN.jlW) ? Math.max(0, Math.min(1, AN.jlW)) : 1;
+  return Math.exp((1 - w) * -AN_BB.kKL * (1 / us - 1) + w * Math.log(Math.max(pj, 1e-12)));
 }
 /* beta.286: the share of the anchor conductance of an SH panel at the suspension tu, panel metal tm, solids share phi (AN_BB fgP) */
 function anBbPanF(tu, tm, phi) {
