@@ -509,6 +509,7 @@ function anStoredE(U) {
     B.mRef * n(U.Trf) +
     n(U.Cw) * B.kW * n(U.Tw) +
     AN_STORE.cs * n(U.kWe) * n(U.Pd) +
+    (AN_STORE.csh || 0) * n(U.kWe) * n(U.Psn) /* Phase 11 KANA 2026-11-29: the SH + main steam line node (unit.js anShNode) */ +
     AN_RHPIPE.M * n(U.TpR) +
     hx +
     n(U.cbed) * B.lhvC * 3600 * (1 - B.fUC)

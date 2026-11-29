@@ -574,10 +574,11 @@ function tbCvFs(A, m, Pin, h) {
    less the packing leaks C and N2 (the shares of the last scan, HB case 1 at the start). Solved by regula falsi (Illinois) on [0, mHi] */
 function tbMsFlow(U, Av, T, mo) {
   const Pd = +U.Pd || 0,
-    kd = Math.max(0, (+U.kdp || 0) + (+U.kln || 0)),
+    node = isFinite(U.Psn) /* Phase 11 KANA 2026-11-29: the SH outlet is a pressure node (unit.js anShNode): the CVs see U.Psn less the line drop */,
+    kd = Math.max(0, (node ? 0 : +U.kdp || 0) + (+U.kln || 0)),
     mhp = Math.max(0, +U.mhp || 0),
     mO = mo > 0 ? mo : 0;
-  if (!(Av > 0) || !(Pd > 0)) return 0;
+  if (!(Av > 0) || !(Pd > 0) || (node && !(U.Psn > 0))) return 0;
   const G = tbGeo(),
     c = AN_TB.c1,
     S = U.tbS,
@@ -586,13 +587,13 @@ function tbMsFlow(U, Av, T, mo) {
     rb = m1 > 0 ? S.f.hp / m1 : (c.ms - c.lkC - c.lkN2 - c.lkA) / c.ms,
     Pcr = S && S.P && isFinite(S.P.crh) && S.P.crh > 0 ? S.P.crh : 1.0332,
     g = m => {
-      const Pin = Pd - (+U.kdp || 0) * (m + mO) * (m + mO) - anMsDrop(U, m, mhp).msv + 1.0332;
+      const Pin = (node ? U.Psn : Pd - (+U.kdp || 0) * (m + mO) * (m + mO)) - anMsDrop(U, m, mhp).msv + 1.0332;
       if (Pin <= 1.0332) return -m;
       const h = tbHt(Pin, isFinite(T) ? T : steamTsat(Pin - 1.0332)),
         fb = m > 0 ? tbP1(G.hp.K, m * 1000 * rb, Math.min(Pcr, Pin * 0.999), h) : Math.min(Pcr, Pin);
       return tbCvW(Av, Pin, h, Math.min(fb, Pin)) / 1000 - m * rv;
     };
-  const top = kd > 0 ? Math.sqrt(Pd / kd) : 2000; /* with mo the root is below this */
+  const top = kd > 0 ? Math.sqrt((node ? Math.max(Pd, U.Psn) : Pd) / kd) : 2000; /* with mo the root is below this */
   /* the bracket: 1 % around the flow of the last scan (the flow moves little in one scan), else [0, top] */
   let a = 0,
     b = top,
