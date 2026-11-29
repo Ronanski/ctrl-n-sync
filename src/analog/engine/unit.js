@@ -3997,6 +3997,23 @@ function anHxRun(U, dt, tsat) {
   U.wR = wR;
   return H;
 }
+/* Phase 11 RIN 2026-11-29: THE COAST-DOWN of a stopped turbine generator (was 3600 rpm in 600 s, a straight 6 rpm/s, NO-SOURCE). The
+   swing equation with no steam and no grid: 2 H S w dw/dt = - P_loss(w), w = rpm / 3600, 2 H S = 2 x 4.01 x 176.5 = 1,416 MJ (Hgen,
+   generator data sheet GAE-2013-0136 R2: GD2 23,700 + 16,200 kgm2, 709 MJ at 3600 rpm). P_loss:
+     the generator losses U.genT.L (anGenTemp: type test LM-GEE-2014-0822 R0 p31, friction and windage 875 kW x w^3; field and core
+       only while excited),
+     the turbine bearing / mechanical loss AN_TB.mech 1.55 MW at 3600 rpm x w^2 (journal bearing friction, Petroff: torque ~ speed,
+       power ~ speed^2, as the generator bearings above; DERIVED form).
+   CALC with the excitation off: 2.43 MW at 3600 rpm = 6.2 rpm/s at the start (the old straight line was right only there), 3600 ->
+   1800 rpm in about 440 s, 1800 -> 900 in about 600 s, then slower (the bearing torque falls with the speed). NOT IN DOCS: the turbine
+   blade windage with no steam (vacuum held: small; with the vacuum broken it is larger and the coast is shorter), the measured coast-down
+   time of this unit, the mixed-film bearing torque at a few rpm (below 4 rpm the turning gear takes the shaft, tcs.js) */
+function anTbCoast(U, tb, dt) {
+  const w = Math.max(1e-3, tb.rpm / 3600),
+    P = AN_TB.mech * w * w + (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : AN_GENT.qFw / 1000 * w * w * w),
+    H2 = 2 * (U.Hgen > 0 ? U.Hgen : 4.01) * AN_GEN.S;
+  tb.rpm = Math.max(0, (w - (dt * P) / (H2 * w)) * 3600);
+}
 function anUnitStep0(dt) {
   const U = AN_UNIT;
   if (!U.on || !(dt > 0)) return;
@@ -4211,11 +4228,11 @@ function anUnitStep0(dt) {
   const onGrid = tb.st === 'sync' || tb.st === 'load';
   if (U.tc) {
     /* the ATS sets the speed and the ICV (tcs.js); a stopped machine coasts down to the turning gear */
-    if (!U.turb && tb.rpm > 4) tb.rpm = Math.max(0, tb.rpm - (3600 * dt) / 600);
+    if (!U.turb && tb.rpm > 4) anTbCoast(U, tb, dt);
     /* Phase 11 RIN 2026-11-28: the kinematic roll without the ATS (rpm at rollRate 120 rpm/min, ICV at icvRoll 0.13, NO-SOURCE) is
        deleted: the roll comes only from the ATS (tcs.js TURBINE PREPARATION sets 'roll' with U.tc, and the ATS sets the speed and the
        ICV); without U.tc (U.tco, the oil-only state) 'roll' is reached only by a load rejection, where the swing equation drives it */
-  } else if (!U.turb) tb.rpm = Math.max(0, tb.rpm - (3600 * dt) / 600);
+  } else if (!U.turb) anTbCoast(U, tb, dt);
   /* turbine valves (TCS): MW to the turbine master demand */
   /* DCS control mode ON (CCS): the TCS follows the turbine master of the DCS (EIC-TM output, AO0359 TO TCS; in AUTO it is
      the unit load demand of HIC-ULD + the pressure correction; in MANUAL the operator's MW). OFF: the TCS keeps its own target
@@ -4629,7 +4646,7 @@ function anUnitStep0(dt) {
        turbine against it) until it is spent; the coast-down after it is the existing one */
     if (!sp && tb.st === 'off' && tb.rpm > 1000 && tb.pH + tb.pI > 0.5 && U.Hgen > 0) {
       const w = tb.rpm / 3600,
-        Pr = tb.pH + tb.pI - AN_TB.mech - (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : 0);
+        Pr = tb.pH + tb.pI /* the losses are taken by anTbCoast (above, the same step) */;
       tb.rpm = Math.max(0, (w + (dt * Pr) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
     }
   }
