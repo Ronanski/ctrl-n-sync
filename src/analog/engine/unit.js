@@ -620,6 +620,8 @@ function anUnitStart() {
     tb: { st: 'load', rpm: 3600, icv: 1, xfer: true, tgt: NaN, aim: NaN },
     Tb: U.Tb0,
     Trf: NaN /* beta.263: refractory lump, set from the bed and water on the first step */,
+    Tsp: NaN /* Phase 11 AOI: seal pot / return leg lining hot face (cfb.js AN_SP), set from the bed on the first step */,
+    TspB: NaN /* and its back */,
     Tw: steamTsat(Pd0),
     oilF: 0,
     cbed: 0,
@@ -1136,6 +1138,8 @@ function anUnitCold() {
     Tw: U.Tamb,
     Tb: U.Tamb,
     Trf: U.Tamb,
+    Tsp: U.Tamb,
+    TspB: U.Tamb,
     oilF: 0,
     burn: 0,
     unb: 0,
@@ -4433,6 +4437,9 @@ function anUnitStep0(dt) {
       Trf = isFinite(U.Trf) ? U.Trf : (B.uaBR * U.Tb + B.uaRW * U.Tw) / (B.uaBR + B.uaRW),
       qBR = B.uaBR * (U.Tb - Trf) /* kW, bed -> refractory */,
       qRW = B.uaRW * (Trf - U.Tw) /* kW, refractory -> wall water */,
+      /* Phase 11 AOI 2026-11-29: the seal pot / standpipe / return leg lining (cfb.js AN_SP), fed by the circulating solids at the bed */
+      Tsp = isFinite(U.Tsp) ? U.Tsp : U.Tb,
+      TspB = isFinite(U.TspB) ? U.TspB : Tsp,
       /* 3.2.4-beta.24 (JENNIE, energy balance): the heat the upper furnace gas gives to the bare upper walls (qGas) went all to the
          water, but the bed and the gas paid only the share 1 - phi (the gas exit temperature): the share phi came from nowhere,
          about 15 MW at 150 MW. Now the suspension pays it: the circulating solids the share phi (the bed loses it), the gas alone the
@@ -4472,7 +4479,9 @@ function anUnitStep0(dt) {
         mGas * (hFg(U.Tb) - hFg(U.Tamb)) -
         (av[0] / 3.6) * (hAir(tPa) - hAir(U.Tamb)) -
         (av[1] / 3.6) * (hAir(tSa) - hAir(U.Tamb)),
-      Cb = Math.max(0, isFinite(U.bedI) ? U.bedI : AN_BI.tCold) * 1000 * anBedCp(U.Tb) /* cfb.js: quartz cp at the bed temperature */;
+      Cb = Math.max(0, isFinite(U.bedI) ? U.bedI : AN_BI.tCold) * 1000 * anBedCp(U.Tb) /* cfb.js: quartz cp at the bed temperature */,
+      qSP = AN_SP.hA * Math.min(1, phi) * (U.Tb - Tsp) /* kW, bed solids -> seal pot lining hot face */,
+      qSPB = AN_SP.kAB * (Tsp - TspB) /* kW, hot face -> back */;
     /* 3.2.4 (JENNIE): the limestone in the bed (U.lmQ T/H, boiler.js). Thermochemistry from the standard heats of formation (NIST:
        CaCO3 -1207.6, CaO -634.9, CO2 -393.5, SO2 -296.8, CaSO4 -1434.5 kJ/mol):
        - calcination CaCO3 -> CaO + CO2 takes 179.2 kJ/mol = 1790 kJ/kg CaCO3 (93.66 % CaCO3, FHI P2S7 Tab 3 page 2);
@@ -4494,9 +4503,11 @@ function anUnitStep0(dt) {
        the exit, already in qAirG (the gas heated to Tb): the bed pays the solids share only, and the gas leaves at tgF (beta.256) */
     /* 1.0.0-beta.366 (JENNIE, D31): the terms of this balance, kW and kJ/K, for the energy check of tests/regress/bed_heatup.js */
     U.qPc = qPc;
-    U.bbQ = { fuel: qFuel, pc: qPc, lm: qLm, tl: qTl, airG: qAirG, sus: qWu + qPan - gcp * (U.Tb - sus.tgF), br: qBR, Cb };
-    U.Tb = Math.max(U.Tamb, U.Tb + ((qFuel - qLm - qTl - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR) * dt) / Cb);
+    U.bbQ = { fuel: qFuel, pc: qPc, lm: qLm, tl: qTl, airG: qAirG, sus: qWu + qPan - gcp * (U.Tb - sus.tgF), br: qBR + qSP /* all bed -> lining */, sp: qSP, Cb };
+    U.Tb = Math.max(U.Tamb, U.Tb + ((qFuel - qLm - qTl - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR - qSP) * dt) / Cb);
     U.Trf = Trf + ((qBR - qRW) * dt) / B.mRef;
+    U.Tsp = Tsp + ((qSP - qSPB) * dt) / AN_SP.mF;
+    U.TspB = TspB + (qSPB * dt) / AN_SP.mB;
     /* the furnace exit gas and the mean of the upper furnace (the panels of hx.js take Tu): the suspension above */
     U.tgF = sus.tgF;
     U.Tu = sus.Tu;
