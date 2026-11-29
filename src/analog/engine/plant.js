@@ -299,6 +299,32 @@ function anSelSelf(S, b) {
    DOCS (the curves are at one speed and carry no damper family), so the flow is taken linear in the command, 0 % = 0, 100 % = both
    fans at spec capacity (the textbook installed linear line, marked here as NOT IN DOCS) */
 const AN_FAN_CAP = { FICFA1071: 2 * 467.4, FICFA1081: 2 * 285.7 };
+/* Phase 11 Rule 0 (2026-11-29): THE GAIN OF A GENERIC LOOP FROM ITS CONTROL VALVE SHEET (in place of the range rule, NO-SOURCE).
+   Ka = % of the PV span per % of the valve command, at the sizing cases printed on the vendor sheet (K1AU3-E2-0-123 R1 "Drawing of
+   Control valve", FHI / SPX Copes-Vulcan; read 2026-11-29 from the PC copy). The anchor stays the physics-settled start (offset only).
+   - PICSB1052, PCV-SB1053 sootblowing steam pressure (E2-0-123 PDF p47, doc page 43): COND 1 8,000 kg/h, P1 136.2, P2 15.9 kg/cm2g,
+     Cv 6.19 at 73 % travel; COND 2 800 kg/h, Cv 0.62 at 13 % (cascade trim, Cv 0.0928 per % between the cases). Both cases choked
+     (P2 / P1 0.12): the valve flow is Cv x P1, and the lance nozzles downstream are choked too (flow ~ P2 abs, textbook), so the header
+     P2 abs = P2 design abs x Cv / Cv design: dP2 / d% = 16.93 x 0.0928 / 6.19 = 0.254 kg/cm2 per % (DERIVED at COND 1); PT-SB1052
+     range 0 ~ 50 kg/cm2: Ka = 0.254 / 50 x 100 = 0.508.
+   - TICMS1022, HP bypass outlet temperature, spray TCV-FW1060 (K1AU3-D1-0-043 R0 "Severe Control Valve", A PDF p11 PCV-MS1020 and
+     p15 TCV-FW1060; YUA read /mnt/project-files/rin-valve-reads.md): COND 1 steam out 171,756 kg/h at 39.8 kg/cm2a 300 C, spray
+     30,019 kg/h at 159.5 C; TCV-FW1060 Cv 6.88 at 73 %, 1.70 at 34 % (0.1328 Cv per %, the secant), 30,019 / 6.88 = 4,363 kg/h per Cv
+     at the COND 1 pressure drop: 579.5 kg/h of spray per %. Heat balance at the outlet (IAPWS-IF97: h 2,965.0 kJ/kg, cp 2.786, spray
+     water h 677.0): dT / d% = 579.5 x (2,965.0 - 677.0) / (171,756 x 2.786) = 2.77 C per % (DERIVED); TE-MS1022 range 0 ~ 600 C:
+     Ka = 0.462.
+   - TICHR1012, LP bypass outlet temperature, spray TCV-CD1115 (same document, A PDF p9 PCV-HR1010 and p12 TCV-CD1115): COND 1 steam
+     out 217,102 kg/h at 4.00 kg/cm2a 187 C, spray 45,346 kg/h at 40 C; TCV-CD1115 Cv 16.9 at 81 %, 8.5 at 54 % (0.311 Cv per %),
+     2,683 kg/h per Cv: 834.8 kg/h per %. IF97: h 2,834.0, cp 2.118, water h 168.8: dT / d% = 834.8 x 2,665.2 / (217,102 x 2.118)
+     = 4.84 C per % (DERIVED); TE-HR1012 range 0 ~ 300 C: Ka = 1.613.
+   NOT IN DOCS (stay on the range rule): the burner air dampers FA1043A ~ D (E2-0-142: Value Valves butterfly, no flow curve).
+   Not on this line: LICCD1104 / LICCD1110A / FICCD1120 run the condensate cycle balance (AN_CYC, their own valve sheets), the loops the
+   unit model owns write no generic PV. */
+const AN_VALVE_K = {
+  PICSB1052: { Ka: 0.508, src: 'PCV-SB1053 sheet, E2-0-123 doc p43 (DERIVED)' },
+  TICMS1022: { Ka: 0.462, src: 'PCV-MS1020 + TCV-FW1060 sheets, D1-0-043 (DERIVED)' },
+  TICHR1012: { Ka: 1.613, src: 'PCV-HR1010 + TCV-CD1115 sheets, D1-0-043 (DERIVED)' }
+};
 /* 2.2.0-beta.3: the output of the SQRT (flow compensation) whose inputs come from the transmitter ai (ABC-001C: main steam flow
    = SQRT of LN31(p) x LN32(T) x AI0129); -1 when the sheet has none */
 function anCompNet(S, ai) {
@@ -829,6 +855,14 @@ function anProcStep(S, dt) {
           pr.Ka = cap / span;
           pr.hop = { mv: plo, pv: lo, src: 'fan design line', dyn: 1 };
         }
+      }
+    }
+    /* a loop with a design gain of its control valve (AN_VALVE_K): that gain, the line turned about the anchor point (bumpless) */
+    {
+      const dk = AN_VALVE_K[(b.txt || [])[1]];
+      if (dk && pr.hop && pr.hop.src === 'settled start' && pr.Ka !== dk.Ka) {
+        if (pr.hop.anc != null) pr.hop.anc += (span * pr.sg * ((pr.Ka || pr.K) - dk.Ka) * (pr.hop.mv - um)) / 100;
+        pr.Ka = dk.Ka;
       }
     }
     const ss0 = c => lo + span * (0.5 + eff(c)),
