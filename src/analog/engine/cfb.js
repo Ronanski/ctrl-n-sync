@@ -6,9 +6,8 @@
    not change with this move; the dead bed laws (AN_BED / anBedSS, the start-up exponent kBedSU, tauBc and uaW of AN_UNIT: no reader
    since beta.256, rule-0 list 2026-11-24 item 5) are deleted.
    Rule 0 (RULES.md 3.12): physics from first principles and the design data only; the open fits of this file are on
-   docs/audit/rule0-fit-list-2026-11-24.md item 2 (bed inventory anchor); item 1 (kKL 9.2) is replaced by the Johnsson & Leckner law
-   per size class of the equilibrium bed (AN_BB jl, anBedPsd, Phase 11 2026-11-29): kKL is kept only as the law the old 150 MW start was
-   settled on (settle blend AN.jlW). */
+   docs/audit/rule0-fit-list-2026-11-24.md item 2 (bed inventory anchor); item 1 (kKL 9.2) is CLOSED: the Johnsson & Leckner law per size
+   class of the equilibrium bed (AN_BB jl, anBedPsd, Phase 11 2026-11-29). */
 /* FIFA1079 (hot PA to the grate plenum) over FIFA1071 (the PA fan flow). Phase 11 AOI 2026-11-28: DESIGN-SRC
    the FHI mass balance at 100 % BMCR, PA sheet (YUA read, /mnt/project-files/aoi-design-reads-2026-11-28.md): PAF outlet 388 t/h, of it
    325 to the grate plenum (4 x 81.25), 27 to the coal pipes, 3 cold to the feeder seals, 33 lost in the air heater. The loop seals and
@@ -182,40 +181,11 @@ const AN_BB = {
   hcUp: 0.01 /* kW/m2 K, convection (textbook) */,
   kW: 554,
   nU: 3.5 /* the law before 1.0.0-beta.282 (phi = velocity share ^ 3.5): only to read a save point of an older engine (anBedMigrate) */,
-  /* 1.0.0-beta.282 (JENNIE, part load: furnace exit gas +30 ~ +55 C over FHI P2S7 Tab 4 Fig 8 and SH spray 3x Fig 10 at 70 ~ 50 %
-     load, with the operator, while the bed held). THE CIRCULATING SOLIDS AT PART LOAD, two textbook laws instead of one power law:
-     (1) the solids flux that the gas carries to the top of the furnace decays with the height as Kunii & Levenspiel (Fluidization
-         Engineering, 2nd ed., ch. 7, the freeboard): flux(H) = flux(0) e^(-a H) with a U = c (constant for a bed material). Against the
-         150 MW anchor: phi = e^(-c H / U0 (1 / uRel - 1)) = e^(-kKL (1 / uRel - 1)), uRel = the gas velocity share (unit step).
-     (2) the heat transfer coefficient of the suspension to the walls and the panels grows with the square root of its density
-         (Basu & Nag, h = 40 rho^0.5 W/m2 K; Basu, Circulating Fluidized Bed Boilers, ch. 6), while the heat it carries up grows with
-         the flux: walls uaS x phi^0.5, panels uaP x phi^0.5 (hx.js), solids cSol x phi. At phi 1 (the anchor) nothing changes.
-     kKL, CALC from the plant at 90 MW: scenario 1 of the plant DCS trend (14-plant-trends: coal 55.4 T/H, PA 318 + SA 187 T/H,
-     bed TIFG1090 955 C; anchor PA + SA 610 T/H) and the furnace exit of FHI Fig 8 at 60 % MCR (755 C):
-       coal 55.4 T/H x lhvC 4,259 kW per T/H x (1 - fUC 0.032) = 228 MW, less the gas heated to the bed (qAirG) ~138 MW, less the
-       lower refractory and the limestone ~14 MW (the bed balance below at those flows) = 76 MW that the solids carry up;
-       solids heat capacity flow = 76,000 / (955 - 755) = 380 kW/K = phi x cSol 2,165 -> phi 0.175;
-       uRel = 505 / 610 x (955 + 273) / (937 + 273) = 0.840; kKL = -ln 0.175 / (1 / 0.840 - 1) = 9.2.
-     Check against (1): U0 = the flue gas at 150 MW (188 kg/s, density 0.29 kg/m3 at 937 C) over the 119 m2 grate = 5.4 m/s, furnace
-     height 7.75 + 25.85 = 33.6 m (T2): c = 9.2 x 5.4 / 33.6 = 1.5 s^-1, inside the range Kunii & Levenspiel give for a U (0.5 ~ 10
-     s^-1, larger for coarser solids; the sand of P2S7 Tab 3 d50 0.15 ~ 0.30 mm). The circulation rate itself is not in the documents */
-  /* 1.0.0-beta.350 (JENNIE, D3 of "GO DESIGN", held): the FHI 60 % point (air 371 T/H Fig 12, coal 56.0 Fig 13, furnace 755 C Fig 8,
-     bed 860 held) asks for kKL 3.80 (CALC, scratchpad d3solve.cjs). Measured 2026-11-24 (team-files/plant-study/
-     15-boiler-balance-2026-11-24-damping.md points 7 - 9): kKL 3.8 takes most of the fast answer of the steam to the coal away (gas
-     velocity -> solids circulation, the lead of the PIC-COBM loop) and the 150 MW pressure loop swings into DRUM LEVEL H.H. (with the
-     plant anchor and with the design anchor). With 9.2 the design anchor (tbA 860 below) is damped at 150 MW. So 9.2 stays until the
-     part-load bed is solved in the physics (the FHI 60 % point says the solids profile at part load is not the 150 MW one with a
-     lower velocity only); 9.2 itself is the plant trend value of beta.282 (finding D3 stays open) */
-  /* Phase 11 AOI 2026-11-28 (new st150 of PR 705, 60 plant min headless): main and the char store alone (AN_CBED) hold 150 MW
-     (Pms 122.1 ~ 122.6); kKL 3.80 alone swings and grows (coal 85 ~ 95 T/H by 55 min); both together trip at about 52 min. So the
-     char store is not the missing fast answer and 3.80 stays held (rank 4b, the 45 MW panel heat with it) */
-  /* The Rule 0 tag is on the kKL line below (team decision 2026-11-28 6:00 AM PHT, TEMPORARY placeholder): 9.2 is a fitted value,
-     not a design value. FHI P2S7 Fig 9 (furnace DP vs load, with Fig 12 / 13 / 8) gives kKL about 1.7 ~ 3 (rms 4 ~ 8 mmH2O; 9.2 gives
-     rms 32, 1,427 at 60 % against 1,380) and the FHI 60 % thermal point gives 3.80 (/mnt/project-files/phase11/aoi-kkl-from-fig9-
-     2026-11-28.md). It stays only because the design value leaves the 150 MW pressure loop (PIC-COBM as the manual) under-damped:
-     the steam answers the firing in ~6 min (bed lag) against the 165 s integral time. Goes out when the fast-answer physics is found. */
-  kKL: 9.2 /* RULE 0 VIOLATION, fit, contradicts FHI Fig 9. Since 2026-11-29 NOT the law of the plant: read only by the settle blend
-               (AN.jlW < 1, tools/steady150/init/jl-blend.js) to leave the old start; delete with the blend once st150 is settled on J&L */,
+  /* History (Rule 0 list 2026-11-24 item 1, CLOSED 2026-11-29): from beta.282 to 2026-11-29 the solids share was e^(-kKL (1 / uRel - 1)),
+     kKL 9.2, a fitted value with no design source that contradicted FHI Fig 9. The design single-size J&L
+     law left the 150 MW pressure loop growing; the per-class bed below holds it steady, so kKL and its settle blend are deleted. The
+     suspension coefficient still grows with the square root of its density (Basu & Nag, h = 40 rho^0.5; walls uaS, panels uaP x
+     phi^0.5, solids cSol x phi; at phi 1 nothing changes) */
   /* Phase 11 2026-11-29 (phase thread; AOI / KANA law, /mnt/project-files/phase11/blocker-a-bed-law-2026-11-29.md): THE SOLIDS LAW IS
      JOHNSSON & LECKNER (1995, Chem. Eng. Sci. 50, the transport zone of large CFB boilers), PER SIZE CLASS of the equilibrium bed.
      The solids density of class i above the bed falls as e^(-K h / (U - ut_i)); the share at the top against MCR is
@@ -372,17 +342,13 @@ function anBedPsd() {
   return (AN_PSD.out = { ut: ut_, x: x_, d50c, R: Math.sqrt(lo * hi) });
 }
 /* the circulating solids share phi at the top at the gas velocity share u (Johnsson & Leckner per size class, AN_BB jl and anBedPsd above;
-   u capped 1.2 as before; a class slower than its terminal velocity stays in the bed).
-   AN.jlW (0 ~ 1, default 1): a SETTLE input, not a model constant, as AN.aphLeakShare (boiler.js). Only tools/steady150/init/jl-blend.js
-   sets it, to bring the law from kKL (the law the old start was settled on) to J&L over 30 plant minutes: phi = e^((1 - w) ln phiKL + w ln phiJL).
-   Nothing in src writes it; tests/lanes/model/jl-law.cjs checks that the app runs w = 1 */
+   u capped 1.2 as before; a class slower than its terminal velocity stays in the bed) */
 function anBbPhiV(u) {
   if (!(u > 0.05)) return 0;
   const J = AN_BB.jl, S = anBedPsd(), us = Math.min(1.2, u),
     f = V => S.ut.reduce((a, t, i) => a + S.x[i] * Math.exp((-J.K * J.H) / Math.max(V - t, 0.05)), 0),
-    pj = f(J.U0 * us) / f(J.U0),
-    w = typeof AN !== 'undefined' && isFinite(AN.jlW) ? Math.max(0, Math.min(1, AN.jlW)) : 1;
-  return Math.exp((1 - w) * -AN_BB.kKL * (1 / us - 1) + w * Math.log(Math.max(pj, 1e-12)));
+    pj = f(J.U0 * us) / f(J.U0);
+  return Math.max(0, pj);
 }
 /* beta.286: the share of the anchor conductance of an SH panel at the suspension tu, panel metal tm, solids share phi (AN_BB fgP) */
 function anBbPanF(tu, tm, phi) {
