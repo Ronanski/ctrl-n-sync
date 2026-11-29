@@ -12,7 +12,7 @@ const AN_STATE_OBJ = () => ({ AN_UNIT, AN_SRC, AN_CYC, AN_SW, AN_MU, AN_ACW, AN_
 const AN_STATE_FLAGS = ['i', 'plantOn', 'procDefault', 'startState', 'steady', 'spd', 'run', 'view', 'tierK', '_cold0', 'load150', 'ramp', 'cat', 'restartKind' /* Mina beta.169: the PLANT chip (Warm / Hot restart) reads it on the page in Worker mode */, 'restartPd' /* Mina S179-1: the guide blow-off hold (guide.js holdP) reads it on the page in Worker mode */];
 /* the sheets a step takes besides the linked ones (links.js actSet): names, and the second sheet of the page (a sheet) */
 const AN_STATE_SETS = ['hmiSheets', 'plantSheets', 'unitSheets', 'checkSheets', 'worldSheets', 'p2'];
-const anStateTabs = () => ({ AN_HMI_OP, AN_HMI_DI_COLD });
+const anStateTabs = () => ({ AN_HMI_DI_COLD });
 function anStateRefs() {
   const ref = new Map();
   ref.set(AN.sheets, { $all: 1 }); /* the list itself (AN_SRC.bitsOf: a cache made for this list) */
@@ -156,7 +156,12 @@ function anStateDec(x, keep) {
       return or(b && (b._pins || anPins(SS(v.$Q[0]), b)), old);
     }
     if (v.$R) return or(BK(v.$R[0], v.$R[1]) && BK(v.$R[0], v.$R[1]).proc.remote, old);
-    if (v.$H) return anStateTabs()[v.$H[0]][v.$H[1]];
+    if (v.$H) {
+      /* AN_HMI_OP (the HMI screen anchor table of an old save) is gone (Phase 11 Rule 0): the anchor is read as one of the first 150 MW
+         load, so the loop model takes it again at the state of this save (plant.js) or drops it */
+      const T = anStateTabs()[v.$H[0]];
+      return T ? T[v.$H[1]] : v.$H[0] === 'AN_HMI_OP' ? { src: '150 MW load', dyn: 1 } : undefined;
+    }
     if (v.$F) return WORLD.fakeFrom(ditlAll().find(x => x.name === v.$F));
     if (v.$K) return or(sh(v.$K[0]) && linksOf(sh(v.$K[0]))[v.$K[1]], old);
     if (v.$D) return (typeof ditlAll === 'function' && ditlAll().find(x => x.name === v.$D)) || null;

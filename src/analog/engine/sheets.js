@@ -265,7 +265,6 @@ function anResetAll() {
             if (b.proc0 && f in b.proc0) b.proc[f] = undefined;
             else delete b.proc[f];
         }
-        b.proc.hopReq = null;
         b.proc.integLoss = 0;
       }
     const v = AN.sv[sh.name];

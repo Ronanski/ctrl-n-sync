@@ -49,6 +49,28 @@ if (process.argv.includes('--update')) {
   console.log('no-snapshot baseline written: ' + total + ' lines in ' + Object.keys(cnt).length + ' files (was ' + btotal + ')');
   process.exit(0);
 }
+/* HARD RULE (Phase 11 Rule 0, 2026-11-29): a loop process anchor or gain read from a plant HMI screen. No ratchet, no baseline: 0.
+   (1) an object literal whose source is a screen file (src: '03.png'), in any file of the scope;
+   (2) the 150 MW start (src/data/st150.txt) still carrying an anchor of the first 150 MW load (src "150 MW load" = PV / MV of the
+   plant HMI transmitters of that day) or a reference to the removed table AN_HMI_OP */
+const hard = [];
+for (const f of files.filter(f => /\.c?js$/.test(f)))
+  fs.readFileSync(path.join(root, f), 'utf8').split('\n').forEach((l, i) => /\bsrc\s*:\s*['"`][^'"`]*\.png['"`]/i.test(l) && hard.push(f + ':' + (i + 1) + '  ' + l.trim().slice(0, 120)));
+{
+  const st = path.join(root, 'src', 'data', 'st150.txt');
+  if (fs.existsSync(st)) {
+    const j = require('zlib').gunzipSync(Buffer.from(fs.readFileSync(st, 'utf8').trim(), 'base64')).toString();
+    const n1 = (j.match(/"src":"150 MW load"/g) || []).length,
+      n2 = (j.match(/"AN_HMI_OP"/g) || []).length;
+    if (n1) hard.push('src/data/st150.txt: ' + n1 + ' loop anchor(s) of the first 150 MW load (plant HMI transmitters): re-settle the start');
+    if (n2) hard.push('src/data/st150.txt: ' + n2 + ' reference(s) to the removed HMI screen table AN_HMI_OP: re-settle the start');
+  }
+}
+if (hard.length) {
+  for (const h of hard) console.log('SCREEN ANCHOR ' + h);
+  console.log('FAIL no-snapshot: a loop anchor or gain from a plant HMI screen (hard rule, 0 allowed). Use a design source or the physics-settled start.');
+  process.exit(1);
+}
 const GH = !!process.env.GITHUB_ACTIONS;
 for (const [f, n, l] of viol) {
   console.log('\x1b[31mKNOWN FAIL (RULE 0 VIOLATION) ' + f + ':' + n + '  ' + l + '\x1b[0m');
