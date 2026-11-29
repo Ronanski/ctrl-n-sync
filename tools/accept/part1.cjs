@@ -43,8 +43,8 @@ const judge = (v, tg, tol, kind) => {
     };
     const daMm = +(/^const AN_DA = \{[\s\S]*?\bMm: ([\d.]+)/m.exec(fs.readFileSync(path.join(root, 'src/analog/engine/fw.js'), 'utf8')) || [])[1];
     if (!(daMm > 0)) throw new Error('no AN_DA.Mm in fw.js');
-    const STC = take('unit.js', 'AN_LPF') + take('fw.js', 'AN_HP') + take('fw.js', 'anSteelCp') + take('plant.js', 'anWaterRho');
-    await page.addScriptTag({ content: '(function(){' + SRC + ';' + STC + ';window.BAL={hs:anHxHs,hw:anHxHw,tsat:steamTsat,ST:{AN_LPF,AN_HP,daMm:' + daMm + ',anSteelCp,anWaterRho}}})()' });
+    const STC = take('unit.js', 'AN_LPF') + take('fw.js', 'AN_HP') + take('fw.js', 'anSteelCp') + take('plant.js', 'anWaterRho') + take('turbine.js', 'AN_RHV') + take('turbine.js', 'tbCrh');
+    await page.addScriptTag({ content: '(function(){' + SRC + ';' + STC + ';window.BAL={hs:anHxHs,hw:anHxHw,tsat:steamTsat,ST:{AN_LPF,AN_HP,daMm:' + daMm + ',anSteelCp,anWaterRho,tbCrh}}})()' });
     await page.evaluate(async () => {
       await AN.ades();
       WORLD.set(true);
@@ -149,6 +149,13 @@ const judge = (v, tg, tol, kind) => {
           o.push([da.M * 1000 * cw(da.T) + daMm * 1000 * anSteelCp(da.T), da.T]);
           [U.hpT1, U.hpT2].forEach((T, i) => o.push([AN_HP.h[i].Mm * anSteelCp(T) + AN_HP.h[i].Mw * cw(T), T]));
           return o;
+        })(), rhS: (() => {
+          /* MEI 2026-11-29 (RIN PR 775): the steam stored in the reheat system, for the heat rate row: [C (T/H) s per kg/cm2 of hot reheat
+             pressure (turbine.js tbCrh, the design volumes AN_RHV at the IF97 density), hot reheat kg/cm2 g, h hot reheat - h final FW
+             kJ/kg]. Steam the reheater gives out on a ramp works in the IP / LP turbine without new boiler heat; qT counts the reheat on
+             the HP exhaust flow (hrh above), so the judge adds that steam at h hot reheat - h FW, the heat it took from the boiler */
+          const tfw = U.tt && isFinite(U.tt['TT-FW1160']) ? U.tt['TT-FW1160'] : U.hpT2;
+          return [BAL.ST.tbCrh(U, U.Prh), U.Prh, hs(U.Prh, H.rh) - hw(tfw)];
         })(), Qp: (() => {
           /* the pegging steam into the deaerator from the aux steam header (port aux.peg, SUZU; fw.js reads the same port), kW = m (h - hf(T)),
              only the share the header takes from the main steam (PCV-AS1010, U.asF.w1010): that steam is outside U.ms (the turbine CV
@@ -161,7 +168,7 @@ const judge = (v, tg, tol, kind) => {
            x the O2 trim; = PA SV + SA SV + the FA blower flow), the O2 trim AICFG112 set point (SI0318 = S1-LN16 of the boiler master +
            LN17 of the HS-O2 bias) and its mode */
         TAFsv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S; if (!T) return NaN; for (const n in T.lab) if (T.lab[n] && T.lab[n].t === 'SI0021') return +T.rt.v[n]; return NaN; })(),
-        O2sv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'), d = b && b._pins && b._pins.dev; return d && d.i ? +T.rt.v[d.i[0]] : NaN; })() /* AOI 2026-11-29: the O2 set point the trim really controls to: ABC-002 the DEV input of AICFG112 = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 = S1-LN16 + LN17), through AMT M.0103; the faceplate SV is not on that path */,
+        O2sv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'), d = b && b._pins && b._pins.dev; return d && d.i ? +T.rt.v[d.i[0]] : NaN; })() /* AOI 2026-11-29, corrected MARIA 2026-11-29: the O2 set point the trim really controls to = the DEV input of AICFG112 = the output of the SV switch AMT #11 (REMOTE: SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 = S1-LN16 + LN17), through AMT M.0103; LOCAL: the faceplate COS) */,
         O2mv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'); return b ? { v: +T.rt.v[b.o[b.o.length - 1]], lo: b.p.lo, hi: b.p.hi } : null; })() /* the trim output and its MV limits (S1-MDL010 ML 0 / MH 50 -> LN15 0.8 ~ 1.0) */, RHsv: sv('TICHR1002A') /* the RH outlet set point of ABC-020 (S2-LN6 of the lagged load) */, O2md: (() => { try { return L.modeOf(L.fp('AICFG112')); } catch (e) { return null; } })() /* the DCS air demands: PA = S1-LN12 + LN14, SA = the rest of LN5 (AOI 2026-11-27; FICFA1071 / FICFA1081 both REMOTE on the ABC-006 LN5 air demand, OPERATOR_GUIDE 1.2 and 5.4) */, O2: U.o2v, O2bal: window.LS_FG && typeof LS_FG.o2dry === 'function' ? LS_FG.o2dry(U.Fc, air.reduce((a, b) => a + (b || 0), 0) - (U.aphLkT || 0)) : NaN /* AOI: the dry O2 the FHI Tab 2 mole balance gives at this coal and the FURNACE air (fan air less the APH seal leak U.aphLkT, which joins the gas after the analyzers; 2026-11-29) (the judge below the DCS minimum air) */, eff: fuel > 0 ? (100 * steam) / fuel : NaN, trip: !!(AN.soeTrip && AN.soeTrip().mft.on)
       };
     });
@@ -345,6 +352,9 @@ const judge = (v, tg, tol, kind) => {
       Object.assign(OP, FROM.leg.OP); Object.assign(R, FROM.leg.R);
       FROM.leg.mw = await page.evaluate(() => AN.unit.MW);
     }
+    await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'AUTO') TOP.rem('AICFG112'); }) /* MARIA 2026-11-29: ABC-002 AMT #11 is the SV switch of AICFG112: REMOTE = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 =
+       S1-LN16 BM -> O2 demand + LN17 HS-O2 bias), LOCAL = the faceplate COS. In LOCAL the drawn O2 curve LN16 reaches nothing, so with the
+       trim in AUTO the operator selects R once at the start of every leg (also the 150 MW start), before the first scan */;
     const runL = async n => { for (let m = done; m < n; m++) { await run(1); await onMinute(); } };
     const runOpL = async n => { for (let m = done; m < n; m++) { await run(1); await operate(); await onMinute(); } };
     try {

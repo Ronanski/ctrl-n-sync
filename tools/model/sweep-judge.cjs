@@ -149,7 +149,11 @@ function judge(S) {
     const Q = (s.HR * s.MW * 1000 * 4.1868) / 3600;
     s.HRraw = s.HR;
     s.Pst = pst;
-    s.HR = ((Q + (isFinite(s.Qp) ? s.Qp : NaN) - pst) * 3600) / 4.1868 / (s.MW * 1000);
+    /* MEI 2026-11-29 (RIN PR 775): the steam the reheat system gives out, -C dPrh/dt T/H (s.rhS, part1.cjs: tbCrh design volumes), works
+       in the IP / LP turbine with no new boiler heat in qT; it is counted at h hot reheat - h FW (the heat the boiler gave it before) */
+    const ra = i > 0 ? S[i - 1].rhS : null, rb = s.rhS;
+    s.Qrh = ra && rb ? ((-((ra[0] + rb[0]) / 2) * (rb[1] - ra[1])) / 60 / 3.6) * ((ra[2] + rb[2]) / 2) : 0;
+    s.HR = ((Q + (isFinite(s.Qp) ? s.Qp : NaN) - pst + s.Qrh) * 3600) / 4.1868 / (s.MW * 1000);
   }
   const rows = [];
   let pass = 0,
