@@ -64,6 +64,7 @@ const judge = (v, tg, tol, kind) => {
        samples go to OUT_SWEEP and are judged against the design curves at every load by tools/model/sweep-judge.cjs */
     const SWEEP = !!process.env.SWEEP, SW = [];
     let swAcc = 0;
+    let gm = 0; /* plant minutes from the 150 MW start (the leg state keeps it, so a leg from a save point counts on) */
     /* the bed inventory by hand along FHI P2S7 Fig 9 (furnace DP versus % MCR; AOI 2026-11-28). Fig 9 is a design curve
        that the DCS bed DP controller DPICFG108 (ABC-009A, an operator SV) can hold, so the sweep operator holds it with DPICFG108:
        once a plant minute it puts the SV on Fig 9 at the main steam flow of that minute (x = MSF / 460 T/H, FHI Tab 3 MCR; held at the
@@ -90,6 +91,7 @@ const judge = (v, tg, tol, kind) => {
       for (let left = m; left > 1e-9; left -= 1) {
         const d = Math.min(1, left);
         await run1(d);
+        gm += d;
         dpAcc += d;
         if (dpAcc >= 1) { dpAcc = 0; await bedDp(); }
         if (!SWEEP) continue;
@@ -311,46 +313,39 @@ const judge = (v, tg, tol, kind) => {
     };
     const runOp = async mins => { for (let m = 0; m < mins; m++) { await run(1); await operate(); } };
     const R = {};
-    /* SAVE POINTS AND LEGS (user 2026-11-28 8:47 PM PHT: use the app's save points and run the legs in parallel). The sweep is four legs:
-       A 150 -> 120 MW (on the ramp), B 120 -> the 90 MW hold, C 90 -> 60 MW (on the ramp), D 60 -> the 45 MW hold. SAVE_DIR=<dir> writes
-       sp120 / sp90 / sp60 / sp45 with the app's own save (AN.engState.capture + ditlCapture, loaded by DITL150.savePut) plus the leg state
-       of this tool (stage, minutes done, the scripted operator OP). FROM=<spNN.json> starts there; STOP_AT=120|90|60 ends there. One leg
-       alone: e.g. STOP_AT=120 = leg A, FROM=sp120 STOP_AT=90 = leg B. Join the sample files of the legs (tools/accept/sweep-join.cjs), then
-       tools/model/sweep-judge.cjs. Remake the save points after any model change (one full run with SAVE_DIR): a stale point tests the
-       old plant. Check 2026-11-28 (main 1b21225): the four legs joined gave the same
-       count on every curve as the one full run (4/22, 288 samples); wall time 70 min for the full run, legs 16 / 16 / 11 / 27 min.
-       tools/accept/sweep-legs.cjs runs the four legs in parallel, joins and judges them */
-    const FROM = process.env.FROM ? JSON.parse(fs.readFileSync(process.env.FROM, 'utf8')) : null, STOP = +process.env.STOP_AT || 0;
-    if (FROM && !FROM.leg) throw new Error(process.env.FROM + ': a save point without the leg state (made before the four legs); remake it with SAVE_DIR');
-    const CUT = { 120: 'settle90', 60: 'ramp45' }; /* the stage in which the ramp passes each mid-ramp point */
+    /* SAVE POINTS AND LEGS (user 2026-11-28 8:47 PM PHT: use the app's save points and run the legs in parallel). SAVE_DIR=<dir> (one
+       full run) writes a save point every SAVE_EVERY plant minutes (default 6) with the app's own save (AN.engState.capture +
+       ditlCapture, loaded by DITL150.savePut) plus the leg state of this tool (stage, minutes done in the stage, plant minute gm, the
+       scripted operator OP, the windows R), and at the end index.json (gm and wall time of each point, total). A save is taken only on
+       the minute hook, so never inside a 30 min window (a window is one block). FROM=<mNNN.json> starts there; STOP_GM=<plant minute>
+       ends the leg at the first minute hook at or past it (the next leg's save point, so the legs meet with no gap and no overlap).
+       tools/accept/sweep-legs.cjs picks the cut points from index.json so the legs take the same WALL time (before 2026-11-29 the cuts
+       were fixed at 120 / 90 / 60 MW: legs 16 / 16 / 11 / 27 min, the 60 -> 45 leg was the whole round). Remake the save points after
+       any model change (make): a stale point tests the old plant */
+    const FROM = process.env.FROM ? JSON.parse(fs.readFileSync(process.env.FROM, 'utf8')) : null, STOP = +process.env.STOP_GM || 0;
+    if (FROM && !(FROM.leg && isFinite(FROM.leg.gm))) throw new Error(process.env.FROM + ': a save point without the plant minute (made before 2026-11-29); remake it with sweep-legs.cjs make');
     const ORDER = ['win150', 'settle90', 'win90', 'press45', 'ramp45', 'slide45', 'settle45', 'win45'];
     let stage = FROM ? FROM.leg.stage : 'win150', done = FROM ? FROM.leg.done : 0;
-    const LEGEND = {};
-    const savePt = async nm => {
-      if (!process.env.SAVE_DIR) return;
+    if (FROM) gm = FROM.leg.gm;
+    const LEGEND = {}, EVERY = +process.env.SAVE_EVERY || 6, T0 = Date.now(), IDX = [];
+    let nextSave = EVERY;
+    const savePt = async () => {
       const o = await page.evaluate(() => ({ kf: AN.engState.capture(), kd: (typeof ditlCapture === 'function' ? ditlCapture : window.DITL.ditlCapture)(), ver: 'sweep save ' + Math.round(AN.unit.MW) + ' MW' }));
-      o.leg = { stage, done, OP, R };
+      o.leg = { stage, done, gm, OP, R };
+      const nm = 'm' + String(Math.round(gm)).padStart(3, '0');
       fs.writeFileSync(path.join(process.env.SAVE_DIR, nm + '.json'), JSON.stringify(o));
-      console.log('saved', nm, 'at', stage, done, 'min');
+      IDX.push({ file: nm + '.json', gm, wall: Date.now() - T0, stage, done, mw: o.ver });
     };
-    /* the minute hook: counts the minutes of the stage, and at a mid-ramp point saves and/or ends the leg */
-    const cutAt = new Set(Object.keys(CUT).map(Number).filter(L => !FROM || ORDER.indexOf(CUT[L]) > ORDER.indexOf(FROM.leg.stage) || (CUT[L] === FROM.leg.stage && L < Math.round(FROM.leg.mw))));
+    /* the minute hook: counts the minutes of the stage, saves every EVERY plant minutes (SAVE_DIR), ends the leg at STOP_GM */
     const onMinute = async () => {
       done++;
-      for (const L of cutAt) {
-        if (CUT[L] !== stage) continue;
-        const mw = await page.evaluate(() => AN.unit.MW);
-        if (mw > L) continue;
-        cutAt.delete(L);
-        await savePt('sp' + L);
-        if (STOP === L) throw LEGEND;
-      }
+      if (STOP && gm >= STOP - 1e-6) throw LEGEND;
+      if (process.env.SAVE_DIR && gm >= nextSave - 1e-6) { await savePt(); while (nextSave <= gm + 1e-6) nextSave += EVERY; }
     };
     const at = nm => { const go = ORDER.indexOf(nm) >= ORDER.indexOf(stage); if (go && nm !== stage) { stage = nm; done = 0; } return go; };
     if (FROM) {
       await page.evaluate(async o => { await DITL150.savePut(o); }, FROM);
       Object.assign(OP, FROM.leg.OP); Object.assign(R, FROM.leg.R);
-      FROM.leg.mw = await page.evaluate(() => AN.unit.MW);
     }
     await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'AUTO') TOP.rem('AICFG112'); }) /* MARIA 2026-11-29: ABC-002 AMT #11 is the SV switch of AICFG112: REMOTE = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 =
        S1-LN16 BM -> O2 demand + LN17 HS-O2 bias), LOCAL = the faceplate COS. In LOCAL the drawn O2 curve LN16 reaches nothing, so with the
@@ -360,7 +355,7 @@ const judge = (v, tg, tol, kind) => {
     try {
       if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
       if (at('settle90')) await runL(SETTLE);
-      if (at('win90')) { R[90] = await win(); at('press45'); await savePt('sp90'); if (STOP === 90) throw LEGEND; }
+      if (at('win90')) { R[90] = await win(); at('press45'); }
       if (at('press45')) R.t45 = await press(45);
       OP.aim = 45;
       /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
@@ -383,15 +378,16 @@ const judge = (v, tg, tol, kind) => {
         if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
         return sv <= goal + 1e-6;
       };
-      if (at('ramp45')) for (let m = 0; m < 120 && Math.abs((await st()).MW - OP.aim) > 1; m++) { await slide(); await run(1); await operate(); await onMinute(); }
+      if (at('ramp45')) for (let m = done; m < 120 && Math.abs((await st()).MW - OP.aim) > 1; m++) { await slide(); await run(1); await operate(); await onMinute(); }
       /* 1.0.0-beta.356 (D15, user 2026-11-24 "Ang design ang masusunod"): the design main steam pressure of the 45 MW point is the HB
          case 7 sliding pressure (PPE-14-0725, 98.9, the Pms target of this column). The operator slides
          the PIC-COBM SV down at most PMS_FALL kg/cm2 a minute on its faceplate (no step: a step to 98.9 cut the coal to 17 T/H and tripped on
          FURNACE TEMP. INADEQUATE FOR COAL FIRING) */
-      if (at('slide45')) for (let m = 0; m < 80 && !(await slide(OP.aim)); m++) { await run(1); await operate(); await onMinute(); }
+      if (at('slide45')) for (let m = done; m < 80 && !(await slide(OP.aim)); m++) { await run(1); await operate(); await onMinute(); }
       if (at('settle45')) await runOpL(SETTLE);
-      if (at('win45')) { R[45] = await win(); await savePt('sp45'); }
+      if (at('win45')) R[45] = await win();
     } catch (e) { if (e !== LEGEND) throw e; }
+    if (process.env.SAVE_DIR) fs.writeFileSync(path.join(process.env.SAVE_DIR, 'index.json'), JSON.stringify({ total: { gm, wall: Date.now() - T0 }, saves: IDX }, null, 1));
     const LEG = !!(FROM || STOP); /* one leg: the three-load table below needs all three windows; a leg fills the missing ones from those it has */
     for (const L of [150, 90, 45]) if (!R[L]) R[L] = R[45] || R[90] || R[150];
     if (LEG) console.log('leg', FROM ? 'from ' + process.env.FROM : '150 MW start', '->', STOP || 45, ': the table below is not a judge (use the joined sweep)');
@@ -412,7 +408,7 @@ const judge = (v, tg, tol, kind) => {
     console.log(out.join('\n'));
     fs.writeFileSync(process.env.OUT || 'part1.json', JSON.stringify(R));
     if (SWEEP) {
-      const SJ = require(path.join(root, 'tools/model/sweep-judge.cjs')), J = SJ.judge(SW);
+      const SJ = require(path.join(root, 'tools/model/sweep-judge.cjs')), J = SJ.judge(JSON.parse(JSON.stringify(SW))) /* a copy: judge() adds the derived rates and corrects HR in place; OUT_SWEEP keeps the raw samples, so the joined legs (sweep-legs.cjs) are judged once (before 2026-11-29 the heat-rate correction was applied twice and each leg's first minute had no rate) */;
       /* the ports of src/analog/engine/ports.js that no part writes yet, and the whole-plant water / steam balance (Phase 11 gate) */
       const PB = await page.evaluate(() => {
         const P = window.LS_PORTS, U = AN.unit;

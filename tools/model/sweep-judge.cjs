@@ -139,6 +139,7 @@ function judge(S) {
      raw heat rate. s.HRraw keeps the value before. The tolerance is unchanged */
   for (let i = 0; i < S.length; i++) {
     const s = S[i], a = i > 0 ? S[i - 1].st : null, b = s.st;
+    if (isFinite(s.HRraw)) s.HR = s.HRraw; /* a samples file judged before (before 2026-11-29 part1.cjs wrote the judged samples): start from the raw heat rate, so the correction is applied once */
     if (!isFinite(s.HR) || !(s.MW > 1)) continue;
     let pst = 0;
     if (a && b && a.length === b.length)
