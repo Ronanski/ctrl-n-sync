@@ -50,6 +50,11 @@ jobs:
         run: |
           set -o pipefail
           node tests/regress/load_ramp.js 2>&1 | tee -a sim.log
+      - name: Trip scenarios with the plant (Phase 12) - 5 min after each trip from 150 MW, fans after the MFT, house load, drum level
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node tests/scenarios/phase12-trips.cjs --plant 2>&1 | tee -a sim.log
       - name: Re-shell layout C smoke test (ls-shell = c; start screen, strip, tiles, alarm list, Instructor, Engineer tools, trip pill; old layout without it)
         continue-on-error: true
         run: |
