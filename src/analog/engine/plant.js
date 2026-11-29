@@ -299,21 +299,6 @@ function anSelSelf(S, b) {
    DOCS (the curves are at one speed and carry no damper family), so the flow is taken linear in the command, 0 % = 0, 100 % = both
    fans at spec capacity (the textbook installed linear line, marked here as NOT IN DOCS) */
 const AN_FAN_CAP = { FICFA1071: 2 * 467.4, FICFA1081: 2 * 285.7 };
-/* Phase 11 Rule 0 (2026-11-29): THE GAIN OF A GENERIC LOOP FROM ITS CONTROL VALVE SHEET (in place of the range rule, NO-SOURCE).
-   Ka = % of the PV span per % of the valve command, at the sizing cases printed on the vendor sheet (K1AU3-E2-0-123 R1 "Drawing of
-   Control valve", FHI / SPX Copes-Vulcan; read 2026-11-29 from the PC copy). The anchor stays the physics-settled start (offset only).
-   - PICSB1052, PCV-SB1053 sootblowing steam pressure (E2-0-123 PDF p47, doc page 43): COND 1 8,000 kg/h, P1 136.2, P2 15.9 kg/cm2g,
-     Cv 6.19 at 73 % travel; COND 2 800 kg/h, Cv 0.62 at 13 % (cascade trim, Cv 0.0928 per % between the cases). Both cases choked
-     (P2 / P1 0.12): the valve flow is Cv x P1, and the lance nozzles downstream are choked too (flow ~ P2 abs, textbook), so the header
-     P2 abs = P2 design abs x Cv / Cv design: dP2 / d% = 16.93 x 0.0928 / 6.19 = 0.254 kg/cm2 per % (DERIVED at COND 1); PT-SB1052
-     range 0 ~ 50 kg/cm2: Ka = 0.254 / 50 x 100 = 0.508.
-   NOT IN DOCS (stay on the range rule): the burner air dampers FA1043A ~ D (E2-0-142: Value Valves butterfly, no flow curve).
-   Not on this line: TICMS1022 / TICHR1012 are the energy balances of the HP / LP bypass outlets (unit.js, pr.hx); PICFG108 is the ID
-   fan curve (unit.js anIdDraft); LICCD1104 / LICCD1110A / FICCD1120 run the condensate cycle balance (AN_CYC, their own valve sheets), the loops the
-   unit model owns write no generic PV. */
-const AN_VALVE_K = {
-  PICSB1052: { Ka: 0.508, src: 'PCV-SB1053 sheet, E2-0-123 doc p43 (DERIVED)' }
-};
 /* 2.2.0-beta.3: the output of the SQRT (flow compensation) whose inputs come from the transmitter ai (ABC-001C: main steam flow
    = SQRT of LN31(p) x LN32(T) x AI0129); -1 when the sheet has none */
 function anCompNet(S, ai) {
@@ -844,14 +829,6 @@ function anProcStep(S, dt) {
           pr.Ka = cap / span;
           pr.hop = { mv: plo, pv: lo, src: 'fan design line', dyn: 1 };
         }
-      }
-    }
-    /* a loop with a design gain of its control valve (AN_VALVE_K): that gain, the line turned about the anchor point (bumpless) */
-    {
-      const dk = AN_VALVE_K[(b.txt || [])[1]];
-      if (dk && pr.hop && pr.hop.src === 'settled start' && pr.Ka !== dk.Ka) {
-        if (pr.hop.anc != null) pr.hop.anc += (span * pr.sg * ((pr.Ka || pr.K) - dk.Ka) * (pr.hop.mv - um)) / 100;
-        pr.Ka = dk.Ka;
       }
     }
     const ss0 = c => lo + span * (0.5 + eff(c)),
