@@ -4966,6 +4966,42 @@ function anUnitStepX(dt, mso) {
         );
       if (isFinite(t1022)) spB.pr.hx = Math.max(U.Tamb, t1022);
     }
+    /* Phase 11 Rule 0 (2026-11-29): THE LP BYPASS OUTLET TT-HR1012 (ABC-052 TICHR1012) IS AN ENERGY BALANCE, as TT-MS1022 above (was
+       the generic loop line with a range-rule gain, NO-SOURCE). The LP bypass steam PCV-HR1010 (U.qlp, its vendor Cv law) at the hot
+       reheat enthalpy (U.Prh, the reheater outlet U.hxO.rh) is mixed with the spray water of TCV-CD1115 (U.lpbW, anLpbSpray: its vendor
+       Cv, the CEP discharge water at the hotwell temperature U.cdT) at the valve body outlet U.Pvlo (ata, PCV-HR1010 sheet). Check, the
+       PCV-HR1010 sheet COND 1 (K1AU3-D1-0-043 A PDF p9): 171,756 kg/h at 35.7 ata 538 C + 45,346 kg/h of 40 C water at 4.0 ata gives
+       187 C (printed 187.0). IF97 (steam.js); wet = saturation; no steam = the pipe cools to the room as TT-MS1022 */
+    const spL = U.spr && U.spr.find(z => z.v[0] === 'DITL-66');
+    if (spL) {
+      const mlp = +U.qlp || 0,
+        wl = Math.max(0, +U.lpbW || 0),
+        P2 = (isFinite(U.Pvlo) ? U.Pvlo : isFinite(U.cdP) ? U.cdP : 1.0332) - 1.0332,
+        trh = U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : NaN;
+      let tl = NaN;
+      if (mlp > 0.05 && isFinite(Prh) && isFinite(trh)) {
+        const hs = steamH(Prh, trh),
+          hw = 4.19 * (isFinite(U.cdT) ? U.cdT : U.Tamb);
+        tl = steamTph(P2, (mlp * hs + wl * hw) / (mlp + wl));
+      }
+      const t1012 = lag(
+        'lpb',
+        isFinite(tl)
+          ? tl
+          : X.T.lpb != null
+            ? X.T.lpb + ((U.Tamb - X.T.lpb) * dt) / (20 * U.tauT)
+            : (() => {
+                /* first scan (a start, a load): the pipe at the reading the loop has now (bumpless) */
+                const x = AN.sheets.find(y => y.name === 'ABC-052'),
+                  b = x && x.S && x.S.procs ? x.S.procs.find(z => (z.txt || [])[1] === 'TICHR1012') : null,
+                  q = b && x.S.rt.pm ? x.S.rt.pm[b.id] : null,
+                  v = b && b.proc && b.proc.pv != null ? +x.S.rt.v[b.proc.pv] : NaN;
+                return q && isFinite(q.y) ? q.y : isFinite(v) && v > 0 ? v : U.Tamb;
+              })(),
+        U.tauT
+      );
+      if (isFinite(t1012)) spL.pr.hx = Math.max(U.Tamb, t1012);
+    }
     const tcr = lag(
       'cr',
       w > 1

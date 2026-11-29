@@ -1,16 +1,16 @@
-# Phase 11 Rule 0: loop gain from the control valve sheets, batch 1 (2026-11-29)
+# Phase 11 Rule 0: generic loops to design data, batch 1 (2026-11-29)
 
 **Binago**
-- `src/analog/engine/plant.js` AN_VALVE_K: ang gain ng tatlong generic loop ay galing na sa control valve sheets, hindi na sa range rule (NO-SOURCE). Lahat DERIVED mula sa sizing cases na naka-print sa vendor sheet:
-  - PICSB1052 (PCV-SB1053 sootblowing steam, K1AU3-E2-0-123 doc p43): choked ang valve at ang lance nozzle, 0.254 kg/cm2 bawat %, Ka 0.508.
-  - TICMS1022 (HP bypass spray TCV-FW1060 + PCV-MS1020, K1AU3-D1-0-043): 579.5 kg/h spray bawat %, heat balance IF97 = 2.77 C bawat %, Ka 0.462.
-  - TICHR1012 (LP bypass spray TCV-CD1115 + PCV-HR1010, K1AU3-D1-0-043): 834.8 kg/h bawat %, 4.84 C bawat %, Ka 1.613.
-- Ang anchor ay nananatili sa physics-settled start; ang linya ay iniikot sa anchor point (walang talon ng PV).
+- `src/analog/engine/plant.js` AN_VALVE_K: ang gain ng PICSB1052 (PCV-SB1053 sootblowing steam, K1AU3-E2-0-123 doc p43) ay galing na sa valve sheet: choked ang valve at ang lance nozzle, 0.254 kg/cm2 bawat % (DERIVED), Ka 0.508. Dati: range rule (NO-SOURCE).
+- `src/analog/engine/unit.js`: ang LP bypass outlet TT-HR1012 (ABC-052 TICHR1012) ay energy balance na, gaya ng TT-MS1022: LP bypass steam (PCV-HR1010 Cv law) sa hot reheat enthalpy, hinaluan ng spray ng TCV-CD1115 (vendor Cv), sa valve body outlet pressure (IF97). Check laban sa PCV-HR1010 sheet COND 1: 187 C (naka-print 187.0). Walang daloy = lumalamig ang tubo sa room gaya ng HP bypass. Dati: generic line na may range-rule gain.
 
-**Natuklasan:** sa 30 loop ng listahan, 8 lang ang tumatakbo sa generic na linya sa 150 MW (FA1043A ~ D, PICFG108, PICSB1052, TICMS1022, TICHR1012). Ang LICCD1104 / LICCD1110A / FICCD1120 ay nasa condensate cycle balance (AN_CYC, may sariling valve sheet); ang iba ay hawak ng unit model.
+**Natuklasan:** sa 30 loop ng listahan, ang tunay na nasa generic na linya sa 150 MW ay FA1043A ~ D, PICSB1052 at TICHR1012 lang. Physics na ang PICFG108 (ID fan curve), TICMS1022 (energy balance), LICCD1104 / LICCD1110A / FICCD1120 (AN_CYC, valve sheets); ang iba ay hawak ng unit model.
 
 **Sinubok**
-- Headless 150 MW start, 5 plant min: ang tatlong PV ay walang talon (PICSB1052 0.05, TICMS1022 372.13 ~ 372.14 C, TICHR1012 136 C); Pd 142.89 ~ 142.90.
-- no-fit, no-snapshot, one-path, u-const: PASS. Sootblower lane: tingnan ang Checks.
+- Headless 150 MW start, 5 plant min: walang talon (PICSB1052 0.05, TICMS1022 372.13 C, TICHR1012 136.0 C dahan-dahang lumalamig); Pd 142.89 ~ 142.90.
+- Energy balance ng LP bypass laban sa vendor sheet COND 1: 186.9 C vs 187.0 C.
+- no-fit, no-snapshot, one-path, u-const: PASS.
 
-**Natitira:** FA1043A ~ D burner air dampers (E2-0-142: butterfly, walang flow curve = NOT IN DOCS); PICFG108 (ID fan at draft: sariling hakbang).
+**Hindi sinubok dito:** ang pagbukas ng LP bypass sa Cold start (Checks lanes ang susubok).
+
+**Natitira:** FA1043A ~ D burner air dampers: E2-0-142 ay butterfly valve lang, walang flow curve (NOT IN DOCS).
