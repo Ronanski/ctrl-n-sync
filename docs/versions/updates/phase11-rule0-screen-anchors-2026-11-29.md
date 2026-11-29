@@ -9,10 +9,16 @@
   the PV the model has at that scan). Their gain is the generic range rule (NO-SOURCE: no valve Cv / damper curve in docs).
 - PA / SA air flow (ABC-007 FICFA1071 / FICFA1081): gain from the fan spec sheets (K1AU3-D1-0-003 R0, Cheng Chen, p147 PA 6907 ACMM,
   p141 SA 4222 ACMM per fan, 2 sets, 40 C). DERIVED: air 1.128 kg/m3 at 40 C 1 atm; PA 2 x 467.4 = 934.8 T/H, SA 2 x 285.7 = 571.4 T/H
-  at 100 % command, linear (damper / inlet vane characteristic NOT IN DOCS). Before (from the screen point): PA 9.94, SA 5.74 T/H per %;
-  now PA 9.35, SA 5.71 T/H per %.
+  at 100 % command, linear through 0 % = no air (damper / inlet vane characteristic NOT IN DOCS). Before (line through the screen
+  point): PA 9.94, SA 5.74 T/H per %; now PA 9.35, SA 5.71 T/H per %. The fan line has no plant anchor (the controller finds its own
+  opening: PA about 41 % at 150 MW).
+- The settled-start anchor leaves out the terms the generic line adds on top (dist, op, unit load disturbance ld), so the PV at that
+  scan is the model's own (it was counted twice: the ID fan furnace pressure line moved and the Cold start-up PA fan start went to
+  +50 mmH2O and stopped the SA / PA fans). A gain equal to the loop's generic K (not cut by the range rule at the screen point) stays.
+- A save that points at the removed table is read as an old 150 MW anchor and taken again at that save's state (the FA blower flow
+  FICFA1055A keeps its line through the settled start).
 - `src/analog/engine/state.js`: a save that points at the removed table reads "no anchor".
-- `src/data/st150.txt`: re-settled 30 min on this code (no "150 MW load" anchor and no AN_HMI_OP reference left).
+- `src/data/st150.txt`: re-settled 30 + 60 min on this code (no "150 MW load" anchor and no AN_HMI_OP reference left).
 - `tools/check/no-snapshot.cjs`: HARD rule (no baseline, 0 allowed): a `src: '<screen>.png'` object literal in the scope, or st150 with
   a "150 MW load" anchor or an AN_HMI_OP reference, fails the job.
 
@@ -21,8 +27,12 @@
 - With the whole change: 10 min hold, 797 nets differ, the largest the out-of-service start-up burner air flow (ABC-003, about 2 %).
 - Behaviour gate 20 min and the 45-150 MW sweep: see the PR.
 
+- Cold ID fan start and purge (tests/regress/idf_cold_start.js): ALL PASS on this code and start (failed on the first push: the PA fan
+  line through the settled point gave 21 T/H with its vane shut).
+- 45-150 MW sweep on the first push: 9 / 22 (same count as main 9130eb5).
+
 ## Hindi sinubok
-- Cold start-up with the new anchors (the Checks cold lanes run it).
+- The sweep again on the final push (the fan line through 0 moved the PA / SA openings).
 
 ## Natitira
 - Each of the 30 generic loops still needs its own design gain (valve Cv / pump curve / line geometry); listed in

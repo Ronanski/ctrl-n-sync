@@ -639,13 +639,15 @@ function anProcStep(S, dt) {
   if (AN_UNIT.on && S === AN_UNIT.S) anUnitStep(dt);
   for (const b of S.procs) {
     const pr = b.proc;
-    if (!pr || pr.mode === 'shared') continue;
-    /* Phase 11 Rule 0: an anchor of the first 150 MW load (plant HMI transmitters) on a loop that does not run its own line now (the
-       unit model owns its PV, or the loop is off) is dropped; a running loop takes it again at the settled start (below) */
-    if (pr.hop && pr.hop.src === '150 MW load' && (!pr.on || (AN_UNIT.on && (anUnitOwns(pr.remote ? pr.remote.S : S, pr.remote ? pr.remote.ai : pr.ai) || anUnitOwnsPv(S, pr.pv))))) {
+    if (!pr) continue;
+    /* Phase 11 Rule 0: an anchor of the first 150 MW load (plant HMI transmitters) on a loop that does not run its own line now (a
+       second controller on a shared PV, the unit model owns its PV, or the loop is off) is dropped; a running loop takes it again at
+       the settled start (below) */
+    if (pr.hop && pr.hop.src === '150 MW load' && (pr.mode === 'shared' || !pr.on || (AN_UNIT.on && (anUnitOwns(pr.remote ? pr.remote.S : S, pr.remote ? pr.remote.ai : pr.ai) || anUnitOwnsPv(S, pr.pv))))) {
       pr.hop = null;
       pr.Ka = undefined;
     }
+    if (pr.mode === 'shared') continue;
     /* a measurement of the unit model (main steam pressure ...): the loop model does not write it */
     if (
       AN_UNIT.on &&
@@ -793,7 +795,9 @@ function anProcStep(S, dt) {
     if (pr.hop && pr.hop.src === '150 MW load') {
       const y0 = q && isFinite(q.y) ? q.y : +v[pr.pv];
       pr.hop = isFinite(y0) && isFinite(u) ? { mv: u, pv: y0, src: 'settled start', dyn: 1 } : null;
-      pr.Ka = undefined;
+      /* the gain stays where it is the generic gain of the loop (Ka = K: the range rule below did not cut it at the old point, so it
+         holds no value of the screen); a gain that the range rule took from the old screen point is made again at the settled point */
+      if (!(pr.hop && pr.Ka === pr.K)) pr.Ka = undefined;
     }
     if (pr.hop && pr.Ka === undefined) {
       /* the gain of an anchored loop is limited so that MV 0 ... 100 % keeps the PV inside the range of the instrument (NO-SOURCE:
@@ -819,11 +823,25 @@ function anProcStep(S, dt) {
           b.p.lt === 'flow' ? (pr.hop.mv < 2 || minStop ? pr.K : Math.max(0.02, kdn)) : Math.max(0.02, Math.min(pr.K, 0.9 * kdn));
         /* a fan air flow: its gain from the fan spec capacity (AN_FAN_CAP), the anchor keeps the settled start */
         const cap = AN_FAN_CAP[(b.txt || [])[1]];
-        if (cap > 0 && b.p.lt === 'flow') pr.Ka = cap / span;
+        if (cap > 0 && b.p.lt === 'flow' && pr.hop.src !== 'fan design line') {
+          /* the line of the fan spec: 0 % = no air, 100 % = both fans at spec capacity (no anchor at a plant point; the controller
+             finds its own opening) */
+          pr.Ka = cap / span;
+          pr.hop = { mv: plo, pv: lo, src: 'fan design line', dyn: 1 };
+        }
       }
     }
     const ss0 = c => lo + span * (0.5 + eff(c)),
-      anc = pr.hop ? (pr.hop.anc != null ? pr.hop.anc : (pr.hop.anc = pr.hop.pv - ss0(pr.hop.mv))) : 0,
+      /* the anchor offset: the PV of the anchor less the generic line and, for the settled start, less the terms the line adds on top
+         (dist, op, the unit load disturbance ld of that scan), so the PV at that scan is the PV the model had (bumpless) */
+      anc = pr.hop
+        ? pr.hop.anc != null
+          ? pr.hop.anc
+          : (pr.hop.anc =
+              pr.hop.pv -
+              ss0(pr.hop.mv) -
+              (pr.hop.src === 'settled start' ? ((pr.dist || 0) / 100) * span + (pr.op || 0) + (pr.ld || 0) : 0))
+        : 0,
       /* 2.2.0-beta.11: pr.ld = load disturbance of the unit model (unit.js), units of the PV. 2.2.0-beta.12: pr.mul = 0 when the machine that
          makes the flow is stopped (no BFWP: no feedwater; fan stopped: no air), the PV is then the bottom of the range */
       ss = c => {
