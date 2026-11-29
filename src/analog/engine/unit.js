@@ -184,7 +184,30 @@ function anMsKln(U) {
   const rho = steamRho(U.Pms, U.hxO && isFinite(U.hxO.ms) ? U.hxO.ms : 0) /* steamRho takes saturation at least */;
   return isFinite(rho) && rho > 0 ? (k0 * D.rho0) / rho : k0;
 }
-const AN_STORE = { cs: 3.6 * (13 + 32 + 0.4 * ((Math.PI / 4) * (0.3874 ** 2 * 132.8 + 0.273 ** 2 * 17.9)) + 0.88 * 69.9 * 0.23) /* 237, CALC above */ };
+/* Phase 11 KANA 2026-11-29 (NANA nana-loop-storage-lags, RIN rin-turbine-tf-150): the SH and main steam line steam is now its own
+   pressure node U.Psn (the SH outlet, = U.Pms; anShNode below) behind the SH drop, not a share of the drum storage: the drum keeps its
+   steam space 13 kg + the riser steam 0.88 x 69.9 x 0.23 = 14.1 kg per kg/cm2 (cs 98); csh = the SH 75.8 m3 x 0.521 (IF97 isothermal
+   d rho / dP, the mean along the SH from saturation at 142.9 kg/cm2 g to 541 C at 126.6, 200 steps) = 39.5 kg + the main steam line
+   16.7 m3 (as above) x 0.312 (125 kg/cm2 g, 538 C) = 5.2 kg: 44.7 kg per kg/cm2 = 161 T/H s per kg/cm2 (CALC, steam.js). Before:
+   32 kg (0.42, one point at about 450 C) + 6.7 kg (0.40) inside cs 237 */
+const AN_STORE = { cs: 3.6 * (13 + 0.88 * 69.9 * 0.23) /* 98, drum steam space + riser steam */, csh: 3.6 * (75.8 * 0.521 + 16.7 * 0.312) /* 161, SH + main steam line (CALC above) */ };
+/* the SH outlet node, one scan, implicit: csh (P - P0) / dt = mSh(P) - mOut, mSh = sign x sqrt(|Pd - P| / kdp) the flow the SH drop
+   passes (outlet basis, the sprays included: the drop law of anShKdp is on the outlet flow), mOut = the steam that leaves the SH outlet
+   in this scan (turbine + HP bypass + blow-off + SH safety valves). Monotone in P: bisection. Returns mSh, T/H */
+function anShNode(U, mOut, dt) {
+  const kd = Math.max(1e-12, +U.kdp || 0),
+    Pd = Math.max(0, +U.Pd || 0),
+    Cs = AN_STORE.csh,
+    P0 = isFinite(U.Psn) ? U.Psn : Math.max(0, Pd - kd * mOut * mOut),
+    fl = P => (Pd >= P ? Math.sqrt((Pd - P) / kd) : -Math.sqrt((P - Pd) / kd)),
+    f = P => (Cs * (P - P0)) / dt - fl(P) + mOut;
+  let a = 0,
+    b = Math.max(P0, Pd) + (Math.max(0, mOut) * dt) / Cs + 1;
+  if (f(a) >= 0) b = a;
+  else for (let i = 0; i < 48; i++) (f((a + b) / 2) > 0 ? (b = (a + b) / 2) : (a = (a + b) / 2));
+  U.Psn = b;
+  return fl(b);
+}
 /* Phase 11 KANA 2026-11-29 (storage inventory, /mnt/project-files/phase11/kana-storage-inventory-2026-11-29.md): THE HEAT OF WHAT SITS
    AT SATURATION, kJ/K over 0.554 (the unit of the drum law, 0.554 MW), LIVE. Was the constant AN_UNIT.Cw 984 = (51 t x 6.4 + 437.7 t x 0.5)
    / 0.554 of the 150 MW point: 6.4 was the secant 320 -> 340 C (the IF97 tangent at 335.5 C is 6.89, at 313.9 C 5.97, at 100 C 4.22)
@@ -4337,7 +4360,7 @@ function anUnitStep0(dt) {
   U.Tt = anMsT(U, U.hxO && U.hxO.ms, U.ms, U.mhp, Math.max(0, (+U.Pms || 0) - anMsDrop(U, U.ms, U.mhp).msv) + 1.0332, 'msv');
   U.ms = Math.max(0, tbMsFlow(U, Av, U.Tt, mo));
   /* the other outlets: their valve laws at the SH outlet pressure P1 */
-  const P1 = Math.max(0, U.Pd - U.kdp * (U.ms + mo) * (U.ms + mo));
+  const P1 = isFinite(U.Psn) ? U.Psn : Math.max(0, U.Pd - U.kdp * (U.ms + mo) * (U.ms + mo)) /* the SH outlet node (anShNode) */;
   U.mb = 0;
   U.mhp = 0;
   const qOn = l => !!(l && l.S && l.S.rt && +l.S.rt.v[l.n] > 0.5),
@@ -4499,7 +4522,8 @@ function anUnitStep0(dt) {
       he = isFinite(U.hxHe) ? Math.min(U.hxHe, hg - 1) : anHxHw(Math.min(ts, isFinite(U.hpT2) ? U.hpT2 : ts)),
       kWe = Math.max(100, (hg - he) / 3.6),
       r = B.kW / kWe,
-      mDr = Math.max(0, U.ms + U.mb + (U.msb || 0) + (U.msv || 0) - (U.w1s || 0) - (U.w2s || 0)) + ((U.tlW || 0) * Math.max(0, anHxHw(ts) - he)) / Math.max(1, hg - he) /* a water wall leak: its water, replaced by feedwater, is heated to saturation */;
+      mSh = anShNode(U, U.ms + U.mb + (U.msb || 0) + (U.msv || 0), dt) /* the SH outlet node (AN_STORE.csh, anShNode) */,
+      mDr = Math.max(0, mSh - (U.w1s || 0) - (U.w2s || 0)) + ((U.tlW || 0) * Math.max(0, anHxHw(ts) - he)) / Math.max(1, hg - he) /* a water wall leak: its water, replaced by feedwater, is heated to saturation */;
     U.kWe = kWe;
     U.Cw = anCwOf(U) /* Phase 11 KANA: live (AN_CW); also read by the energy check of cfb.js */;
     if (U.Tw < ts - 0.01) {
@@ -4538,7 +4562,7 @@ function anUnitStep0(dt) {
       m = U.idfV ? Math.max(0, Math.min(100, +U.idfV.S.rt.v[U.idfV.n] || 0)) : 0;
     anUnitWrite(U.idfS, () => (on ? anIdfN(m) : 0));
   }
-  const Pms = Math.max(0, U.Pd - U.kdp * (U.ms + (isFinite(U.mso) ? U.mso : 0)) ** 2) /* the SH drop on the whole outlet flow (above) */;
+  const Pms = isFinite(U.Psn) ? U.Psn : Math.max(0, U.Pd - U.kdp * (U.ms + (isFinite(U.mso) ? U.mso : 0)) ** 2) /* the SH outlet node (anShNode, Phase 11 KANA 2026-11-29); before the first node scan the SH drop on the whole outlet flow */;
   U.Pms = Pms; /* 3.2.0-beta.14: source of the reducing stations (source.js) */
   /* generator: the shaft work of the steam path less the mechanical and generator losses (AN_TB.mech, turbine.js; generator losses anGenW, YUI); qip = the reheat
      pressure x the ICV opening, = the HP steam when the bypass is shut and the ICV full open; 0 off the grid */
