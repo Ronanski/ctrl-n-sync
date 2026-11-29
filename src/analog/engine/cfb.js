@@ -110,6 +110,30 @@ const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, hA: 120, mF: 138e3, mB: 642e
    document gives the cyclone heat release, YUA 2026-11-28); judged only by the full 45 - 150 MW sweep, and a part-load miss is fixed
    in the physics form (char burnout against residence time / temperature), never by a share per load. It is the same coal: this share leaves the bed balance and goes to the cyclone gas (anHxRun). */
 const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the D2-003 design gas, see above */ };
+/* Phase 11 AOI 2026-11-29 (phase thread, MEI mei-refractory-mass-geometry item 3): THE SEAL POTS, STANDPIPES AND RETURN LEGS. Their
+   lining holds the circulating solids on the way from the cyclones back to the bed; the model had no lump for them. A slow store in
+   parallel with the bed (unit.js bed balance), two layers like the cyclone lining (AN_FG), no loss term (the back is insulated:
+   CAST XL 110 T + calcium silicate, the same choice as AN_FG), so it changes no steady state.
+   - Volumes (READ, K1AU3-C-0-007 as-built, YUA yua-refractory-layers-c0007-2026-11-29.md): sheet 06.01 one seal pot with standpipe
+     CAST 50 A 10.760 + CAST XL 110 T 17.690 + FLOW LF 50 A 1.760 m3; sheet 07.01 one return leg CAST 50 A 2.990 + CAST XL 110 T
+     8.900 m3 + SDB 60 bricks + mortar 60 S 0.250 MT; two of each = 84.20 m3 castable; 13-thermal-masses A6 total 86.82 m3 (the
+     bricks 2.62 m3). Lining 150 CAST 50 A hot face + 200 CAST XL 110 T = 350 mm (06.01 / 07.01 Detail E).
+   - Hot-face area A = 84.20 / 0.35 = 241 m2 (CALC; geometry check: standpipe ID 1.45 x 5.075 m, seal pot box about 3.78 x 1.45 m
+     obround x 7.225 m, return leg ID 1.015 x 7.33 m, two loops about 246 m2).
+   - Hot face mF: CAST 50 A 27.50 m3 x 2.30 t/m3 (DESIGN-SRC: FHI training L05 Refractory p50-51, Calderys TDS CAST 50 A 2.35 dried /
+     2.30 / 2.27) = 63.3 t + FLOW LF 50 A 3.52 m3 and the bricks 2.62 m3 at the same 2.30 (ASSUMED: their density is NOT IN DOCS,
+     dense alumina class like CAST 50 A) = 14.1 t + mortar 0.5 t (printed MT) = 77.9 t.
+   - Back mB: CAST XL 110 T 53.18 m3, density NOT IN DOCS. Bracket from the A6 total 107.9 ~ 173.6 t less the hot face 77.9 t =
+     30.0 ~ 95.7 t (0.56 ~ 1.80 t/m3); the centre 62.9 t is used (as mCy uses the A6 centre).
+   - cp 1.0 kJ/kg K (NO-SOURCE, textbook refractory; cp NOT IN DOCS for any product, the same as mRef / mCy).
+   - Solids to the hot-face centre: dense solids film 300 W/m2 K (textbook, the bed film of uaBR) in series with 75 mm of castable at
+     k 1.5 W/m K (13-thermal-masses, the castable of uaBR): 1 / (1/300 + 0.075/1.5) = 18.75 W/m2 K x 241 = 4.52 kW/K; it acts only
+     while the solids circulate (x min(1, phi), the share of the bed balance).
+   - Hot-face centre to back centre: 175 mm at k 1.5 (NO-SOURCE: the k of CAST XL 110 T is NOT IN DOCS; an insulating castable conducts
+     less, so this is the fastest the back can follow) = 8.57 W/m2 K x 241 = 2.07 kW/K.
+   Time constants: hot face 77.9 MJ/K / 4.52 = 4.8 h, back 62.9 / 2.07 = 8.4 h. Solids temperature = the bed U.Tb (the loop is closed
+   through the bed: the heat the lining takes from the solids leaves the bed) */
+const AN_SP = { mF: 77.9e3, mB: 62.9e3, hA: 4.52, kAB: 2.07 };
 const AN_BB = {
   lhvC: (3662 * 4.1868) / 3.6,
   /* 3.2.3-beta.271 (Jennie, physics audit 2026-11-15 MISSING item): the coal heat that never reaches the bed, gas or water: carbon
@@ -485,7 +509,7 @@ const AN_FG0 = anFgMol(89.5, 1, 0, 596, 12, 1 - 200 / 1822, 0);
    changes no plant state. Only dE/dt has a meaning (absolute temperatures, no reference state). The terms are the same capacities the
    scan integrates, nothing new:
    - bed: inventory U.bedI t x anBedH(U.Tb) (the integral of the cp of the unit.js bed balance Cb);
-   - lining: AN_BB.mRef kJ/K x U.Trf;
+   - lining: AN_BB.mRef kJ/K x U.Trf; seal pot / return leg lining AN_SP.mF x U.Tsp + AN_SP.mB x U.TspB;
    - drum water and evaporative steel: U.Cw (T/H s per K) x AN_BB.kW x U.Tw (unit.js drum law, r = B.kW / kWe);
    - drum steam space and flash: AN_STORE.cs (T/H s per kg/cm2) x U.kWe x U.Pd (the same drum law);
    - reheat pipe: AN_RHPIPE.M kJ/K (unit.js, BOM K1AU3-MM-102 R3) x U.TpR;
@@ -507,6 +531,8 @@ function anStoredE(U) {
   return (
     n(U.bedI) * 1000 * anBedH(n(U.Tb)) +
     B.mRef * n(U.Trf) +
+    AN_SP.mF * n(U.Tsp) +
+    AN_SP.mB * n(U.TspB) +
     n(U.Cw) * B.kW * n(U.Tw) +
     AN_STORE.cs * n(U.kWe) * n(U.Pd) +
     AN_RHPIPE.M * n(U.TpR) +
