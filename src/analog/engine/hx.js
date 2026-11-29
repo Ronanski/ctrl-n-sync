@@ -321,8 +321,10 @@ function anHxStep(U, I, dt) {
       w2: isFinite(I.w2) ? I.w2 : 5.3,
       mEco: isFinite(I.mEco) && I.mEco > 0 ? I.mEco : Math.max(0, (I.mOut || 0) - 12.4),
       phi: I.phi > 0 ? I.phi : 1,
-      /* FHI Tab 2 fuel at 20 % excess air: 7.45 kg gas / kg coal x 89 T/H = 184.2 kg/s at MCR 460 T/H, pro rata on the steam */
-      mG: I.mG > 0 ? I.mG : (184.2 * Math.max(0, I.mOut || 0)) / 460
+      /* the design gas at MCR 460 T/H, pro rata on the steam: K1AU3-D2-0-003 Rev A ID fan sheet 1-3-3-6 (MCR) "Gas leaving GAH
+         678,430 kg/h" (before the air heater leak 54,300 kg/h) = 188.45 kg/s, DOC (MEI 2026-11-29, mei-fig12-air-gas). Was 184.2, a CALC
+         of the app (FHI Tab 2 fuel at 20 % excess air, 7.45 kg / kg coal x 89 T/H). Used only when no live gas mass is given */
+      mG: I.mG > 0 ? I.mG : (188.45 * Math.max(0, I.mOut || 0)) / 460 /* DESIGN-SRC: K1AU3-D2-0-003 Rev A ID fan sheet, gas leaving GAH */
     });
     /* one hour of plant at 5 s steps: the slowest banks (RH R-3 54 MJ/K on ~100 kW/K, economizer 48 MJ/K) settle in ~10 min */
     if (c == null) for (let i = 0; i < 720; i++) anHxStep(U, J, 5);

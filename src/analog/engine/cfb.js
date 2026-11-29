@@ -98,15 +98,18 @@ const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, hA: 120, mF: 138e3, mB: 642e
    leaves the furnace still burning (fine char carried up past the dense bed, the CO and volatiles that meet the secondary air at the top)
    and gives its heat in the cyclones (refractory lined, no tubes) to the gas on its way to the backpass (Basu, Circulating Fluidized Bed
    Boilers, the cyclone temperature rise). Its size is DERIVED from the FHI Tab 3 heat balance at MCR (first principles, no plant data):
-   the backpass absorbs SH 110.8 + RH 43.0 + eco 36.2 MW less the furnace share = 127.5 MW from 184.2 kg/s of gas cooled to the air
-   heater inlet 322 C (Tab 3), which needs the gas at 894 C into the backpass; the gas leaves the furnace at the design 840 C (FHI
-   Fig 8 furnace at 100 % MCR, the exit tgF of the bed balance), so 184.2 x (hFg(894) - hFg(840)) = 184.2 x 68.3 kJ/kg = 12.58 MW
-   must be released after the furnace exit: 12.58 / (89 T/H x lhvC 4,259 kW per T/H x (1 - fUC) = 366.9 MW) = 3.43 % of the coal
-   heat released (CALC, KANA
-   /mnt/project-files/phase11/kana-sh-rh-outlet-2026-11-28.md). ASSUMPTION: the same share at every load (one design point, no
+   the backpass absorbs SH 110.8 + RH 43.0 + eco 36.2 MW less the furnace share = 127.5 MW from the design gas 188.45 kg/s cooled to
+   the air heater inlet 322 C (Tab 3), which needs the gas at 882 C into the backpass; the gas leaves the furnace at the design 840 C
+   (FHI Fig 8 furnace at 100 % MCR, the exit tgF of the bed balance), so 188.45 x (hFg(882) - hFg(840)) = 188.45 x 53.0 kJ/kg = 9.99 MW
+   must be released after the furnace exit: 9.99 / (89 T/H x lhvC 4,259 kW per T/H x (1 - fUC) = 366.9 MW) = 2.72 % of the coal
+   heat released. Phase 11 AOI 2026-11-29: the gas was 184.2 kg/s, an app CALC (Tab 2 fuel at 20 % excess air, hx.js), which gave
+   894 C and 3.43 %; the printed design gas is DESIGN-SRC K1AU3-D2-0-003 Rev A p.5/7 (ID fan sheet 1-3-3-6, MCR): gas leaving GAH
+   678,430 kg/h = 188.45 kg/s, before the air leak to the gas (MEI mei-fig12-air-gas-2026-11-29.md; furnace air 354.5 PA + 216.86 SA
+   + 22.8 FA = 594.2 t/h, Fig 12 596). hFg = 1.08 T + 0.0001065 T^2 kJ/kg (unit.js bed balance). First CALC: KANA
+   /mnt/project-files/phase11/kana-sh-rh-outlet-2026-11-28.md. ASSUMPTION: the same share at every load (one design point, no
    document gives the cyclone heat release, YUA 2026-11-28); judged only by the full 45 - 150 MW sweep, and a part-load miss is fixed
    in the physics form (char burnout against residence time / temperature), never by a share per load. It is the same coal: this share leaves the bed balance and goes to the cyclone gas (anHxRun). */
-const AN_PC = { f: 0.0343 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR, see above */ };
+const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the D2-003 design gas, see above */ };
 const AN_BB = {
   lhvC: (3662 * 4.1868) / 3.6,
   /* 3.2.3-beta.271 (Jennie, physics audit 2026-11-15 MISSING item): the coal heat that never reaches the bed, gas or water: carbon
