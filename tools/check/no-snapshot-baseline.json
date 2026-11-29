@@ -9,7 +9,7 @@
  "src/analog/engine/fw.js": 1,
  "src/analog/engine/hmi-op.js": 17,
  "src/analog/engine/model/cooling.js": 3,
- "src/analog/engine/plant.js": 45,
+ "src/analog/engine/plant.js": 23,
  "src/analog/engine/sheets.js": 1,
  "src/analog/engine/source.js": 9,
  "src/analog/engine/state.js": 2,

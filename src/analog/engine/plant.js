@@ -266,7 +266,7 @@ function anProcList(S) {
 /* beta.278 (JENNIE, reset_worker): hx (unit.js: the heat / main valve flow of a spray, a superheater stage, the feedwater) and nsat (unit.js
    natRH: the part of the spray range below saturation) are written by the unit model during a run: a Reset after a run kept them (hx as
    undefined, nsat 0) where a fresh page has neither, on both engines */
-const AN_PROC_RUN = ['integ', 'y0', 'ld', 'uf', 'smul', 'sbase', 'tcap', 'fr', 'tsat', 'src', 'shold', 'scap', 'sflo', 'op', 'hopReq', 'fell', 'dn', 'cyc', 'mul', 'integLoss', 'integLoss0', 'hx', 'nsat'];
+const AN_PROC_RUN = ['integ', 'y0', 'ld', 'uf', 'smul', 'sbase', 'tcap', 'fr', 'tsat', 'src', 'shold', 'scap', 'sflo', 'op', 'fell', 'dn', 'cyc', 'mul', 'integLoss', 'integLoss0', 'hx', 'nsat'];
 const AN_SERIES = { PICFG108: 1, PICFG108A: 1 };
 /* 3.2.0-beta.40: controller -> the hand station whose output is the real actuator of the process (ABC-020, see xman below) */
 const AN_XACT = { TICHR1002A: 'HICHR1002A' };
@@ -286,28 +286,19 @@ function anSelSelf(S, b) {
   }
   return false;
 }
-/* 3.2.0-beta.39 (roadmap 2): spray outlet controller -> the controller of the header before the spray (its PV is the steam the spray cools, see Ka) */
-const AN_KUP = { TICBR1150: 'TICBR1140' };
-const AN_HMI_OP = {
-  TICBR1140: { mv: 65.6, pv: 462.0, src: '03.png' },
-  TICBR1130: { mv: 57.6, pv: 394.0, src: '03.png' },
-  TICMS1004: { mv: 69.7, pv: 542.0, src: '03.png' },
-  TICBR1150: { mv: 30.2, pv: 420.0, src: '03.png' },
-  LICBR1001A: { mv: 56.0, pv: 3.0, src: '03.png' },
-  FICFW1007: { mv: 56.0, pv: 499.1, src: '03.png' },
-  FICCL1061A: { mv: 72.8, pv: 29.0, src: '11.png' },
-  FICCL1061B: { mv: 72.8, pv: 29.1, src: '11.png' },
-  FICCL1061C: { mv: 72.8, pv: 28.9, src: '11.png' },
-  TICHR1002A: { mv: 36.0, pv: 541.0, src: '39.PNG' },
-  TICHR1002: { mv: 79.4, pv: 541.0, src: '39.PNG' },
-  HICHR1002A: { mv: 11.0, pv: 11.0, src: '39.PNG' },
-  HICHR1002B: { mv: 89.0, pv: 89.0, src: '39.PNG' },
-  /* 3.2.0 (Rosé, FA blower B at 150 MW): the fluidizing air flow, 9.png FIFA1055 26.3 T/H with FCVFA1055A1 42.8 % (blower A alone,
-     B standby; OPERATING_POINTS.md). Its PV comes from ABC-006 (a remote PV, links.js procRemote): the 150 MW load found no snapshot
-     AI on it when it took the anchors (hmi-op.js caps: no hopReq), so the loop ran on its default line, 15 T/H at 42.8 %, under
-     the ABC-006 M.3114 low-low 20 T/H, and DITL-28A started blower B */
-  FICFA1055A: { mv: 42.8, pv: 26.3, src: '9.png' }
-};
+/* Phase 11 Rule 0 (2026-11-29): the table of loop anchors read from the plant HMI screens (03.png, 11.png, 39.PNG, 9.png: PV and MV of
+   14 loops) and the spray authority taken from it are removed (user 2026-11-28 5:18 AM PHT: a plant screen is not a source of the
+   plant model, not even as a check). A 10 min hold at 150 MW with the table empty gave the same value on every net of every sheet:
+   those PVs are made by the unit model (hx.js steam chain, feedwater, FA blower, coal feeders), not by this generic line.
+   The gain of a fan air flow loop comes from the fan spec sheet (AN_FAN_CAP below); the other generic loops are anchored at the
+   physics-settled start (src 'settled start'), their gain by the range rule below (NO-SOURCE: no valve Cv / damper curve in docs). */
+/* the air flow of two fans at their spec capacity (K1AU3-D1-0-003 R0, Cheng Chen fan spec sheets, FOR CONSTRUCTION, Jan 14 2015;
+   YUA read aoi-fan-curves-2026-11-27.md): SA p141 4222 ACMM per fan, PA p147 6907 ACMM per fan, 2 sets each, air at 40 C.
+   DERIVED: air density at 40 C, 1 atm = 1.293 x 273.15 / 313.15 = 1.128 kg/m3 (dry air; suction -153 mmAq left out, 1.5 %);
+   PA 6907 x 60 x 1.128 = 467.4 T/H per fan, SA 4222 x 60 x 1.128 = 285.7 T/H per fan. Damper / inlet vane characteristic: NOT IN
+   DOCS (the curves are at one speed and carry no damper family), so the flow is taken linear in the command, 0 % = 0, 100 % = both
+   fans at spec capacity (the textbook installed linear line, marked here as NOT IN DOCS) */
+const AN_FAN_CAP = { FICFA1071: 2 * 467.4, FICFA1081: 2 * 285.7 };
 /* 2.2.0-beta.3: the output of the SQRT (flow compensation) whose inputs come from the transmitter ai (ABC-001C: main steam flow
    = SQRT of LN31(p) x LN32(T) x AI0129); -1 when the sheet has none */
 function anCompNet(S, ai) {
@@ -649,6 +640,12 @@ function anProcStep(S, dt) {
   for (const b of S.procs) {
     const pr = b.proc;
     if (!pr || pr.mode === 'shared') continue;
+    /* Phase 11 Rule 0: an anchor of the first 150 MW load (plant HMI transmitters) on a loop that does not run its own line now (the
+       unit model owns its PV, or the loop is off) is dropped; a running loop takes it again at the settled start (below) */
+    if (pr.hop && pr.hop.src === '150 MW load' && (!pr.on || (AN_UNIT.on && (anUnitOwns(pr.remote ? pr.remote.S : S, pr.remote ? pr.remote.ai : pr.ai) || anUnitOwnsPv(S, pr.pv))))) {
+      pr.hop = null;
+      pr.Ka = undefined;
+    }
     /* a measurement of the unit model (main steam pressure ...): the loop model does not write it */
     if (
       AN_UNIT.on &&
@@ -754,7 +751,7 @@ function anProcStep(S, dt) {
        ABC-020 RH / SH flue gas damper TICHR1002A heats the same reheater outlet). Before: their AVERAGE, so each one moved the
        PV by half (spray 0 -> 100 % = -33 C instead of -67 C), and the anchor at the snapshot was taken with the damper of THAT
        moment, so a damper move was cancelled by the anchor in the steady state. Now the anchor is the snapshot command of every
-       actuator (xa: AN_HMI_OP mv of the other controller, else its command now) */
+       actuator (xa: its command now; the HMI screen anchor of 2.2.0-beta.8 is removed, Phase 11 Rule 0) */
     const xsl = (pr.xsh || []).filter(x => x.b.proc && x.b.proc.on && x.S.rt),
       /* 3.2.0-beta.40 (roadmap 2, ABC-020): the actuator of a controller whose output is not the opening of the actuator. TICHR1002A
          (PID, ACT R) -> LN7 (-50 ~ +50) + SI0121 (LN3 of the unit load) -> MAN HICHR1002A = the RH pass flue gas biasing damper.
@@ -773,87 +770,35 @@ function anProcStep(S, dt) {
         const m = xman(x);
         return m ? +x.S.rt.v[m.b.o[0]] || 0 : uOfS(x.S, x.b);
       },
-      xhop = x => {
-        const m = xman(x);
-        return AN_HMI_OP[m ? m.tag : (x.b.txt || [])[1]];
-      },
       xg = x => {
         const xp = x.b.proc,
           m = xman(x),
           xlo = m ? 0 : x.b.p.lo == null ? 0 : x.b.p.lo,
           xhi = m ? 100 : x.b.p.hi == null ? 100 : x.b.p.hi,
           xum = (xlo + xhi) / 2,
-          xs = x.b.p.act < 0 ? 1 : -1,
-          h = pr.hop && xhop(x);
-        let k = xp.K || 1;
-        /* anchored measurement: the other actuator, from its snapshot command to either end (0 or 100 %), keeps the PV inside the
-           range of the instrument, like the gain of the owner (Ka below). Before (K = 1): the RH / SH damper from 36 to 50 %
-           raised the reheater outlet by 84 C, to the top of the range */
-        if (h) {
-          const up = (lo + span - pr.hop.pv) / span,
-            dn = (pr.hop.pv - lo) / span,
-            kd = Math.min(
-              (xs > 0 ? up : dn) / Math.max(1e-6, (xhi - h.mv) / 100),
-              (xs > 0 ? dn : up) / Math.max(1e-6, (h.mv - xlo) / 100)
-            );
-          k = Math.max(0.02, Math.min(k, 0.9 * kd));
-        }
+          xs = x.b.p.act < 0 ? 1 : -1;
+        const k = xp.K || 1;
         return c => (xs * k * (c - xum)) / 100;
       },
       xe = xsl.map(x => xg(x)(xcmd(x))),
-      xa = xsl.map(x => {
-        const h = xhop(x);
-        return xg(x)(h ? h.mv : xcmd(x));
-      }),
-      eff = (c, an) => (pr.sg * (pr.Ka || pr.K) * (c - um)) / 100 + (an ? xa : xe).reduce((a, x) => a + x, 0);
-    /* 2.1.0-beta.6: "Start at 150 MW" (hmi-op.js) gave the PV of the snapshot transmitters (pr.hopReq): a loop without a static
-       anchor is anchored NOW at (the command that goes to the valve now -> that PV), so the plant model keeps the snapshot
-       value instead of its own steady state. Not for: a static anchor, the drum level (integrating), a flow loop whose valve is closed or whose flow is 0 on the snapshot. Reset removes it (anResetAll). */
-    if (pr.hopReq) {
-      const hr = pr.hopReq,
-        tg = (b.txt || [])[1];
-      pr.hopReq = null;
-      if (
-        !AN_HMI_OP[tg] &&
-        tg !== 'LICBR1001' &&
-        /* 2.1.0-beta.11: a measurement shared with controllers of other sheets too (ABC-001C PIC-COBM main steam pressure):
-           the anchor offset is fixed once (pr.hop.anc below), so their effect on the PV still works */
-        /* 2.1.0-beta.10: parallel valves on one PV too: the anchor is the sum of their commands now (ABC-031 LICCD1110A + B), but
-           not when that sum is at the top of the command range (clamped: the model would have no slope left) */
-        !(
-          b._sh &&
-          b._sh.length &&
-          !b._sh.concat([b]).some(g => AN_SERIES[(g.txt || [])[1]]) &&
-          (hr.mv != null ? hr.mv : u) >= (b.p.hi == null ? 100 : b.p.hi) - 0.5
-        ) &&
-        isFinite(hr.pv) &&
-        isFinite(u) &&
-        hr.pv >= lo &&
-        hr.pv <= lo + span &&
-        (b.p.lt !== 'flow' ||
-          hr.pv - lo >
-            0.02 *
-              span) /* a flow at 0 with the valve open = an isolation valve is shut (oil burner out of service): not the control valve. 2.2.0-beta.7: a valve almost shut with flow through it is anchored too (15.PNG MCVFA1043D 1.7 % -> FIFA1043D 26.8 T/H; 28.png min-flow recirculation FCVCD1120 0.1 % with condensate flow FIQCD1120 380 T/H): see the gain below */
-      ) {
-        pr.hop = {
-          mv: hr.mv != null ? hr.mv : u,
-          pv: hr.pv,
-          src: '150 MW load',
-          dyn: 1
-        }; /* the MV of the snapshot when known, else the command now */
-        pr.Ka = undefined;
-        delete pm[b.id];
-        q = null;
-      }
+      xa = xe,
+      eff = c => (pr.sg * (pr.Ka || pr.K) * (c - um)) / 100 + xe.reduce((a, x) => a + x, 0);
+    /* no anchor yet: none (the HMI screen table is removed, Phase 11 Rule 0). An anchor that a start state still carries from the
+       first 150 MW load (src '150 MW load': PV / MV of the plant HMI transmitters of that day) is taken again at the physics-settled
+       start, here and now (bumpless: the anchor offset below is fixed at the PV the model has now) */
+    if (pr.hop === undefined || (pr.hop && !pr.hop.dyn)) {
+      pr.hop = null;
+      pr.Ka = undefined;
     }
-    if (pr.hop === undefined || (pr.hop && pr.hop.dyn && pr.Ka === undefined)) {
-      if (pr.hop === undefined) {
-        const h = AN_HMI_OP[(b.txt || [])[1]];
-        pr.hop = h && !xe.length && !(b._sh && b._sh.length) && h.pv >= lo && h.pv <= lo + span ? h : null;
-      }
-      /* the gain of an anchored loop is limited so that MV 0 ... 100 % keeps the PV inside the range of the instrument
-         (ABC-019 TICHR1002: 541 °C at 79.4 % spray; with K = 1 the PV was 600 °C, the top, for any MV below 70 %) */
-      if (pr.hop) {
+    if (pr.hop && pr.hop.src === '150 MW load') {
+      const y0 = q && isFinite(q.y) ? q.y : +v[pr.pv];
+      pr.hop = isFinite(y0) && isFinite(u) ? { mv: u, pv: y0, src: 'settled start', dyn: 1 } : null;
+      pr.Ka = undefined;
+    }
+    if (pr.hop && pr.Ka === undefined) {
+      /* the gain of an anchored loop is limited so that MV 0 ... 100 % keeps the PV inside the range of the instrument (NO-SOURCE:
+         no valve Cv / damper curve in docs for these loops; a generic range rule, not a plant value) */
+      {
         const plo = b.p.lo == null ? 0 : b.p.lo,
           phi = b.p.hi == null ? 100 : b.p.hi,
           up = ((lo + span - pr.hop.pv) / span) * 100,
@@ -872,22 +817,13 @@ function anProcStep(S, dt) {
         const minStop = /^FICFA1043/.test(String((b.txt || [])[1] || ''));
         pr.Ka =
           b.p.lt === 'flow' ? (pr.hop.mv < 2 || minStop ? pr.K : Math.max(0.02, kdn)) : Math.max(0.02, Math.min(pr.K, 0.9 * kdn));
-        /* 3.2.0-beta.39 (roadmap 2) (roadmap 2, MST): a desuperheater cools the steam from the header before it: its authority is that header less its
-           outlet at the snapshot (03.png: SH no.2 outlet TICBR1140 462 C, spray 2 outlet TICBR1150 420 C at MV 30.2 %: 42 C, about 139 C at
-           100 %, linear in the valve ASSUMED). The range limit above gave 162 C at 30.2 %: a shut spray 2 put the finishing SH inlet at
-           582 C, 120 C above the steam that comes to it */
-        const hu = AN_HMI_OP[AN_KUP[(b.txt || [])[1]]];
-        if (hu && pr.hop.mv - plo > 1 && hu.pv > pr.hop.pv) pr.Ka = ((hu.pv - pr.hop.pv) * 100) / ((pr.hop.mv - plo) * span);
+        /* a fan air flow: its gain from the fan spec capacity (AN_FAN_CAP), the anchor keeps the settled start */
+        const cap = AN_FAN_CAP[(b.txt || [])[1]];
+        if (cap > 0 && b.p.lt === 'flow') pr.Ka = cap / span;
       }
     }
-    const ss0 = (c, an) => lo + span * (0.5 + eff(c, an)),
-      anc = pr.hop
-        ? pr.hop.dyn
-          ? pr.hop.anc != null
-            ? pr.hop.anc
-            : (pr.hop.anc = pr.hop.pv - ss0(pr.hop.mv))
-          : pr.hop.pv - ss0(pr.hop.mv, true)
-        : 0,
+    const ss0 = c => lo + span * (0.5 + eff(c)),
+      anc = pr.hop ? (pr.hop.anc != null ? pr.hop.anc : (pr.hop.anc = pr.hop.pv - ss0(pr.hop.mv))) : 0,
       /* 2.2.0-beta.11: pr.ld = load disturbance of the unit model (unit.js), units of the PV. 2.2.0-beta.12: pr.mul = 0 when the machine that
          makes the flow is stopped (no BFWP: no feedwater; fan stopped: no air), the PV is then the bottom of the range */
       ss = c => {
