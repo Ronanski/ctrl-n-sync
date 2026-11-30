@@ -557,7 +557,38 @@ function anFlashG(Pd, Tw, col) {
 }
 /* 3.2.3-beta.182 (Mina S177-3, beta.177 shutdown: the drum level stood at +218.83 mm for 6.7 h while the bottled boiler cooled, no
    shrink): ON. It was OFF until the drain valves (lower header drain, MBD, CBD) were in the Training; they are since beta.51. Probe (Hot restart, faster cooling): water 309 -> 292 C, level +166 -> -199 mm */
-const AN_THERM = { vEvap: 147, on: true }; /* not in AN_CYC: a loaded state replaces AN_CYC's fields */
+/* Phase 12 KANA 2026-11-29 (YUI 52G house load trip: the level fell 0 -> -220 mm while the feed was 40 ~ 70 T/H above the steam out):
+   THE WATER OUTSIDE THE DRUM BY ITS OWN TEMPERATURE. Before, one volume (147 m3, hydro test K1AU3-R3-0-101) took the density of the
+   drum saturation water: the economizer, which holds subcooled water at the feedwater side, and the riser steam (its volume is the swell
+   q.sw) were counted as saturated water, so a pressure fall of 11 kg/cm2 shrank the level 208 mm. Now, FHI P2S8 Tab 2 water weights
+   (2-8-TAB_2-1, kg at 15.5 C, density 999.0 kg/m3 IF97): DOC
+     loop  furnace 74,477 + evaporator 13,994 kg (downcomer inlets to the drum ends of the risers): saturated water at the drum (U.Tw),
+           less the riser steam volume of the level state (q.vr0, plant.js anRiserStep: the steam that comes and goes is the swell q.sw)
+     eco   economizer 55,379 kg: at the temperature of its tubes, the mean of the four bank metal temperatures (hx.js U.hxM e1 / e2r /
+           e2s / e3) weighted by their metal (AN_HX kJ/K, GA K1AU3A-201): DERIVED, the water in a tube is at its wall (water side film) and
+           a bank holds water in proportion to its tube metal (one tube family). Not the inlet water: a colder feed after the heaters
+           (house load, no extraction) reaches the bank water only as it flows through, by the bank metal
+   mo = the kg of water these hold now; its change is taken from (or given to) the drum water. vEvap is kept for old readers (sum, m3) */
+const AN_THERM = { vLoop: (74477 + 13994) / 999.0, vEco: 55379 / 999.0, on: true }; /* not in AN_CYC: a loaded state replaces AN_CYC's fields */
+AN_THERM.vEvap = AN_THERM.vLoop + AN_THERM.vEco;
+function anThermMass(U, vr0) {
+  const K = AN_THERM,
+    Tw = isFinite(U.Tw) ? U.Tw : 30,
+    M = U.hxM,
+    H = typeof AN_HX !== 'undefined' ? AN_HX : null;
+  let te = Tw;
+  if (M && H) {
+    let a = 0,
+      b = 0;
+    for (const k of ['e1', 'e2r', 'e2s', 'e3'])
+      if (isFinite(M[k]) && H[k]) {
+        a += H[k][0] * M[k];
+        b += H[k][0];
+      }
+    if (b > 0) te = a / b;
+  }
+  return Math.max(0, K.vLoop - (isFinite(vr0) ? Math.max(0, vr0) : 0)) * anWaterRho(Tw) + K.vEco * anWaterRho(Math.min(te, Tw));
+}
 /* read by the acceptance sweep snap (tools/accept/part1.cjs drum.mo: the water outside the drum, kg); numbers only, no behaviour */
 if (typeof window !== 'undefined') (window.AN_THERM = AN_THERM), (window.anWaterRho = anWaterRho);
 /* Phase 11 (KANA, 2026-11-27, GO FIX 11 rank 7): SHRINK AND SWELL of the drum level from the steam in the risers (natural circulation),
@@ -1096,11 +1127,12 @@ function anProcStep(S, dt) {
          density drop; cooling takes it back (shrink after a trip). The drum water itself is the level (kgmm.dr). OFF until the Training
          has the drain steps (AN_THERM.on, also AN.therm for a test, coordinator 2026-11-10): the density is tracked always, so switching it on does not jump */
       if (typeof AN_UNIT !== 'undefined' && isFinite(AN_UNIT.Tw)) {
-        const r = anWaterRho(AN_UNIT.Tw);
+        /* the riser steam reference q.vr0 is set by the swell step below on the first scan of a level state: until then no change */
+        const mo = isFinite(q.vr0) ? anThermMass(AN_UNIT, q.vr0) /* kg of water outside the drum (AN_THERM above) */ : NaN;
         if (!AN.therm) AN.therm = AN_THERM;
-        if (AN_THERM.on && isFinite(q.rhoE) && !AN.steady)
-          q.y = Math.max(lo, Math.min(lo + span, q.y + (AN_THERM.vEvap * (q.rhoE - r)) / AN_CYC.kgmm.dr(q.y)));
-        q.rhoE = r;
+        if (AN_THERM.on && isFinite(q.moE) && !AN.steady) q.y = Math.max(lo, Math.min(lo + span, q.y + (q.moE - mo) / AN_CYC.kgmm.dr(q.y)));
+        q.moE = mo;
+        AN_THERM.mo = mo;
       }
       AN_CYC.y.dr = q.y;
       AN_CYC.dl = fst + loss + lhdQ + tlQ; /* water and steam that leave the drum (and the cycle, a tube leak) */

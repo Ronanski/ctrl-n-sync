@@ -14,6 +14,22 @@ const C = JSON.parse(fs.readFileSync(path.join(root, 'docs/accept/curves/curves.
   PT = JSON.parse(fs.readFileSync(path.join(root, 'docs/accept/part1-targets.json'), 'utf8')),
   TOL = {};
 for (const r of PT.rows) TOL[r.key] = { tol: r.tol, kind: r.kind };
+/* the HB case 1 expansion line (turbine.js AN_TB.c1, kcal/kg as printed), for the stored heat of the heat rate row: [h tap, h of the
+   reheat the tap steam would also get] per vessel of part1.cjs s.st (LP heaters 1 ~ 3, deaerator, No.1 / No.2 HP heater), kJ/kg */
+const TB = (() => {
+  const vm = require('vm'), ctx = {};
+  vm.createContext(ctx);
+  const src = f => fs.readFileSync(path.join(root, 'src/analog/engine', f), 'utf8');
+  vm.runInContext(src('steam.js') + '\n;' + /^const AN_TB = \{[\s\S]*?\n\};/m.exec(src('turbine.js'))[0] + '\n;this.AN_TB = AN_TB; this.hw = T => steamR1(steamPsat(T) * 0.0980665 + 0.101325, T + 273.15).h;', ctx);
+  return { c1: ctx.AN_TB.c1, hw: ctx.hw };
+})();
+const TAP = (() => {
+  const c = TB.c1, k = 4.1868, rh = (c.Hhr - c.Hcr) * k;
+  const o = [[c.H1 * k, 0], [c.H2 * k, 0], [c.H3 * k, 0], [c.Hda * k, 0], [c.H5 * k, 0], [c.Hcr * k, rh]];
+  o.hx = c.Hx * k;
+  o.hh = c.Hhr * k;
+  return o;
+})();
 const MCR = 460; /* FHI P2S7 Tab 3: 460 T/H at 100 % MCR (the x basis of the FHI figures, not a model constant) */
 const HB = C.hb,
   hbPts = arr => HB.mw.map((mw, i) => [(mw / 150) * 100, arr[i]]),
@@ -96,7 +112,7 @@ const CURVES = [
   ['Hot reheat pressure, ata', 'Prh', hb7('hrh_ata'), 'load', 'HB PPE-14-0725'],
   ['Final feedwater temperature, C', 'Tfw', hb7('fw_C'), 'load', 'HB PPE-14-0725'],
   ['Final feedwater flow, T/H', 'FWf', hb7('fw_TH'), 'load', 'HB PPE-14-0725 + the boiler water storage rate of the minute (s.dMdt: drum + the 147 m3 outside it, R3-0-101); the feedwater of the same minute (s.FWfm)', (s, y) => y + (isFinite(s.dMdt) ? s.dMdt : 0), null, 'FWfm'],
-  ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725; less the heat the feed heating train stores on a ramp, plus the DA pegging heat (MEI)']
+  ['Turbine heat rate, kcal/kWh', 'HR', hb7('heat_rate_kcal_kWh'), 'load', 'HB PPE-14-0725; the steady equivalent on a ramp: the work of the extraction the stored heat and the boiler-stored feedwater displace, plus the DA pegging heat (MEI)']
 ];
 const at = (pts, x) => {
   if (!pts || !pts.length) return null;
@@ -122,7 +138,7 @@ function judge(S) {
   for (let i = 1; i < S.length; i++) {
     const a = S[i - 1].drum, b = S[i].drum;
     if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
-    /* + the water outside the drum (plant.js AN_THERM.vEvap 147 m3, hydro test K1AU3-R3-0-101): its density follows the drum pressure */
+    /* + the water outside the drum (plant.js anThermMass, FHI Tab 2: the loop at the drum saturation, the economizer at its own water) */
     if (isFinite(S[i].dMdt) && a && b && isFinite(a.mo) && isFinite(b.mo)) S[i].dMdt += ((b.mo - a.mo) / 1000) * 60;
     /* the feedwater of the SAME minute (NANA 2026-11-29, item (b)): s.dMdt is the mass change over the minute before the sample, so the
        feedwater it pairs with is the mean of that minute (trapezoid of the two samples), not the reading at its end. When the drum level
@@ -141,20 +157,45 @@ function judge(S) {
     const s = S[i], a = i > 0 ? S[i - 1].st : null, b = s.st;
     if (isFinite(s.HRraw)) s.HR = s.HRraw; /* a samples file judged before (before 2026-11-29 part1.cjs wrote the judged samples): start from the raw heat rate, so the correction is applied once */
     if (!isFinite(s.HR) || !(s.MW > 1)) continue;
-    let pst = 0;
-    if (a && b && a.length === b.length)
-      for (let k = 0; k < b.length; k++) {
-        const d = ((a[k][0] + b[k][0]) / 2) * (b[k][1] - a[k][1]);
-        pst += isFinite(d) ? d / 60 : NaN;
-      }
     const Q = (s.HR * s.MW * 1000 * 4.1868) / 3600;
     s.HRraw = s.HR;
+    /* MEI 2026-11-29 (the ramp rows 128 ~ 154 of the psd-9d21bc9 sweep): THE STEADY CYCLE THE HB PRINTS, not the heat put in. A vessel
+       that gives out (takes up) stored heat R kW takes R / (h tap - h water) less (more) steam from its extraction; that steam then
+       expands to the condenser and makes (h tap - h exhaust) more (less) work. The HB case at the same boiler heat has the steam
+       extracted, so the steady equivalent is HR = Q / (MW - dW), dW = the work of the displaced steam (first law of the cycle; the
+       heat of a low tap is worth only its own share of work: 0.28 at the deaerator against 0.40 for the cycle). Counting R as heat
+       (Q - P_st) / MW (2026-11-28, deleted) over-corrected a 1.2 MW / min ramp by +1.9 % at 45 MW. The No.2 HP heater taps the cold
+       reheat: its displaced steam is also reheated, so the boiler heat it took (h hot - h cold reheat) comes off Q. Enthalpies: the
+       HB case 1 expansion line, turbine.js AN_TB.c1 (one copy), kcal/kg x 4.1868 */
+    /* the feedwater the boiler stores (MEI 2026-11-29, the same leg: the cycle first law Q - P_st - MW - losses - condenser duty
+       swung -6.6 ~ +2.8 MW with FW - steam, slope 449 kJ/kg, against 479 = h 207 C - h 97 C): above the steam (FW - MS, the minute
+       mean s.FWfm, NANA) the deaerator and the HP heaters heat water that the turbine does not get back as steam this minute; the
+       HB has FW = MS. That heat is taken as stored in the vessel that gave it: the deaerator from the No.3 LP heater outlet to its own
+       water, each HP heater from the vessel before it (the LP heaters see the condensate, which the deaerator level buffers) */
+    const xf = isFinite(s.FWfm) && isFinite(s.MSF) && b ? (s.FWfm - s.MSF) / 3.6 : 0,
+      tO = k => (k === 5 && isFinite(s.Tfw) ? s.Tfw : b[k][1]),
+      fwx = k => (k >= 3 && xf ? xf * (TB.hw(tO(k)) - TB.hw(b[k - 1][1])) : 0) /* kW */;
+    let pst = 0,
+      dW = 0,
+      dQ = 0;
+    if (a && b && a.length === b.length)
+      for (let k = 0; k < b.length; k++) {
+        const d = (((a[k][0] + b[k][0]) / 2) * (b[k][1] - a[k][1])) / 60 /* kW the vessel stored over the minute */ + fwx(k),
+          [ht, hr] = TAP[k],
+          hf = TB.hw((a[k][1] + b[k][1]) / 2),
+          w = isFinite(d) ? d / Math.max(100, ht - hf) : NaN /* kg/s more steam the vessel takes from its tap */;
+        pst += d;
+        dW += w * (ht - TAP.hx + hr);
+        dQ += w * hr;
+      }
     s.Pst = pst;
-    /* MEI 2026-11-29 (RIN PR 775): the steam the reheat system gives out, -C dPrh/dt T/H (s.rhS, part1.cjs: tbCrh design volumes), works
-       in the IP / LP turbine with no new boiler heat in qT; it is counted at h hot reheat - h FW (the heat the boiler gave it before) */
-    const ra = i > 0 ? S[i - 1].rhS : null, rb = s.rhS;
-    s.Qrh = ra && rb ? ((-((ra[0] + rb[0]) / 2) * (rb[1] - ra[1])) / 60 / 3.6) * ((ra[2] + rb[2]) / 2) : 0;
-    s.HR = ((Q + (isFinite(s.Qp) ? s.Qp : NaN) - pst + s.Qrh) * 3600) / 4.1868 / (s.MW * 1000);
+    /* the steam the reheat system gives out, -C dPrh/dt T/H (s.rhS, part1.cjs: tbCrh design volumes): it works in the IP / LP turbine
+       from the hot reheat to the exhaust, with no boiler heat in qT; the steady equivalent takes that work off MW */
+    const ra = i > 0 ? S[i - 1].rhS : null, rb = s.rhS,
+      wr = ra && rb ? (-((ra[0] + rb[0]) / 2) * (rb[1] - ra[1])) / 60 / 3.6 : 0 /* kg/s */;
+    s.Qrh = wr * (TAP.hh - TAP.hx);
+    s.dW = dW;
+    s.HR = ((Q + (isFinite(s.Qp) ? s.Qp : NaN) + dQ) * 3600) / 4.1868 / ((s.MW * 1000) + dW - s.Qrh);
   }
   const rows = [];
   let pass = 0,

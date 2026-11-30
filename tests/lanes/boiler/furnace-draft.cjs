@@ -22,12 +22,14 @@ const run = c => vm.runInContext(c, ctx);
 const bad = [];
 const ok = (c, m) => (console.log((c ? 'PASS ' : 'FAIL ') + m), c || bad.push(m));
 ok(run('typeof anIdDraft') === 'function' && run('typeof anIdPf') === 'function', 'the laws load (anIdDraft, anIdPf)');
-const dr = (taf, saQ, bedI, d, mv) => run(`anIdDraft(${taf}, ${saQ}, ${bedI}, 30, true, anIdfN(${mv}), ${d}, 0)`);
+/* Phase 12 AOI 2026-11-29: the second argument is the furnace gas (unit.js U.mIdG, the mole balance): a cold furnace with no fuel makes
+   the gas of its air, so mG = taf there; the 150 MW check gives the gas of the old ratio, so the identity with anIdPf is the same check */
+const dr = (taf, saQ, bedI, d, mv, mG = taf) => run(`anIdDraft(${taf}, ${mG}, ${saQ}, ${bedI}, 30, true, anIdfN(${mv}), ${d}, 0)`);
 const closed = dr(0, 0, 100, 0, 13),
   open = dr(0, 0, 100, 100, 13);
 ok(closed <= 0 && closed > -5, 'vane closed, MV 13 %, SAF stopped: furnace ' + closed.toFixed(1) + ' mmH2O (near 0)');
 ok(open < -200 && open > -267, 'vane 100 %, MV 13 %, SAF stopped: furnace ' + open.toFixed(1) + ' mmH2O (-226, above L.L. -267)');
-const run150 = dr(616, 236.95, 194.2, 100, 46.1),
+const run150 = dr(616, 236.95, 194.2, 100, 46.1, (616 * 732.73) / 596),
   ref = run('anIdPf((616 * AN_FD.ga.G) / AN_FD.ga.A, 30, true, anIdfN(46.1), 100, 0)');
 ok(Math.abs(run150 - ref) < 1e-9, 'SAF running: no draft air, same as anIdPf ' + run150.toFixed(2) + ' = ' + ref.toFixed(2));
 console.log((bad.length ? 'FAIL' : 'PASS') + ' furnace draft: problems ' + bad.length);

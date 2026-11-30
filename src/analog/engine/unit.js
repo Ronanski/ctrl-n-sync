@@ -26,8 +26,8 @@ function anIdfDmp() {
    387.62). The FA blower path and the casing inleakage are left out (NO-SOURCE). The furnace pressure is where the ID fan flow
    equals the air in (bisection on the gas, the ID fan laws of anIdPf): the IDF starting with its inlet vane closed (DITL-25A
    row 6, M.3117) holds the furnace near 0, the vane opening deepens the draft as the fan curve and the damper give it */
-function anIdDraft(taf, saQ, bedI, Tg, idf, n, d, pl) {
-  const at = m => anIdPf((m * AN_FD.ga.G) / AN_FD.ga.A, Tg, idf, n, d, pl),
+function anIdDraft(taf, mG, saQ, bedI, Tg, idf, n, d, pl) {
+  const at = m => anIdPf(m + (isFinite(mG) ? mG : taf) - taf, Tg, idf, n, d, pl) /* m = the air in (T/H); the gas = the furnace gas mG (unit.js U.mIdG) + the air the draft draws in beyond the fans */,
     qNat = pf => {
       if (!(pf < 0)) return 0;
       const bed = bedI > 0 ? (bedI * AN_BI.dp0) / AN_BI.t0 : 0,
@@ -3997,6 +3997,23 @@ function anHxRun(U, dt, tsat) {
   U.wR = wR;
   return H;
 }
+/* Phase 11 RIN 2026-11-29: THE COAST-DOWN of a stopped turbine generator (was 3600 rpm in 600 s, a straight 6 rpm/s, NO-SOURCE). The
+   swing equation with no steam and no grid: 2 H S w dw/dt = - P_loss(w), w = rpm / 3600, 2 H S = 2 x 4.01 x 176.5 = 1,416 MJ (Hgen,
+   generator data sheet GAE-2013-0136 R2: GD2 23,700 + 16,200 kgm2, 709 MJ at 3600 rpm). P_loss:
+     the generator losses U.genT.L (anGenTemp: type test LM-GEE-2014-0822 R0 p31, friction and windage 875 kW x w^3; field and core
+       only while excited),
+     the turbine bearing / mechanical loss AN_TB.mech 1.55 MW at 3600 rpm x w^2 (journal bearing friction, Petroff: torque ~ speed,
+       power ~ speed^2, as the generator bearings above; DERIVED form).
+   CALC with the excitation off: 2.43 MW at 3600 rpm = 6.2 rpm/s at the start (the old straight line was right only there), 3600 ->
+   1800 rpm in about 440 s, 1800 -> 900 in about 600 s, then slower (the bearing torque falls with the speed). NOT IN DOCS: the turbine
+   blade windage with no steam (vacuum held: small; with the vacuum broken it is larger and the coast is shorter), the measured coast-down
+   time of this unit, the mixed-film bearing torque at a few rpm (below 4 rpm the turning gear takes the shaft, tcs.js) */
+function anTbCoast(U, tb, dt) {
+  const w = Math.max(1e-3, tb.rpm / 3600),
+    P = AN_TB.mech * w * w + (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : AN_GENT.qFw / 1000 * w * w * w),
+    H2 = 2 * (U.Hgen > 0 ? U.Hgen : 4.01) * AN_GEN.S;
+  tb.rpm = Math.max(0, (w - (dt * P) / (H2 * w)) * 3600);
+}
 function anUnitStep0(dt) {
   const U = AN_UNIT;
   if (!U.on || !(dt > 0)) return;
@@ -4211,11 +4228,11 @@ function anUnitStep0(dt) {
   const onGrid = tb.st === 'sync' || tb.st === 'load';
   if (U.tc) {
     /* the ATS sets the speed and the ICV (tcs.js); a stopped machine coasts down to the turning gear */
-    if (!U.turb && tb.rpm > 4) tb.rpm = Math.max(0, tb.rpm - (3600 * dt) / 600);
+    if (!U.turb && tb.rpm > 4) anTbCoast(U, tb, dt);
     /* Phase 11 RIN 2026-11-28: the kinematic roll without the ATS (rpm at rollRate 120 rpm/min, ICV at icvRoll 0.13, NO-SOURCE) is
        deleted: the roll comes only from the ATS (tcs.js TURBINE PREPARATION sets 'roll' with U.tc, and the ATS sets the speed and the
        ICV); without U.tc (U.tco, the oil-only state) 'roll' is reached only by a load rejection, where the swing equation drives it */
-  } else if (!U.turb) tb.rpm = Math.max(0, tb.rpm - (3600 * dt) / 600);
+  } else if (!U.turb) anTbCoast(U, tb, dt);
   /* turbine valves (TCS): MW to the turbine master demand */
   /* DCS control mode ON (CCS): the TCS follows the turbine master of the DCS (EIC-TM output, AO0359 TO TCS; in AUTO it is
      the unit load demand of HIC-ULD + the pressure correction; in MANUAL the operator's MW). OFF: the TCS keeps its own target
@@ -4428,7 +4445,7 @@ function anUnitStep0(dt) {
          over the DESIGN gas of 100 % MCR at the design bed tbA (cfb.js AN_FG0, DESIGN-SRC: FHI P2S7 Fig 12 / 13). Was the air alone over
          the air of the "Start at 150 MW" state (U.taf0) */
       uRel = (fgm.wet * (U.Tb + 273.15)) / (AN_FG0.wet * (B.tbA + 273.15)),
-      phi = Math.min(1.2, Math.max(0, isFinite(U.bedI) ? U.bedI / AN_BI.t0 : 1)) * anBbPhiV(uRel) /* beta.282: Kunii & Levenspiel (AN_BB kKL) */,
+      phi = Math.min(1.2, Math.max(0, isFinite(U.bedI) ? U.bedI / AN_BI.t0 : 1)) * anBbPhiV(uRel) /* Johnsson & Leckner per size class (cfb.js anBedPsd) */,
       /* beta.263: the lower furnace refractory is its own lump. 25 mm castable k 1.5 W/m K over the tubes (13-thermal-masses), bed film
          300 W/m2 K (textbook), 359 m2: bed -> refractory centre 1 / (1/300 + 0.0125/1.5) = 85.7 W/m2 K = 30.8 kW/K, centre -> water
          1.5 / 0.0125 = 120 W/m2 K = 43.1 kW/K (in series 17.9 = uaL). Its time constant L2 / alpha (alpha = 1.5 / (2300 x 1000)) is
@@ -4514,6 +4531,11 @@ function anUnitStep0(dt) {
     U.TuW = sus.TuW;
     U.TuP = sus.TuP;
     U.gcp = gcp;
+    /* Phase 12 AOI 2026-11-29 (trip test: the draft after an MFT): the gas the ID fan draws = this mole balance gas of the furnace (fgm.m,
+       the wall leak steam in it) + the air heater seal leak air that joins it after the furnace (lkA) + the economizer leak steam (U.tlE,
+       into the gas at the No.1 economizer, hx.js). The draft (anIdDraft below) read the fan air x 732.73 / 596: the fuel never moved the
+       gas, and the leak air already in the fan air was counted a second time by the ratio */
+    U.mIdG = fgm.m + lkA.reduce((a, x) => a + (x || 0), 0) + (U.tlE || 0);
     /* 1.0.0-beta.14 (JENNIE, live test F-t): only the water wall leak leaves the furnace with the gas. The economizer leak enters the
        gas at the No.1 economizer (hx.js, I.mL), after the superheaters and reheaters: adding it here sent its mass through the SH / RH
        banks at the furnace exit temperature and the hot reheat went HIGH-HIGH (live run S87, 75 MW, 63 T/H leak) */
@@ -4629,7 +4651,7 @@ function anUnitStep0(dt) {
        turbine against it) until it is spent; the coast-down after it is the existing one */
     if (!sp && tb.st === 'off' && tb.rpm > 1000 && tb.pH + tb.pI > 0.5 && U.Hgen > 0) {
       const w = tb.rpm / 3600,
-        Pr = tb.pH + tb.pI - AN_TB.mech - (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : 0);
+        Pr = tb.pH + tb.pI /* the losses are taken by anTbCoast (above, the same step) */;
       tb.rpm = Math.max(0, (w + (dt * Pr) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
     }
   }
@@ -4888,15 +4910,15 @@ function anUnitStep0(dt) {
        the rise of the p157 fan curve at the coupling speed (ST-LO1756, anIdfN of the PICFG108 MV) and the gas density at the ID inlet
        (air heater gas out U.aphGo), less the inlet damper loss (PICFG108A MV). The loop model keeps only its lag. Before: the loop model
        anchored at the 150 MW state (its MV / PV of the snapshot, the gain Ka) plus a load term kfp x (gas / U.taf0 - 1), the air of the
-       "Start at 150 MW" state. Gas = total air (+ the leak steam as air moles) x the D2-003 ID inlet gas over the FHI Fig 12 total air
-       (732.73 / 596, CALC). The ID fan stopped: the gas leaves through it with no rise (the furnace open to the stack) */
+       "Start at 150 MW" state. Gas (Phase 12 AOI 2026-11-29) = U.mIdG of the bed balance: the furnace gas of the mole balance + the air heater seal leak air +
+       the economizer leak (was the fan air x 732.73 / 596: no fuel term, the leak air counted twice). The ID fan stopped: the gas leaves through it with no rise (the furnace open to the stack) */
     const idf = !U.idf || +U.idf.S.rt.v[U.idf.n] > 0.5,
-      taf = U.taf.reduce((a, n) => a + (+U.tafS.rt.v[n] || 0), 0) + (((U.tlW || 0) + (U.tlE || 0)) * 28.9) / 18,
+      taf = U.taf.reduce((a, n) => a + (+U.tafS.rt.v[n] || 0), 0) /* the air of the running fans (the SA flow law of anIdDraft) */,
       mv = U.idfV ? Math.max(0, Math.min(100, +U.idfV.S.rt.v[U.idfV.n] || 0)) : 0,
       dO = anIdfDmp(),
       dmp = dO ? Math.max(0, Math.min(100, +dO.S.rt.v[dO.n] || 0)) : 100,
       saQ = U.taf.length > 1 ? +U.tafS.rt.v[U.taf[1]] || 0 : 0,
-      pfP = anIdDraft(taf, saQ, U.bedI, U.aphGo, idf, anIdfN(mv), dmp, AN_APL.dp * (U.aphPl || 0));
+      pfP = anIdDraft(taf, U.mIdG, saQ, U.bedI, U.aphGo, idf, anIdfN(mv), dmp, AN_APL.dp * (U.aphPl || 0));
     U.pfSS = pfP;
     for (const p of U.fp) {
       p.pr.uf = undefined;
