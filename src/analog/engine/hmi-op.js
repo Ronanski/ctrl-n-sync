@@ -279,6 +279,19 @@ function* anPlantColdG() {
         if (st && b.k === 'SEL' && (b.i || []).some(n => n >= 0 && /^AI0(419|774)$/.test(String((sh.S.lab[n] && sh.S.lab[n].t) || '').trim())))
           st.last = null;
       }
+    /* Phase 12 (SUZU 2026-12-02, YUI cold start blocker): the same hold on the aux steam header select (ABC-030 SEL of PT-AS1004 /
+       PT-AS1005, AI0514 / AI0515, 0 ~ 15 kg/cm2). The cold header is empty at the atmosphere (anUnitCold U.asP = 0, nothing flows while
+       PCV-AS1010 is shut), both transmitters read 0, so the select held the 10.2 kg/cm2 of the 150 MW start state: PICAS1004 PV 10.2 above
+       its SV 10 (reverse action) kept PCV-AS1010 at 0 % with MV-AS1391 open, and the header never filled (no gland steam, vacuum,
+       bypass). A cold plant has no last good value of the 150 MW plant: every select whose transmitter inputs ALL read 0 after the cold
+       step starts from 0, its true reading. The zero rule itself (an input at 0 is a lost signal, user rule v1.20.34) is unchanged:
+       once the header fills, the transmitters read above 0 and the select averages them */
+    for (const sh of L)
+      for (const b of sh.S.blk) {
+        const st = sh.S.rt.st[b.id],
+          v = sh.S.rt.v;
+        if (st && b.k === 'SEL' && b.txi && b.txi.length && b.txi.every(Boolean) && (b.i || []).every(n => n >= 0 && v[n] === 0)) st.last = null;
+      }
     for (let it = 0; it < 4; it++) {
       for (const sh of L)
         for (const b of sh.S.blk) {
