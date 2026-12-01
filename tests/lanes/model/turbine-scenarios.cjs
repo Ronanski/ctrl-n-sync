@@ -129,5 +129,29 @@ const fresh = async () => {
     ok(!vt().sel && !(U.tc && U.tc.trip) && vt().iA >= 1 && vt().rA >= 1, 'CRV(A) test complete, both reopened, no trip');
     ok(lo2 > mw0 - 15, 'MW during the CRV test: lowest ' + lo2.toFixed(1) + ' MW (the IP side B carries the steam)');
   }
+  /* 6. WARM / HOT restart states (src/data/stwarm.txt / sthot.txt, the physics-trip save points of the start screen): the ATS start-up
+     mode follows the lower of the HP first stage and reheat bowl metal (tcs.js TCS.modes, 310SC90-775 Fig. 1 / 2: WARM 230 ~ 420 C, HOT
+     above 420 C); ROLL is refused while the turbine is tripped; TURBINE RESET is refused while a trip input holds (here BOILER MFT: the
+     boiler is bottled up, no fire). The full run-up needs a boiler restart first (not in this test) */
+  for (const [k, mode, lo, hi] of [
+    ['warm', 'warm', 230, 420],
+    ['hot', 'hot', 420, 1e9]
+  ]) {
+    const E = await fresh(),
+      U = E.AN.unit,
+      zlib = require('zlib'),
+      fs = require('fs'),
+      txt = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', 'src', 'data', 'st' + k + '.txt'), 'utf8');
+    E.ctx.__sp = JSON.parse(zlib.gunzipSync(Buffer.from(txt, 'base64')).toString());
+    await E.js('DITL150.savePut(__sp)');
+    E.step(4);
+    const c = U.tc,
+      m = Math.min(c.Thp, c.Trh);
+    ok(c.mode === mode && m >= lo && m < hi, k + ': ATS mode ' + c.mode + ' at metal ' + m.toFixed(0) + ' C (band ' + lo + ' ~ ' + (hi > 1e8 ? '' : hi) + ' C)');
+    const r1 = E.AN.turbine('roll');
+    ok(/press TURBINE RESET first/.test(r1), k + ': ROLL refused while tripped (' + r1 + ')');
+    const r2 = E.AN.turbine('tripreset');
+    ok(/BOILER MFT/.test(r2), k + ': TURBINE RESET refused, held by the boiler MFT (' + r2 + ')');
+  }
   process.exit(bad ? 1 : 0);
 })();
