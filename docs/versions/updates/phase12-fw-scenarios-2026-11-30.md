@@ -7,5 +7,6 @@ Results on main (headless world, --plant), all PASS:
 - cep: CEP A trip at 150 MW. CEP B running at 1 s; DA level 62 .. 65 mm (SV 65); no MFT.
 - hph: operator closes both No.2 HPH drain valves. HIGH-HIGH (ABC-036 M.0203) at 85 s, MV-TS1001 closed by DITL-94 at 116 s, final feedwater 245.7 -> 197.2 C, drum level -25 .. 64 mm, no MFT.
 
-Not tested to the end: step (HIC-ULD 150 -> 130 MW, 30 plant min). It was stopped by the user STOP; first 9 min: drum level within +20 mm, DA level rising to 96 mm (PH 200).
+- step (run 2026-12-01 on main): HIC-ULD 150 -> 130 MW, PASS. MW 130.0 at 30 min, drum level -34 .. 48 mm, FICFW1007 3-element FW 393 / SV 393 T/H, no MFT.
+  Finding (not a test change): the deaerator level rose to 197 mm (LICCD1104 PH 200) at about 24 min while the hotwell fell to -29 mm, then came back to 125 mm. LICCD1104 is tuned P 60 / I 165 s over a 3430 mm span (DCS data), so the loop answers slowly. Passed to the coordinator (condensate side, MEI).
 No plant or logic code changed: no feedwater bug found.
