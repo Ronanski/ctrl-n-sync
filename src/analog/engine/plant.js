@@ -494,6 +494,8 @@ AN_CYC.kgmm = {
     return A * (anWaterRho(typeof AN_UNIT !== 'undefined' && isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000);
   }
 };
+/* the drum inside, mm from NWL (level 0 of LT-BR1001): bottom -(824.2 - 254), top 824.2 + 254 (K1AU3D-101 inside R, K1AU3D-109 NWL) */
+const AN_DRUM_LIM = { lo: -(824.2 - 254), hi: 824.2 + 254 };
 /* Phase 11 KANA 2026-11-29: the WATER VOLUME in the drum at the level L (mm from NWL), m3, for the drum storage (unit.js anCwOf):
    9.8 m3 below NWL (30.7 % of 31.8 m3, K1AU3D-101 / -109) + the volume between NWL and L of the same drum geometry as kgmm.dr above
    (shell: circular segment x 12,481 mm; the two hemispherical heads: one spherical cap, pi h^2 (3R - h) / 3; h = height from the
@@ -506,6 +508,19 @@ function anDrumWaterV(L) {
       return (R * R * Math.acos((R - h) / R) - (R - h) * Math.sqrt(Math.max(0, 2 * R * h - h * h))) * 12.481 + (Math.PI * h * h * (3 * R - h)) / 3;
     };
   return Math.max(0, 9.8 + vg(-0.254 + (isFinite(L) ? L : 0) / 1000) - vg(-0.254));
+}
+/* the level (mm from NWL) of v m3 of water in the drum, the inverse of anDrumWaterV, held at the drum bottom / top (AN_DRUM_LIM) */
+function anDrumLevelOf(v) {
+  let a = AN_DRUM_LIM.lo,
+    b = AN_DRUM_LIM.hi;
+  if (!(v > anDrumWaterV(a))) return a;
+  if (!(v < anDrumWaterV(b))) return b;
+  for (let i = 0; i < 40; i++) {
+    const m = (a + b) / 2;
+    if (anDrumWaterV(m) < v) a = m;
+    else b = m;
+  }
+  return (a + b) / 2;
 }
 /* 3.2.3: the water volume outside the drum that heats with it (thermal expansion above): Boiler Hydrostatic Test Procedure K1AU3-R3-0-101
    R0 p.6: boiler without the reheater (economizer, drum, waterwall, superheater to the hydro boundary) about 252 m3 (290 m3 with a
@@ -1128,7 +1143,10 @@ function anProcStep(S, dt) {
       })();
       /* 3.2.3-beta.217: the drum water temperature (unit model); without the unit model the water is taken at saturation */
       const drumTw = typeof AN_UNIT !== 'undefined' && AN_UNIT.on && isFinite(AN_UNIT.Tw) ? +AN_UNIT.Tw : NaN;
-      if (typeof AN_SRC !== 'undefined' && AN_SRC.field && AN_SRC.field.lhd && AN_SRC.lhdPct > 0 && q.y > lo) {
+      /* Phase 12 KANA 2026-12-01: the drains run while the drum has water (q.vd, below), not while the level is above the bottom of
+         its transmitters (-422 mm): the drum holds water under the transmitter range */
+      const drWet = !isFinite(q.vd) || q.vd > 0;
+      if (typeof AN_SRC !== 'undefined' && AN_SRC.field && AN_SRC.field.lhd && AN_SRC.lhdPct > 0 && drWet) {
         lhdQ = 0.61 * 0.00912 * (Math.min(100, AN_SRC.lhdPct) / 100) * anFlashG(drumP, drumTw, 7.748) * 3.6; /* kg/s -> T/H */
       }
       /* 3.2.3 MASS BLOWDOWN (FHI SECT_8 TAB_9: "if the water level is abnormally high, reduce the level by opening the intermittent blowdown valves"). Flow
@@ -1141,7 +1159,7 @@ function anProcStep(S, dt) {
          A x G, no Cd): about 57 T/H full open at 35 kg/cm2 (before 48; MB-019 item 23, the MBD line, 50 T/H). No pressure limit.
          The continuous blowdown MV-BD1002: below */
       let mbdQ = 0;
-      if (typeof anDitlPos === 'function' && q.y > lo) {
+      if (typeof anDitlPos === 'function' && drWet) {
         const pos = anDitlPos('DITL-38', 0);
         if (pos > 0) mbdQ = (0.61 * 0.00159 * anFlashG(drumP, drumTw, 0) * Math.min(100, pos) * 3.6) / 100; /* kg/s -> T/H */
       }
@@ -1174,7 +1192,19 @@ function anProcStep(S, dt) {
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && isFinite(AN_UNIT.fwPath)) ffw *= AN_UNIT.fwPath;
       /* 3.2.4-beta.7: a tube leak (unit.js anTubeLeak): the water wall leak leaves the drum water, the economizer leak never reaches it */
       const tlQ = typeof AN_UNIT !== 'undefined' && AN_UNIT.on ? (AN_UNIT.tlW || 0) + (AN_UNIT.tlE || 0) : 0;
-      q.y = Math.max(lo, Math.min(lo + span, q.y + dt * AN_CYC.rate('dr', q.y) * (ffw - fst - loss - lhdQ - tlQ)));
+      /* Phase 12 KANA 2026-12-01 (YUI Cold start at the coal permit: the lower header drains open for 10 min at 132 kg/cm2 and the
+         level read stayed +150 ~ +216 mm, then DRUM LEVEL H.H.). The drum water was a LEVEL q.y held inside the transmitter span
+         (-422 mm) with the riser swell q.sw (mm, at the water surface of q.y) taken off it for the reading. From a Cold start the
+         riser steam reference is 0 (no steam at the start), so at pressure 7.8 m3 of riser steam gave q.sw -630 mm, a reading of
+         +200 mm put q.y under -422 and there it stopped: 166 T/H of steam and 80 T/H of drains left with no feed and the drum lost
+         no water. Now the drum water is a VOLUME, q.vw, m3 at the drum water density: the water of the drum as it would stand with the
+         riser steam of the level state (q.vr0); the drum holds q.vd = q.vw + (riser steam - q.vr0) (the steam pushes its volume of
+         water out of the risers into the drum, or takes it back), and the level is the height of q.vd in the drum, K1AU3D-101 /
+         -109 (anDrumWaterV; empty -570.2, full +1078.2 mm from NWL). The transmitters read that level inside their span (y below).
+         Same mass balance as before (AN_CYC.rate = 1 / (drum area x density)), no limit but the drum itself. q.y is the level */
+      const rhoD = anWaterRho(typeof AN_UNIT !== 'undefined' && isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000 /* t/m3 */;
+      if (!isFinite(q.vw) || q.y !== q.yW) q.vw = anDrumWaterV(q.y - (q.yW === undefined ? q.sw || 0 : 0)) - (isFinite(q.vs) && isFinite(q.vr0) ? q.vs - q.vr0 : 0) /* a start, a load, a level set */;
+      q.vw += (dt * (ffw - fst - loss - lhdQ - tlQ)) / 3600 / rhoD;
       /* 3.2.3 THERMAL EXPANSION of the boiler water. The economizer, waterwall and downcomers stay full of water: when it
          heats its density falls (anWaterRho, steam table) and the water it no longer holds goes into the drum, kg = AN_THERM.vEvap x the
          density drop; cooling takes it back (shrink after a trip). The drum water itself is the level (kgmm.dr). OFF until the Training
@@ -1183,7 +1213,7 @@ function anProcStep(S, dt) {
         /* the riser steam reference q.vr0 is set by the swell step below on the first scan of a level state: until then no change */
         const mo = isFinite(q.vr0) ? anThermMass(AN_UNIT, q.vr0) /* kg of water outside the drum (AN_THERM above) */ : NaN;
         if (!AN.therm) AN.therm = AN_THERM;
-        if (AN_THERM.on && isFinite(q.moE) && !AN.steady) q.y = Math.max(lo, Math.min(lo + span, q.y + (q.moE - mo) / AN_CYC.kgmm.dr(q.y)));
+        if (AN_THERM.on && isFinite(q.moE) && !AN.steady) q.vw += (q.moE - mo) / 1000 / rhoD;
         q.moE = mo;
         AN_THERM.mo = mo;
       }
@@ -1199,9 +1229,12 @@ function anProcStep(S, dt) {
         const Vs = anRiserStep(q, AN_UNIT.Pd, AN_UNIT.Qs, dt, !!AN.steady) /* U.Qs is 0 below saturation */;
         if (!isFinite(q.vr0) || AN.steady) q.vr0 = Vs;
         AN_UNIT.vsR = Vs /* m3 of steam in the risers, for the drum storage (unit.js anCwOf) */;
-        q.sw = (-1000 * (Vs - q.vr0)) / Math.max(1, AN_CYC.kgmm.dr(q.y) / (anWaterRho(isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000));
-        AN_UNIT.vDr = anDrumWaterV(q.y - q.sw) /* m3 of water in the drum at the level read (anDrumWaterV), for unit.js anCwOf */;
-      } else q.sw = 0;
+        q.vd = q.vw + (Vs - q.vr0);
+      } else q.vd = q.vw;
+      q.y = anDrumLevelOf(q.vd);
+      q.yW = q.y;
+      q.sw = 0 /* the swell is in the level itself (q.vd) */;
+      if (typeof AN_UNIT !== 'undefined') AN_UNIT.vDr = Math.max(0, q.vd) /* m3 of water in the drum, for unit.js anCwOf */;
       q.h.length = 0;
     } else if (pr.cyc && dt > 0) {
       /* the condensate cycle balance (AN_CYC above): levels integrate, the flow follows its valves with the lag of the loop */
@@ -1244,7 +1277,7 @@ function anProcStep(S, dt) {
     if (pr.sflo != null && dt > 0 && isFinite(q.y) && q.y < pr.sflo) q.y = Math.min(lo + span, pr.sflo);
     if (gate === 'zero' && b.p.lt === 'flow') q.y = lo;
     if (dt <= 0 && q.u != null) continue;
-    const y = pr.integ && q.sw ? Math.max(lo, Math.min(lo + span, q.y - q.sw)) : q.y;
+    const y = pr.integ ? Math.max(lo, Math.min(lo + span, q.y - (q.sw || 0))) /* the drum level inside the span of its transmitters */ : q.y;
     if (pr.mode === 'pin') {
       if (F[pr.pv] === undefined || pf[pr.pv]) {
         F[pr.pv] = y;
@@ -1356,7 +1389,10 @@ function anProcStep(S, dt) {
         /* 3.2.0-beta.14: not while the source of the loop holds it at the bottom (source.js: no steam / water / oil): that is the plant,
            not a model that cannot reach its transmitter (before: ABC-030 aux steam fell to the "pin" mode in a cold plant and never
            came back to its 150 MW anchor, 4.5 instead of 10.2 kg/cm2) */
-        q.bad = hit && !pinF && !aiF && !gate && !pr.src && Math.abs(y - p) > 0.05 * span ? (q.bad || 0) + 1 : 0;
+        /* Phase 12 KANA 2026-12-01: nor while the drum level is outside the span of its transmitters (the drum water q.vd, held by the
+           drum itself since 2026-12-01): the transmitters sit at the end of their range as in the plant */
+        const out_ = pr.integ && isFinite(q.vd) && (q.y <= lo || q.y >= lo + span);
+        q.bad = hit && !out_ && !pinF && !aiF && !gate && !pr.src && Math.abs(y - p) > 0.05 * span ? (q.bad || 0) + 1 : 0;
         if (q.bad >= 30) {
           pr.mode = 'pin';
           pr.fell = 1;
