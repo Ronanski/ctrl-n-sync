@@ -98,5 +98,36 @@ const fresh = async () => {
     ok(plu, 'PLU (power load unbalance) fires on the 52G opening');
     ok(pk < 3600 * 1.105 && !(U.tc && U.tc.trip), 'peak ' + ((100 * pk) / 3600).toFixed(1) + ' %, under the overspeed trip 110.5 % (IBD TA-15 2/3), no trip');
   }
+  /* 5. valve tests at 150 MW (tcs.js TCE220 / 222 / 224 / 226): the MSV(A) partial stroke to 85 % takes no MW (the MSV area at full stroke =
+     the CV group at 140 %, 0.85 x 1.4 > the CV lift 0.95) and comes back full open; a CV partial test is refused above 75 MW (CPL C007 HL 78);
+     the CRV(A) test shuts ICV(A) then RSV(A) and reopens them, the other side passes the IP steam (one side shut = 94 % flow, TCS_VT_K) */
+  {
+    const E = await fresh(),
+      U = E.AN.unit,
+      mw0 = U.MW,
+      vt = () => U.tb.vt || {};
+    ok(E.AN.turbine('vtest', { v: 'cvA', op: 'partial' }) !== '', 'CV(A) partial test refused at ' + mw0.toFixed(0) + ' MW (only <= 75 MW)');
+    ok(E.AN.turbine('vtest', { v: 'msvA', op: 'partial' }) === '', 'MSV(A) partial test accepted at 150 MW');
+    let lo = 1e9, mMin = 1;
+    for (let i = 1; i <= 2 * 420 && vt().sel; i++) {
+      E.step(1);
+      lo = Math.min(lo, U.MW);
+      if (vt().mA != null) mMin = Math.min(mMin, vt().mA);
+    }
+    ok(!vt().sel && !(U.tc && U.tc.trip), 'MSV(A) test done, no trip (MSV(A) lowest ' + (100 * mMin).toFixed(1) + ' %)');
+    ok(mMin <= 0.86 && mMin >= 0.84, 'MSV(A) stroked to 85 % (TCE220 CPL 85 / 86 %)');
+    ok(lo > mw0 - 1.5, 'MW held during the MSV test: lowest ' + lo.toFixed(1) + ' MW from ' + mw0.toFixed(1));
+    ok(E.AN.turbine('vtest', { v: 'crvA', op: 'close' }) === '', 'CRV(A) test accepted at 150 MW');
+    let iMin = 1, rMin = 1, lo2 = 1e9;
+    for (let i = 1; i <= 2 * 180 && vt().sel; i++) {
+      E.step(1);
+      lo2 = Math.min(lo2, U.MW);
+      iMin = Math.min(iMin, vt().iA != null ? vt().iA : 1);
+      rMin = Math.min(rMin, vt().rA != null ? vt().rA : 1);
+    }
+    ok(iMin <= 0.001 && rMin <= 0.03, 'CRV(A): ICV(A) ' + (100 * iMin).toFixed(1) + ' %, RSV(A) ' + (100 * rMin).toFixed(1) + ' % at the lowest');
+    ok(!vt().sel && !(U.tc && U.tc.trip) && vt().iA >= 1 && vt().rA >= 1, 'CRV(A) test complete, both reopened, no trip');
+    ok(lo2 > mw0 - 15, 'MW during the CRV test: lowest ' + lo2.toFixed(1) + ' MW (the IP side B carries the steam)');
+  }
   process.exit(bad ? 1 : 0);
 })();
