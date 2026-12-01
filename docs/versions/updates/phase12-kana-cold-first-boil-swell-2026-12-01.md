@@ -34,3 +34,15 @@ No new number: geometry AN_RISER (FHI P2S7 Tab 1, K1AU3-B-0-006), steel rows as 
 
 ## Tested
 - Guards pass: no-snapshot, no-fit, one-path, u-const; tests/lanes/model/ports.cjs pass.
+- 150 MW 20-min hold (built page, this change): steady. MW 151, Pd 142.83 ~ 143.04, Pms 126.5 ~ 126.7, MST 540.4 ~ 541.4, RHT 538.0 ~
+  538.8, SH spray 15.1 ~ 17.0 T/H, bed 882 C, no drift.
+- Cold start from save point S10 (built page, no operator action, no blowdown): the water warms 52 -> 100 C in 36 min and the level
+  rises -36 -> +152 mm by the water's own expansion (correct: the saturated loop water goes 987 -> 958 kg/m3). At the first boil the
+  level goes +152 -> +337 mm over 3 min (peak), then settles near +250 mm as the pressure comes up (0.6 kg/cm2 g at 11 min). Before:
+  +123 -> +819 mm in 1 min. The swell is now 185 mm and slow enough for the drain; the operator must still drain the heat-up
+  expansion and the swell to stay under H.H. +254 mm (M.0173 / M.0175).
+
+## Not tested
+- YUI's full Cold to sync test with the operator steps (blowdown) on this change.
+- Load ramps: the steady riser steam at part load is lower (60 kg/cm2: 13.9 -> 11.3 m3), so the swell on a load change is a little
+  larger; the next sweep shows it.
