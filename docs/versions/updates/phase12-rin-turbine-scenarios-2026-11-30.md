@@ -30,9 +30,3 @@ New test `tests/lanes/model/turbine-scenarios.cjs`. It starts from the 150 MW st
 - Run-up (ATS, thermal stress) from warm and hot.
 - The `cd.air` fault itself: it grows too slowly for a test (0.067 to 0.069 ata in 10 min), so the test holds the condenser pressure.
 - Vibration and vacuum are held by the test, because the model has no vibration fault. These two cases test the trip path, not a cause.
-
-## Valve tests at 150 MW (added 2026-12-01, same test file)
-- CV(A) partial test refused above 75 MW (TCE222 CPL C007).
-- MSV(A) partial test: MSV(A) strokes to 85.0 % and back. MW stays at 151.0 (no loss). No trip.
-- CRV(A) test: ICV(A) and RSV(A) go to 0 % and both reopen. The lowest MW is 148.3 while side B carries the IP steam. No trip.
-- Logic and physics were correct. Nothing in the model changed.
