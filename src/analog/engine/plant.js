@@ -465,7 +465,22 @@ AN_CYC.kgmm = {
      water. Condenser O&M section 1 p2: hotwell capacity 61.9 m3; K2MC3A-100: HHL 900 mm from the bottom -> 61.9 / 0.9 = 68.8 m2
      (plant-study 12-assumptions; the outline 12.32 x 7.3 m = 90 m2 is the upper bound) */
   hw: () => 61.9 / 0.9,
-  da: () => 3.3 * 13.14 * 0.909,
+  /* Phase 11 MEI 2026-12-01 (NANA: the 150 -> 130 MW step, LICCD1104 +197 mm): the storage tank T-1104 water surface at the level L
+     (mm from NWL), as the drum below: K2MC2G-001 Rev 3 ID 3.30 m, shell 13,040 mm (plate 13040W x 10427L; 10427 = pi x 3.319 m), 2:1
+     semi-elliptical heads (qty 2); cylinder 111.5 + heads 2 x pi D^3 / 24 = 9.41 -> 120.9 m3 = the printed volume. NWL = CL + 924 mm
+     (GL+33224, tank CL GL+32300, as-built; YUA / NANA reads nana-da-elevation / nana-pt-calibration 2026-11-28). At the height y
+     from the CL the shell gives 2 r x 13.04 m and each head a quarter ellipse r x r / 2 (pi r^2 / 4), r = sqrt(R^2 - y^2): 38.6 m2 at
+     NWL, 33.9 at +197 mm, 45.6 at -500 mm (above CL + 1.65 m the tank is full: the 0.05 m2 floor stands for the risers to H-1104, their
+     area is not read). Water density at the deaerator temperature (IF97). Before: 3.3 x 13.14 x 0.909 = 39.4 kg/mm at every
+     level (the full diameter, as if NWL were the CL, no heads) */
+  da: L => {
+    const R = 1.65,
+      y = Math.max(-R, Math.min(R, 0.924 + (isFinite(L) ? L : isFinite(AN_CYC.y && AN_CYC.y.da) ? AN_CYC.y.da : 0) / 1000)),
+      r = Math.sqrt(Math.max(0, R * R - y * y)),
+      A = Math.max(0.05, 2 * r * 13.04 + (Math.PI * r * r) / 2),
+      T = typeof AN_UNIT !== 'undefined' && AN_UNIT.da && isFinite(AN_UNIT.da.T) ? AN_UNIT.da.T : 158.4;
+    return (A * anWaterRho(T)) / 1000;
+  },
   /* Phase 11 (KANA, 2026-11-27): the drum water surface at the level L (mm from NWL), from the as-built drum K1AU3-B-0-004:
      K1AU3D-101 inside R 824.2 mm, shell (tangent) 12,481 mm, hemispherical heads; K1AU3D-109 section A-A: N.W.L. 254 mm below the
      drum centreline (level 0 of LT-BR1001 = NWL). At the height y from the centreline the shell gives 2 r x 12.481 m and the two
@@ -1199,7 +1214,7 @@ function anProcStep(S, dt) {
         const tgt = Math.max(lo, Math.min(lo + span, f.fda + f.frec));
         q.y += (1 - Math.exp(-dt / Math.max(pr.T, 0.05))) * (tgt - q.y);
       } else if (pr.cyc === 'hw') q.y += dt * AN_CYC.rate('hw') * (f.hwIn + f.mu - f.fda);
-      else q.y += dt * AN_CYC.rate('da') * (f.fda + f.daIn - AN_CYC.ffw);
+      else q.y += dt * AN_CYC.rate('da', q.y) * (f.fda + f.daIn - AN_CYC.ffw);
       q.y = Math.max(lo, Math.min(lo + span, q.y));
       if (pr.cyc === 'hw' || pr.cyc === 'da') AN_CYC.y[pr.cyc] = q.y;
       q.h.length = 0;
