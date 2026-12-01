@@ -705,7 +705,7 @@ const tcsIbdName = n =>
   n
     .replace(/SH-.*$/, '')
     .replace(/\(\*[0-9]\)/g, '')
-    .replace(/\b[0-9]+\b/g, '')
+    .replace(/\b(?<!NO\.)[0-9]+\b/g, '') /* not the bearing / heater number of NO.1 ~ NO.4 (Phase 12 RIN 2026-11-29: the first out read 'NO. TURBINE SHAFT VIBRATION VERY HIGH TRIP') */
     .replace(/ +/g, ' ')
     .trim();
 function tcsTripFirst(c) {
