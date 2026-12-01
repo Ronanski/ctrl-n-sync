@@ -610,46 +610,84 @@ if (typeof window !== 'undefined') (window.AN_THERM = AN_THERM), (window.anWater
    pipe length (12 m, the pipe parts list is not legible), the drum cyclone separator loss (2.0) and the lower headers (left in the
    volume): they move the circulation, which the mean void barely follows (CR about 13 at 150 MW: void 0.23). CALC at 150 MW:
    circulation 5,900 T/H, x 0.078, void 0.23, 16 m3 of steam in the risers; 90 MW 12.7 m3, 45 MW 9.6 m3 (the level controller makes up
-   the difference, about 160 mm from 150 to 90 MW). Units: m3, kg/s, m. */
+   the difference, about 160 mm from 150 to 90 MW). Units: m3, kg/s, m. Those were the one-pressure values; with the head of the
+   riser (below, 2026-12-01) CALC steady: 150 MW 14.4 m3 (circulation 5,470 T/H), 60 MW-like 150 T/H at 60 kg/cm2 11.3 m3, 30 T/H at
+   0 kg/cm2 g 9.5 m3 (was 41.3). */
+/* Phase 12 KANA 2026-12-01 (Cold start from S10: at the first boil, 100 C and 0 kg/cm2 g, the level jumped +123 -> +819 mm in a minute
+   and tripped DRUM LEVEL H.H.). Two terms of the riser physics were missing; both are nil at 150 MW and large near the atmosphere:
+   1. The riser energy balance of Astrom and Bell (2000) holds the riser METAL with the riser water: the heat that warms the walls as
+      the saturation temperature rises makes no steam (and a pressure fall gives that heat back as steam). The walls that carry the
+      riser mixture, rows of FHI K1AU3-B-0-001 AS BUILT p6 (unit.js AN_CW): furnace water walls 219.5 t (DERIVED there by heated area),
+      RISER 20.84, EVP. tube 23.06, inlet hdr 3.00, outlet hdr 3.72 t. The steel cp at the saturation temperature (fw.js anSteelCp).
+   2. The water head of the risers: Astrom and Bell take one pressure for the whole riser, true at 140 kg/cm2 (the 40 m head is 1.8 %
+      of it). At 0 kg/cm2 g the riser foot sits at about 4 kg/cm2 g (Tsat 151 C): the water that leaves the drum at 100 C is
+      subcooled there, boils only where the heat it took up reaches the local saturation, and its steam is 5 times denser at the
+      foot than at the drum. The riser is cut in nz slices of equal height; each slice has its own pressure (the drum plus the
+      mixture above it, from the voids of the scan before), the mixture enthalpy rises linearly with height (uniform heat flux, as
+      the linear quality of Astrom and Bell), the local quality is (h - hf(p)) / hfg(p) and the local void the homogeneous void of
+      that quality (no slip, as Astrom and Bell). At one pressure the mean of the slices is the closed form of Astrom and Bell (the mean void of a linear quality rise).
+   No new number: the geometry is AN_RISER above, the steel rows are the as-built weights, the steam properties IF97. nz = 12 is the
+   numerical cut (2 % change against 48 slices, CALC). */
 const AN_RISER = {
   vr: 74.477 + 13.994 - 4 * 0.076 * 48 - 6 * 0.0262 * 26,
   H: 45.262 - 5.008,
   adc: 4 * ((Math.PI * 0.311 * 0.311) / 4) + 6 * ((Math.PI * 0.1826 * 0.1826) / 4),
   ar: 52 * ((Math.PI * 0.1463 * 0.1463) / 4),
   kdc: (0.0125 * 48) / 0.311 + 0.5 + 1.2,
-  kr: (0.0135 * 12) / 0.1463 + 2.0
+  kr: (0.0135 * 12) / 0.1463 + 2.0,
+  mSt: (367.5 * 1675.6) / (1675.6 + 1130) + 20.84 + 23.06 + 3.0 + 3.72 /* t, riser walls (unit.js AN_CW rows) */,
+  nz: 12
 };
-function anRiserVoid(x, rf, rg) {
-  if (!(x > 1e-6)) return 0;
-  const e = ((rf - rg) * x) / rg;
-  return (rf / (rf - rg)) * (1 - Math.log(1 + e) / e);
-}
-/* one scan of the riser steam: q keeps vs (m3 of steam), m (kg/s), hf (kJ/kg); returns the steady and the dynamic steam volume */
+/* one scan of the riser steam: q keeps vs (m3 of steam), m (kg/s), hf (kJ/kg), ts (C), az (void of each slice); returns the steam volume */
 function anRiserStep(q, Pd, Qs, dt, steady) {
   const R = AN_RISER,
-    ts = steamTsat(Math.max(0, Pd)),
+    N = R.nz,
+    P = Math.max(0, Pd),
+    ts = steamTsat(P),
     rf = anWaterRho(ts),
-    rg = steamRho(Math.max(0, Pd), ts),
     hf = anHxHw(ts),
-    hfg = Math.max(100, anHxHs(Math.max(0, Pd), ts) - hf),
+    hfg = Math.max(100, anHxHs(P, ts) - hf),
     a0 = isFinite(q.vs) ? Math.min(0.95, q.vs / R.vr) : 0,
-    dhf = isFinite(q.hf) && dt > 0 && !steady ? (hf - q.hf) / dt : 0,
-    G = Math.max(0, (Qs || 0) / 3.6 - ((1 - a0) * R.vr * rf * dhf) / hfg);
+    dyn = isFinite(q.hf) && isFinite(q.ts) && dt > 0 && !steady,
+    dhf = dyn ? (hf - q.hf) / dt : 0,
+    dts = dyn ? (ts - q.ts) / dt : 0,
+    G = Math.max(0, (Qs || 0) / 3.6 - ((1 - a0) * R.vr * rf * dhf + 1000 * R.mSt * anSteelCp(ts) * dts) / hfg);
   q.hf = hf;
+  q.ts = ts;
+  /* the slices, foot (k = 0) to top: pressure from the mixture above (voids of the scan before), then the saturation properties */
+  const az = Array.isArray(q.az) && q.az.length === N ? q.az : new Array(N).fill(0),
+    sl = new Array(N);
+  let pk = P;
+  for (let k = N - 1; k >= 0; k--) {
+    pk += ((rf * (1 - az[k]) * R.H) / N / 2) * 9.81 / 98066.5;
+    const tk = steamTsat(pk),
+      fk = anHxHw(tk);
+    sl[k] = { f: fk, fg: Math.max(100, anHxHs(pk, tk) - fk), r: steamRho(pk, tk) / anWaterRho(tk) };
+    pk += ((rf * (1 - az[k]) * R.H) / N / 2) * 9.81 / 98066.5;
+  }
   let m = isFinite(q.m) && q.m > 1 ? q.m : 1500,
     a = 0;
+  const an = new Array(N).fill(0);
   for (let i = 0; i < 6; i++) {
-    const x = Math.min(1, G / m);
-    a = anRiserVoid(x, rf, rg);
-    const rmix = rf * (1 - a) + rg * a,
+    const dh = (G * hfg) / m;
+    a = 0;
+    for (let k = 0; k < N; k++) {
+      const x = Math.max(0, Math.min(1, (hf + (dh * (k + 0.5)) / N - sl[k].f) / sl[k].fg));
+      an[k] = x > 0 ? x / (x + (1 - x) * sl[k].r) : 0;
+      a += an[k] / N;
+    }
+    const x = Math.min(1, G / m),
+      rg = rf * sl[N - 1].r,
+      rmix = rf * (1 - a) + rg * a,
       rex = 1 / (x / rg + (1 - x) / rf),
       c = R.kdc / (2 * rf * R.adc * R.adc) + R.kr / (2 * rex * R.ar * R.ar),
       mn = Math.sqrt(Math.max(0, (rf - rmix) * 9.81 * R.H) / c);
     m = Math.max(1, 0.5 * m + 0.5 * mn);
   }
   q.m = m;
+  q.az = an;
   const vss = a * R.vr,
-    tr = (R.vr * (rf * (1 - a) + rg * a)) / m;
+    tr = (R.vr * (rf * (1 - a) + rf * sl[N - 1].r * a)) / m;
   q.vs = steady || !isFinite(q.vs) ? vss : q.vs + (vss - q.vs) * (1 - Math.exp(-dt / Math.max(dt, tr)));
   return q.vs;
 }
