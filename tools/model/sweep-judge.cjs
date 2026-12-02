@@ -30,6 +30,29 @@ const TAP = (() => {
   o.hh = c.Hhr * k;
   return o;
 })();
+/* the coal heat per T/H that reaches the plant (cfb.js AN_BB lhvC x (1 - fUC), the same numbers the bed balance and anStoredE use) */
+const BB = (() => {
+  const vm = require('vm'), ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(/^const AN_BB = \{[\s\S]*?\n\};/m.exec(fs.readFileSync(path.join(root, 'src/analog/engine/cfb.js'), 'utf8'))[0] + '\n;this.B = AN_BB;', ctx);
+  return { qT: ctx.B.lhvC * (1 - ctx.B.fUC) /* kW per T/H of coal */ };
+})();
+/* STEADY CURVES ON A RAMP (team decision 2026-12-02, AOI root-cause note /mnt/project-files/phase12/aoi-13-fails-root-cause-2026-12-02.md).
+   The FHI figures and the HB are STEADY heat balances. On a ramp the plant gives out (load down) or takes up (load up) the heat it holds
+   in its water, steam, metal, bed, lining and char (cfb.js anStoredE, recorded as s.sE kJ each plant minute), so a steady curve does not
+   describe that minute: on the main f7a729fa sweep every row that fails passes at the holds (coal -0.6 ~ +0.6 T/H at hold, -1 ~ -4 on a
+   ramp). So:
+   - a HOLD minute is one where the generator moved less than 0.12 MW over the minute (one tenth of the design ramp rate 1.2 MW/min,
+     HIC-MWRL, PPE-15-0080) AND the stored heat rate dE/dt, as coal, is inside the coal row's own tolerance (after a ramp the plant goes
+     on giving out heat while the MW holds: the sliding pressure). Every row is judged at every hold minute;
+   - on a RAMP minute a row is judged only when it has the steady equivalent of that minute from the stored heat (first law):
+     . coal: the coal the steady plant would burn = coal fed - dE/dt / (lhvC x (1 - fUC)); dE/dt from s.sE of this and the minute before;
+     . heat rate and final feedwater: their own stored-heat terms (below, MEI / NANA);
+     the other rows have no steady equivalent on a ramp and are not judged there (the samples count is printed per row).
+   A ramp minute of a samples file without s.sE counts the coal row as a miss (no stored heat recorded), never a skip.
+   The tolerances are not changed (docs/accept/part1-targets.json). */
+const HOLD_DMW = 0.12 /* MW per plant minute: 1/10 of the HIC-MWRL 1.2 MW/min ramp (PPE-15-0080) */;
+const RAMP_ROWS = new Set(['coal', 'HR', 'FWf']);
 const MCR = 460; /* FHI P2S7 Tab 3: 460 T/H at 100 % MCR (the x basis of the FHI figures, not a model constant) */
 const HB = C.hb,
   hbPts = arr => HB.mw.map((mw, i) => [(mw / 150) * 100, arr[i]]),
@@ -197,6 +220,17 @@ function judge(S) {
     s.dW = dW;
     s.HR = ((Q + (isFinite(s.Qp) ? s.Qp : NaN) + dQ) * 3600) / 4.1868 / ((s.MW * 1000) + dW - s.Qrh);
   }
+  for (let i = 0; i < S.length; i++) {
+    const s = S[i], p = i > 0 ? S[i - 1] : null;
+    const dEdt = p && isFinite(s.sE) && isFinite(p.sE) ? (s.sE - p.sE) / 60 : NaN /* kW the plant stored over the minute */,
+      yC = at(C.fhi.fig13_coal_TH.pts, (s.MSF / MCR) * 100),
+      tC = TOL.coal && TOL.coal.tol != null ? (TOL.coal.kind === 'p' ? (TOL.coal.tol / 100) * (yC || 0) : TOL.coal.tol) : NaN;
+    s.hold =
+      (!p || !(isFinite(s.MW) && isFinite(p.MW)) || Math.abs(s.MW - p.MW) < HOLD_DMW) &&
+      /* and the plant is not still giving out / taking up heat after the ramp: the stored heat rate inside the coal row's own tolerance */
+      !(isFinite(dEdt) && isFinite(tC) && Math.abs(dEdt) / BB.qT > tC);
+    s.coalSt = isFinite(s.coal) ? (s.hold && !isFinite(dEdt) ? s.coal : s.coal - dEdt / BB.qT) : NaN;
+  }
   const rows = [];
   let pass = 0,
     fail = 0;
@@ -207,10 +241,11 @@ function judge(S) {
       worst = null;
     for (const s of S) {
       if (s.trip) continue;
+      if (!s.hold && !RAMP_ROWS.has(key)) continue;
       const x = xb === 'mcr' ? (s.MSF / MCR) * 100 : (s.MW / 150) * 100,
         y0 = at(pts, x);
-      const v = vk && isFinite(s[vk]) ? s[vk] : s[key];
-      if (y0 == null || !isFinite(v) || t.tol == null) continue;
+      const v = key === 'coal' ? (s.hold || isFinite(s.coalSt) ? s.coalSt : Infinity) : vk && isFinite(s[vk]) ? s[vk] : s[key];
+      if (y0 == null || !(isFinite(v) || v === Infinity) || t.tol == null) continue;
       /* a derived target the sample cannot give (e.g. no s.O2bal recorded yet) counts as a miss, never as a skip */
       const y = f ? f(s, y0) : y0,
         d = Array.isArray(y) ? Math.max(0, y[0] - v, v - y[1]) : !isFinite(y) ? Infinity : band ? Math.max(0, y - v, v - band.hi) : t.kind === 'p' ? Math.abs(v / y - 1) * 100 : Math.abs(v - y);
