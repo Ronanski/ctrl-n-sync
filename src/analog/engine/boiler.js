@@ -631,7 +631,7 @@ function anFanStart(U) {
    U.aphPl = the added loss in units of dp; clearing the fault (water wash) puts it back to 0 */
 const AN_APL = { dp: 110 /* D2-003 rotary air heater gas loss at MCR */, t: 1800, max: 3 };
 /* 3.2.4 (JENNIE, list item: air heater leak): the radial / axial seals of the tri-sector air heater wear and pass more air to the gas side
-   (trainer fault aph.leak, world.js). L20 Howden APH OMM sheet 16, duty 1 (performance coal): PA to gas 33,993 kg/h, SA to gas 19,036
+   (trainer fault aph.leak, world.js). L20 Howden APH OMM sheet 17 (Technical Data 2.0), duty 1 (performance coal): PA to gas 33,993 kg/h, SA to gas 19,036
    kg/h, total air to gas 7.82 % of the gas inlet. Check of the mixing rule: the same sheet gives the gas out 132.8 C undiluted and
    126.2 C diluted with the air in at 46 C: (132.8 + 0.0782 x 46) / 1.0782 = 126.5 C (CALC). The fault adds +1 x the design leak every 30 min (NO-SOURCE trainer
    rate) up to +2 x. The air flow transmitters are at the fan inlets (FT-FA1071 / FA1081, alarm list FT sheet), so they read the leak
@@ -642,12 +642,20 @@ const AN_APL = { dp: 110 /* D2-003 rotary air heater gas loss at MCR */, t: 1800
    law: leak ~ sqrt(dp), and the air side dp ~ Q^2 of its system, so leak ~ Q; DERIVED). Design fan flow = FHI P2S7 Fig 12 furnace air
    at 100 % MCR + the OMM leak: PA 351.8 + 34.0 = 385.8 T/H (the FHI mass balance K1AU4-MB-052 prints PAF outlet 388 with the 33 t/h
    APH loss), SA 216.0 + 19.0 = 235.0 T/H. anAphLeak gives [PA, SA] leak in T/H.
+   Phase 12 AOI 2026-12-02 (YUA PC read /mnt/project-files/phase12/yua-fa-flow-reads-2026-12-03.md): CHECKED, no change. FE-FA1071 /
+   FE-FA1081 are venturis on the PAF / SAF suction (K1AU3-A1-0-001 RA PD-052 / PD-053), before the fans and the air heater, so they read
+   the air before every seal leak path, as here; ABC-006 compensates temperature only and sums them with FIFA1055 into TAF with no leak
+   correction (the logic as drawn). The 10" cold PA branch to the coal feeders (PD-052, between PAF and APH) is read by FT-FA1071 and
+   reaches the furnace through the feeders, so the furnace mass here is right; its share is NOT IN DOCS, so it is not split off the
+   air heater PA. Open: Howden duty 4 (85 %) leaks 32.6 / 18.1 t/h against 34.0 / 19.0 at duty 1 with 13 % less air, so the leak is
+   nearly fixed, not in proportion to the flow; the model's PA system pressure is a pure square of the flow (no static bed head), which
+   is the cause. Not changed in this note.
    U.aphLk = the added leak in units of the design leak; clearing the fault (seals set again) puts it back to 0 */
 const AN_APK = {
-  pa: 33.993 /* T/H, DESIGN-SRC: L20 Howden APH OMM sheet 16 */,
-  sa: 19.036 /* T/H, DESIGN-SRC: L20 Howden APH OMM sheet 16 */,
-  qPa: 351.8 + 33.993 /* T/H PAF at 100 % MCR, DESIGN-SRC: FHI P2S7 Fig 12 + OMM sheet 16 */,
-  qSa: 216.0 + 19.036 /* T/H SAF at 100 % MCR, DESIGN-SRC: FHI P2S7 Fig 12 + OMM sheet 16 */,
+  pa: 33.993 /* T/H, DESIGN-SRC: L20 Howden APH OMM sheet 17 (Technical Data 2.0) */,
+  sa: 19.036 /* T/H, DESIGN-SRC: L20 Howden APH OMM sheet 17 (Technical Data 2.0) */,
+  qPa: 351.8 + 33.993 /* T/H PAF at 100 % MCR, DESIGN-SRC: FHI P2S7 Fig 12 + OMM sheet 17 (Technical Data 2.0) */,
+  qSa: 216.0 + 19.036 /* T/H SAF at 100 % MCR, DESIGN-SRC: FHI P2S7 Fig 12 + OMM sheet 17 (Technical Data 2.0) */,
   t: 1800,
   max: 2
 };
@@ -866,7 +874,7 @@ function anAphStep(U, dt) {
   U.aphPa = pa;
   U.aphSa = sa;
   {
-    /* the seal leak (AN_APK, design + fault): it bypasses the heating and joins the gas at the air inlet temperature (OMM sheet 16 dilution) */
+    /* the seal leak (AN_APK, design + fault): it bypasses the heating and joins the gas at the air inlet temperature (OMM sheet 17 (Technical Data 2.0) dilution) */
     const [lp, ls] = anAphLeak(U, v),
       go = anAphOut(z.gi, v[0] - lp, tpa, pa, v[1] - ls, tsa, sa, v[2]),
       gg = (v[0] - lp + v[1] - ls + v[2]) * K.gm;
