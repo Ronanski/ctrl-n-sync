@@ -1,0 +1,86 @@
+/* Stage 5 (from the stage 4 save, 45 MW from Cold): 45 -> 150 MW as OPERATOR_GUIDE 4.5 ~ 5.11 (PR-OPE-5002 hakbang 5), then 150 -> 90 MW
+   with the unit load demand (HIC-ULD). Only operator actions: A / M / R, SV, MV, the ABC-010 3-ELEMENT push button and the TCS target.
+   Pass: 150 MW held 30 min with MSP within 8 kg/cm2 of the boiler master SV and the drum level inside +-150 mm, then 90 MW (the CCS
+   load ramp range of tests/regress/load_ramp.js) held 30 min, no trip. 90 -> 45 MW (below 220 T/H the BU-CMD M.2013 takes HIC-BM to
+   MANUAL) is not in this stage. Usage: node 5-load-to-150mw.cjs dist/logic-sim-*.html <45 MW save.json> [out.json] */
+(async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
+ const out = process.argv[4] || 'c-150.json';
+ const num = (s, i) => parseFloat(String(s).split(' ')[1].split('/')[i]);
+ const pv = async t => num(await H.g(t), 0), mv = async t => num(await H.g(t), 2), mode = async t => (await H.g(t)).replace(/.*\d/, '');
+ /* an address of the sheets (M.xxxx, I.xxxx) as the drawing labels it */
+ const adr = (a, sh) => H.page.evaluate(([a, sh]) => { for (const s of AN.sheets) { if (sh && s.name !== sh) continue; const T = s.S; if (!T) continue; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === a) return +T.rt.v[n]; } return null; }, [a, sh]);
+ /* a CRT push button of an analog sheet (hmi-mock.js data-apb): the input of that address at 1 for 2.5 s of plant time, then 0 */
+ const apb = async (sh, a) => { const set = x => H.page.evaluate(([sh, a, x]) => { const T = AN.sheets.find(s => s.name === sh).S; let k = 0; for (const n of T.ext) { const t = T.lab[n] && String(T.lab[n].t).trim(); if (t === a && T.rt.force[n] === undefined) { T.rt.ext[n] = x; k++; } } AN.settle(); return k; }, [sh, a, x]); const k = await set(1); await H.run(2.5); await set(0); return k; };
+ const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc }; });
+ const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
+ const lvl = () => pv('LICBR1001');
+ const tags = ['PICHR1003', 'PICHR1391', 'FICFW1007', 'LICBR1001', 'FIC-CF', 'FIC-CM', 'HS-COAL', 'FICFA1071', 'FICFA1081', 'AICFG112', 'PIC-COBM', 'HIC-BM', 'EIC-TM', 'HIC-ULD', 'TICBR1130', 'TICBR1140', 'TICBR1150', 'TICMS1004', 'TICHR1002', 'PICFG108'];
+ const modes = async () => (await Promise.all(tags.map(async t => t + ' ' + (await mode(t))))).join(', ');
+ const say = async w => { const u = await U(); console.log(w + ' | MW ' + u.MW.toFixed(1) + ' MSP ' + u.Pms.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' Qs ' + u.Qs.toFixed(0) + ' Qfw ' + u.Qfw.toFixed(0) + ' coal ' + u.Fc.toFixed(1) + ' lvl ' + (await lvl()).toFixed(0) + ' MST ' + (await pv('TICMS1004')).toFixed(0) + ' RHT ' + (await pv('TICHR1002')).toFixed(0) + ' O2 ' + (await pv('AICFG112')).toFixed(1) + ' step ' + u.step + '/' + u.cur + ' ' + String(u.hold || '').slice(0, 60)); };
+ const log = (...a) => console.log('  ' + a.join(' '));
+ let lo = 1e9, hi = -1e9, lmax = 0, n150 = 0, n45 = 0, tgt = 45, down = 0, done = {};
+ /* coal by hand while the masters are not in AUTO: the coal answers the pressure only after minutes (bed heat), so a step of 0.5 every
+    3 min, and none while the pressure already moves the right way (> 0.3 kg/cm2 a minute) */
+ const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (u.m % 3) return 0; if (u.Pms > 126 && dp > -0.3) return -0.5; if (u.Pms < 118 && dp < 0.3) return 0.5; return 0; };
+ const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
+ await H.run(5);
+ for (let m = 1; m <= 900; m++) {
+   await H.run(60); if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ')); break; }
+   const u = await U(); u.m = m; if (u.st !== 'load') { console.log('turbine left load at minute ' + m + ': ' + u.st + ' ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip))); break; }
+   const l = await lvl(); lmax = Math.max(lmax, Math.abs(l));
+   /* 4.5 LP bypass and the RH blow-off: the LP bypass closed by hand -10 %/min, then A 7.6 and R; RH blow-off PICHR1391 closed -10 %/min, then A */
+   if (!done.lp) { const v = await mv('PICHR1003'); if (v > 0.5) await H.T('man', 'PICHR1003', Math.max(0, v - 10)); else await once('lp', async () => (await H.T('auto', 'PICHR1003', 7.6), await H.run(5), await H.T('rem', 'PICHR1003'), await H.g('PICHR1003'))); }
+   if (!done.rb) { const v = await mv('PICHR1391'); if (v > 0.5) await H.T('man', 'PICHR1391', Math.max(0, v - 10)); else await once('rb', async () => (await H.T('auto', 'PICHR1391', 35.5), await H.g('PICHR1391'))); }
+   /* 4.6 feedwater three element at FW > 110 T/H with M.0228 = 0 */
+   if (!done.fw3 && u.Qfw > 110 && (await adr('M.0228')) === 0) await once('fw3', async () => { await H.T('man', 'LICBR1001', 0); await H.T('rem', 'FICFW1007'); await H.run(3); await H.T('auto', 'LICBR1001', 0); const k = await apb('ABC-010', 'M.054E'); await H.run(5); return 'PB ' + k + ' M.0222 ' + (await adr('M.0222')) + ' ' + (await H.g('FICFW1007')) + ' ' + (await H.g('LICBR1001')); });
+   if (done.fw3 && !/REM/.test(await mode('FICFW1007')) && u.Qfw > 110 && (await adr('M.0228')) === 0) { await H.T('rem', 'FICFW1007'); await apb('ABC-010', 'M.054E'); log('m' + m, 'FW 3-element again', await H.g('FICFW1007')); }
+   /* 5.1 ~ 5.5 coal and air masters. The feeders FICCL1061A/B/C A first: with the three in MANUAL ABC-004A M.0131 holds FIC-CF in
+      MANUAL (NOT M.0131 through the ON DELAY M.0132), and in AUTO they take the FIC-CM output, which tracks them (bumpless) */
+   if (m === 2) await once('coal', async () => { await H.T('man', 'HS-COAL', 33.1); for (const f of 'ABC') await H.T('auto', 'FICCL1061' + f); await H.run(3); await H.T('auto', 'FIC-CF', await pv('FIC-CF')); return (await H.g('HS-COAL')) + ' ' + (await H.g('FIC-CF')) + ' ' + (await H.g('FIC-CM')); });
+   /* while FIC-CF is LOCAL the coal is its SV, by hand: Fig 1 rate (<= 1 kg/cm2 a minute) towards MSP 123 */
+   if (done.coal && !done.cf) { const k = slow(u); if (k) await H.T('auto', 'FIC-CF', num(await H.g('FIC-CF'), 1) + k); }
+   if (m >= 2 && !done.tadbs) { const v = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-TADBS'))); if (Math.abs(v) > 0.5) await H.T('man', 'HIC-TADBS', v > 0 ? Math.max(0, v - 5) : Math.min(0, v + 5)); else await once('tadbs', async () => H.g('HIC-TADBS')); }
+   if (done.tadbs && !done.air) await once('air', async () => { await H.T('rem', 'FICFA1071'); await H.T('rem', 'FICFA1081'); await H.T('man', 'AICFG112', 50); await H.run(30); return (await H.g('FICFA1071')) + ' ' + (await H.g('FICFA1081')); });
+   if (done.air && !done.cf) await once('cf', async () => { await H.T('rem', 'FIC-CF'); await H.run(30); return (await H.g('FIC-CF')) + ' ' + (await H.g('FIC-CM')); });
+   /* 5.5: FIC-CM R + A only when its REMOTE SV SI0141 (ABC-004A, the fuel demand of HIC-BM; the faceplate SV is the LOCAL one until R) meets the coal: HIC-BM moved by hand 1 %/min towards it; meanwhile the
+      coal is the FIC-CM MV by hand at the Fig 1 rate */
+   if (done.cf && !done.cm) { const g = await H.g('FIC-CM'), d = (await adr('SI0141', 'ABC-004A')) - num(g, 0), b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM')));
+     if (Math.abs(d) >= 1.5) { await H.T('man', 'HIC-BM', Math.max(0, b - Math.sign(d) * Math.min(1, Math.abs(d) / 10 + 0.2))); const k = slow(u); if (k) await H.T('man', 'FIC-CM', num(g, 2) + k); if (m % 5 === 0) log('m' + m, 'FIC-CM remote SV', d.toFixed(1), 'from the coal', g, 'HIC-BM', b.toFixed(1)); } }
+   if (done.cf && !done.cm) { const g = await H.g('FIC-CM'), d = num(g, 0) - (await adr('SI0141', 'ABC-004A')); if (Math.abs(d) < 1.5) await once('cm', async () => { /* R alone: the A after it is LOCAL AUTO (FIC-CM.LOC = 1 holds SI0141 on its ramp) */ await H.T('rem', 'FIC-CM'); await H.run(30); return (await H.g('FIC-CM')) + ' feeders ' + (await modes()); }); }
+   /* 5.6 boiler follow by hand: the TCS target 0.5 ~ 3 MW/min by MSP, HIC-BM only raised while MSP < 123, until the boiler master AUTO */
+   if (!done.bm && done.cm) {
+     /* a target step only while the last one is done (cur < 0) and MSP is above 121, at 1 %/min (1.5 MW/min): a larger step drew MSP down to 95 */
+     const dq = u.Pms - (H.tP ?? u.Pms); H.tP = u.Pms; const r = u.cur < 0 && u.Pms >= 121 && dq >= 0 && tgt < u.MW + 3 ? 1.5 : 0; if (r) { tgt = Math.min(150, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: 1 }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
+     /* HIC-BM up 0.5 % every 2 min while MSP < 123 and not already rising 0.5 kg/cm2 a minute (Fig 1: the coal reaches the pressure late) */
+     const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; if (u.Pms < 123 && dp < 0.5 && m % 2 === 0) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', b + 0.5); } }
+   /* spray water shut-off valves DITL-32 / 32 #B (1st stage) and DITL-33 / 33 #B (2nd stage) OPEN P.B.: closed, they hold the spray
+      controllers in MANUAL (ABC-011 M.0234 = I.0011 AND I.0091 = SOV CLOSED). The OPEN P.B. is the operator's way here (AUTO is a held CRT
+      memory, WORLD.dset, not a press; not used) */
+   if (m === 1) await once('sov', async () => { const r = []; for (const d of ['DITL-32', 'DITL-32 #B', 'DITL-33', 'DITL-33 #B']) { const row = await H.page.evaluate(d => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(d)); for (let i = 0; i < 30; i++) { let n = ''; try { n = DREAD.inName(a, i); } catch (e) {} if (/OPEN/.test(n) && !/COMMAND|OPENED/.test(n) && /M\.\d/.test(n)) return i; } return -1; }, d); r.push(d + ' row ' + row + ' ' + (row >= 0 ? await H.press(d, row) : '')); } await H.run(30); for (const d of ['DITL-32', 'DITL-32 #B', 'DITL-33', 'DITL-33 #B']) r.push(d + ' ' + (await H.outs(d, 'OPENED|CLOSED'))); return r.join(' ; '); });
+   /* 5.7 SH spray: inner loop A when the PV is within 5 C of the SV, then R, then the outer A */
+   for (const [a, sa, b, sb] of [['TICBR1130', 394, 'TICBR1140', 462], ['TICBR1150', 418, 'TICMS1004', 541]]) {
+     /* inner: A at its SV when the PV is within 15 C, then R (the drawing holds it in MANUAL while the SOV is shut: ABC-011 M.0234 =
+        I.0011 AND I.0091); outer: A once the inner is R (M.0230 / M.0240), pressed again each minute until it takes */
+     const ma = await mode(a), mb = await mode(b);
+     const pa = await pv(a);
+     if (!/REM/.test(ma) && Math.abs(pa - sa) <= 15) { await H.T('auto', a, sa); await H.run(10); await H.T('rem', a); await H.run(5); }
+     /* above SV + 15 C the spray valve is opened by hand first (MANUAL +5 % a minute), then A / R when it is within 15 C */
+     else if (!/REM/.test(ma) && pa > sa + 15 && /MAN/.test(ma)) await H.T('man', a, Math.min(100, (await mv(a)) + 5));
+     else if (/REM/.test(ma) && !/AUTO|REM/.test(mb)) { await H.T('auto', b, sb); await H.run(5); if (/AUTO/.test(await mode(b))) log('m' + m, 'spray', (await H.g(a)) + ' ' + (await H.g(b)) + ' at MW ' + u.MW.toFixed(0)); }
+     if (m % 15 === 0 && !/AUTO|REM/.test(await mode(b))) log('m' + m, 'spray not yet', (await H.g(a)) + ' ' + (await H.g(b))); }
+   /* 5.8 boiler master AUTO at MSF > 230 T/H with M.2013 = 0, 5.9 turbine master A when its MV meets the TCS target, 5.10 HIC-ULD 150 */
+   if (!done.bm && done.cm && u.Qs > 230 && Math.abs(u.Pms - 123) < 3 && (await adr('M.2013')) === 0) await once('bm', async () => { await H.T('auto', 'PIC-COBM', 123); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); return (await H.g('PIC-COBM')) + ' ' + (await H.g('HS-COAL')) + ' HIC-BM ' + (await mode('HIC-BM')) + ' I.0082 ' + (await adr('I.0082')); });
+   if (done.bm && !done.tm) { const e = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('EIC-TM'))); if (Math.abs(e - tgt) < 1 || m % 20 === 0) await once('tm', async () => (await H.T('auto', 'EIC-TM'), await H.run(5), 'EIC-TM ' + (await mode('EIC-TM')) + ' MV ' + e.toFixed(1) + ' target ' + tgt)); }
+   if (done.tm && !done.uld) await once('uld', async () => (await H.T('man', 'HIC-MWRL', 3), await H.T('man', 'HIC-ULD', 150), 'ULD ' + (await mode('HIC-ULD'))));
+   /* 5.11 O2 trim at > 220 T/H near its SV; reheat temperature and the remaining loops A above 60 % load (PR-OPE-5002) */
+   if (!done.o2 && u.Qs > 220) { const g = await H.g('AICFG112'); if (Math.abs(num(g, 0) - num(g, 1)) < 0.5) await once('o2', async () => (await H.T('auto', 'AICFG112', num(g, 1)), await H.g('AICFG112'))); }
+   if (!done.rh && u.MW > 90 && Math.abs((await pv('TICHR1002')) - 541) < 10) await once('rh', async () => (await H.T('auto', 'TICHR1002A', 538), await H.T('auto', 'TICHR1002', 541), (await H.g('TICHR1002')) + ' ' + (await H.g('TICHR1002A'))));
+   /* tallies: 150 MW for 30 min, then down to 45 MW */
+   if (done.bm) { const sv = num(await H.g('PIC-COBM'), 1); lo = Math.min(lo, u.Pms - sv); hi = Math.max(hi, u.Pms - sv); }
+   if (!down && u.MW > 147) { n150++; if (n150 === 1) { await H.save(out.replace('.json', '-reach.json')); await say('150 MW reached at minute ' + m); console.log('  modes ' + await modes()); } if (n150 >= 30) { down = m; await H.save(out); await say('150 MW held 30 min'); await H.T('man', 'HIC-ULD', 90); log('ULD 90'); } }
+   if (down && u.MW < 92) { n45++; if (n45 >= 30) { await say('90 MW held 30 min at minute ' + m); await H.save(out.replace('.json', '-down90.json')); break; } }
+   if (m % 10 === 0 || process.env.VB) await say('m' + m + (process.env.VB ? ' ' + (await H.g('FICFW1007')) + ' ' + (await H.g('LICBR1001')) + ' ' + (await H.g('PICMS1006')) + ' ' + (await H.g('PICMS1002')) + ' ' + (await H.g('TICBR1130')) + ' Pd ' + (await H.page.evaluate(() => AN.unit.Pd.toFixed(1))) : ''));
+ }
+ const ok = n150 >= 30 && n45 >= 30 && lo > -8 && hi < 8 && lmax < 150;
+ console.log((ok ? 'PASS' : 'FAIL') + ' 150 MW ' + n150 + ' min, back at 90 MW ' + n45 + ' min, MSP - SV ' + lo.toFixed(1) + ' .. ' + hi.toFixed(1) + ', drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
+ await H.browser.close(); process.exit(ok ? 0 : 1); })();
