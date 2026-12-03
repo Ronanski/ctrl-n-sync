@@ -576,6 +576,8 @@ const AN_FG0 = anFgMol(89.5, 1, 0, 596, 12, 1 - 200 / 1822, 0);
    scan integrates, nothing new:
    - bed: inventory U.bedI t x anBedH(U.Tb) (the integral of the cp of the unit.js bed balance Cb);
    - lining: AN_BB.mRef kJ/K x U.Trf; seal pot / return leg lining AN_SP.mF x U.Tsp + AN_SP.mB x U.TspB;
+   - cyclone and duct lining (AOI 2026-12-03, was missing: 780 MJ/K, the largest lining of the boiler): AN_FG.mF x U.Tcy (hot face) +
+     AN_FG.mB x U.TcyB (back), the two lumps unit.js anHxRun integrates; on a load ramp the gas cools it and it gives its heat to the backpass;
    - drum water and evaporative steel: U.Cw (T/H s per K) x AN_BB.kW x U.Tw (unit.js drum law, r = B.kW / kWe);
    - drum steam space and flash: AN_STORE.cs (T/H s per kg/cm2) x U.kWe x U.Pd (the same drum law);
    - reheat pipe: AN_RHPIPE.M kJ/K (unit.js, BOM K1AU3-MM-102 R3) x U.TpR;
@@ -599,6 +601,8 @@ function anStoredE(U) {
     B.mRef * n(U.Trf) +
     AN_SP.mF * n(U.Tsp) +
     AN_SP.mB * n(U.TspB) +
+    AN_FG.mF * n(U.Tcy) +
+    AN_FG.mB * n(U.TcyB) +
     n(U.Cw) * B.kW * n(U.Tw) +
     AN_STORE.cs * n(U.kWe) * n(U.Pd) +
     (AN_STORE.csh || 0) * n(U.kWe) * n(U.Psn) /* Phase 11 KANA 2026-11-29: the SH + main steam line node (unit.js anShNode) */ +
