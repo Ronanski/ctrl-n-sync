@@ -4038,7 +4038,7 @@ function anUnitStep0(dt) {
     }, 0),
     oil = (U.oilN || []).reduce((a, x) => a + Math.max(0, +x.S.rt.v[x.n] || 0), 0),
     bf = Math.max(0, Math.min(1, (U.Tb - U.Tburn0) / (U.Tburn1 - U.Tburn0))),
-    tauC = anCharTau(U.Tb, U.o2v) /* s, cfb.js */,
+    tauC = anCharTau(U.Tb, U.o2v, U.uRelC) /* s, cfb.js */,
     /* Phase 11 AOI step 4: a save of an engine before the char store (no U.cbV) held no char at a hot bed (all fed coal burnt in the
        scan): its store starts at the steady one of the fed coal, so the load does not lose 61 % of the fire for two minutes */
     cb0 =
@@ -4445,6 +4445,7 @@ function anUnitStep0(dt) {
          over the DESIGN gas of 100 % MCR at the design bed tbA (cfb.js AN_FG0, DESIGN-SRC: FHI P2S7 Fig 12 / 13). Was the air alone over
          the air of the "Start at 150 MW" state (U.taf0) */
       uRel = (fgm.wet * (U.Tb + 273.15)) / (AN_FG0.wet * (B.tbA + 273.15)),
+      _uc = (U.uRelC = uRel) /* kept for the char burnout of the next scan (cfb.js anCharTau, gas velocity) */,
       phi = Math.min(1.2, Math.max(0, isFinite(U.bedI) ? U.bedI / AN_BI.t0 : 1)) * anBbPhiV(uRel) /* Johnsson & Leckner per size class (cfb.js anBedPsd) */,
       /* beta.263: the lower furnace refractory is its own lump. 25 mm castable k 1.5 W/m K over the tubes (13-thermal-masses), bed film
          300 W/m2 K (textbook), 359 m2: bed -> refractory centre 1 / (1/300 + 0.0125/1.5) = 85.7 W/m2 K = 30.8 kW/K, centre -> water

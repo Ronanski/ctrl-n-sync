@@ -31,21 +31,38 @@ const AN_PA_FURN = 325 / 388;
    fV 0.39: DESIGN-SRC coal crusher spec K1AU3-D2-0-102 R0 p4, VM 30.56 % / FC 28.67 % as received: the char carries 61 % of the LHV.
    tauC: CALC, diffusion-controlled burnout of a shrinking char particle (Basu, Combustion and Gasification in Fluidized Beds, ch. 4):
    tauC = rhoC d0^2 / (4 Sh D CO2 MC), d0 = the design d50 1.1 mm (DESIGN-SRC K1AU3-D2-0-102 R0 2-4-4, d50 0.7 ~ 1.5 mm; feeder sheet D1
-   d50 0.7 ~ 1.5 mm), Sh 2 (fine particle), D = 2.0e-5 (T / 298)^1.75 m2/s at the bed 850 C, CO2 = p / (R T) x the design exit O2 3.6 %
+   d50 0.7 ~ 1.5 mm), Sh: see anCharTau (velocity form, was 2 = still gas), D = 2.0e-5 (T / 298)^1.75 m2/s at the bed 850 C, CO2 = p / (R T) x the design exit O2 3.6 %
    (FHI P2S7 Fig 7), MC 0.012 kg/mol, rhoC 800 kg/m3 (textbook char of a 34 % moisture sub-bituminous coal). The kinetic resistance of
    the char is not added: no design char reactivity (NO-SOURCE on that term only; it could only make tauC longer).
    Replaces tau 60 s (NO-SOURCE, bounded by the PR-OPE-5002 6.4 batch firing): a batch fired at 400 ~ 450 C now burns its volatiles at
    once and its char over tauC, inside the "wait 5 min if a batch does not burn" of the procedure. */
-const AN_CBED = { fV: 0.39, rhoC: 800, d0: 1.1e-3, Sh: 2 };
+const AN_CBED = { fV: 0.39, rhoC: 800, d0: 1.1e-3, emf: 0.45 };
 /* the char burnout time at the bed temperature T (C) and the O2 the char sees (dry %, the furnace O2 of the mole balance): the
    diffusion law above, live. More air gives more O2 at the char and a faster burn: the fast answer of the fire to the air of the boiler
-   master that a fixed time does not have. 3.6 % at 850 C = 127 s; floor 0.3 % O2 (a bed short of air keeps a store, it does not stop) */
-function anCharTau(T, o2) {
+   master that a fixed time does not have. 3.6 % exit O2 at 850 C and U0: log-mean 9.8 %, Sh 6.5 = 14 s; floor 0.3 % O2 (a bed short of air keeps a store, it does not stop) */
+function anCharTau(T, o2, ur) {
   const K = AN_CBED,
     Tk = (isFinite(T) ? Math.max(500, T) : 850) + 273.15,
     D = 2.0e-5 * Math.pow(Tk / 298, 1.75),
-    cO2 = (101325 / (8.314 * Tk)) * (Math.max(0.3, isFinite(o2) ? o2 : 3.6) / 100);
-  return (K.rhoC * K.d0 * K.d0) / (4 * K.Sh * D * cO2 * 0.012);
+    /* Phase 12 AOI 2026-12-03: THE O2 THE CHAR SEES IS THE FURNACE MEAN, NOT THE EXIT. The char rides the solids up the whole furnace,
+       from the air at the grid (20.9 %, dry air) to the exit O2. For a first-order consumption along a plug-flow riser the mean
+       concentration is the log-mean of the two ends (Levenspiel, Chemical Reaction Engineering, plug flow; Basu, Combustion and
+       Gasification in Fluidized Beds, ch. 4). The exit value alone made the char slow down too much on a small O2 dip (diagnostic
+       2026-12-03: 90 MW hold swing grows on the exit O2, stays level on the log-mean). */
+    xo = Math.max(0.3, isFinite(o2) ? o2 : 3.6),
+    lm = xo < 20.85 ? (20.9 - xo) / Math.log(20.9 / xo) : xo,
+    cO2 = (101325 / (8.314 * Tk)) * (lm / 100);
+  /* Phase 12 AOI 2026-12-03: THE MASS TRANSFER TO THE CHAR FOLLOWS THE GAS VELOCITY. A 1.1 mm char in a fluidized bed is not a
+     particle in still gas (Sh 2): Sh = 2 emf + 0.69 (Re / emf)^0.5 Sc^(1/3) (La Nauze and Jung, as given in Basu, Combustion and
+     Gasification in Fluidized Beds, ch. 4), Re = U d0 / nu with the furnace gas velocity U = AN_BB.jl.U0 x uRel (the gas share of
+     the bed balance, previous scan). emf 0.45 (textbook sand bed at minimum fluidization), nu = 0.314 kg/m3 and mu 4.4e-5 Pa s at
+     860 C (the gas of AN_BB.jl.U0; mu textbook flue gas) = 1.4e-4 m2/s, nu ~ T^1.7 (mu ~ T^0.7, rho ~ 1 / T). More air burns the
+     char faster at once: at 90 MW the pressure swing of the hold now dies out (diagnostic 2026-12-03, Pms 124.0 ~ 129.5 at the
+     start, 125.9 ~ 127.1 at 50 min; Sh 2 kept the swing level). Before the first scan with a gas share: Sh of U0. */
+  const u = AN_BB.jl.U0 * (isFinite(ur) && ur > 0 ? ur : 1),
+    nu = 1.4e-4 * Math.pow(Tk / 1133.15, 1.7),
+    sh = 2 * K.emf + 0.69 * Math.sqrt((u * K.d0) / nu / K.emf) * Math.cbrt(nu / D);
+  return (K.rhoC * K.d0 * K.d0) / (4 * sh * D * cO2 * 0.012);
 }
 /* live Cold start 2026-11-14 (user: "Code ang gawin ... WALANG DAYAIN"): THE GAS THAT REACHES THE SUPERHEATER / REHEATER (Cold path).
    The furnace exit gas U.tgF comes from the bed heat balance (AN_BB below). It then crosses the refractory of the cyclone inlet ducts,
