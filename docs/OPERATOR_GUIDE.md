@@ -87,6 +87,7 @@ Tingnan sa PLANT → UNIT: MSP 0, drum level ≈ 0 mm, MW 0.
 | 4.5 | Sa 15 ~ 22 MW o ICV full open: **ICV → CV transfer** (I.0418 = 1). LP bypass: preset 33 % ng drawing (M.070F) — **isara mo sa M, −10 % kada minuto hanggang 0** (M.071D nagre-reset ng FF), tapos **R + A** ulit. | Drawing ABC-050 / 052. | HP at LP bypass sarado sa 45 MW (M.0709 = 0). |
 | 4.6 | **FW > 110 T/H at M.0228 = 0** (FW > 100 sa loob ng 60 s): **FICFW1007 R** (SV = steam flow + level master), **LICBR1001 (level master) A SV 0**, pindutin ang **3-ELEMENT pushbutton (M.054E)**. | Ilagay muna ang LICBR1001 sa M 0 % bago ito (kung nag-wind up sa 100 %: SV 156 + 100 → FW 252). **R lang ang FICFW1007** (ang A pagkatapos ng R ay LOCAL AUTO na, hindi na sumusunod sa steam flow; Phase 12 run 2026-12-03). Kapag bumalik ang force manual (FW dip < 100): **FICFW1007 R ulit at 3-ELEMENT ulit** — hindi kusang babalik (BU-CMD latch). | M.0228 = 0, M.0222 = 0, FICFW1007 REM, LICBR1001B 0 %. |
 | 4.7 | O2 3.5 ~ 8 (PA / SA); furnace −15 (PICFG108 M). | — | MW ≥ 44.5, I.0081 = 1 (NORMAL OPERATION). |
+| 4.8 | **Feedwater heaters sa serbisyo sa 45 MW:** heater drain level controllers **LICHD11011 ~ 11062 A** (SV nila), tapos ang extraction MOV mula sa pinakamababang pressure: **DITL-98 MV-TS1005 → DITL-97 MV-TS1004 → DITL-96 MV-TS1003 (deaerator) → DITL-95 MV-TS1002 → DITL-94 MV-TS1001**, bawat isa: REMOTE (field), tapos **OPEN P.B.**, isa kada 5 min. | I.0418 = 1 (ICV → CV transfer complete), walang HI-HI ng heater / deaerator, walang turbine trip / house operation (DITL-94 ~ 98). | Deaerator ~ 115 °C, HPH No.2 outlet ~ 180 °C sa 45 MW. Kapag sarado ang lahat: 53 °C ang feedwater sa economizer at 100 T/H ang coal sa 150 MW (design 89). Kapag sa 150 MW pa lang isinama: ang 120 °C na talon ng feedwater ay nagdala sa drum sa L.L. (Phase 12, 2026-12-03). |
 
 ---
 
@@ -105,6 +106,7 @@ Tingnan sa PLANT → UNIT: MSP 0, drum level ≈ 0 mm, MW 0.
 | 5.9 | **EIC-TM A** kapag **AO0359 TO TCS (SI0236) = TCS target** (bumpless). | M.2016 = 0 (boiler master AUTO, I.0082 = 1). Kung A bago pumantay: target bababa, MSF < 220, HIC-BM balik M (deadlock). | EIC-TM A. |
 | 5.10 | **HIC-ULD A, TARGET 150 MW** (HIC-MWRL 3 MW/min). | CCS. | 150 MW sa ~31 min. |
 | 5.11 | **ABC-002 AICFG112 (O2 trim) A** sa > 220 T/H kapag malapit sa SV ang O2; **ABC-008 PICFG108 A** kapag MV ≥ 16 %. | M.0102 / M.0205. | O2 4.3 %, furnace −15. |
+| 5.12 | **Reheat steam temperature (MW > 90):** **HICHR1002A A** (habang MAN ito, ang HICHR1002A.MAN ay force MAN sa TICHR1002A), **TICHR1002A A SV 538**, **DITL-35 (RH inlet desuperheater spray SOV) OPEN P.B.** (row 0; habang sarado, I.088F → M.0170 / M.0173 force MAN sa TICHR1002), tapos **TICHR1002 A SV 541**. | ABC RH temp sheets, DITL-35. | Kapag naiwan sa MAN: RHT ~500 °C, ang TCS LLM limit (fd > 1.02) ang humihinto sa ~144 MW. Pagkatapos: RHT 526 °C, MW 148.9 sa 10 min (Phase 12, 2026-12-03). |
 
 **Sa 150 MW dapat tugma sa 4.PNG / 03.png:** MW 148.8 ~ 150, MSF 472.7 T/H, MSP 122.9, coal 87 (3 × 29), FIC-CF 72.8 %, HIC-BM 68.3 %, MST 540 / RHT 541, RHP 33.6, spray 57.6 / 30.2 %, O2 4.3, PA ≈ 355 ~ 380, drum ±50 mm, EIC-TM / HIC-BM / PIC-COBM A, FIC-CM R.
 

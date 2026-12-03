@@ -1,0 +1,70 @@
+/* Stage 6 (from the stage 5 save "150 MW held 30 min", Cold path): the feedwater heaters into service as an operator does, then
+   150 -> 90 -> 45 MW with the unit load demand. On the Cold path the five extraction MOVs MV-TS1001 ~ 1005 (DITL-94 ~ 98) stand closed
+   in MANUAL: the deaerator water and the feedwater to the economizer are ~53 C (st150: HPH No.2 outlet 245 C), so 150 MW needs ~100 T/H
+   of coal (design 89), the feeder demand reaches the ABC-004C HIGH MONITOR 33.32 % and the coal master drops to MANUAL.
+   Heaters: the drain level controllers LICHD A first (their own SV), then each MOV REMOTE (field) and OPEN P.B., the lowest pressure
+   first (No.5 LPH -> No.4 -> No.3 deaerator -> No.2 / No.1 HPH), 5 min apart. Pass: coal at 150 MW, then 90 MW and 45 MW each held
+   30 min, no trip. Usage: node 6-heaters-and-load-down.cjs dist/logic-sim-*.html <150 MW save.json> [out.json] */
+(async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
+ const out = process.argv[4] || 'c-down.json';
+ const num = (s, i) => parseFloat(String(s).split(' ')[1].split('/')[i]);
+ const pv = async t => num(await H.g(t), 0), mv = async t => num(await H.g(t), 2), mode = async t => (await H.g(t)).replace(/.*\d/, '');
+ /* an address of the sheets (M.xxxx, I.xxxx) as the drawing labels it */
+ const adr = (a, sh) => H.page.evaluate(([a, sh]) => { for (const s of AN.sheets) { if (sh && s.name !== sh) continue; const T = s.S; if (!T) continue; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === a) return +T.rt.v[n]; } return null; }, [a, sh]);
+ /* a CRT push button of an analog sheet (hmi-mock.js data-apb): the input of that address at 1 for 2.5 s of plant time, then 0 */
+ const apb = async (sh, a) => { const set = x => H.page.evaluate(([sh, a, x]) => { const T = AN.sheets.find(s => s.name === sh).S; let k = 0; for (const n of T.ext) { const t = T.lab[n] && String(T.lab[n].t).trim(); if (t === a && T.rt.force[n] === undefined) { T.rt.ext[n] = x; k++; } } AN.settle(); return k; }, [sh, a, x]); const k = await set(1); await H.run(2.5); await set(0); return k; };
+ const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc }; });
+ const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
+ const lvl = () => pv('LICBR1001');
+ const tags = ['PICHR1003', 'PICHR1391', 'FICFW1007', 'LICBR1001', 'FIC-CF', 'FIC-CM', 'HS-COAL', 'FICFA1071', 'FICFA1081', 'AICFG112', 'PIC-COBM', 'HIC-BM', 'EIC-TM', 'HIC-ULD', 'TICBR1130', 'TICBR1140', 'TICBR1150', 'TICMS1004', 'TICHR1002', 'PICFG108'];
+ const modes = async () => (await Promise.all(tags.map(async t => t + ' ' + (await mode(t))))).join(', ');
+ const say = async w => { const u = await U(); console.log(w + ' | MW ' + u.MW.toFixed(1) + ' MSP ' + u.Pms.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' Qs ' + u.Qs.toFixed(0) + ' Qfw ' + u.Qfw.toFixed(0) + ' coal ' + u.Fc.toFixed(1) + ' lvl ' + (await lvl()).toFixed(0) + ' MST ' + (await pv('TICMS1004')).toFixed(0) + ' RHT ' + (await pv('TICHR1002')).toFixed(0) + ' O2 ' + (await pv('AICFG112')).toFixed(1) + ' step ' + u.step + '/' + u.cur + ' ' + String(u.hold || '').slice(0, 60)); };
+ const log = (...a) => console.log('  ' + a.join(' '));
+
+ /* a DITL MOV: the REMOTE field switch first (the row whose service is REMOTE), then the OPEN P.B. row */
+ const movOpen = async d => { const r0 = await H.page.evaluate(d => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); WORLD.live = true; let r0 = -1; for (let r = 0; r < 30; r++) { let n = ''; try { n = DREAD.inName(sd, r); } catch (e) {} if (/SHUT-OFF MOV REMOTE$/.test(n) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); if (/OPEN PB$/.test(n) && r0 < 0) r0 = r; } return r0; }, d);
+   /* the REMOTE status reaches the OPEN logic on the next scan: run 3 s before the press */
+   await H.run(3); return r0 >= 0 ? 'row ' + r0 + ' ' + (await H.press(d, r0)) : 'no OPEN PB'; };
+ const heat = () => H.page.evaluate(() => { const U = AN.unit; return 'DA ' + (U.da ? U.da.T.toFixed(0) : '?') + ' C, HPH out ' + U.hpT2 + ' C, MOV ' + JSON.stringify(U.hpMov) + ' coal ' + U.Fc.toFixed(1) + ' O2 ' + (+U.o2v).toFixed(1); });
+ let lmax = 0, n150 = 0, n90 = 0, n45 = 0, phase = 'heat', done = {}, coalAt150 = null, tgt = null;
+ /* resume (argv[5] = 'd45'): start from the 90 MW save of this stage (heaters, RH and 90 MW for 30 min already passed there) */
+ const from = process.argv[5] || ''; if (from === 'd45') { phase = 'd45'; await H.T('man', 'HIC-ULD', 45); log('ULD 45 (resume from the 90 MW save)'); }
+ const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
+ const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (u.m % 3) return 0; if (u.Pms > 126 && dp > -0.3) return -0.5; if (u.Pms < 118 && dp < 0.3) return 0.5; return 0; };
+ await H.run(5); log('start', await modes()); log('start', await heat());
+ for (const t of ['LICHD11011', 'LICHD11012', 'LICHD11021', 'LICHD11022', 'LICHD11031', 'LICHD11032', 'LICHD11051', 'LICHD11052', 'LICHD11061', 'LICHD11062']) { const s = num(await H.g(t), 1); await H.T('auto', t, s); }
+ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto', 'TICHR1002A', 538);
+    const r = await H.page.evaluate(() => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith('DITL-35')); for (let i = 0; i < 30; i++) { let n = ''; try { n = DREAD.inName(sd, i); } catch (e) {} if (/OPEN/.test(n) && !/COMMAND|OPENED/.test(n) && /M\.\d/.test(n)) return i; } return -1; });
+    const p = r >= 0 ? await H.press('DITL-35', r) : 'no OPEN PB'; await H.run(30); await H.T('auto', 'TICHR1002', 541);
+    return 'DITL-35 row ' + r + ' ' + p + ' | ' + (await H.g('HICHR1002A')) + ' ' + (await H.g('TICHR1002A')) + ' ' + (await H.g('TICHR1002')); };
+log('RH temperature', await rhAuto());
+ const movs = ['DITL-98', 'DITL-97', 'DITL-96', 'DITL-95', 'DITL-94'];
+ for (let m = 1; m <= 600; m++) {
+   await H.run(60);
+   if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ')); break; }
+   const u = await U(); u.m = m; if (u.st !== 'load') { console.log('turbine left load at minute ' + m + ': ' + u.st + ' ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip))); break; }
+   lmax = Math.max(lmax, Math.abs(await lvl()));
+   /* heaters: one MOV every 5 min */
+   const k = Math.floor((m - 1) / 5); if ((m - 1) % 5 === 0 && k < movs.length) log('m' + m, movs[k], await movOpen(movs[k]), await heat());
+   /* coal by hand while FIC-CM is MANUAL (the HIGH MONITOR); R again once the feeder demand is below it, then the masters A */
+   if (!/REM/.test(await mode('FIC-CM'))) { const g = await H.g('FIC-CM'), q = slow(u); if (q) await H.T('man', 'FIC-CM', num(g, 2) + q * 2);
+     const d = (await adr('SI0141', 'ABC-004A')) - num(g, 0); if (m > 25 && (await adr('M.0130', 'ABC-004A')) === 0 && Math.abs(d) < 1.5) { await H.T('rem', 'FIC-CM'); await H.run(20); log('m' + m, 'FIC-CM back to R', await H.g('FIC-CM'), await heat()); }
+     else if (m > 25 && m % 5 === 0) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', Math.max(0, b - Math.sign(d) * 0.5)); if (m % 10 === 0) log('m' + m, 'FIC-CM', g, 'SI0141 - coal', d.toFixed(1), 'M.0130', await adr('M.0130', 'ABC-004A')); } }
+   if (/REM/.test(await mode('FIC-CM')) && !/AUTO/.test(await mode('PIC-COBM')) && Math.abs(u.Pms - 123) < 3 && u.Qs > 230 && (await adr('M.2013')) === 0) { await H.T('auto', 'PIC-COBM', 123); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); log('m' + m, 'boiler master', await H.g('PIC-COBM'), 'HIC-BM ' + (await mode('HIC-BM')), 'I.0082 ' + (await adr('I.0082'))); }
+   if (/AUTO/.test(await mode('PIC-COBM')) && !/AUTO/.test(await mode('EIC-TM'))) { const e = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('EIC-TM'))); if (Math.abs(e - u.MW) < 2) { await H.T('auto', 'EIC-TM'); log('m' + m, 'EIC-TM', await mode('EIC-TM')); } }
+   /* OPERATOR_GUIDE 7.2 / 7.5 (PR-OPE-5003): MSF < 220 T/H = BU-CMD M.2013, HIC-BM and EIC-TM M by the logic, CCS out. The operator holds
+      MSP with HIC-BM M (P+D: k = 0.25 (123 - P) - 1.5 dP, max 1 %/min) and walks the TCS target down 1.5 MW/min only while MSP >= 121 and not falling */
+   if (phase === 'd45' && !/AUTO/.test(await mode('HIC-BM'))) {
+     const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const k = Math.max(-1, Math.min(1, 0.25 * (123 - u.Pms) - 1.5 * dP));
+     const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); if (Math.abs(k) >= 0.1) await H.T('man', 'HIC-BM', Math.max(0, b + k));
+     if (tgt == null) tgt = u.MW; if (u.cur < 0 && u.Pms >= 121 && dP >= -0.2 && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW) - 1.5); await H.T('tcs', 'loadup', { mw: tgt, rate: 1 }); }
+     if (m % 10 === 0) log('m' + m, 'BU-CMD by hand: HIC-BM ' + (b + k).toFixed(1) + ' %, TCS target ' + tgt.toFixed(1)); }
+   /* load: 150 held while the heaters go in and the masters return, then ULD 90, then 45 */
+   if (phase === 'heat' && m > 30 && /AUTO/.test(await mode('EIC-TM')) && u.MW > 147) { n150++; if (n150 >= 10) { phase = 'd90'; coalAt150 = u.Fc; await say('150 MW with heaters, ' + await heat()); await H.save(out.replace('.json', '-150hx.json')); await H.T('man', 'HIC-MWRL', 3); await H.T('man', 'HIC-ULD', 90); log('ULD 90'); } }
+   if (phase === 'd90' && Math.abs(u.MW - 90) < 2) { n90++; if (n90 >= 30) { phase = 'd45'; await say('90 MW held 30 min'); await H.save(out.replace('.json', '-90.json')); await H.T('man', 'HIC-ULD', 45); log('ULD 45'); } }
+   if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
+   if (m % 10 === 0) await say('m' + m + ' ' + phase + ' ' + (await heat()) + (process.env.VB ? ' ' + (await modes()) : ''));
+ }
+ const ok = (from === 'd45' || (coalAt150 != null && n90 >= 30)) && n45 >= 30 && lmax < 150;
+ console.log((ok ? 'PASS' : 'FAIL') + ' coal at 150 MW with heaters ' + (coalAt150 == null ? '-' : coalAt150.toFixed(1)) + ' T/H, 90 MW ' + n90 + ' min, 45 MW ' + n45 + ' min, drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
+ await H.browser.close(); process.exit(ok ? 0 : 1); })();
