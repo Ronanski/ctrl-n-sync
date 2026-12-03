@@ -93,7 +93,7 @@ const minAir = s => {
 };
 /* LOGGED DIFFERENCE (AOI 2026-11-28): FHI Fig 12 PA / SA are the air INTO the furnace (FHI mass balance MB-052: PAF outlet 388 T/H =
    furnace PA 354 + air heater seal leak 34); the DCS flows FICFA1071 / FICFA1081 (s.PA / s.SA) are measured at the fan side, before the
-   leak. Design leak at MCR: PA 34.0, SA 19.0 T/H (Howden L20 OMM sheet 16), taken in proportion to the flow (the same law as the model's
+   leak. Design leak at MCR: PA 34.0, SA 19.0 T/H (Howden L20 OMM sheet 17 (Technical Data 2.0)), taken in proportion to the flow (the same law as the model's
    leak). So the fan-side target is Fig 12 x (354 + 34) / 354 for PA, x (218 + 19) / 218 for SA, and the total adds both leaks */
 const LEAK = { pa: 34.0 / 354, sa: 19.0 / 218 };
 const leakAt = s => {
