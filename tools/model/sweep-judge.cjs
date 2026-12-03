@@ -79,6 +79,12 @@ const HB = C.hb,
      O2, and the row takes the flue gas balance at the air the logic gives (s.O2bal).
    The tolerances are not changed (docs/accept/part1-targets.json). Before this, the rows took max(Fig 12, logic) above the minimum air
    and Fig 7 for O2, so a model that gives exactly the logic air failed (the 100 % MCR total: 614 against Fig 12 + leak 648). */
+/* DESIGN-VS-DESIGN, LOGGED (team decision 2026-12-03, AOI docs/versions/updates/phase12-aoi-fan-meters.md): at MCR the DCS air
+   schedule and FHI differ by ~5 %. The DCS design base box (ABC-002 / ABC-006: coal 81 T/H at 4450 kcal/kg, total air 606, PA 380,
+   SA 200, FA 26 T/H) and S1-LN5 (616 T/H at BM 81, LMYP-1 #1-LINEAR.xls) set the FAN-SIDE air (FE-FA1071 / 1081 venturis on the fan
+   suction, K1AU3-A1-0-001 RA PD-052 / 053), so ~563 T/H reaches the furnace after the Howden seal leak (OMM Sheet 17). FHI P2S7 Fig 12
+   (coal 89 T/H at 3662 kcal/kg, Tab 3) needs 596 into the furnace. The logic is the set point source (rule), so the model runs on it;
+   the 150 MW bed 882 C, Fig 8 exit gas 858 C and SH spray 16 T/H follow from that air (J&L phi 0.85). No tolerance changed. */
 const MINAIR = { total: 446 };
 /* AOI 2026-11-29: the O2 trim sets O2 only while it can move: AUTO and its output inside the MV limits (1 % margin). At a stop the air is
    the LN5 / LN22 demand x the end of LN15 (or the 446 floor), and O2 is what that air gives. Old samples without O2mv: AUTO only */
