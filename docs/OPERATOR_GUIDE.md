@@ -180,4 +180,21 @@ Ito ang ginagawa ng **CHECK → M5 · Shutdown to bottle-up (buo)** (~5 min real
 
 **Sa dulo dapat:** MW 0, coal 0, oil 0, hangin 0, drum < 1.5 kg/cm2, tubig ≈ 100 °C, bed < 300 °C, lahat ng fans at BFP off: bottle-up / cold boiler, handa sa cold start-up (seksyon 0).
 
+## 9. Warm / Hot restart: mula sa trip save hanggang coal permit (PR-OPE-5002, simula sa may pressure)
+
+Simula: ang Warm o Hot save (physics mula sa 150 MW trip, bottled up: fans at condensate pumps naka-stop, drum ~110 ~ 125 kg/cm2, turbine trip naka-latch). Pagkatapos ng 9.8, tuloy sa hakbang 2 ~ 5 (coal, vacuum, bypass, roll, 45 MW, 150 MW) gaya ng Cold, pero ang blow-off ay humahawak sa pressure na nadatnan (hindi 40). Test: `tests/scenarios/phase12-cold/w1-warm-hot-light-off.cjs`.
+
+| # | Gawin | Permissive / drawing | Inaasahan |
+|---|---|---|---|
+| 9.1 | **ID fan:** DITL-25A REMOTE, line-up (HICHR1002A / B 100 %, FICFA1071 / 1081 100 %, PICFG108 13 %), START. Pagtakbo: **PICFG108A AUTO agad**, at **HICHR1002A / B balik AUTO**. | DITL-25A start interlock; ABC-008 M.0205 (PICFG108 MAN < 14 %). | Furnace sa SV −16. Kapag MAN 0 ang damper: +250 mmH2O, trip ng PA / SA fan. |
+| 9.2 | **SA fan, PA fan** (lube pump DITL-24, FA blower DITL-28A, SOV DITL-28C row 1 / 12), **BFWP A** kung naka-stop. | DITL-27A / 26A / 23A. | Tatlong fan tumatakbo. |
+| 9.3 | **Condensate:** **MV-MU1001 OPEN** (DITL-60), **condensate pump A START** (DITL-61A), LICCD1104 / LICCD1110A AUTO. Kapag bumababa ang hotwell sa ilalim ng −100 mm: **LICCD1104 MAN, bawasan 5 % kada hakbang** (hindi < 10 %), AUTO ulit kapag > 0 mm. | DITL-61A: LSLL-CD1110 (M.3211) = stop. Pagkatapos ng trip, parehong pump naka-stop (CONDENSATE PUMPS OUTLET PRESSURE LOW). | Kung walang pump, nauubos ang deaerator papunta sa boiler, BFWP walang tubig, drum L.L. |
+| 9.4 | **Drum level:** LICBR1001B **AUTO SV 0**. Kapag < 0 mm at bumababa: **MAN, +1 % kada 2 mm na bagsak** (hanggang +10 % kada hakbang); AUTO ulit kapag tumaas. | ABC-010 (start-up valve). | Sa light-off, 60 ~ 90 T/H steam agad sa ~110 kg/cm2: ang −60 mm / +5 % ng Cold ay kulang (L.L.). |
+| 9.5 | **Bias damper:** HIC-TADBS hanggang M.0507 (DITL-01 row 20). **Purge** (DITL-02), **RESET FIRST OUT** (DITL-05). | DITL-01 purge permissive. | MFT reset. |
+| 9.6 | **Burner A ~ D:** plant air, DOP A, HICDO1012 50, PICDO1008 AUTO. Bawat burner: **S.A. damper FICFA1043x 16 %** (ignition position ZS1), oil FCV 25 %, **SA fan pataas hanggang FICFA1081 ≥ 230 T/H at BURNER x SEC. AIR FLOW < 18.7 % = 0** (DITL-14 row 22), tapos ON P.B. (DITL-09). | ABC-003A M.3128 (FIFA1043 < 12.155 T/H); ignition air 14.36 T/H (M&S 1612 13-4-73). | Burner IN SERVICE (DITL-10). |
+| 9.7 | **Oil** sa saturation rate ≤ 100 °C/h hanggang bed > 700 °C at coal permit (DITL-19 row 16 / 17). Blow-off PICMS1002 AUTO. | FHI Fig 1. | Coal permit. |
+| 9.8 | **Turbine:** sa hakbang 4, pindutin ang **TURBINE RESET** (TCS TA-1) kapag wala nang trip input (oil pressure, HP exhaust temp), saka ATS AUTO. | TCS TA-1 / TA-9. | Kung hindi, hindi nananatili ang ATS AUTO, hindi umiikot ang turbine. |
+
+Sa 45 MW (hakbang 4): ang coal ay hinahawakan sa 123 kg/cm2 gamit ang trim ng 5.6 (0.03 T/H kada kg/cm2 sa ilalim ng 123, bawas 0.5 T/H kada kg/cm2/min ng akyat, ±1 T/H kada minuto), at lilipat lang sa hakbang 5 kapag steady na ang MSP 10 min (123 ±3, < 0.3 kg/cm2/min).
+
 Sanggunian: `docs/versions/v2.2.0/DRAWING_TRACE.md` (bawat permissive, net at drawing), `docs/versions/v2.2.0/CHECK_M2_M3.md` (mga tseke), `document-references/procedure-start-up-PR-OPE-5002-02.docx`, `procedure-normal-shutdown-PR-OPE-5003-01.docx`, `procedure-shutdown-to-bottle-up-PR-OPE-5004-01.docx`, `docs/hmi/OPERATING_POINTS.md` (4.PNG / 03.png / 02.png).

@@ -179,8 +179,14 @@ const html =
     await T('man', 'FICDO1043A', 25);
     await T('man', 'HICDO1012', 50);
     await T('auto', 'PICDO1008');
-    await T('man', 'FICFA1081', 16);
     await run(120);
+    /* the burner air is a branch of the SA header (its ignition air 14.36 T/H, M&S 1612 13-4-73, needs the SA header near its design
+       flow): the SA fan vane up, 4 % a step, until BURNER A SEC. AIR FLOW < 18.7 % (DITL-14 row 22) clears */
+    for (let v = 16; v <= 80; v += 4) {
+      await T('man', 'FICFA1081', v);
+      await run(20);
+      if ((await rows('DITL-14', [22])) === '0') break;
+    }
     const rI = await page.evaluate(() => { const a = S.sheets.find(x => /DITL-07$/.test(x.name)); return (DUI.outs(a) || []).find(q => /PERMISSION TO START BURNER A/.test(q.name)).row; }),
       pB = await page.evaluate(r => ((WORLD.live = true), (LS_OP.interlock('DITL-07@' + r).miss || []).map(m => m.no + ' ' + m.svc)), rI),
       sdC = await dOut('DITL-14', 'SHUTDOWN COMMAND · 10-20');

@@ -17,7 +17,9 @@
  const tags = ['PICHR1003', 'PICHR1391', 'FICFW1007', 'LICBR1001', 'FIC-CF', 'FIC-CM', 'HS-COAL', 'FICFA1071', 'FICFA1081', 'AICFG112', 'PIC-COBM', 'HIC-BM', 'EIC-TM', 'HIC-ULD', 'TICBR1130', 'TICBR1140', 'TICBR1150', 'TICMS1004', 'TICHR1002', 'PICFG108'];
  const modes = async () => (await Promise.all(tags.map(async t => t + ' ' + (await mode(t))))).join(', ');
  const say = async w => { const u = await U(); console.log(w + ' | MW ' + u.MW.toFixed(1) + ' MSP ' + u.Pms.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' Qs ' + u.Qs.toFixed(0) + ' Qfw ' + u.Qfw.toFixed(0) + ' coal ' + u.Fc.toFixed(1) + ' lvl ' + (await lvl()).toFixed(0) + ' MST ' + (await pv('TICMS1004')).toFixed(0) + ' RHT ' + (await pv('TICHR1002')).toFixed(0) + ' O2 ' + (await pv('AICFG112')).toFixed(1) + ' step ' + u.step + '/' + u.cur + ' ' + String(u.hold || '').slice(0, 60)); };
-const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto', 'TICHR1002A', 538);
+/* both RH / SH gas bias dampers in AUTO (Hot 2026-12-04: HICHR1002B left MANUAL 100 % kept HICHR1002A out of AUTO, RH 500 C and the
+   turbine at its valve limit, 145 MW) */
+const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 'HICHR1002A', 0); await H.T('auto', 'TICHR1002A', 538);
     const r = await H.page.evaluate(() => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith('DITL-35')); for (let i = 0; i < 30; i++) { let n = ''; try { n = DREAD.inName(sd, i); } catch (e) {} if (/OPEN/.test(n) && !/COMMAND|OPENED/.test(n) && /M\.\d/.test(n)) return i; } return -1; });
     const p = r >= 0 ? await H.press('DITL-35', r) : 'no OPEN PB'; await H.run(30); await H.T('auto', 'TICHR1002', 541);
     return 'DITL-35 row ' + r + ' ' + p + ' | ' + (await H.g('HICHR1002A')) + ' ' + (await H.g('TICHR1002A')) + ' ' + (await H.g('TICHR1002')); };

@@ -31,5 +31,18 @@ module.exports = async (html, sp) => {
        PA (FICFA1071) is raised first to > 230 T/H (above the 220 T/H LOW alarm, M.3130), +2 % a minute (2026-12-04: PA 187 T/H, MFT) */
     if (inS.length === 1) { const pa = await g('FICFA1071'); const pv = parseFloat(pa.split(' ')[1]); if (!(pv > 230)) { const mv = parseFloat(pa.split('/')[2]) || 0; if (/MAN/.test(pa)) await T('man', 'FICFA1071', mv + 2); return 'PA first: ' + pa; } }
     const [b, sfx] = inS[0]; bOff = m; return 'burner ' + b + ' OFF P.B. ' + (await press('DITL-09' + sfx, 10)) + ', bed ' + tb.toFixed(0) + ' C'; };
-  return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut };
+  /* the boiler trip causes that stand now (the SER outputs of the MFT sheets DITL-03B ~ 03H): the first-out panel keeps the first cause
+     only, so after a restart from a trip it still shows the TURBINE TRIP of that trip while the turbine stays tripped */
+  const why = () => page.evaluate(() => { const r = []; for (const a of S.sheets.concat(WORLD.inst || [])) { if (!/DITL-03[B-H]$/.test(a.name)) continue;
+    for (const q of DUI.outs(a) || []) if (/SER|IRP/.test(q.name) && DUI.outVal(a, q.row) === 1) r.push(a.name.replace(/^.*?(DITL)/, '$1') + ' ' + q.name.replace(/^Output row \d+ · /, '')); } return r.join(', ') || 'none standing'; });
+  /* burners C and D ON P.B. (DITL-09 #C / #D row 8) only when the burner is not yet IN SERVICE (DITL-10): Warm / Hot restarts light all
+     four in w1-warm-hot-light-off.cjs */
+  const lightCD = async () => { for (const m of ['#C', '#D']) if (await page.evaluate(m => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith('DITL-10 ' + m)); const o = a && (DUI.outs(a) || []).find(q => /BURNER . IN SERVICE/.test(q.name)); return !(o && DUI.outVal(a, o.row) === 1); }, m)) { await press('DITL-09 ' + m, 8); await run(90); } };
+  /* hotwell guard (Hot restart 2026-12-04): after the trip the hotwell stands low; condensate pump A with the deaerator level valve
+     LICCD1104 in AUTO at 100 % empties it to LSLL-CD1110 (M.3211) and the pump stops (DITL-61A), then the deaerator empties into the
+     boiler. The operator throttles LICCD1104 by hand while the hotwell falls below -100 mm (5 % a step, not under 10 %) and gives it
+     back to AUTO above 0 mm; the make-up (LCV-MU1110 AUTO, MV-MU1001 open) fills the hotwell */
+  const hwGuard = async () => { const [hw, mv, md] = await page.evaluate(() => [AN_CYC.levels().hw, +LS_LIVE.mvOf(LS_LIVE.fp('LICCD1104')), LS_LIVE.modeOf(LS_LIVE.fp('LICCD1104'))]);
+    if (hw < -100 && mv > 10) await T('man', 'LICCD1104', Math.max(10, mv - 5)); else if (hw > 0 && /MAN/.test(md)) await T('auto', 'LICCD1104'); };
+  return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };
