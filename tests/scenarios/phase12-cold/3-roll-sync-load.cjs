@@ -15,7 +15,7 @@
    else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); } };
  const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
  const say = async w => console.log(w + ' ' + await H.st() + ' | lvl ' + (await lv()).toFixed(0) + ' drn ' + (H.op||0) + ' ' + await H.g('PICFG108') + ' | lv ' + JSON.stringify(await H.page.evaluate(() => { const y = AN_CYC.levels(); for (const k in y) y[k] = Math.round(y[k]); return y; })) + ' fwQp ' + (await H.page.evaluate(() => AN.unit.fwQp.toFixed(0))) + ' | coalOK ' + ((await H.ins('DITL-19')).match(/15:[^|]*=(\d)/) || [])[1]);
- const stop = async w => { console.log('MFT during ' + w + ': ' + await fo()); await H.browser.close(); process.exit(1); };
+ const stop = async w => { console.log('MFT during ' + w + ': ' + await fo() + ' | TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + ' | ' + await H.st()); await H.browser.close(); process.exit(1); };
  await H.run(10); await H.page.evaluate(() => AN.field('lhd', 0));
  // B: four burners, oil valves 50 %, ID fan AUTO above its 14 % force-manual limit
  for (const m of ['#C', '#D']) { await H.press('DITL-09 ' + m, 8); await H.run(90); }

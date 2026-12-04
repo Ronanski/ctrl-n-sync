@@ -27,6 +27,7 @@
  const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
  let rb = 85, lpOn = 1, roll = 1, exc = null, sync = 1, load = 1, cl = 20, lvA = 0;
  for (let m = 1; m <= 600; m++) { if (!(await go(60))) await stop('D' + m); await cep();
+   { const b = await H.burnersOut(m); if (b) console.log('D' + m + 'm ' + b); } /* OPERATOR_GUIDE 2.6: the burners still in go out once the bed is > 750 C */
    const u = await U();
    if (!lpOn && u.cdP < 0.16 || (m === 1)) { await H.T('auto', 'PICHR1003', 7.6); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }
    if (lpOn && rb > 0 && u.Prh < 8.2) { rb = Math.max(0, rb - 5); await H.T('man', 'PICHR1391', rb); }

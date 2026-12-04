@@ -18,5 +18,14 @@ module.exports = async (html, sp) => {
   const g = t => page.evaluate(t => { try { const f = LS_LIVE.fp(t); return t + ' ' + (+LS_LIVE.pvOf(f)).toFixed(1) + '/' + (+LS_LIVE.svOf(f)).toFixed(1) + '/' + (+LS_LIVE.mvOf(f)).toFixed(1) + LS_LIVE.modeOf(f); } catch (e) { return t + ' ?'; } }, t);
   const st = () => page.evaluate(() => { const U = AN.unit; return `t ${(U.t / 60).toFixed(0)}min Tb ${U.Tb.toFixed(0)} Pd ${U.Pd.toFixed(1)} Pms ${U.Pms.toFixed(1)} Qs ${U.Qs.toFixed(0)} ms ${U.ms.toFixed(0)} oil ${(U.oilF || 0).toFixed(2)} Fc ${U.Fc.toFixed(1)} MW ${U.MW.toFixed(1)} tb ${U.tb.st} rpm ${U.tb.rpm.toFixed(0)} vac ${(+U.vac).toFixed(2)}`; });
   const save = f => page.evaluate(() => ({ kf: AN.engState.capture(), kd: ditlCapture(), ver: '' })).then(o => fs.writeFileSync(f, JSON.stringify(o)));
-  return { browser, page, errs, run, T, press, outs, ins, g, st, save };
+  /* OPERATOR_GUIDE 2.6 (PR-OPE-5002): with coal in and bed > 750 C (start of retract at 700, all out above 750), the start-up burners go
+     out one by one, order A, D, B, C: "OFF" P.B. on DITL-09 (row 10, M.0119 / M.1719 / M.0219 / M.1619). The burner shutdown sequence
+     closes the oil valves and purges the gun. One every 5 min (call once a minute with the minute). Returns a log text or ''. */
+  let bOff = -99;
+  const burnersOut = async m => { if (m - bOff < 5) return ''; const tb = await page.evaluate(() => AN.unit.Tb); if (tb <= 750) return '';
+    for (const b of ['A', 'D', 'B', 'C']) { const sfx = b === 'A' ? '' : ' #' + b;
+      const on = await page.evaluate(sfx => { const x = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith('DITL-10' + sfx)); for (let i = 0; i < 30; i++) { let n = ''; try { n = DREAD.inName(x, i); } catch (e) {} if (/BURNER . IN SERVICE/.test(n)) return DUI.rowVal(x, i) ? 1 : 0; } return 0; }, sfx);
+      if (on) { bOff = m; return 'burner ' + b + ' OFF P.B. ' + (await press('DITL-09' + sfx, 10)) + ', bed ' + tb.toFixed(0) + ' C'; } }
+    return ''; };
+  return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut };
 };
