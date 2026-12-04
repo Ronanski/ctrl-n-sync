@@ -35,6 +35,7 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
  for (let m = 1; m <= 900; m++) {
+   { const b = await H.burnersOut(m); if (b) log('m' + m, b); } /* OPERATOR_GUIDE 2.6: no start-up burner left in service under coal */
    await H.run(60); if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ')); break; }
    const u = await U(); u.m = m; if (u.st !== 'load') { console.log('turbine left load at minute ' + m + ': ' + u.st + ' ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip))); break; }
    const l = await lvl(); lmax = Math.max(lmax, Math.abs(l));

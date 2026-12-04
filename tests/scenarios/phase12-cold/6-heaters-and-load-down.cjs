@@ -26,7 +26,7 @@
    /* the REMOTE status reaches the OPEN logic on the next scan: run 3 s before the press */
    await H.run(3); return r0 >= 0 ? 'row ' + r0 + ' ' + (await H.press(d, r0)) : 'no OPEN PB'; };
  const heat = () => H.page.evaluate(() => { const U = AN.unit; return 'DA ' + (U.da ? U.da.T.toFixed(0) : '?') + ' C, HPH out ' + U.hpT2 + ' C, MOV ' + JSON.stringify(U.hpMov) + ' coal ' + U.Fc.toFixed(1) + ' O2 ' + (+U.o2v).toFixed(1); });
- let lmax = 0, n150 = 0, n90 = 0, n45 = 0, phase = 'heat', done = {}, coalAt150 = null, tgt = null;
+ let pLo = 1e9, pHi = -1e9, lmax = 0, n150 = 0, n90 = 0, n45 = 0, phase = 'heat', done = {}, coalAt150 = null, tgt = null;
  /* resume (argv[5] = 'd45'): start from the 90 MW save of this stage (heaters, RH and 90 MW for 30 min already passed there) */
  const from = process.argv[5] || ''; if (from === 'd45') { phase = 'd45'; await H.T('man', 'HIC-ULD', 45); log('ULD 45 (resume from the 90 MW save)'); }
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
@@ -53,18 +53,21 @@ log('RH temperature', await rhAuto());
    if (/REM/.test(await mode('FIC-CM')) && !/AUTO/.test(await mode('PIC-COBM')) && Math.abs(u.Pms - 123) < 3 && u.Qs > 230 && (await adr('M.2013')) === 0) { await H.T('auto', 'PIC-COBM', 123); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); log('m' + m, 'boiler master', await H.g('PIC-COBM'), 'HIC-BM ' + (await mode('HIC-BM')), 'I.0082 ' + (await adr('I.0082'))); }
    if (/AUTO/.test(await mode('PIC-COBM')) && !/AUTO/.test(await mode('EIC-TM'))) { const e = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('EIC-TM'))); if (Math.abs(e - u.MW) < 2) { await H.T('auto', 'EIC-TM'); log('m' + m, 'EIC-TM', await mode('EIC-TM')); } }
    /* OPERATOR_GUIDE 7.2 / 7.5 (PR-OPE-5003): MSF < 220 T/H = BU-CMD M.2013, HIC-BM and EIC-TM M by the logic, CCS out. The operator holds
-      MSP with HIC-BM M (P+D: k = 0.25 (123 - P) - 1.5 dP, max 1 %/min) and walks the TCS target down 1.5 MW/min only while MSP >= 121 and not falling */
+      MSP with HIC-BM M and walks the TCS target down 1.5 MW/min only while MSP is inside 123 +- 3 and steady (|dP| < 0.5 a minute).
+      HIC-BM moves on the pressure RATE: k = 0.05 (123 - P) - 1.0 dP a minute, max 1 %. The drum pressure integrates heat in minus steam out,
+      and the CFB bed answers a coal move only after ~10 ~ 15 min (HIC-BM held at 45 MW: bed 824 -> 783 C in 20 min, MSP -1.2 a minute);
+      a rule on the pressure itself (k = 0.25 (123 - P) - 1.5 dP, run e) kept turning past the target: MSP 115 ~ 130 at 45 MW. */
    if (phase === 'd45' && !/AUTO/.test(await mode('HIC-BM'))) {
-     const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const k = Math.max(-1, Math.min(1, 0.25 * (123 - u.Pms) - 1.5 * dP));
+     const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const k = Math.max(-1, Math.min(1, 0.05 * (123 - u.Pms) - 1.0 * dP));
      const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); if (Math.abs(k) >= 0.1) await H.T('man', 'HIC-BM', Math.max(0, b + k));
-     if (tgt == null) tgt = u.MW; if (u.cur < 0 && u.Pms >= 121 && dP >= -0.2 && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW) - 1.5); await H.T('tcs', 'loadup', { mw: tgt, rate: 1 }); }
+     if (tgt == null) tgt = u.MW; if (u.cur < 0 && Math.abs(u.Pms - 123) < 3 && Math.abs(dP) < 0.5 && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW) - 1.5); await H.T('tcs', 'loadup', { mw: tgt, rate: 1 }); }
      if (m % 10 === 0) log('m' + m, 'BU-CMD by hand: HIC-BM ' + (b + k).toFixed(1) + ' %, TCS target ' + tgt.toFixed(1)); }
    /* load: 150 held while the heaters go in and the masters return, then ULD 90, then 45 */
    if (phase === 'heat' && m > 30 && /AUTO/.test(await mode('EIC-TM')) && u.MW > 147) { n150++; if (n150 >= 10) { phase = 'd90'; coalAt150 = u.Fc; await say('150 MW with heaters, ' + await heat()); await H.save(out.replace('.json', '-150hx.json')); await H.T('man', 'HIC-MWRL', 3); await H.T('man', 'HIC-ULD', 90); log('ULD 90'); } }
    if (phase === 'd90' && Math.abs(u.MW - 90) < 2) { n90++; if (n90 >= 30) { phase = 'd45'; await say('90 MW held 30 min'); await H.save(out.replace('.json', '-90.json')); await H.T('man', 'HIC-ULD', 45); log('ULD 45'); } }
-   if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
+   if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; pLo = Math.min(pLo, u.Pms); pHi = Math.max(pHi, u.Pms); if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
    if (m % 10 === 0) await say('m' + m + ' ' + phase + ' ' + (await heat()) + (process.env.VB ? ' ' + (await modes()) : ''));
  }
  const ok = (from === 'd45' || (coalAt150 != null && n90 >= 30)) && n45 >= 30 && lmax < 150;
- console.log((ok ? 'PASS' : 'FAIL') + ' coal at 150 MW with heaters ' + (coalAt150 == null ? '-' : coalAt150.toFixed(1)) + ' T/H, 90 MW ' + n90 + ' min, 45 MW ' + n45 + ' min, drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
+ console.log((ok ? 'PASS' : 'FAIL') + ' coal at 150 MW with heaters ' + (coalAt150 == null ? '-' : coalAt150.toFixed(1)) + ' T/H, 90 MW ' + n90 + ' min, 45 MW ' + n45 + ' min (MSP ' + pLo.toFixed(1) + ' ~ ' + pHi.toFixed(1) + '), drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
  await H.browser.close(); process.exit(ok ? 0 : 1); })();
