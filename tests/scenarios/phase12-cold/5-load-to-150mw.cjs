@@ -36,7 +36,9 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto
        81 -> 189 C in 7 min) is +30 % steam at the same coal; the pressure shows it only minutes later, then the drum shrinks to L.L.
        Coal follows (h_s - h_fw new) / (h_s - h_fw old), h_fw ~ 4.2 kJ/kg K x T, h_s ~ 2690 kJ/kg (saturated steam ~120 kg/cm2) */
     const ff = u.Fc * ((2690 - 4.2 * tfw) / (2690 - 4.2 * tfw0) - 1);
-    return Math.max(-4, Math.min(2, 0.06 * (123 - u.Pms) - 1.2 * dp + ff)); }
+    /* the pressure feedback is small and clamped +-1 T/H a minute (the coal shows in MSP only ~10 ~ 15 min later: Kp 1.2 per kg/cm2/min
+       cut the coal 37 -> 22 in 10 min and MSP swung 126 -> 110 -> 131, drum L.L., 2026-12-04); the heater heat step stays outside the clamp */
+    return Math.max(-1, Math.min(1, 0.03 * (123 - u.Pms) - 0.5 * dp)) + ff; }
    if (u.m % 3) return 0; if (u.Pms > 126 && dp > -0.3) return -0.5; if (u.Pms < 118 && dp < 0.3) return 0.5; return 0; };
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
@@ -81,7 +83,9 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto
      const dq = u.Pms - (H.tP ?? u.Pms); H.tP = u.Pms; const r = u.cur < 0 && u.Pms >= 121 && dq >= 0 && tgt < u.MW + 3 ? 1.5 : 0; if (r) { tgt = Math.min(150, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: 1 }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
      /* HIC-BM by the pressure error and its rate each minute (+1.5 / -1 % at most); lowered only above 126 (OPERATOR_GUIDE 5.6: near the
         minimum air a lower HIC-BM cuts the fuel demand at LN40). With the heaters in, +0.5 % every 2 min let MSP fall to 96 */
-     const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; let kb = Math.max(-1, Math.min(1.5, 0.25 * (123 - u.Pms) - 1.5 * dp)); if (kb < 0 && u.Pms < 126) kb = 0;
+     const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; /* the stage 6 rate rule (BU-CMD, MSP 121.5 ~ 128.6): 0.25 / 1.5 lifted the coal 30 -> 46 T/H in 10 min at MSP 116 and the drum went
+        L.L. (2026-12-04): the coal shows in MSP only after ~10 ~ 15 min */
+     let kb = Math.max(-1, Math.min(1, 0.05 * (123 - u.Pms) - 1.0 * dp)); if (kb < 0 && u.Pms < 126) kb = 0;
      if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', b + kb); } }
    /* spray water shut-off valves DITL-32 / 32 #B (1st stage) and DITL-33 / 33 #B (2nd stage) OPEN P.B.: closed, they hold the spray
       controllers in MANUAL (ABC-011 M.0234 = I.0011 AND I.0091 = SOV CLOSED). The OPEN P.B. is the operator's way here (AUTO is a held CRT
