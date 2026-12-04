@@ -883,7 +883,20 @@ function anProcStep(S, dt) {
       },
       xe = xsl.map(x => xg(x)(xcmd(x))),
       xa = xe,
-      eff = c => (pr.sg * (pr.Ka || pr.K) * (c - um)) / 100 + xe.reduce((a, x) => a + x, 0);
+      /* the start-up burner hot SA damper (FICFA1043A ~ D): flow through the damper, % of the transmitter range, from the two points the
+         docs give (YUA reads 2026-12-04, /mnt/project-files/phase12/burner-sa-damper-reads.md): closed = no air; the igniting position
+         ZS1 (DCS band M.3124 14 ~ 18 %, its middle 16 %) = the ignition air of the burner, 11105 Nm3/h = 14.36 T/H (M&S oil-air ratio
+         curve 1612 13-4-73 Rev 0, ignition point 799 kg/h oil); fully open = the top of the range 65 T/H (FE-FA1043 pitot, FHI
+         instrument list; the generic range rule). Straight between the points (NO-SOURCE: no damper curve or Cv in the HMT manual).
+         At the SA design flow (source.js sar = 1); the SA header scales it */
+      bnr = /^FICFA1043/.test(String((b.txt || [])[1] || '')) && b.p.lt === 'flow',
+      dmp = c => {
+        if (!bnr) return c;
+        const x = Math.max(0, Math.min(100, c)),
+          q = x <= 16 ? (14.36 * x) / 16 : 14.36 + ((lo + span - 14.36) * (x - 16)) / 84;
+        return (100 * (q - lo)) / span;
+      },
+      eff = c => (pr.sg * (pr.Ka || pr.K) * (dmp(c) - um)) / 100 + xe.reduce((a, x) => a + x, 0);
     /* no anchor yet: none (the HMI screen table is removed, Phase 11 Rule 0). An anchor that a start state still carries from the
        first 150 MW load (src '150 MW load': PV / MV of the plant HMI transmitters of that day) is taken again at the physics-settled
        start, here and now (bumpless: the anchor offset below is fixed at the PV the model has now) */
@@ -929,6 +942,16 @@ function anProcStep(S, dt) {
           pr.hop = { mv: plo, pv: lo, src: 'fan design line', dyn: 1 };
         }
       }
+    }
+    /* Phase 12 Warm / Hot restart (2026-12-04): a start-up burner hot SA damper (FICFA1043A ~ D) is a branch of the secondary air header
+       (source.js: its flow follows the SA fan and the SA flow), so its line goes through no air at the closed damper, as the fan design
+       line. Anchored at a save point instead, the line kept the air of that moment: the Warm / Hot save points are bottled-up trips
+       (fans stopped, damper 16 % with 0 T/H), so after the restart the damper at its ignition position 16 % read 0.1 T/H, BURNER x SEC.
+       AIR FLOW < 18.7 % (DITL-14 row 22, M.3128) held the SHUTDOWN COMMAND and no burner could light. The flow per opening is dmp()
+       above (gain 1: dmp gives the % of range) */
+    if (bnr && !(pr.hop && pr.hop.src === 'damper design line')) {
+      pr.Ka = 1;
+      pr.hop = { mv: b.p.lo == null ? 0 : b.p.lo, pv: lo, src: 'damper design line', dyn: 1 };
     }
     const ss0 = c => lo + span * (0.5 + eff(c)),
       /* the anchor offset: the PV of the anchor less the generic line and, for the settled start, less the terms the line adds on top
