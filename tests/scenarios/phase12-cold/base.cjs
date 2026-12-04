@@ -23,9 +23,13 @@ module.exports = async (html, sp) => {
      closes the oil valves and purges the gun. One every 5 min (call once a minute with the minute). Returns a log text or ''. */
   let bOff = -99;
   const burnersOut = async m => { if (m - bOff < 5) return ''; const tb = await page.evaluate(() => AN.unit.Tb); if (tb <= 750) return '';
-    for (const b of ['A', 'D', 'B', 'C']) { const sfx = b === 'A' ? '' : ' #' + b;
+    const inS = []; for (const b of ['A', 'D', 'B', 'C']) { const sfx = b === 'A' ? '' : ' #' + b;
       const on = await page.evaluate(sfx => { const x = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith('DITL-10' + sfx)); for (let i = 0; i < 30; i++) { let n = ''; try { n = DREAD.inName(x, i); } catch (e) {} if (/BURNER . IN SERVICE/.test(n)) return DUI.rowVal(x, i) ? 1 : 0; } return 0; }, sfx);
-      if (on) { bOff = m; return 'burner ' + b + ' OFF P.B. ' + (await press('DITL-09' + sfx, 10)) + ', bed ' + tb.toFixed(0) + ' C'; } }
-    return ''; };
+      if (on) inS.push([b, sfx]); }
+    if (!inS.length) return '';
+    /* the last burner: with all oil valves closed, PRIMARY AIR FLOW L.L. (ABC-007 n72 < 200 T/H, TON 5 s, M.3131 -> DITL-03F row 17) is an MFT.
+       PA (FICFA1071) is raised first to > 230 T/H (above the 220 T/H LOW alarm, M.3130), +2 % a minute (2026-12-04: PA 187 T/H, MFT) */
+    if (inS.length === 1) { const pa = await g('FICFA1071'); const pv = parseFloat(pa.split(' ')[1]); if (!(pv > 230)) { const mv = parseFloat(pa.split('/')[2]) || 0; if (/MAN/.test(pa)) await T('man', 'FICFA1071', mv + 2); return 'PA first: ' + pa; } }
+    const [b, sfx] = inS[0]; bOff = m; return 'burner ' + b + ' OFF P.B. ' + (await press('DITL-09' + sfx, 10)) + ', bed ' + tb.toFixed(0) + ' C'; };
   return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut };
 };
