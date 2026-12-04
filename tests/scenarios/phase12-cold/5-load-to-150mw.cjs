@@ -11,7 +11,7 @@
  const adr = (a, sh) => H.page.evaluate(([a, sh]) => { for (const s of AN.sheets) { if (sh && s.name !== sh) continue; const T = s.S; if (!T) continue; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === a) return +T.rt.v[n]; } return null; }, [a, sh]);
  /* a CRT push button of an analog sheet (hmi-mock.js data-apb): the input of that address at 1 for 2.5 s of plant time, then 0 */
  const apb = async (sh, a) => { const set = x => H.page.evaluate(([sh, a, x]) => { const T = AN.sheets.find(s => s.name === sh).S; let k = 0; for (const n of T.ext) { const t = T.lab[n] && String(T.lab[n].t).trim(); if (t === a && T.rt.force[n] === undefined) { T.rt.ext[n] = x; k++; } } AN.settle(); return k; }, [sh, a, x]); const k = await set(1); await H.run(2.5); await set(0); return k; };
- const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc }; });
+ const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc, Tfw: parseFloat(U.hpT2) || 0 }; });
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  const lvl = () => pv('LICBR1001');
  const tags = ['PICHR1003', 'PICHR1391', 'FICFW1007', 'LICBR1001', 'FIC-CF', 'FIC-CM', 'HS-COAL', 'FICFA1071', 'FICFA1081', 'AICFG112', 'PIC-COBM', 'HIC-BM', 'EIC-TM', 'HIC-ULD', 'TICBR1130', 'TICBR1140', 'TICBR1150', 'TICMS1004', 'TICHR1002', 'PICFG108'];
@@ -31,7 +31,12 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto
     3 min, and none while the pressure already moves the right way (> 0.3 kg/cm2 a minute) */
  const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (H.hx) { /* while the heaters go in (a large, slow heat step): coal by the
      pressure RATE each minute (as stage 6 under BU-CMD: a coal move shows in MSP only after ~10 ~ 15 min, a rule on the pressure itself
-    swung MSP 128 -> 112 and the drum to L.L. with the burners out, 2026-12-04), +-2 T/H at most */ return Math.max(-2, Math.min(2, 0.06 * (123 - u.Pms) - 1.2 * dp)); }
+    swung MSP 128 -> 112 and the drum to L.L. with the burners out, 2026-12-04), +-2 T/H at most */ const tfw = u.Tfw, tfw0 = H.tF ?? tfw; H.tF = tfw;
+    /* plus the heat each kg of feedwater no longer needs: steam per coal rises as (h_steam - h_fw) falls. A heater step (HPH No.1: feedwater
+       81 -> 189 C in 7 min) is +30 % steam at the same coal; the pressure shows it only minutes later, then the drum shrinks to L.L.
+       Coal follows (h_s - h_fw new) / (h_s - h_fw old), h_fw ~ 4.2 kJ/kg K x T, h_s ~ 2690 kJ/kg (saturated steam ~120 kg/cm2) */
+    const ff = u.Fc * ((2690 - 4.2 * tfw) / (2690 - 4.2 * tfw0) - 1);
+    return Math.max(-4, Math.min(2, 0.06 * (123 - u.Pms) - 1.2 * dp + ff)); }
    if (u.m % 3) return 0; if (u.Pms > 126 && dp > -0.3) return -0.5; if (u.Pms < 118 && dp < 0.3) return 0.5; return 0; };
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
@@ -57,7 +62,11 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto
    if (m === 2) await once('coal', async () => { await H.T('man', 'HS-COAL', 33.1); for (const f of 'ABC') await H.T('auto', 'FICCL1061' + f); await H.run(3); await H.T('auto', 'FIC-CF', await pv('FIC-CF')); return (await H.g('HS-COAL')) + ' ' + (await H.g('FIC-CF')) + ' ' + (await H.g('FIC-CM')); });
    /* while FIC-CF is LOCAL the coal is its SV, by hand: Fig 1 rate (<= 1 kg/cm2 a minute) towards MSP 123 */
    if (done.coal && !done.cf) { const k = slow(u); if (k) await H.T('auto', 'FIC-CF', num(await H.g('FIC-CF'), 1) + k); }
-   H.hx = m < 40; /* the coal / air masters wait until the heaters are in and settled (m 40) */
+   if (process.env.DBG && m >= 40 && m <= 80) console.log('  dbg m' + m, 'P ' + u.Pms.toFixed(1), 'Qs ' + u.Qs.toFixed(0), 'coal ' + u.Fc.toFixed(1), 'lvl ' + (await lvl()).toFixed(0), await H.g('FIC-CF'), await H.g('FIC-CM'), await H.g('PICMS1006'), await heat());
+   /* the coal / air masters wait until the heaters are in (last MOV at m23) AND the pressure has settled: 123 +- 3 and |dP| < 0.3 a minute for
+      5 minutes. A fixed minute 40 handed over at MSP 126 and falling 2 a minute with the coal at 22 T/H: MSP 84, then 135, drum L.L. (2026-12-04) */
+   { const dq = u.Pms - (H.hP ?? u.Pms); H.hP = u.Pms; H.hs = m >= 30 && Math.abs(u.Pms - 123) < 3 && Math.abs(dq) < 0.3 ? (H.hs || 0) + 1 : 0; if (H.hs >= 5) H.hxDone = 1; }
+   H.hx = !H.hxDone;
    if (m >= 40 && !done.tadbs) { const v = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-TADBS'))); if (Math.abs(v) > 0.5) await H.T('man', 'HIC-TADBS', v > 0 ? Math.max(0, v - 5) : Math.min(0, v + 5)); else await once('tadbs', async () => H.g('HIC-TADBS')); }
    if (done.tadbs && !done.air) await once('air', async () => { await H.T('rem', 'FICFA1071'); await H.T('rem', 'FICFA1081'); await H.T('man', 'AICFG112', 50); await H.run(30); return (await H.g('FICFA1071')) + ' ' + (await H.g('FICFA1081')); });
    if (done.air && !done.cf) await once('cf', async () => { await H.T('rem', 'FIC-CF'); await H.run(30); return (await H.g('FIC-CF')) + ' ' + (await H.g('FIC-CM')); });
