@@ -19,7 +19,9 @@
  await H.run(10); await H.page.evaluate(() => AN.field('lhd', 0));
  // B: four burners, oil valves 50 %, ID fan AUTO above its 14 % force-manual limit
  for (const m of ['#C', '#D']) { await H.press('DITL-09 ' + m, 8); await H.run(90); }
- await H.T('auto', 'LICBR1001B', 0); H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
+ /* resume-safe (2026-12-04): a save already on the main valve (LICBR1001A AUTO) keeps it; forcing the start-up valve AUTO as well made
+    the two valves fight (level +-145 mm, L.L.) */
+ const onA = /AUTO/.test(await H.g('LICBR1001A')); if (!onA) await H.T('auto', 'LICBR1001B', 0); else H.noB = 1; H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
 
  H.vm = 0;
  const P = () => H.page.evaluate(() => AN.unit);
@@ -27,8 +29,8 @@
  
  const cep = async () => { if (await H.page.evaluate(() => /RUNNING[^|]*=0/.test(''))) return; const o = await H.outs('DITL-61A', 'A RUNNING'); if (/=0$/.test(o) && await H.page.evaluate(() => AN_CYC.levels().hw > -150)) console.log('CEP A start', await H.press('DITL-61A', 1)); };
  const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
- let rb = 85, lpOn = 1, roll = null, exc = null, sync = null, load = null, cl = 10, lvA = 0;
- for (let m = 1; m <= 600; m++) { if (!(await go(60))) await stop('D' + m); await cep();
+ let rb = 85, lpOn = 1, roll = null, exc = null, sync = null, load = null, cl = parseFloat((await H.g('FICCL1061A')).split('/')[2]) || 10, lvA = onA ? 1 : 0;
+ for (let m = 1; m <= 900; m++) { if (!(await go(60))) await stop('D' + m); await cep();
    const u = await U();
    if (!lpOn && u.cdP < 0.16 || (m === 1)) { await H.T('auto', 'PICHR1003', 7.6); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }
    if (lpOn && rb > 0 && u.Prh < 8.2) { rb = Math.max(0, rb - 5); await H.T('man', 'PICHR1391', rb); }

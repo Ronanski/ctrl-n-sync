@@ -30,7 +30,8 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto
  /* coal by hand while the masters are not in AUTO: the coal answers the pressure only after minutes (bed heat), so a step of 0.5 every
     3 min, and none while the pressure already moves the right way (> 0.3 kg/cm2 a minute) */
  const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (H.hx) { /* while the heaters go in (a large, slow heat step): coal by the
-     pressure error and its rate each minute, +-2 T/H at most */ return Math.max(-2, Math.min(2, 0.25 * (123 - u.Pms) - 1.5 * dp)); }
+     pressure RATE each minute (as stage 6 under BU-CMD: a coal move shows in MSP only after ~10 ~ 15 min, a rule on the pressure itself
+    swung MSP 128 -> 112 and the drum to L.L. with the burners out, 2026-12-04), +-2 T/H at most */ return Math.max(-2, Math.min(2, 0.06 * (123 - u.Pms) - 1.2 * dp)); }
    if (u.m % 3) return 0; if (u.Pms > 126 && dp > -0.3) return -0.5; if (u.Pms < 118 && dp < 0.3) return 0.5; return 0; };
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
