@@ -39,4 +39,4 @@ After this change, `tools/check/no-snapshot.cjs` allows 0 RULE 0 tags (the ceili
 ## Checks
 - no-snapshot: PASS, 0 RULE 0 tags (ceiling 0). no-fit: 0. one-path: PASS. u-const: PASS.
 - 150 MW headless, 2 min: no trip. FA damper 44 -> 58 % rising (see the finding), flow 23.2 T/H, header 5,400 mmH2O, blower current 43.5 A, opacity 2.9 %, stack 18.3 m/s.
-- Full make sweep (main 584ed0ab + this change, 2026-12-06 12:05 to 1:15 AM PHT): 22 / 22 PASS (4 on the DCS air), no trip, 0 ports missing (tools/accept/results/sweep-2026-12-06-rule0.md).
+- Full make sweep (main with PR 820 + this change, 2026-12-06 1:36 to 2:45 AM PHT): 22 / 22 PASS (3 on the DCS air), no trip, 0 ports missing (tools/accept/results/sweep-2026-12-06-rule0.md).
