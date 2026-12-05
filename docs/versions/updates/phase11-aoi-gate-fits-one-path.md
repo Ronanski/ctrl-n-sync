@@ -32,7 +32,8 @@ function (one-path baseline). The unwritten ports are YUI's. No physics number, 
 ## One path per value (13 fields after the bed migration went; Tb, Tu, phi cleared by it)
 - Containers and defaults that step functions made when a state had none (`U.tt`, `U.el`, `U.avH`, `U.tb`, `U.vac`): now made once
   in the AN_UNIT object (unit.js). A Reset takes them back; a save without them gets them on load (state.js anStateInto fills
-  from the initial object). The step functions only write into them.
+  from the initial object). `U.tt` and `U.el` are also set at the start (anUnitStart), so tools/check/u-const.cjs reads them as state,
+  not constants. The step functions only write into them. Checked bit-exact on Cold and 150 MW against the swept head.
 - `U.gv` (HP CV opening): anTbFlow (turbine.js) returns the opening; anUnitStep0 writes it, as in its other turbine modes.
 - `U.tcsT` (TCS target load): anElecStep (elec.js) returns the house load target; anUnitStep0 writes it.
 - `U.msb` (soot blower steam): anSbAph returns the air heater blower flow; anSbStep adds it.
