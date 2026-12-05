@@ -1345,6 +1345,30 @@ function anProcStep(S, dt) {
       q.bad = 0;
       continue;
     }
+    /* Phase 12 YUI 2026-12-05 (Cold stage 3: the four burner SA flows FICFA1043A ~ D read 13.6 -> 10.0 T/H for one step when the
+       feedwater main valve opened, the burners shut on SEC. AIR FLOW < 18.7 %): the secant gain of the raw transmitter -> PV chain is
+       taken from two scans, and a PV that also moves for another reason (here the compensation of the chain drifting, against the
+       raw AI) or answers one scan late gives a gain far too small (0.032 against 2.3): a 0.07 T/H mismatch then moved the raw AI
+       1.55 T/H a step. A transmitter chain is a linear scaling or a square root extraction of the raw range onto the PV range: its
+       local gain is never under half the ratio of the two spans (the square root at the top of its range, d(S sqrt(x/R))/dx = S/2R
+       at x = R; a linear chain is S/R). The gain used is held at that floor, its sign kept; an estimate above it is used as it is */
+    function gMin() {
+      let rl = 1e30,
+        rh = -1e30;
+      for (const id of tai) {
+        const a = T.blk.find(x => x.id === id),
+          r = a && a.rng;
+        if (r) {
+          rl = Math.min(rl, r.lo);
+          rh = Math.max(rh, r.hi);
+        }
+      }
+      return rl < rh && span > 0 ? (0.5 * span) / (rh - rl) : 0;
+    }
+    function gUse(g, gm) {
+      if (!g) return 1;
+      return Math.abs(g) >= gm ? g : Math.sign(g) * gm;
+    }
     if (q.u == null) {
       w = y;
       q.g = 1;
@@ -1381,7 +1405,8 @@ function anProcStep(S, dt) {
         }
       }
     } else if (!pinF && !aiF) {
-      const p = tv[tpin];
+      const p = tv[tpin],
+        gm = gMin();
       if (q.up != null && Math.abs(q.u - q.up) > 1e-6 * span) {
         const gg = (p - q.pp) / (q.u - q.up);
         /* Phase 11 (NANA, 2026-11-27): the chain from the raw transmitter to the PV (a compensation, a select) is monotonic, so its
@@ -1392,8 +1417,8 @@ function anProcStep(S, dt) {
       }
       q.pp = p;
       q.up = q.u;
-      w = q.u + (0.7 * (y - p)) / (q.g || 1);
-    } else w = (q.up != null ? q.up : q.u) + (y - (q.pp != null ? q.pp : y)) / (q.g || 1);
+      w = q.u + (0.7 * (y - p)) / gUse(q.g, gm);
+    } else w = (q.up != null ? q.up : q.u) + (y - (q.pp != null ? q.pp : y)) / gUse(q.g, gMin());
     {
       let rl = 1e30,
         rh = -1e30;
