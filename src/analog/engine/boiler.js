@@ -354,7 +354,6 @@ const AN_FN = {
   /* Phase 11 rank 10: I0 / fI are now only the HMI estimate without the plant model (hmi2.js, AN.fanI); the plant model takes the
      PAF / SAF / IDF pressures and currents from the design documents (AN_FD below) */
   fI: { paf: 0.47, saf: 0.51, idf: 0.57 },
-  fa: { Q0: 26.3, z0: 42.8, P0: [3257, 3315] } /* RULE 0 VIOLATION, FA flow at the damper and header pressure from a plant screen: no inlet valve Kv curve and no header system curve in the docs */,
   run: {
     paf: 'DITL-26A',
     saf: 'DITL-27A',
@@ -413,6 +412,72 @@ const anFabKw = (m, p2) => {
   const p1 = (lo + hi) / 2;
   return (anFabLin(AN_FAB.P, (Math.max(0, m) * pb) / p1) * p1) / pb;
 };
+/* FA BLOWER FLOW AT ITS INLET DAMPER (Phase 11 AOI 2026-12-06; replaces the flow 26.3 T/H at damper 42.8 % and the header pressures
+   3,257 / 3,315 mmH2O read off a plant screen, Rule 0). DERIVED from three laws solved together (/mnt/project-files/phase11/
+   aoi-rule0-fallbacks-2026-12-06.md):
+   - blower: the Continental 500.04 chart AN_FAB (DESIGN-SRC), inlet throttled as anFabKw (chart at the flow m x pb / p1);
+   - header: the cyclone / seal pot / return leg nozzles and rings, orifice law p2 = 5,230 x (m / 22.8 T/H)^2 (DESIGN-SRC: FHI MB
+     K1AU4-MB-054, 22.8 T/H at 5,230 mmH2O g);
+   - inlet valve TECOFI VP4608 DN500 butterfly (FCV-FA1055-A1 / B1), disc angle 0.9 x damper %: Kv / Kvs on the standard butterfly
+     inherent curve (TEXTBOOK) and Kvs 23,900 m3/h of a DN500 butterfly (TEXTBOOK, another vendor's catalogue: the TECOFI Kv is NOT IN
+     DOCS, YUA PC search 2026-12-05 /mnt/project-files/aoi-cems-tecofi-reads.md); dp = rho / 1000 x (Q / Kv)^2 bar at the mean density.
+   One blower: 25 % 20.0 T/H, 30 % 21.7, about 35 % 22.8 (the design), open 24.1 T/H. Not counted: the inlet filter-silencer (NOT IN DOCS).
+   The table AN_FAV.m[z][j] (z damper 0 ~ 100 %, header p2 = j x 100 mmH2O) is solved once at load. */
+const AN_FAV = {
+  kvs: 23900 /* TEXTBOOK, see above */,
+  ch: [[0, 0], [10, 0.02], [20, 0.06], [30, 0.12], [40, 0.21], [50, 0.33], [60, 0.5], [70, 0.7], [80, 0.88], [90, 1]] /* TEXTBOOK butterfly Kv / Kvs vs deg */,
+  rho: 1.097 /* kg/m3, the chart air (AN_FAB) */,
+  q0: 22.8 /* T/H, DESIGN-SRC MB-054 */,
+  p0: 5230 /* mmH2O g, DESIGN-SRC MB-054 */,
+  m: null
+};
+/* kg/h of one blower at damper z % into the header gauge pressure p2 mmH2O */
+const anFavSolve = (z, p2) => {
+  const pb = AN_FAB.pb,
+    kv = AN_FAV.kvs * anFabLin(AN_FAV.ch, 0.9 * z);
+  if (!(kv > 0)) return 0;
+  const p1Of = m => {
+    let p1 = pb;
+    for (let k = 0; k < 12; k++) {
+      const rm = (AN_FAV.rho * (pb + p1)) / (2 * pb);
+      p1 = Math.max(50, pb - (rm / 1000) * ((m / rm) / kv) ** 2 * 10197);
+    }
+    return p1;
+  };
+  let lo = 0,
+    hi = 38400;
+  for (let k = 0; k < 40; k++) {
+    const m = (lo + hi) / 2,
+      p1 = p1Of(m);
+    ((pb + anFabLin(AN_FAB.H, (m * pb) / p1)) * p1) / pb - pb > p2 ? (lo = m) : (hi = m);
+  }
+  return (lo + hi) / 2;
+};
+/* T/H of one blower at damper z % into p2 mmH2O (bilinear on the table) */
+const anFav = (z, p2) => {
+  if (!AN_FAV.m) AN_FAV.m = Array.from({ length: 101 }, (_, i) => Array.from({ length: 71 }, (_, j) => anFavSolve(i, j * 100)));
+  const zi = Math.max(0, Math.min(100, z)),
+    pj = Math.max(0, Math.min(7000, p2)) / 100,
+    i = Math.min(99, Math.floor(zi)),
+    j = Math.min(69, Math.floor(pj)),
+    a = zi - i,
+    b = pj - j,
+    M = AN_FAV.m;
+  return ((1 - a) * ((1 - b) * M[i][j] + b * M[i][j + 1]) + a * ((1 - b) * M[i + 1][j] + b * M[i + 1][j + 1])) / 1000;
+};
+/* the header: the flows of the blowers at their dampers z[] meet the nozzle law; returns [T/H into the header, header mmH2O] */
+const anFavHdr = z => {
+  if (!z.some(x => x > 0)) return [0, 0];
+  let lo = 0,
+    hi = 7000;
+  for (let k = 0; k < 30; k++) {
+    const p = (lo + hi) / 2,
+      q = z.reduce((a, x) => a + (x > 0 ? anFav(x, p) : 0), 0);
+    q > AN_FAV.q0 * Math.sqrt(p / AN_FAV.p0) ? (lo = p) : (hi = p);
+  }
+  const p = (lo + hi) / 2;
+  return [AN_FAV.q0 * Math.sqrt(p / AN_FAV.p0), p];
+};
 /* the FA blower motor at machine kW kw: current I (A), electrical input P (kW), Q (kvar), on its TECO curve (Phase 11 AOI 2026-11-28,
    was a fixed 95.5 % / 0.89 with a guessed magnetizing law): M-1007A/B TECO AFJH-WT 480 kW, 6.6 kV (LMYP-2 motor data, the same
    motor on the load list; yui-reads-4.md): table 100 % eff 95.5 / PF 0.89 / 49.4 A, curve p11 75 % 95.2 / 0.87, 50 % 94.2 / 0.83
@@ -428,7 +493,7 @@ const anFabI = (on, q, p2) => (on ? anFabEl(anFabKw(q * 1000, p2)).I : 0);
 const anFanI = (I0, on, x, f = AN_FN.fI[Object.keys(AN_FN.I0).find(k => AN_FN.I0[k] === I0)]) => {
   if (f == null && I0 === AN_FN.I0.fa) {
     const r = Math.cbrt(Math.max(0, x));
-    return anFabI(on, AN_FN.fa.Q0 * r, AN_FN.fa.P0[0] * r * r);
+    return anFabI(on, AN_FAV.q0 * r, AN_FAV.p0 * r * r) /* the design point of the header (AN_FAV) */;
   }
   return on ? I0 * (f + (1 - f) * Math.max(0, x)) : 0;
 };
@@ -677,7 +742,15 @@ const anAphLeak = (U, v) => {
    transmitter AT-FG1057-5 reads the gas as it is). U.dustIn mg/Nm3 at the ESP inlet, U.espEta the collection share */
 const AN_ESP = { wA: 602000 * Math.log(31000 / 50), rhoN: 1.338 };
 /* the stack at the CEMS level: inner diameter 3.9 m (DESIGN-SRC: CEMS drawing SH-01), area m2 */
-const AN_STK = { D: 3.9, A: (Math.PI * 3.9 * 3.9) / 4 };
+const AN_STK = {
+  D: 3.9,
+  A: (Math.PI * 3.9 * 3.9) / 4,
+  /* mass extinction m2/mg of the fly ash that passes the ESP: 3 Qext / (2 rho_p d), DERIVED with TEXTBOOK inputs (the size and density
+     of the fly ash at the ESP outlet are NOT IN DOCS): Qext 2 (the large-particle limit of Mie extinction), rho_p 2,300 kg/m3 (fly ash
+     true density; the docs give only bulk 721 ~ 1,260, D2-0-016 / D2-0-017), d 1 um (the most penetrating size band of an ESP,
+     0.1 ~ 1 um, Deutsch with field / diffusion charging): 1.3 m2/g */
+  km: (3 * 2) / (2 * 2300 * 1e-6) / 1e6
+};
 function anFanStep(U, dt) {
   {
     const W = typeof window !== 'undefined' ? window.WORLD : null,
@@ -719,19 +792,21 @@ function anFanStep(U, dt) {
     g = g0.map((x, i) => x * (1 - fs[i]));
   U.fnSil = sil;
   /* the FA flow is this model's: the target of the loop model of FICFA1055A (plant.js: y = smul * y + (1 - smul) * sbase, its own lag),
-     the flow of the snapshot at the damper of the snapshot (9.png 26.3 T/H at 42.8 %), linear in the opening (NO-SOURCE) */
+     the blowers at their dampers into the header nozzles (AN_FAV, DERIVED) */
+  const hdr = anFavHdr(g);
   if (F.fa && F.fa.b && F.fa.b.proc) {
     F.fa.b.proc.smul = 0;
-    F.fa.b.proc.sbase = (K.fa.Q0 * (g[0] + g[1])) / K.fa.z0;
+    F.fa.b.proc.sbase = hdr[0];
   }
   /* 3.2.3 SOHEE: the source rule of the loop (source.js R.FICFA1055A) set smul / sbase again at each scan (mul = a blower running),
      so this target was not used: the outlet and silencer SOVs and the damper of the blower that runs did not reach the FA flow.
      The rule now reads it */
-  U.fnFaT = (K.fa.Q0 * (g[0] + g[1])) / K.fa.z0;
+  U.fnFaT = hdr[0];
   U.fnG = g;
   const qfa = Math.max(0, val(F.faAI)) || 0,
-    pfa = K.fa.P0[0] * Math.pow(qfa / K.fa.Q0, 2);
-  U.fnFaP = K.fa.P0.map(p => lag('fp' + p, (p / K.fa.P0[0]) * pfa, 2));
+    pfa = AN_FAV.p0 * Math.pow(qfa / AN_FAV.q0, 2) /* the header nozzle law at the measured flow (AN_FAV) */;
+  /* PIFA1055A / B: one header, both read it (was the two screen values 3,257 / 3,315) */
+  U.fnFaP = [0, 1].map(k => lag('fp' + k, pfa, 2));
   U.fnFaQ = qfa;
   /* a blower blowing through its open silencer: its current as if its damper flow went into the header (the blower curve to the
      atmosphere is NO-SOURCE; a centrifugal blower takes more flow there, not less, so no current drop is made up) */
@@ -743,7 +818,7 @@ function anFanStep(U, dt) {
      (snapshot flow at the snapshot damper, linear as the loop target above) with the 5 s of an air flow; the blower that just
      started rises from 0, the running one keeps its flow */
   const qi = g.map((x, i) =>
-    lag('fq' + i, fr[i] ? (K.fa.Q0 * (sil[i] && g0[i] > 0 ? g0[i] : x)) / K.fa.z0 : 0, 5)
+    lag('fq' + i, fr[i] ? (sil[i] && g0[i] > 0 ? anFav(g0[i], 0) /* to its open silencer, the atmosphere */ : x > 0 ? anFav(x, hdr[1]) : 0) : 0, 5)
   );
   U.fnI = U.fnI || [0, 0, 0, 0, 0];
   /* S160-2 (Mina beta.160: FA blower B STOPPED while it ran on its own at the 25 % line-up damper, then started again): the air power
@@ -903,8 +978,10 @@ function anAphStep(U, dt) {
                   given above 1, unit.js) the missing O2 share of the gas is 21 x (airR - 1) %; the carbon that finds no O2 for CO2
                   burns to CO (C + 1/2 O2), half the O2 of CO2: CO = 2 x that share, 2 x 21 x (airR - 1) x 10,000 ppm.
        AT-FG1057-5  dust = ESP inlet x (1 - Deutsch collection), the top of the transmitter 100 mg/m3 (I/O list AI0464).
-       AT-FG1057-6  opacity by Beer-Lambert from the dust (the Rule 0 tag is on the code line: b 12.5 % at 2.9 mg/m3 is a plant screen value; the fly
-                  ash particle size that gives b is not in the design documents).
+       AT-FG1057-6  opacity by Beer-Lambert across the stack: 1 - exp(-km x C x L), C the dust at the stack state (mg/Nm3 x 273 / T),
+                  L the stack inner diameter 3.9 m (CEMS SH-01), km = 3 Qext / (2 rho_p d) (AN_STK.km, DERIVED: the fly ash size at the
+                  ESP outlet is NOT IN DOCS, YUA PC search 2026-12-05). At the ESP guarantee 50 mg/Nm3 and 148 C: about 15 %.
+                  Was b = ln(1 - 0.125) / 2.9 from a plant screen (Rule 0; it gave 77 % at the same dust).
        FT-FG1057-7  stack gas velocity: the actual volume flow over the stack area at the CEMS level, qN / 3600 x T / 273.15 / A (the gas at
                   the atmospheric pressure: the stack top is open; 1 atm is the normal state of qN). A from the stack inner diameter
                   3,900 mm at the CEMS level (DESIGN-SRC: CEMS drawing SH-01, AOI read 2026-11-28, aoi-design-reads-2026-11-28.md (3)).
@@ -926,7 +1003,7 @@ function anAphStep(U, dt) {
       'AT-FG1057-2': anNox(U, o2f, o2a, gg),
       'AT-FG1057-3': gg > 1 && U.airR > 1 ? Math.round(2e4 * 21 * (U.airR - 1)) : 0,
       'AT-FG1057-5': r1(dust),
-      'AT-FG1057-6': r1(100 * (1 - Math.exp((Math.log(1 - 0.125) / 2.9) * dust))) /* RULE 0 VIOLATION, b from a plant screen: no fly-ash particle size in the docs */,
+      'AT-FG1057-6': r1(100 * (1 - Math.exp(-AN_STK.km * dust * (273.15 / (Tst + 273.15)) * AN_STK.D))) /* Beer-Lambert across the stack (AN_STK, DERIVED) */,
       'FT-FG1057-7': r1(qN > 1000 ? (qN / 3600) * ((Tst + 273.15) / 273.15) / AN_STK.A : 0) /* m/s: actual gas volume over the stack area at the CEMS level (AN_STK) */
     });
   }
