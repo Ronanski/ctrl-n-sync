@@ -117,7 +117,7 @@ const AN_HX = {
      65 (CALC) */
   uaP: 76.7 /* kW/K each SH panel (Phase 11 zoned profile anchor, uaP1 / uaP2 below; beta.348 76.1, uaP1 / uaP2 below); was 65, CALC above (the design panel heat 62.5 MW and the FHI Fig 10 spray 12.4 T/H at 150 MW) */,
   /* 1.0.0-beta.346 (JENNIE, user 2026-11-24 "GO DESIGN": the design documents are the only targets). beta.342 had scaled the two panels
-     to the plant 150 MW readings (117 / 63 kW/K, spray 1 34.9 T/H); that was a fit to one plant day, not the design. Back to the design
+     to the plant 150 MW readings (117 / 63 kW/K, spray 1 34.9 T/H); that was a fit to one plant day, not the design (NO-FIT-OK: history). Back to the design
      CALC above for both panels. The two keys stay so a panel can be taken alone (unit.js reads both) */
   /* 1.0.0-beta.348 (JENNIE, D9): the same rule again (hold the design panel heat 62.5 MW at 150 MW) at the design anchor of unit.js
      AN_BB (bed 860, Tu 849.9 C): 33.25 MW / (849.9 - 412.7) = 76.0 and 29.27 MW / (849.9 - 465.8) = 76.2 kW/K: 76.1 each (CALC) */

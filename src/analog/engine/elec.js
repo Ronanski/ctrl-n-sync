@@ -130,23 +130,25 @@ function anElec52gTrip(U) {
 }
 function anElecStep(U) {
   anElec52gTrip(U);
-  const e = U.el || (U.el = { l52: true }),
+  let hT;
+  const e = U.el,
     tb = U.tb || {},
     g52 = tb.st === 'sync' || tb.st === 'load',
     l = U.di && U.di.l52;
   if (l && l.S.rt.force[l.n] === undefined && l.S.ext.includes(l.n)) l.S.rt.ext[l.n] = e.l52 ? 0 : 1;
   if (!e.l52 && g52) {
     const x = anElec(U);
-    if (x) U.tcsT = x.aux;
+    if (x) hT = x.aux /* the TCS target on house load: anUnitStep0 writes U.tcsT (one path) */;
     /* the turbine is on speed control: the DCS control mode (TCS-DI I.0082 DCS CONTROL MODE ON) drops, so that the TCS does not take the
        turbine master demand of the DCS when 52L1 closes again (NO-SOURCE: the TCS drawings read here do not show this release) */
     const m = U.di && U.di.on;
     if (m && m.S.rt.force[m.n] === undefined && m.S.ext.includes(m.n)) m.S.rt.ext[m.n] = 0;
   }
+  return hT;
 }
 /* instructor command: 0 = open 52L1 (house load operation), 1 = close it */
 function anElecL52(U, on) {
-  const e = U.el || (U.el = { l52: true }),
+  const e = U.el,
     tb = U.tb || {},
     g52 = tb.st === 'sync' || tb.st === 'load';
   on = on !== 0 && on !== false && on !== '0';
@@ -177,7 +179,7 @@ function anElecL52(U, on) {
 const AN_EL_BO = { ats: 1 + 0 /* s, ASCO 1C + 2B defaults */, dse: 5 + 0.5 + 1 + 0.7 /* s, DSE7320 p10 */, crank: 1.8 /* s, the rest of the ASCO typical 10 s (above) */ };
 AN_EL_BO.emp = AN_EL_BO.ats + AN_EL_BO.dse + AN_EL_BO.crank;
 function anElecBo(U, on) {
-  const e = U.el || (U.el = { l52: true });
+  const e = U.el;
   if (on) e.bo = e.bo || { t: 0 };
   else delete e.bo;
 }

@@ -374,6 +374,13 @@ const AN_UNIT = {
      vacuum, below). The vacuum (share 0 ~ 1) rises in vacUp s once a SWP and a CEP run (vacUp below, ED 066 p15) and is
      lost in vacDn s when they stop (1 min, NO-SOURCE: no vacuum decay curve in the docs). The turbine cannot be rolled below 90 %; a
      turning or loaded turbine is tripped by the TCS below 60 % (LOW VACUUM TRIP -> ABC-050 I.0400 TURBINE TRIP) */
+  /* Phase 11 gate (AOI 2026-12-05, one path per value): the containers and the defaults the step functions created when a state had
+     none are made here once (a Reset takes them back; a save without them gets them on load, state.js anStateInto) */
+  tt: {} /* the display transmitters kept by tag (each tag step writes its own tags) */,
+  el: { l52: true } /* the electrical state (elec.js), 52L1 closed */,
+  avH: {} /* the positions held by the airlocks (AN_AV) */,
+  tb: { st: 'load', rpm: 3600, icv: 1, xfer: true, tgt: NaN, aim: NaN } /* the turbine state (see the 2.2.0-beta.17 note above) */,
+  vac: 1 /* condenser vacuum share (below) */,
   vacUp: 1846 /* ED 066 p15: starting ejector 0.345 kg/cm2 A at 20 min, 65 % of full vacuum */,
   vacDn: 60
 };
@@ -1055,6 +1062,8 @@ function anUnitStart() {
   U.own = own;
   anFwStart(U); /* Phase 11 (NANA): PT-CD1104 is written by the deaerator model */
   anBoilerStart(U); /* 3.2.1 SEULGI: the boiler-side plant model (boiler.js) */
+  U.tt = {}; /* the display transmitters by tag: state, empty at a start (AN_UNIT holds the same for a save without it) */
+  U.el = { l52: true }; /* the electrical state: 52L1 closed at a start */
   U.on = true;
   /* 3.2.0-beta.68: "Start at 150 MW" = the air compressors in service, the tanks at their set pressure (AN_AIR_SP: IHI PIC1 0.800 / 0.700 MPa) */
   U.iaP = AN_AIR_SP.ia;
@@ -1215,7 +1224,7 @@ function anUnitCold() {
    drum, the steam temperature capped by the gas, the oil of the start-up burners, the bed temperature, a turbine trip = machine off
    and GCB open, the TCS inputs of the DCS written by the model). The anchors of "Start at 150 MW" stay as they are: the plant is at
    full load, on the grid, DCS control mode ON. Called after anPlantLoad150 (hmi-op.js anPlantLive, CHECK M5) */
-function anUnitLive() {
+function anUnitLiveStart() {
   const U = AN_UNIT;
   if (!U.on) return false;
   U.cold = true;
@@ -1935,7 +1944,7 @@ function anLphStep(U, dt) {
     });
     anPortSet(U, 'store.MEI', { mw, E: mw * steamR1(0.0980665 * Math.max(0.01, +U.cdP || 1.0332), Tw + 273.15).h });
   }
-  U.tt = Object.assign(U.tt || {}, {
+  Object.assign(U.tt, {
     'TT-CD1101': r1(t.H1.in),
     'TT-CD1102': r1(t.H2.in),
     'TT-CD1103-1': r1(t.H3.in),
@@ -2000,7 +2009,7 @@ function anHxTagStep(U, dt) {
        HP bypass) */
     mr = U.tbS && U.tbS.f && isFinite(U.tbS.f.rh) ? Math.max(0, U.tbS.f.rh / 1000) : ms + Math.max(0, +U.mhp || 0),
     p1003 = ai('2|AI0421'),
-    T = U.tt || (U.tt = {});
+    T = U.tt;
   Object.assign(T, {
     /* Phase 11 RIN 2026-11-28 (was 4 C "at MCR 472.7 T/H" and 0.7 kg/cm2 x (mr / 472.7)^2: a flow with no design source, deleted):
        TT-MS1007 (at PT-MS1006, the HP bypass tee end of the 18" run, AN_MSLN): the steam of TE-MS1004 / the MSP throttled at constant
@@ -2102,7 +2111,7 @@ function anCdTagStep(U) {
     uf = sp && sp.pr.uf != null ? sp.pr.uf : NaN;
   /* F6 2026-11-22: U.tt may not exist yet (the Web Worker engine runs this first at 'go', before any other tag step made it): the same
      guard as the other tag steps; without it the Worker stopped at start and the page ran the engine on its own thread */
-  Object.assign(U.tt || (U.tt = {}), {
+  Object.assign(U.tt, {
     'TT-CD1119': r1(hw + (+U.lpRise || 0) * AN_SJAE_F),
     'TT-CD1110-4': r1(isFinite(U.cdTs) ? U.cdTs : hw),
     'FT-CD1122': f ? r1(f.fda) : null,
@@ -2155,7 +2164,7 @@ function anAsTagStep(U, dt) {
   }
   let mv = C.S ? Math.max(0, Math.min(100, +C.S.rt.v[C.n] || 0)) : NaN;
   if (AN_AV.hold.PICAS1005) {
-    const H = U.avH || (U.avH = {}),
+    const H = U.avH,
       P = anAvP();
     if (!isFinite(P) || P >= AN_AV.lock || !isFinite(mv)) H['mv:PICAS1005'] = mv;
     else if (H['mv:PICAS1005'] == null || !isFinite(H['mv:PICAS1005'])) H['mv:PICAS1005'] = mv;
@@ -2163,7 +2172,7 @@ function anAsTagStep(U, dt) {
   }
   const fx = b => (b && isFinite(mv) ? Math.max(0, Math.min(100, anFXs(b.p, mv).y)) : NaN),
     Tst = x => (isFinite(x) ? x : Ta) /* TT-AS1015 / TEGS1002: the balances of anAuxStep (AN_AS), the room before its first step */;
-  Object.assign(U.tt || (U.tt = {}), {
+  Object.assign(U.tt, {
     PTST11101: r3(U.cdP),
     PTST11102: r3(U.cdP),
     PTST11103: r3(U.cdP),
@@ -2920,7 +2929,7 @@ const AN_TL = { d: 0.01 /* m, NO-SOURCE */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */
    combustibles, ash and sulphur of each kg go with r: the stoichiometric air (AN_GAS.afs), the ash of the fuel gas, the Ca / S ratio.
    coalR is r, coalK is LHV / 3,662 (anCoalWet) */
 /* beta.304 (JENNIE, user 2026-11-22 "sa totoong planta, hnd static mga values kht na attain mo ang target mw"): the coal is not the same
-   from one load of the feeder to the next. Plant DCS trend scenario 1 (team-files/plant-study/14-plant-trends, 60 s values, 150 MW held
+   from one load of the feeder to the next. Plant DCS trend scenario 1 (team-files/plant-study/14-plant-trends, 60 s values, 150 MW held; NO-FIT-OK: history, the spreads are 0 below
    0 ~ 6 h, CCS in AUTO): coal flow 89.80 sd 0.45 T/H (zero crossings every 4 ~ 6 min), MSP 120.80 sd 0.75 kg/cm2 (every 19 min),
    MW 149.85 sd 0.43, MSF sd 1.9 T/H; the same at the 90 MW hold. The model kept them flat (gate run: MW moved 0.02 in 20 min).
    The two causes in the coal stream, each a sequence of coal lots per feeder (A / B / C = ABC-004A / B / C):
@@ -2948,18 +2957,20 @@ function anClRnd(U) {
     b = nx();
   return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b);
 }
+/* the coal lot state at a start or on a state saved without it (the generator seed and empty lots) */
+function anCoalLotsInit(U) {
+  U.clS = 20221122;
+  U.clD = [0, 0, 0] /* belt load of the lot on the belt, share */;
+  U.clDt = [0, 0, 0] /* belt load of the lot coming down from the bunker */;
+  U.clLd = [0, 0, 0] /* t left of that lot */;
+  U.clC = [0, 0, 0] /* the speed trim of the feeder loop */;
+  U.clM = 0 /* moisture of the layer, share above the performance coal */;
+  U.clMf = 0 /* the same mixed in the three bunkers and on the belts (first order, clTm: the bunker draw-down mixes the layers) */;
+  U.clLm = 0 /* t left of that layer */;
+}
 function anCoalLots(U, dt) {
   const K = AN_CLOT;
-  if (!(U.clS > 0) || !Array.isArray(U.clD) || U.clD.length !== 3 || !isFinite(U.clM)) {
-    U.clS = 20221122;
-    U.clD = [0, 0, 0] /* belt load of the lot on the belt, share */;
-    U.clDt = [0, 0, 0] /* belt load of the lot coming down from the bunker */;
-    U.clLd = [0, 0, 0] /* t left of that lot */;
-    U.clC = [0, 0, 0] /* the speed trim of the feeder loop */;
-    U.clM = 0 /* moisture of the layer, share above the performance coal */;
-    U.clMf = 0 /* the same mixed in the three bunkers and on the belts (first order, clTm: the bunker draw-down mixes the layers) */;
-    U.clLm = 0 /* t left of that layer */;
-  }
+  if (!(U.clS > 0) || !Array.isArray(U.clD) || U.clD.length !== 3 || !isFinite(U.clM)) anCoalLotsInit(U);
   const f = (U.fuel || []).map(l => Math.max(0, anUnitVal(l) || 0)),
     t = dt > 0 ? dt : 0;
   for (let i = 0; i < 3; i++) {
@@ -3645,7 +3656,7 @@ function anSbStep(U, dt) {
   const W = typeof window !== 'undefined' ? window.WORLD : null,
     L = W && W.sbLances ? W.sbLances() : [];
   const P = typeof srcPv === 'function' ? srcPv('ABC-017', 'PICSB1052') : NaN;
-  anSbAph(U, dt, P);
+  U.msb += anSbAph(U, dt, P);
   anSbDrain(U, dt, P);
   if (!L.length) return;
   if (!(P > 0)) return;
@@ -3719,8 +3730,9 @@ function anSbAph(U, dt, P) {
   A.p42 = A.ph === 2 && !air ? Ph : 0;
   if (A.ph && !air && Ph > 0 && A.x > K.poppet) {
     U.sbN++;
-    U.msb += K.q * Math.min(1, (Ph + 1.033) / (K.head + 1.033));
+    return K.q * Math.min(1, (Ph + 1.033) / (K.head + 1.033));
   }
+  return 0;
 }
 function anChemStep(U, dt) {
   const K = AN_CHEM,
@@ -3945,16 +3957,16 @@ function anHxRun(U, dt, tsat) {
      cp)); the hot face conducts into the back of the lining (U.TcyB) */
   const K = AN_FG,
     gcp = isFinite(U.gcp) ? U.gcp : 0;
-  if (!isFinite(U.tgF)) U.tgF = U.Tb;
-  if (!isFinite(U.Tcy)) U.Tcy = U.tgF;
+  const tgF = isFinite(U.tgF) ? U.tgF : U.Tb /* the bed balance of anUnitStep0 writes U.tgF; a state loaded without it reads the bed */;
+  if (!isFinite(U.Tcy)) U.Tcy = tgF;
   if (!isFinite(U.TcyB)) U.TcyB = U.Tcy;
   const eCy = gcp > 0.01 ? 1 - Math.exp(-K.hA / gcp) : 1,
-    qCy = gcp * eCy * (U.tgF - U.Tcy) /* kW, gas to the hot face */,
+    qCy = gcp * eCy * (tgF - U.Tcy) /* kW, gas to the hot face */,
     qCyB = K.kAB * (U.Tcy - U.TcyB); /* kW, hot face to the back */
   U.Tcy += ((qCy - qCyB) * dt) / K.mF;
   U.TcyB += (qCyB * dt) / K.mB;
   /* + the coal heat released in the cyclones (cfb.js AN_PC, set by the bed balance) */
-  const tG = gcp > 0.01 ? U.tgF - qCy / gcp + (U.qPc > 0 ? U.qPc : 0) / gcp : U.Tcy; /* gas into the backpass */
+  const tG = gcp > 0.01 ? tgF - qCy / gcp + (U.qPc > 0 ? U.qPc : 0) / gcp : U.Tcy; /* gas into the backpass */
   U.tgB = tG;
   /* the cyclone outlet thermocouples TT-FG1095-A / B read the gas leaving the cyclones */
   U.gCy = [tG, tG];
@@ -4064,8 +4076,8 @@ function anUnitStep0(dt) {
   U.cbV = 1;
   U.unb = F - Fb; /* fed minus burnt: negative while held coal burns out */
   U.Fc = F; /* 3.2.0-beta.14: coal of the feeders (source.js: SOx) */
-  /* beta.261: the steam made (U.Qs) is the bed / wall heat balance below over the boiling heat; the fuel line a x coal (a fitted on the
-     2026-11-08 plant trends) and its lag tauF are gone */
+  /* beta.261: the steam made (U.Qs) is the bed / wall heat balance below over the boiling heat; the old fuel line and its lag tauF are
+     gone (NO-FIT-OK: history) */
   /* ---- 2.2.0-beta.12 (M3): station wiring S2 -> S1, turbine trip ---- */
   for (const [a, tg] of U.bcast || []) {
     const x = a.S.rt.force[a.n] !== undefined ? a.S.rt.force[a.n] : a.S.rt.ext[a.n];
@@ -4078,7 +4090,6 @@ function anUnitStep0(dt) {
   }
   /* 3.2.0-beta.15: condenser vacuum (see AN_UNIT vacUp): with no seawater or condensate pump the TCS trips the turbine on LOW VACUUM */
   {
-    if (!isFinite(U.vac)) U.vac = 1;
     /* Phase 11 Rule 0 (MEI 2026-11-28): no pressure gate. The ejectors raise the vacuum only with motive steam and the gland seals
        only with seal steam, both from the aux steam header mass balance (anAuxStep: PCV-AS1010 / MV-AS1391 from the main steam, the
        ejector and gland flows from the header pressure); the vacuum breaker MV-AV1391 (DITL-56) open breaks it. Was the PR-OPE-5002
@@ -4159,14 +4170,14 @@ function anUnitStep0(dt) {
   anHrWarm(U, dt); /* 3.2.3 SOHEE: LP bypass warming valve XV-HR1010-1, TT-HR1010 */
   const trip = (U.trip || []).some(t => +t.S.rt.v[t.n] > 0.5);
   /* ---- 2.2.0-beta.17 (M4 step 4): the turbine black box (see AN_UNIT MWinit ...) ---- */
-  const tb = U.tb || (U.tb = { st: 'load', rpm: 3600, icv: 1, xfer: true, tgt: NaN, aim: NaN }),
+  const tb = U.tb,
     dirt = (l, x) => {
       if (l && l.S.rt.force[l.n] === undefined && l.S.ext.includes(l.n) && l.S.rt.ext[l.n] !== x) l.S.rt.ext[l.n] = x;
     };
   /* the TCS is always there on the real unit (Hitachi HIACS, its own controllers): at the Start at 150 MW snapshot / its save points the
      TCS state is the in-service one (oil pumps of the snapshot carried over, ATS step 7 NORMAL OPERATION), so AN.tcs(), the governor and
      the tests read and command the same TCS as after a start-up (checked: MW / drum pressure the same after 120 s with or without it) */
-  if (!U.tc && U.turb && !trip && tb.st === 'load') tcsFromOil(U);
+  if (!U.tc && U.turb && !trip && tb.st === 'load') tcsInitFromOil(U);
   /* 3.2.0-beta.38: the turbine auxiliaries and the ATS program (tcs.js) */
   if (U.tc && !trip) tcsStep(U, dt);
   else if (U.tc) {
@@ -4181,7 +4192,7 @@ function anUnitStep0(dt) {
     /* the machine is lost at any start: stop valves shut, 52G open by ST TRIP (IBD TA-6, 310SD03-743 sheet 4 E-1), no transfer, no DCS mode, the ATS off (310SC90-775
        page 6). Coming back is the ATS again, there is no reload on reset: at Start 150 MW the ATS program starts here */
     tb.icv = Math.max(0, tb.icv - dt / AN_TBV.icv);
-    if (!U.tc) tcsFromOil(U);
+    if (!U.tc) tcsInitFromOil(U);
     Object.assign(tb, { st: 'off', xfer: false, tgt: 0, aim: 0 });
     tcsTrip(U);
     dirt(U.di.gcbOn, 0);
@@ -4263,7 +4274,10 @@ function anUnitStep0(dt) {
     U.tcsT = tb.tgt;
   } else if (!isFinite(U.tcsT)) U.tcsT = U.MW;
   /* plan c4: 52L1 as the ABC input, and on house load the turbine carries the house load only (elec.js) */
-  if (typeof anElecStep === 'function') anElecStep(U);
+  if (typeof anElecStep === 'function') {
+    const hT = anElecStep(U) /* house load (52L1 open): the TCS target is the house load (elec.js) */;
+    if (hT !== undefined) U.tcsT = hT;
+  }
   /* Phase 11 RIN 2026-11-28: LOAD REJECTION. 52G opening on load without a turbine trip (elec.js anElec52gTrip, the Plant-menu fault
      'gen.52g'; the TCS shutdown step 52G OPEN of TCA587 the same) leaves the turbine latched with its valves open and no electrical load:
      the speed is the swing equation (anTbSpeed, Pe = the no-load losses of the generator), the PLU closes the CV / ICV at the fast-acting
@@ -4293,7 +4307,7 @@ function anUnitStep0(dt) {
     U.tcsT = 0;
   } else if (!tb.xfer && !tb.rej) {
     /* IP start mode (TCE207): the one flow demand opens the ICV first; the CVs stay shut until it passes the CV OPENING BIAS (20 %) */
-    anTbFlow(U, tb, D, dt, dirt);
+    U.gv = anTbFlow(U, tb, D, dt, dirt);
   } else {
     /* 3.2.3 PLU (POWER LOAD UNBALANCE, TG manual 2-2 TURBINE CONTROL SYSTEM_R1 5.3.2.4): the fast acting solenoid valves of the CVs and
        ICVs are energized when the generator current falls faster than 40 % / 10 ms and the power (reheat bowl pressure) minus the load
@@ -4364,7 +4378,7 @@ function anUnitStep0(dt) {
     } else {
       tb.gs = NaN;
       tb.hlT = 0;
-      anTbFlow(U, tb, D, dt, dirt);
+      U.gv = anTbFlow(U, tb, D, dt, dirt);
     }
   }
   /* steam flow through the valves: the two CVs in series with the HP blading (turbine.js tbMsFlow, AN_CV), MSP = drum - kdp x m^2 */
@@ -4857,7 +4871,7 @@ function anUnitStep0(dt) {
     for (const [L] of U.bedDp || []) if (L.length) anUnitWrite(L, AN_BI.dp0 * k);
     /* 3.2.4-beta.16 (user "Physics nga"): the split of the bed DP. Plenum / upper (DPT-FG1081 / 1082, above) = the weight of all the
        solids in the furnace. Of them, the upper furnace holds the solids the gas lifts: its density is the share phi of the bed balance
-       (the same suspension that carries the heat to the walls, AN_BB.nU), so lower / upper (DPT-FG1083 / 1183) = its anchor x phi, and
+       (the same suspension that carries the heat to the walls, cfb.js anBbPhiV), so lower / upper (DPT-FG1083 / 1183) = its anchor x phi, and
        plenum / lower (DPT-FG1084 / 1184) loses what is lifted. Anchors (Phase 11 AOI 2026-11-28, Rule 0; were the HMI snapshot 1016 /
        1014 and 70 / 41 mmH2O): the FHI P2S7 Fig 9 split of the MCR furnace DP, CALC (/mnt/project-files/phase11/aoi-kkl-from-fig9-
        2026-11-28.md, least squares over 60 ~ 100 % MCR, rms 4 mmH2O): dense bed B 1,029 and suspension A 604 mmH2O, B + A = 1,633 ~
