@@ -36,3 +36,11 @@ Kaya let it be na DCS ang nasusunod." Logged in docs/ACCEPTANCE.md rule 6.
 ## Test
 Re-judge of the 2026-12-03 samples: 21 PASS (4 of them on the DCS air) / 1 FAIL (final feedwater flow, 2 ramp minutes), no trip.
 tests/lanes/qa/phase11-gate.cjs passes.
+
+## Final feedwater flow: drum WATER mass in the storage term (same PR)
+- `tools/accept/part1.cjs` records the drum water volume q.vw (plant.js, the volume the feed / steam / blowdown flows integrate) and its
+  density; `tools/model/sweep-judge.cjs` takes the storage rate from q.vw x rho, not from level x kg/mm. The level q.y also carries the
+  riser swell (q.vd = q.vw + Vs - q.vr0): on the pressure fall after the 45 MW ramp the bubbles grew, the level rose with no water in,
+  and the judge counted +1.6 T/H stored while FW - steam was -2.2 T/H (the 2 failing minutes). Old samples keep the level form.
+- Full make sweep on main db31f4c8 + this PR: **22 PASS (4 on the DCS air) / 0 FAIL, no trip** (45 / 90 / 150 MW: 44.98-45.01 /
+  89.48-89.54 / 151.0). Report copy /mnt/project-files/phase12/sweep-22of22-2026-12-05.md.

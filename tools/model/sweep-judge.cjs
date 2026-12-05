@@ -188,7 +188,12 @@ function judge(S) {
      so the row is the HB value as printed (team decision 2026-11-28, the gate stays continuous) */
   for (let i = 1; i < S.length; i++) {
     const a = S[i - 1].drum, b = S[i].drum;
-    if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
+    /* AOI 2026-12-05: the drum WATER mass, q.vw x rho (plant.js: the volume the feed, steam and blowdown flows integrate). The level q.y
+       also carries the riser swell (q.vd = q.vw + Vs - q.vr0, plant.js shrink / swell): on a pressure fall the bubbles grow, the level
+       rises with no water coming in, and the level x kg/mm counted that as stored feedwater (44 MW after the ramp: +1.6 T/H stored while
+       FW - steam was -2.2). Old samples without vw keep the level form */
+    if (a && b && isFinite(a.vw) && isFinite(b.vw) && isFinite(a.rho) && isFinite(b.rho)) S[i].dMdt = (b.vw * b.rho - a.vw * a.rho) * 60;
+    else if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
     /* + the water outside the drum (plant.js anThermMass, FHI Tab 2: the loop at the drum saturation, the economizer at its own water) */
     if (isFinite(S[i].dMdt) && a && b && isFinite(a.mo) && isFinite(b.mo)) S[i].dMdt += ((b.mo - a.mo) / 1000) * 60;
     /* the feedwater of the SAME minute (NANA 2026-11-29, item (b)): s.dMdt is the mass change over the minute before the sample, so the
