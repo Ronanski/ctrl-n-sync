@@ -175,10 +175,10 @@ function anOilValve(addr, open) {
   }
   return n;
 }
-/* 2.2.0-beta.21 (M5): Start at 150 MW with the shutdown physics on (unit.js anUnitLive) */
+/* 2.2.0-beta.21 (M5): Start at 150 MW with the shutdown physics on (unit.js anUnitLiveStart) */
 function anPlantLive() {
   const n = anPlantLoad150();
-  if (AN_UNIT.on) anUnitLive();
+  if (AN_UNIT.on) anUnitLiveStart();
   return n;
 }
 function anPlantCold() {
@@ -272,7 +272,7 @@ function* anPlantColdG() {
        input is 0 (zero = lost signal, user rule v1.20.34), so ABC-001C EIC-TM.PV (generator MW AI0419 / AI0774 at 0 MW) kept 151.5 MW
        and the "MW" link set ABC-013 M.025A (> 81.5 MW); with the turbine trip / 52G1 open wired by the drawing audit (ABC-013-1) that
        gave house operation M.025B = 1 during the cold start-up: coal feeders forced MANUAL (ABC-004A M.0141), FIC-CF back-up to 0.
-       Only the MW select: the pressure and level selects keep their hold, the warm / hot start states are tuned on it */
+       Only the MW select: the pressure and level selects keep their hold, the warm / hot start states are tuned on it (NO-FIT-OK: a hold of a select, no value) */
     for (const sh of L)
       for (const b of sh.S.blk) {
         const st = sh.S.rt.st[b.id];

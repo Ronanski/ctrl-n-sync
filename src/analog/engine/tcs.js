@@ -1056,7 +1056,7 @@ function tcsIO(U) {
    state in service (MOP-A / COP-A running, B in AUTO as the standby of TCE300 / TCE305, vapour extractor running) so the 036 page and
    its pumps work there too */
 /* Start at 150 MW keeps no ATS program; a turbine trip needs one to come back: the pumps and the trip logic carry over */
-function tcsFromOil(U) {
+function tcsInitFromOil(U) {
   const o = U.tco;
   tcsInit(U, 'load');
   if (o) Object.assign(U.tc, o);
@@ -1065,32 +1065,34 @@ function tcsFromOil(U) {
 }
 function tcsOilState(U) {
   if (U.tc) return U.tc;
-  if (!U.tco) {
-    U.tco = { lop: true, eh: true, vex: true, ssfv: true, gse: true, hspAu: true, hso: false, tgAu: false } /* beta.362 D18: the gland seal and the hood spray AUTO in service on load */;
-    tcsOilInit(U.tco);
-    U.tco.mopAu = [false, true];
-    U.tco.copAu = [false, true];
-    for (const k of [
-      'loPa',
-      'loPb',
-      'loEop',
-      'loBrg',
-      'loCa',
-      'loCb',
-      'loTrip',
-      'loVac',
-      'loPur',
-      'loTin',
-      'loTb3',
-      'loTb4',
-      'loM1',
-      'loM2',
-      'loM3',
-      'loM4'
-    ])
-      U[k] = NaN;
-  }
+  if (!U.tco) tcsOilStateInit(U);
   return U.tco;
+}
+/* the oil-only state, made once at its first use (Start at 150 MW: no TCS model) */
+function tcsOilStateInit(U) {
+  U.tco = { lop: true, eh: true, vex: true, ssfv: true, gse: true, hspAu: true, hso: false, tgAu: false } /* beta.362 D18: the gland seal and the hood spray AUTO in service on load */;
+  tcsOilInit(U.tco);
+  U.tco.mopAu = [false, true];
+  U.tco.copAu = [false, true];
+  for (const k of [
+    'loPa',
+    'loPb',
+    'loEop',
+    'loBrg',
+    'loCa',
+    'loCb',
+    'loTrip',
+    'loVac',
+    'loPur',
+    'loTin',
+    'loTb3',
+    'loTb4',
+    'loM1',
+    'loM2',
+    'loM3',
+    'loM4'
+  ])
+    U[k] = NaN;
 }
 /* every step of the unit model, tripped or not (the oil serves a stopped turbine too) */
 function tcsOil(U, dt) {
@@ -1478,7 +1480,7 @@ function tcsVtRsv(U, s) {
   return vt && vt['r' + s] != null ? vt['r' + s] : 1;
 }
 function tcsVt(U) {
-  const tb = U.tb || (U.tb = {});
+  const tb = U.tb;
   if (!tb.vt || typeof tb.vt !== 'object') tb.vt = { sel: null, op: null, ph: null, t: 0, mA: 1, mB: 1, dA: 0, dB: 0, lo: false, cv0: null };
   if (tb.vt.iA == null) Object.assign(tb.vt, { iA: 1, iB: 1, rA: 1, rB: 1 }); /* the CRV test (a test state from before it) */
   return tb.vt;

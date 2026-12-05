@@ -1018,7 +1018,7 @@ function anFwTagStep(U) {
     fdr = typeof AN_CYC !== 'undefined' && isFinite(AN_CYC.fdr) ? Math.max(0, AN_CYC.fdr) : 0 /* the drum feed through the economizer */,
     sq = P => (isFinite(pd) && isFinite(P) ? Math.sqrt(Math.max(0, pd - P)) : NaN);
   /* the spray valves follow their controller MV, held by the airlock without air (AN_AV) */
-  const H = U.avH || (U.avH = {}),
+  const H = U.avH,
     held = (t, m) => {
       /* 3.2.1 e5 (engine/faults.js): a spray valve stuck in the field */
       const sk = typeof anFaultStuck === 'function' ? anFaultStuck(t, m) : null;
@@ -1062,7 +1062,7 @@ function anFwTagStep(U) {
     dB = mvOf('ABC-020', 'HICHR1002B');
   U.dmpR = isFinite(dA) ? dA / 100 : NaN;
   U.dmpS = isFinite(dB) ? dB / 100 : NaN;
-  Object.assign(U.tt || (U.tt = {}), {
+  Object.assign(U.tt, {
     'PT-TS1013': xP('ext.hp1'),
     'PT-TS1017': xP('ext.da'),
     'TT-TS1011': r1(cr),
