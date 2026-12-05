@@ -676,6 +676,8 @@ const anAphLeak = (U, v) => {
    the model gives a few mg/Nm3, the plant read 2.9 mg/m3 (7.PNG). The 6 % O2 dry correction of the guarantee is not applied (the
    transmitter AT-FG1057-5 reads the gas as it is). U.dustIn mg/Nm3 at the ESP inlet, U.espEta the collection share */
 const AN_ESP = { wA: 602000 * Math.log(31000 / 50), rhoN: 1.338 };
+/* the stack at the CEMS level: inner diameter 3.9 m (DESIGN-SRC: CEMS drawing SH-01), area m2 */
+const AN_STK = { D: 3.9, A: (Math.PI * 3.9 * 3.9) / 4 };
 function anFanStep(U, dt) {
   {
     const W = typeof window !== 'undefined' ? window.WORLD : null,
@@ -903,8 +905,11 @@ function anAphStep(U, dt) {
        AT-FG1057-5  dust = ESP inlet x (1 - Deutsch collection), the top of the transmitter 100 mg/m3 (I/O list AI0464).
        AT-FG1057-6  opacity by Beer-Lambert from the dust (the Rule 0 tag is on the code line: b 12.5 % at 2.9 mg/m3 is a plant screen value; the fly
                   ash particle size that gives b is not in the design documents).
-       FT-FG1057-7  stack gas velocity: the actual volume flow over the stack area, qN x T / T0 (the Rule 0 tag is on the code line: the 21.5 m/s at
-                  509,000 Nm3/h and 148 C is a plant screen value; the stack inner diameter is needed). */
+       FT-FG1057-7  stack gas velocity: the actual volume flow over the stack area at the CEMS level, qN / 3600 x T / 273.15 / A (the gas at
+                  the atmospheric pressure: the stack top is open; 1 atm is the normal state of qN). A from the stack inner diameter
+                  3,900 mm at the CEMS level (DESIGN-SRC: CEMS drawing SH-01, AOI read 2026-11-28, aoi-design-reads-2026-11-28.md (3)).
+                  At the ESP design gas 602,000 Nm3/h and 148 C: 21.6 m/s (18.2 at 509,000). Was 21.5 m/s at 509,000 Nm3/h and 148 C from a plant screen
+                  (Rule 0). */
     const o2f = isFinite(U.o2v) ? Math.max(0, Math.min(20.9, U.o2v)) : 20.9,
       lk = lp + ls,
       o2a = gg > 1 ? (gg * o2f + lk * 20.9) / (gg + lk) : 20.9,
@@ -922,7 +927,7 @@ function anAphStep(U, dt) {
       'AT-FG1057-3': gg > 1 && U.airR > 1 ? Math.round(2e4 * 21 * (U.airR - 1)) : 0,
       'AT-FG1057-5': r1(dust),
       'AT-FG1057-6': r1(100 * (1 - Math.exp((Math.log(1 - 0.125) / 2.9) * dust))) /* RULE 0 VIOLATION, b from a plant screen: no fly-ash particle size in the docs */,
-      'FT-FG1057-7': r1(qN > 1000 ? (21.5 * (qN / 509000) * (Tst + 273.15)) / (148 + 273.15) : 0) /* RULE 0 VIOLATION, stack area from a plant screen: no stack inner diameter in the docs */
+      'FT-FG1057-7': r1(qN > 1000 ? (qN / 3600) * ((Tst + 273.15) / 273.15) / AN_STK.A : 0) /* m/s: actual gas volume over the stack area at the CEMS level (AN_STK) */
     });
   }
   /* 3.2.3-beta.212 (live Cold sweep F16: TT-FG1110 / 1113, TT-FG1124 / 1125, TT-FG1132 / 1133, TT-FG1152 '-----'): no sheet of the logic
