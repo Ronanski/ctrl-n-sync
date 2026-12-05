@@ -41,12 +41,16 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
     /* the pressure feedback is small and clamped +-1 T/H a minute (the coal shows in MSP only ~10 ~ 15 min later: Kp 1.2 per kg/cm2/min
        cut the coal 37 -> 22 in 10 min and MSP swung 126 -> 110 -> 131, drum L.L., 2026-12-04); the heater heat step stays outside the clamp */
     return Math.max(-1, Math.min(1, 0.03 * (123 - u.Pms) - 0.5 * dp)) + ff; }
+   /* FHI Fig 1 rate (<= 1 kg/cm2 a minute) both ways: a faster rise is cut at once, whatever the pressure (Warm 2026-12-04: MSP 105 -> 133 at
+      2 ~ 3 kg/cm2 a minute with the coal held, the blow-off PCV-MS1001 opened 38 % upstream of the steam flow element FIQMS1031, the
+      feedwater SV missed that steam and the drum fell to -226 mm) */
+   if (dp > 1) return -0.5;
    if (u.m % 3) return 0; if (u.Pms > 126 && dp > -0.3) return -0.5; if (u.Pms < 118 && dp < 0.3) return 0.5; return 0; };
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
  for (let m = 1; m <= 900; m++) {
    { const b = await H.burnersOut(m); if (b) log('m' + m, b); } /* OPERATOR_GUIDE 2.6: no start-up burner left in service under coal */
-   await H.run(60); if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ')); break; }
+   await H.run(60); if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ') + ' | standing: ' + (await H.why()) + ' | lvl ' + (await lvl()).toFixed(0)); break; }
    const u = await U(); u.m = m; if (u.st !== 'load') { console.log('turbine left load at minute ' + m + ': ' + u.st + ' ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip))); break; }
    const l = await lvl(); lmax = Math.max(lmax, Math.abs(l));
    /* 4.5 LP bypass and the RH blow-off: the LP bypass closed by hand -10 %/min, then A 7.6 and R; RH blow-off PICHR1391 closed -10 %/min, then A */
@@ -87,7 +91,7 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
         minimum air a lower HIC-BM cuts the fuel demand at LN40). With the heaters in, +0.5 % every 2 min let MSP fall to 96 */
      const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; /* the stage 6 rate rule (BU-CMD, MSP 121.5 ~ 128.6): 0.25 / 1.5 lifted the coal 30 -> 46 T/H in 10 min at MSP 116 and the drum went
         L.L. (2026-12-04): the coal shows in MSP only after ~10 ~ 15 min */
-     let kb = Math.max(-1, Math.min(1, 0.05 * (123 - u.Pms) - 1.0 * dp)); if (kb < 0 && u.Pms < 126) kb = 0;
+     let kb = Math.max(-1, Math.min(1, 0.05 * (123 - u.Pms) - 1.0 * dp)); if (kb < 0 && u.Pms < 126 && dp <= 1) kb = 0; /* lowered below 126 only against a rise faster than the Fig 1 rate */
      if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', b + kb); } }
    /* spray water shut-off valves DITL-32 / 32 #B (1st stage) and DITL-33 / 33 #B (2nd stage) OPEN P.B.: closed, they hold the spray
       controllers in MANUAL (ABC-011 M.0234 = I.0011 AND I.0091 = SOV CLOSED). The OPEN P.B. is the operator's way here (AUTO is a held CRT
