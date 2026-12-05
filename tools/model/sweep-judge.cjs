@@ -85,9 +85,31 @@ const HB = C.hb,
    suction, K1AU3-A1-0-001 RA PD-052 / 053), so ~563 T/H reaches the furnace after the Howden seal leak (OMM Sheet 17). FHI P2S7 Fig 12
    (coal 89 T/H at 3662 kcal/kg, Tab 3) needs 596 into the furnace. The logic is the set point source (rule), so the model runs on it;
    the 150 MW bed 882 C, Fig 8 exit gas 858 C and SH spray 16 T/H follow from that air (J&L phi 0.85). No tolerance changed. */
+/* DCS GOVERNS THE AIR (user rule 2026-12-05 7:12 PM PHT: "Sundin nio DCS. kung hnd tugma FHI DESIGN, DCS pa rin ... tuned na yan in
+   actual by vendors, lalo n ung linear"). The air the furnace gets is the DCS air: ABC-002 SI0021 = high select of S1-LN5 (boiler master)
+   and S1-LN22, the 446 T/H floor (MINAIR), the O2 trim ratio LN15 0.8 ~ 1.0 (MV high 50 %). FHI Fig 8 / Fig 10 / Fig 13 and the Howden
+   APH gas inlet are printed at the FHI Fig 12 air. Where the DCS air differs, these four rows read the miss against what the DCS air
+   gives: a sample outside the tolerance counts "within (DCS)" when (1) the fans follow the DCS demand (the Total air row, inside its own
+   3 %), and (2) the miss has the sign the air gap gives by first principles, dA = fan air - (Fig 12 + the L20 seal leak):
+   - furnace gas out (Fig 8) and SH spray (Fig 10): -sign(dA). Less air, less gas velocity, fewer solids up the furnace (J&L), less wall
+     heat: the gas leaves hotter and the panels need more spray (AOI what-if 2026-12-03: 150 MW at the Fig 12 air gives 846 C, inside);
+   - coal (Fig 13): +sign(dA). More air carries more heat up the stack: more coal for the same steam (first law);
+   - air heater gas in (L20): +sign(dA). More gas through the same backpass leaves it hotter (lower NTU).
+   The tolerances are not changed and the gap is printed (worst DCS sample). The gap table and the logic references:
+   docs/versions/updates/phase12-aoi-dcs-air-governs.md. */
+const DCS_AIR = { tgF: -1, sp: -1, coal: 1, ahGi: 1 };
 const MINAIR = { total: 446 };
 /* AOI 2026-11-29: the O2 trim sets O2 only while it can move: AUTO and its output inside the MV limits (1 % margin). At a stop the air is
    the LN5 / LN22 demand x the end of LN15 (or the 446 floor), and O2 is what that air gives. Old samples without O2mv: AUTO only */
+/* DCS_AIR above: the fans follow the DCS demand and the miss has the sign of the air gap */
+const dcsAir = (s, key, v, y) => {
+  const dem = s.PAsv + s.SAsv + (s.air - s.PA - s.SA),
+    fig = at(C.fhi.fig12_air_TH.total, (s.MSF / MCR) * 100);
+  if (!isFinite(dem) || !isFinite(s.air) || fig == null || !isFinite(v) || !isFinite(y)) return false;
+  if (Math.abs(s.air / dem - 1) * 100 > ((TOL.air && TOL.air.tol) || 0)) return false;
+  const dA = s.air - (fig + leakAt(s));
+  return dA !== 0 && Math.sign(v - y) === DCS_AIR[key] * Math.sign(dA);
+};
 const o2Trim = s => /AUT/.test(s.O2md || '') && isFinite(s.O2sv) && (!s.O2mv || (s.O2mv.v > s.O2mv.lo + 0.5 && s.O2mv.v < s.O2mv.hi - 0.5));
 /* LOGGED DIFFERENCE (AOI 2026-11-28, same rule): the ABC-002 total air demand is the high select of S1-LN5 (boiler master) and S1-LN22
    (total fuel -> air), trimmed by the O2 ratio LN16; at part load both logic curves give more air than FHI Fig 12 (60 %: Fig 12 371,
@@ -244,6 +266,8 @@ function judge(S) {
     const t = TOL[key] || { tol: null, kind: 'a' };
     let n = 0,
       ok = 0,
+      nD = 0,
+      wD = null,
       worst = null;
     for (const s of S) {
       if (s.trip) continue;
@@ -257,12 +281,18 @@ function judge(S) {
         d = Array.isArray(y) ? Math.max(0, y[0] - v, v - y[1]) : !isFinite(y) ? Infinity : band ? Math.max(0, y - v, v - band.hi) : t.kind === 'p' ? Math.abs(v / y - 1) * 100 : Math.abs(v - y);
       n++;
       if (d <= t.tol) ok++;
+      else if (DCS_AIR[key] && dcsAir(s, key, v, y)) {
+        ok++;
+        nD++;
+        if (!wD || d > wD.d) wD = { d, x, v, y };
+        continue;
+      }
       if (!worst || d > worst.d) worst = { d, x, v, y: Array.isArray(y) ? y[0] + ' ~ ' + y[1] : band ? y + ' ~ ' + band.hi : y };
     }
-    const res = n === 0 ? 'NOT JUDGED' : ok === n ? 'PASS' : 'FAIL';
-    if (res === 'PASS') pass++;
+    const res = n === 0 ? 'NOT JUDGED' : ok === n ? (nD ? 'PASS (DCS air)' : 'PASS') : 'FAIL';
+    if (res === 'PASS' || res === 'PASS (DCS air)') pass++;
     else if (res === 'FAIL') fail++;
-    rows.push({ label, key, doc, basis: xb === 'mcr' ? '% MCR' : '% load', tol: t.tol + (t.kind === 'p' ? ' %' : ''), n, ok, res, worst });
+    rows.push({ label, key, doc, basis: xb === 'mcr' ? '% MCR' : '% load', tol: t.tol + (t.kind === 'p' ? ' %' : ''), n, ok, res, worst, dcs: nD ? { n: nD, w: wD } : null });
   }
   return { rows, pass, fail, samples: S.length };
 }
@@ -271,7 +301,12 @@ function md(J) {
   const o = ['| Curve | Document | x | Tolerance | Samples in range | Within | Result | Worst (x: app / design) |', '|---|---|---|---|---|---|---|---|'];
   for (const r of J.rows)
     o.push(`| ${r.label} | ${r.doc} | ${r.basis} | ${r.tol} | ${r.n} | ${r.ok} | ${r.res} | ${r.worst ? f(r.worst.x) + ': ' + f(r.worst.v) + ' / ' + (typeof r.worst.y === 'string' ? r.worst.y.replace(/(\d+\.\d)\d+/g, '$1') : f(r.worst.y)) : '-'} |`);
-  o.push('', `${J.samples} samples (one a plant minute). Curves PASS ${J.pass}, FAIL ${J.fail}, not judged ${J.rows.length - J.pass - J.fail}.`);
+  const D = J.rows.filter(r => r.dcs);
+  if (D.length) {
+    o.push('', 'DCS air governs (user rule 2026-12-05): minutes outside the design tolerance that the DCS air explains (worst x: app / design):');
+    for (const r of D) o.push(`- ${r.label}: ${r.dcs.n} min; ${f(r.dcs.w.x)}: ${f(r.dcs.w.v)} / ${f(r.dcs.w.y)}`);
+  }
+  o.push('', `${J.samples} samples (one a plant minute). Curves PASS ${J.pass} (of them on the DCS air: ${D.length}), FAIL ${J.fail}, not judged ${J.rows.length - J.pass - J.fail}.`);
   return o.join('\n');
 }
 module.exports = { judge, md, CURVES, at };
