@@ -271,7 +271,7 @@ function anDieselOilStep(U, dt) {
   /* audit 2026-11-21 B1: BT-DO1043-A ~ D flame detector (0 ~ 100 %): the oil the gun burns (U.doQb, its valves open) over its MAX 3072 kg/h (MB-022 8-x, AN_DO.Kb);
      no oil at the gun = no flame. The scanner's own curve is not in the docs: taken as linear in the firing */
   ['A', 'B', 'C', 'D'].forEach((n, i) => {
-    (U.tt || (U.tt = {}))['BT-DO1043-' + n] = Math.round(10 * Math.min(100, (100 * (qb[i] || 0)) / 3.072)) / 10;
+    U.tt['BT-DO1043-' + n] = Math.round(10 * Math.min(100, (100 * (qb[i] || 0)) / 3.072)) / 10;
   });
   U.doDp = K.dp0 * (Qc / K.Qp) ** 2;
   /* the tank: the oil burnt leaves it (the recirculation, the ring return and the relief come back) */
@@ -792,7 +792,7 @@ function anFanStep(U, dt) {
      air heater gas inlet PT-FG1121 (-15 - 405), air heater gas outlet PT-FG1134 (-15 - 515), air heater gas DP DPT-FG1052-5 (110), with
      the square of the gas; a plugged air heater (AN_APL) adds its DP across the air heater. PA after the air heater PT-FA1078 = the
      PAF outlet less the duct 30 and air heater 100 (D2-003) */
-  Object.assign(U.tt || (U.tt = {}), {
+  Object.assign(U.tt, {
     'PT-FG1121': idf ? Math.round(G.top - G.Lah * rg) : 0,
     'PT-FG1134': idf ? Math.round(G.top - G.Lao * rg - pl) : 0,
     'DPT-FG1052-5': idf ? Math.round((G.Lao - G.Lah) * rg + pl) : 0,
@@ -911,7 +911,7 @@ function anAphStep(U, dt) {
       dust = Math.min(100, (U.dustIn || 0) * (1 - (isFinite(U.espEta) ? U.espEta : 1))),
       Tst = isFinite(U.idfGo) ? U.idfGo : U.aphGo,
       r1 = x => (isFinite(x) ? Math.round(10 * x) / 10 : null);
-    Object.assign(U.tt || (U.tt = {}), {
+    Object.assign(U.tt, {
       'TT-FA1073': r1(tpa),
       'TT-FA1074': r1(tpa),
       'TT-FA1083': r1(tsa),

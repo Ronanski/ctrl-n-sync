@@ -13,13 +13,6 @@
    325 to the grate plenum (4 x 81.25), 27 to the coal pipes, 3 cold to the feeder seals, 33 lost in the air heater. The loop seals and
    cyclones are on the FA blowers (not PA). */
 const AN_PA_FURN = 325 / 388;
-/* bed temperature at steady firing. FHI Fig 8 (furnace temperature) on the coal share of Fig 13, scaled to the bed of the anchor; more air than
-   Fig 12 gives at that firing cools it with the same exponent 0.45. Below 40 % load no curve is printed: the start-up law of beta.15 (a small
-   fire with the light-off air, 450 C with two burners) stays, and the lower of the two holds. Before: the start-up law alone, 95 C too hot at
-   60 % load. Fuel share at 40, 50, 60, 70, 85, 100 % load: 38.5, 47, 56, 64, 77, 89.5 T/H of 89.5 */
-/* 3.2.1 b6: plant DCS trends 2026-11-08 (team-files/plant-study/14): TIFG1090 952 to 962 C from 90 to 150 MW with the plant air, 855 C at 40 MW
-   against 909 C at 150 MW the same day. The Fig 8 fall (660 to 840) and the extra air cooling are not seen on this plant: t follows the trend ratios,
-   the air term has exponent 0 */
 /* 3.2.3 plan b5 (fuel): coal that does not burn stays in the bed (the cyclone sends the fines back) and burns when the bed is hot
    enough (U.cbed, below). 3.2.4-beta.21 tried a char split with a guessed burnout time and dropped it (PIC-COBM swing to an MFT at 75 MW);
    step 4 below puts it back with the burnout time from the design coal size. */
@@ -82,8 +75,8 @@ function anCharTau(T, o2, ur) {
    - face to back: fireclay k 1.2 W/m K (textbook) over 0.15 m between the layer centres: 1.2 x 1,200 / 0.15 = 9.6 kW/K.
    Lining fully soaked: the gas leaves at the furnace exit temperature (no loss term: 75 mm calcium silicate behind, P4S1) */
 const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, hA: 120, mF: 138e3, mB: 642e3, kAB: 9.6 };
-/* live Cold start 2026-11-14 (user: "WALANG DAYAIN", no curve fits): THE BED HEAT BALANCE of the Cold path. Before, the bed went first
-   order to a law fitted on the plant trend (start-up exponent kBedSU 0.168 and the AN_BED table), and the water walls took
+/* live Cold start 2026-11-14 (user: "WALANG DAYAIN", no curve fits): THE BED HEAT BALANCE of the Cold path. Before, the bed went first NO-FIT-OK: history, the old law is deleted
+   order to a law fitted on the plant trend (start-up exponent kBedSU 0.168 and the AN_BED table; NO-FIT-OK: history, deleted), and the water walls took
    min(firing line, uaW x (bed - water)): a patch. Now one lump of the lower furnace (bed solids + the refractory of the lower furnace)
    takes the fuel heat and gives it to the gas that crosses it and to the water walls:
      Cb dTb/dt = fuel heat - air x cp x (Tb - air in) - fuel gas x cp x (Tb - ambient) - wall heat (solids + lower refractory walls)
@@ -97,8 +90,9 @@ const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, hA: 120, mF: 138e3, mB: 642e
    - wall heat by the circulating solids: (ua0 - uag) x phi x (Tb - water). ua0 = the design wall conductance uaW 0.976 T/H per K
      (AN_UNIT, CALC from the design heat balance) x 554 kW per T/H (the unit of Cw / Qs) = 541 kW/K. phi = the solids that the gas
      carries up the furnace relative to full load = bed inventory share x (gas velocity share)^2: the entrainment rises with the
-     gas velocity (P2S6, qualitative; P2S4: the solids density falls up the furnace). 3.2.3-beta.269 (Jennie): the exponent nU 3.5 is set
-     by the plant DCS trend, scenario 1 (14-plant-trends): bed TIFG1090 flat 952 ~ 962 C from 150 to 90 MW with PA + SA 610 -> 505 T/H.
+     gas velocity (P2S6, qualitative; P2S4: the solids density falls up the furnace). 3.2.3-beta.269 (Jennie, history: replaced at 1.0.0-beta.282 by anBbPhiV; nU and the old-save migration removed
+     Phase 11 gate 2026-12-05): the exponent nU 3.5 was set
+     by the plant DCS trend (NO-FIT-OK: history, the value is gone), scenario 1 (14-plant-trends): bed TIFG1090 flat 952 ~ 962 C from 150 to 90 MW with PA + SA 610 -> 505 T/H.
      With 2 (NO-SOURCE) the model bed fell 828 -> 775 C at 90 MW and coal / pressure swung 48 ~ 56.5 T/H, 121.1 ~ 123.4 kg/cm2 every
      ~18 min; with 3.5 the bed is 816 C, coal 53.0 ~ 54.6 T/H (plant 55.4), pressure 122.1 ~ 122.4, O2 9.1 % (plant 9.1). The
      circulation rate itself is not in the documents (03-boiler). The gas
@@ -197,7 +191,6 @@ const AN_BB = {
   fwUp: 0.9 /* gray wall factor */,
   hcUp: 0.01 /* kW/m2 K, convection (textbook) */,
   kW: 554,
-  nU: 3.5 /* the law before 1.0.0-beta.282 (phi = velocity share ^ 3.5): only to read a save point of an older engine (anBedMigrate) */,
   /* History (Rule 0 list 2026-11-24 item 1, CLOSED 2026-11-29): from beta.282 to 2026-11-29 the solids share was e^(-kKL (1 / uRel - 1)),
      kKL 9.2, a fitted value with no design source that contradicted FHI Fig 9. The design single-size J&L
      law left the 150 MW pressure loop growing; the per-class bed below holds it steady, so kKL and its settle blend are deleted. The
@@ -419,54 +412,6 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
     qW,
     qP
   };
-}
-/* 1.0.0-beta.256 (JENNIE; coordinator 2026-11-22: every save point must load and run without a trip): A SAVE POINT OF AN OLDER ENGINE.
-   Its bed was solved by the one-temperature model (the bed and the furnace exit both at Tb, walls ua0w 289.3 kW/K, panels uaP 75 at Tb).
-   Loaded as it is, the new balance takes less heat from that bed: the bed heats ~60 C in 10 min while the steam made falls, the boiler
-   master runs the coal to its top and the unit trips (headless, save "150 MW bed AUTO 2 coolers", 2026-11-22). The saved plant is a
-   steady heat balance, so the bed is moved to the temperature at which the NEW model takes the SAME heat out of the bed as the old one
-   did at the saved state: walls + lower refractory + SH panels + the gas that leaves the furnace (gcp x its exit change). Same fuel, same
-   total out: the loaded plant starts in balance. Gate: a state without U.Tu (saved before beta.256). One scan of arithmetic, no fit. */
-function anBedMigrate(U) {
-  if (!U || isFinite(U.Tu) || !isFinite(U.Tb) || !isFinite(U.Tw)) return;
-  const B = AN_BB,
-    Tb = U.Tb,
-    Tw = U.Tw,
-    gcp = isFinite(U.gcp) ? U.gcp : 0,
-    phi = isFinite(U.phi) ? U.phi : 0,
-    hm = U.hxM || {},
-    pm = [hm.p1, hm.p2].filter(isFinite),
-    Tp = pm.length ? pm.reduce((a, v) => a + v, 0) / pm.length : Tw,
-    Trf = isFinite(U.Trf) ? U.Trf : (B.uaBR * Tb + B.uaRW * Tw) / (B.uaBR + B.uaRW),
-    dW = Tb - Tw,
-    tg0 = isFinite(U.tgF) ? U.tgF : Tb /* the old exit gas */;
-  /* the old balance at the saved state (the code of 1.0.0-beta.254) */
-  const ug = anBbUag(Tb, Tw),
-    qG = gcp > 0.01 ? gcp * dW * (1 - Math.exp(-ug / gcp)) : 0,
-    qS = phi * (Math.sign(dW) * Math.max(0, Math.abs(289.3 * dW) - Math.abs(qG))),
-    qOld = qS + Math.min(1, phi) * qG + B.uaBR * (Tb - Trf) + 75 * phi * pm.reduce((a, p) => a + (Tb - p), 0);
-  /* the new balance at a bed T: phi moves with the gas velocity (Tb + 273) / (tbA + 273), the old one used Tb0. beta.282: the saved phi is
-     of the old law (velocity share ^ nU on the Tb0 basis): its velocity share is read back from it, then the law of today (anBbPhiV) */
-  const u0 = Math.pow(Math.max(1e-9, phi), 1 / B.nU) * ((U.Tb0 + 273) / (B.tbA + 273)),
-    out = T => {
-    const ph = anBbPhiV((u0 * (T + 273)) / (Tb + 273)),
-      uaP = typeof AN_HX !== 'undefined' ? (AN_HX.uaP1 + AN_HX.uaP2) / 2 : 0 /* beta.342: mean of the two panels (F13) */,
-      s = anBbSus(T, Tw, gcp, ph, { U: pm.length * uaP * anBbPanF(T, Tp, ph), T: Tp }, T);
-    return { q: s.qW + s.qP + B.uaBR * (T - Trf) + gcp * (s.tgF - tg0), s, ph };
-  };
-  let lo = Math.min(Tb, Tw) - 50,
-    hi = Math.max(Tb, Tw) + 400;
-  for (let i = 0; i < 60; i++) {
-    const m = (lo + hi) / 2;
-    if (out(m).q > qOld) hi = m;
-    else lo = m;
-  }
-  const T = (lo + hi) / 2,
-    r = out(T);
-  U.Tb = T;
-  U.Tu = r.s.Tu;
-  U.tgF = r.s.tgF;
-  U.phi = r.ph;
 }
 /* bed inventory (t of solids in the furnace). The overall furnace pressure drop is its weight on the grate: 15.51 x 7.68 m = 119 m2 (T2), so
    1 mmH2O = 1 kg/m2 = 0.119 t. Phase 11 (AOI, 2026-11-27, rule-0 list item 2 / D29): the full load inventory t0 is the DESIGN, FHI P2S7

@@ -87,7 +87,7 @@ function anTurbine0(cmd, arg) {
   }
   /* Mina S163-2 (beta.163 shutdown from the 150 MW state): NORMAL OPERATION answered "Unknown command: normal". The 150 MW state runs the
      oil TCS model (no U.tc); 'shutdown' changed it to the step model, 'normal' did not and fell to the oil commands. Both now do */
-  if ((cmd === 'shutdown' || cmd === 'normal') && !U.tc) tcsFromOil(U);
+  if ((cmd === 'shutdown' || cmd === 'normal') && !U.tc) tcsInitFromOil(U);
   if (cmd === 'normal' && U.tc && U.tc.step >= 7 && U.tc.cur < 0) return '';
   if (U.tc) {
     const c = U.tc;
@@ -772,7 +772,7 @@ function anTbPorts(U, rpm, hpb) {
    in MW: TMR AI HL 244.8 MW / LL -12.0 MW, PDF p.38) -> G021 K 1 -> PIV022 G1 0.05, G2 1.0, TI 5.0 s, HL 110 %, LL -5 % = GOV CONTROL
    SIGNAL in % flow demand. So 1 MW of error gives 0.05 % at once and 0.05 x 1.0 / 5.0 = 0.01 %/s more. Before, the integral was 1 / (U.tcs
    20 s x 150 MW) = 0.033 %/s per MW (NO-SOURCE), 3.3 times the drawing: the MW was held to +-0.02 MW at 150 MW while the main steam
-   pressure swings as on the plant (plant trend SCENARIO 1 A, 150 MW hold: MW sd 0.43, MW / MSF correlation 0.86, MW / MSP 0.40). With the
+   pressure swings as on the plant (plant trend SCENARIO 1 A, 150 MW hold: MW sd 0.43, MW / MSF correlation 0.86, MW / MSP 0.40; NO-FIT-OK: history, the gains are the drawing's). With the
    drawing the loop closes in about 100 / (0.01 x 150) = 67 s, so the steam pressure swings of the boiler reach the MW as on the plant.
    Phase 11 RIN 2026-11-28 (one logic, as drawn; YUA read /mnt/project-files/rin-lms027-reads-2026-11-28.md, TCA.pdf 331DM09788):
    - PIV is the VELOCITY PI of ML 13 (TCA014): Y = G1 (X(j) - X(j-1)) + G2 TS / TI X(j) + F, F = 0: its output is the change of the
@@ -820,17 +820,18 @@ function anTbFlow(U, tb, D, dt, dirt) {
     cvD = L((fdT - B) / (1 - B), 0, 1.4),
     i0 = tb.icv == null ? icvD : tb.icv;
   tb.icv = L(i0 + L(icvD - i0, -s, s), 0, 1);
-  U.gv = L((+U.gv || 0) + L(cvD - (+U.gv || 0), -s, s), 0, 1.4);
+  const gv = L((+U.gv || 0) + L(cvD - (+U.gv || 0), -s, s), 0, 1.4) /* the HP CV opening: anUnitStep0 writes it (one path) */;
   /* the MW error integral follows the GOV SET held by the LLM (tcs.js tcsGovLlm, TCE196 GOV follow): no wind-up while limiting */
   if (tb.lim && !tb.govMan) tb.fy = L(tb.fd, lo, hi);
   if (!tb.xfer && cvD > 0.005) {
     tb.xfer = true;
     dirt(U.di.xfer, 1);
   }
+  return gv;
 }
 /* 3.2.3 house load (52L1 open, 52G1 closed): the turbine generator speed from the swing equation 2 H w dw/dt = Pm - Pe (per unit on
-   AN_GEN.S): Pm = the turbine steam power MWss (no tauMW lag: the CV / ICV cut the steam at once, the lag of U.MW stands for the reheater
-   and the 60 s averages of the plant trends), Pe = the house load (elec.js). On the grid (52L1 closed) the grid holds 3600 rpm (the
+   AN_GEN.S): Pm = the turbine steam power MWss (no tauMW lag: the CV / ICV cut the steam at once; U.MW = anGenW, the reheater lag is in
+   the reheat steam of unit.js), Pe = the house load (elec.js). On the grid (52L1 closed) the grid holds 3600 rpm (the
    sync check relay 25 closes 52L1 at once in the model, elec.js) */
 function anTbSpeed(U, tb, dt, on, Pm, Pe) {
   const hz = anGridHz(U, dt);
