@@ -5,7 +5,7 @@ Coordinator 2026-12-05: Phase 11 closes fully before Phase 12. This PR takes two
 function (one-path baseline). The unwritten ports are YUI's. No physics number, tolerance or DCS logic changed.
 
 ## Gate counts
-- No-fit baseline: 12 -> 1 line.
+- No-fit baseline: 12 -> 0 lines.
 - One-path baseline: 16 -> 0 fields.
 
 ## Old fits
@@ -18,10 +18,16 @@ function (one-path baseline). The unwritten ports are YUI's. No physics number, 
   - Check: Warm and Hot, old file + migration against new file, 240 scans (2 min): every value of the unit identical
     (Warm bed 322.66 C, Hot bed 733.31 C).
   - A user save point made before 1.0.0-beta.256 (2026-11-22) no longer gets its bed moved.
-- Left (1): boiler.js SOx capture `k = ln(1822 / 200) / 2.715`. The 200 ppm is the SV of AICFG10571 on HMI snapshot 19.PNG.
-  The docs carry no SO2 design value: the FHI manual says only "essentially free of SO2"; ABC-005 AICFG10571 is operator set (COS);
-  aoi-design-reads-2026-11-28.md and mei-sv-design-reads-2026-11-28.md searched the FHI manual, L01, CEMS and the PC lists.
-  Source needed: the FHI contract performance guarantee schedule (contract LMY-130108-01/02/03), not on the PC.
+- SOx capture (boiler.js AN_SOX k, was 0.814 from the operator SV 200 ppm of HMI snapshot 19.PNG, Rule 0): now from the design gas.
+  - DESIGN-SRC: Howden L20 OMM, air heater design data p18, gas into the air heater at MCR (% vol wet): SO2 0.014, O2 2.954, H2O 16.228.
+  - With the CO2 of the calcined limestone (0.00126 kmol per kg coal): SO2 left = 3.589e-5 kmol per kg coal, 92.3 % capture, 140.7 ppm
+    on the model's raw basis (1822 ppm, 0.2551 kmol per kg). k = ln(1822 / 140.7) / 2.715 = 0.943 (CALC).
+  - Check, FHI K1AU3-R3-0-001 Rev 2 Table 2.2: "SO2 controlled < 150 ppm at 6 % O2 dry", O2 at the economizer 3.53 % dry. The Howden gas
+    is 167 ppm dry at 3.53 % O2 dry (the same O2) = 143 ppm at 6 % O2: within the FHI value.
+  - Lime renewal tau with the same capture: 22,245 s (was 22,400 s from the 200 ppm).
+  - What the operator sees at 150 MW: the limestone is at the DCS cap 4.9 T/H (ABC-005 logic, FHI Fig 13 design 12 T/H), Ca/S 1.2, so
+    the stack reads about 600 ppm (685 with the old k). The DCS cap governs (user rule 2026-12-05); no logic changed.
+  - The controller SV 200 in the 150 MW start state is an operator value of the start state, not a model constant: not changed here.
 
 ## One path per value (13 fields after the bed migration went; Tb, Tu, phi cleared by it)
 - Containers and defaults that step functions made when a state had none (`U.tt`, `U.el`, `U.avH`, `U.tb`, `U.vac`): now made once

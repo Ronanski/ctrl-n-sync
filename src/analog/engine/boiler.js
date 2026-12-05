@@ -1351,15 +1351,21 @@ function baPub(U) {
    Ca/S (CALC): limestone CaCO3 93.66 % (Tab 3 page 2 "Performance Limestone"), FHI P2S7 Tab 4 Fig. 13 design sorbent flow 12 T/H at
    100 % MCR with coal 89 T/H (40 % 5 / 38.5, 50 % 6 / 47, 70 % 8 / 64, 85 % 9.6 / 77: about the same ratio at every load):
    (12 x 0.9366 / 100.09) / (89 x 0.0149 / 32.06) = 2.71.
-   Capture: SO2 = raw x exp(-k x Ca/S), the form of the model before; k from the design point: at Ca/S 2.71 the stack reads the set point
-   of the SOx control, 200 ppm (HMI snapshot 19.PNG ABC-005 AICFG10571 SV 200): k = ln(1822 / 200) / 2.715 = 0.814 (CALC). The bed lime
-   starts at the design Ca/S (z0). Was k 11 and z0 0.346, a fit to the snapshot 41 ppm with limestone STOP (not a document).
+   Capture: SO2 = raw x exp(-k x Ca/S) (the sulphation of the bed lime, first order in the CaO per S fed); k from the DESIGN point
+   (Phase 11 gate, AOI 2026-12-05; was k 0.814 from the operator SV 200 ppm of HMI snapshot 19.PNG, Rule 0):
+   DESIGN-SRC: Howden L20 OMM (air heater design data p18, the gas into the air heater at MCR, % vol wet): SO2 0.014, O2 2.954, H2O 16.228.
+   That gas also carries the CO2 of the calcined limestone, 12 / 89 x 0.9366 / 100.09 = 0.00126 kmol per kg of coal, so the SO2 left per
+   kg of coal = 0.00014 x (0.2551 + 0.00126) = 3.589e-5 kmol (capture 92.3 % of the 0.000465 kmol of S), or 140.7 ppm on the raw basis
+   above (0.2551 kmol): k = ln(1822 / 140.7) / 2.715 = 0.943 (CALC). Check, DESIGN-SRC: FHI K1AU3-R3-0-001 Rev 2 Table 2.2 (operating
+   conditions at MCR): "SO2 controlled < 150 ppm at 6 % O2 dry", O2 leaving economizer 3.53 % dry. The Howden gas dry: 140 / (1 - 0.16228)
+   = 167.1 ppm at O2 2.954 / 0.83772 = 3.53 % dry (the FHI value), at 6 % O2: 167.1 x 15 / (21 - 3.53) = 143 ppm < 150. The bed lime
+   starts at the design Ca/S (z0). Was k 11 and z0 0.346, a fit to the snapshot 41 ppm with limestone STOP (NO-FIT-OK: history).
    3.2.3-beta.91 (SAKURA, user 2026-11-11 "reverse engineer o calibrate, wag lng assumed"):
    Lag of the lime in the bed, tau (CALC): the bed lime is renewed as the bed solids leave. Bed inventory about 100 t (FHI P2S8 Tab 9
    page 2-8-TAB_9-3, bed charge of the furnace and seal pots); solids leaving at MCR = coal ash 89 x 0.0682 = 6.07 T/H (Tab 2) + CaO of
-   the limestone 12 x 0.9366 x 56.08 / 100.09 = 6.30 + SO3 taken up 89 x 0.0149 x (1 - 200 / 1822) x 80.06 / 32.06 = 2.95 + limestone
-   inerts 12 x 0.0634 = 0.76, total 16.08 T/H (Fig. 13 12 T/H, Tab 3 page 2 CaCO3 93.66 %): tau = 100 / 16.08 h = 6.2 h = 22,400 s
-   (was 7200 s NO-SOURCE). Taken at the MCR flows.
+   the limestone 12 x 0.9366 x 56.08 / 100.09 = 6.30 + SO3 taken up 89 x 0.0149 x (1 - 140.7 / 1822) x 80.06 / 32.06 = 3.06 + limestone
+   inerts 12 x 0.0634 = 0.76, total 16.18 T/H (Fig. 13 12 T/H, Tab 3 page 2 CaCO3 93.66 %): tau = 100 / 16.18 h = 6.18 h = 22,245 s
+   (was 7200 s NO-SOURCE; 22,400 s with the snapshot 200 ppm). Taken at the MCR flows.
    Dilution (CALC, replaces the NO-SOURCE scale min(1.1, coal / coal at start)): SO2 in ppm = the SO2 of the coal that burns over the
    flue gas. The model O2 is 21 x (1 - stoichiometric air / total air) (unit.js), so 21 - O2 is the fuel per air; at the design excess
    air 20 % (Tab 3) O2 = 21 x (1 - 1 / 1.2) = 3.5 %. SO2 = raw x capture x (21 - O2) / 17.5 x (coal burnt / all fuel burnt as coal
@@ -1386,7 +1392,7 @@ function anNox(U, o2f, o2s, gg) {
     n6 = K.g * anNoxLin(K.ft, U.Tb) * anNoxLin(K.fea, ea);
   return Math.round((n6 * Math.max(0, 20.9 - o2s)) / (20.9 - K.o2r) * (cb / fe));
 }
-const AN_SOX = { raw: 1822, k: 0.814, z0: 2.71, tau: 22400, o2d: 21 * (1 - 1 / 1.2) };
+const AN_SOX = { raw: 1822, k: 0.943 /* DESIGN-SRC: Howden L20 design gas SO2 0.014 % wet (note above) */, z0: 2.71, tau: 22245, o2d: 21 * (1 - 1 / 1.2) };
 function anSoxStep(U, dt) {
   const K = AN_SOX;
   if (!isFinite(U.soxZ)) U.soxZ = K.z0;
