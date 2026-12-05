@@ -1231,6 +1231,16 @@ function anProcStep(S, dt) {
       const rhoD = anWaterRho(typeof AN_UNIT !== 'undefined' && isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000 /* t/m3 */;
       if (!isFinite(q.vw) || q.y !== q.yW) q.vw = anDrumWaterV(q.y - (q.yW === undefined ? q.sw || 0 : 0)) - (isFinite(q.vs) && isFinite(q.vr0) ? q.vs - q.vr0 : 0) /* a start, a load, a level set */;
       q.vw += (dt * (ffw - fst - loss - lhdQ - tlQ)) / 3600 / rhoD;
+      /* Phase 11 balance (YUI 2026-12-05): fst is the steam that LEAVES the SH outlet. The steam the boiler holds (drum space, risers, SH,
+         main steam line: hx.js anKanaSteam, IF97) changes with the pressure, and that steam is made from this water: the water gives
+         the change of the held steam (a rising pressure stores steam and takes water; a falling one gives it back). Before, the water
+         lost only the steam that left, so a pressure change made or lost mass (sootblower N-1011 at 150 MW: 1.3 T/H in the whole-plant
+         balance). No change at a steady pressure; on a start or a load (AN.steady) the held steam is taken as it is */
+      if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && typeof anKanaSteam === 'function') {
+        const mS = anKanaSteam(AN_UNIT);
+        if (isFinite(q.mS) && !AN.steady && isFinite(mS) && Math.abs(mS - q.mS) < 0.5 /* t in one step: more is a load, not the plant */) q.vw -= (mS - q.mS) / rhoD;
+        q.mS = mS;
+      }
       /* 3.2.3 THERMAL EXPANSION of the boiler water. The economizer, waterwall and downcomers stay full of water: when it
          heats its density falls (anWaterRho, steam table) and the water it no longer holds goes into the drum, kg = AN_THERM.vEvap x the
          density drop; cooling takes it back (shrink after a trip). The drum water itself is the level (kgmm.dr). OFF until the Training

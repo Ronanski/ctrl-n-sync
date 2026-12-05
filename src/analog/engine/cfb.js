@@ -632,8 +632,11 @@ function anPortsAoi(U, o) {
     gCy = Array.isArray(U.gCy) && isFinite(U.gCy[0]) ? U.gCy[0] : null;
   anPortSet(U, 'coal.feed', { m: o.F, x: { burnt: o.Fb } } /* fed by the running feeders; x.burnt = volatiles + char burning now */);
   /* the furnace air: the fan inlet flows less the air heater seal leak (anAphLeak), at the air heater outlet temperature (anAphStep).
-     P: the hot air pressure after the air heater is modelled for SA only (PIFA1088, written with that transmitter below in anUnitStep0) */
-  anPortSet(U, 'air.pa', { m: o.av[0], T: o.tPa });
+     P (kg/cm2 abs): SA = PIFA1088, written with that transmitter in anUnitStep0. PA (no transmitter after the air heater): the PAF
+     outlet on the D2-003 system curve (boiler.js U.fnPaP, mmH2O g) less the duct 30 + air heater 100 mmH2O of D2-003 at the fan
+     flow 387.62 T/H (AN_FD.pa.Lah), square of the fan flow: the same law as PIFA1088 for SA */
+  const rPa = Math.max(0, o.av0 ? +o.av0[0] || 0 : 0) / AN_FD.pa.Q;
+  anPortSet(U, 'air.pa', { m: o.av[0], T: o.tPa, P: isFinite(U.fnPaP) ? Math.max(0, U.fnPaP - AN_FD.pa.Lah * rPa * rPa) / 1e4 + 1.0332 : null });
   anPortSet(U, 'air.sa', { m: o.av[1], T: o.tSa });
   anPortSet(U, 'air.fa', { m: o.av[2], T: U.Tamb } /* the FA blowers take room air, no heater on PD-021 */);
   /* the gas leaving the cyclones into the backpass (anHxRun U.gCy of the last scan; the mole balance gas incl. a wall leak steam) */

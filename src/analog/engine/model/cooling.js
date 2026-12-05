@@ -902,10 +902,11 @@ function anBacStep(U, dt) {
   });
   U.bacQ = bacQ; /* kW to the closed cooling water (acwLoad) */
   /* port ash.out (SUZU, Phase 11 ports YUI 2026-12-05): the bottom ash the screw coolers pass (0.8 T/H per rpm, AN_BI.q) at their ash
-     outlet + the fly ash removed (the air heater hoppers and the ESP are not a store of the model: the fly ash leaves as it comes, AOI
-     port ash.fly); T = the cooler ash outlet */
-  const fly = anPortGet(U, 'ash.fly');
-  anPortSet(U, 'ash.out', { m: aOut * 3.6 + (fly && isFinite(fly.m) ? fly.m : 0), T: aOut > 0 ? aOutT / aOut : null, x: { bottom: aOut * 3.6, fly: fly && isFinite(fly.m) ? fly.m : 0 } });
+     outlet + the fly ash the blow tanks convey to the silo T-1251 (pkg.js pkgFaStep, the scan before: one tank at a time at the
+     design 16,100 kg/h, L5-1 Sec 1 A.1; the hoppers and tanks hold the rest, store.SUZU x.flyAsh); T = the cooler ash outlet */
+  const fa = U.pkg && U.pkg.fa,
+    fly = fa && isFinite(fa.conv) ? fa.conv * 3.6 : 0;
+  anPortSet(U, 'ash.out', { m: aOut * 3.6 + fly, T: aOut > 0 ? aOutT / aOut : null, x: { bottom: aOut * 3.6, fly } });
   if (!isFinite(U.bhSilo)) U.bhSilo = 0;
   U.bhSilo = Math.max(0, Math.min(100, U.bhSilo + (100 * toSilo * dt) / (AN_BAS.rho * AN_BAS.V)));
 }

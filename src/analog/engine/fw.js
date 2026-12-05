@@ -219,10 +219,14 @@ function anDeaStep(U, dt) {
   U.daTb = wx; /* the turbine steam taken by the deaerator (the condenser does not get it) */
   if (U.xt && U.xt.dea) anUnitWrite(U.xt.dea, Pn);
   anPortSet(U, 'dea', { P: Pn + 1.0332, T: U.da.T, L: lvl });
-  /* store.NANA (Phase 11 ports YUI 2026-12-05): the deaerator storage water M (t) and its steam space at saturation are the water this
-     part holds; the HP heater shells hold their drain levels (anHdStep) and are not counted here (finding: the shell volume per mm is
-     there, the water at the zero of the level is not). E = the water at hf(T) + the vessel metal (AN_DA.Mm, steel cp), MJ */
-  anPortSet(U, 'store.NANA', { mw: M, E: (M * 1000 * fwHw(Pn, U.da.T) + K.Mm * 1000 * anSteelCp(U.da.T) * U.da.T) / 1000 });
+  /* store.NANA (Phase 11 ports YUI 2026-12-05): the deaerator storage water M (t) + the drain water of the two HP heater shells
+     (anHpShellW, t, at their drain temperature). E = the water at hf(T) + the deaerator vessel metal (AN_DA.Mm, steel cp), MJ */
+  const hpw = anHpShellW(U);
+  anPortSet(U, 'store.NANA', {
+    mw: M + hpw.m,
+    E: (M * 1000 * fwHw(Pn, U.da.T) + K.Mm * 1000 * anSteelCp(U.da.T) * U.da.T + hpw.E) / 1000,
+    x: { dea: M, hph: hpw.m }
+  });
   /* the extraction steam the heaters draw (T/H), for the turbine steam path (RIN tbDraws) */
   const e2 = isFinite(U.hpF2) ? U.hpF2 : 0,
     e1 = isFinite(U.hpF1) ? Math.max(0, U.hpF1 - e2) : 0;
@@ -758,6 +762,27 @@ function anHpLeak(U, dt) {
     const dP = Math.max(0, ((isFinite(U.fwPd) ? U.fwPd : 0) * pz[i] - Math.max(0, +Ps[i] || 0)) * 98066.5);
     return on ? (K.cd * A0 * U.hlA[i] * Math.sqrt(2 * K.rho[i] * dP) * 3600) / 1000 : 0;
   });
+}
+/* the drain water in the HP heater shells (Phase 11 balance, YUI 2026-12-05), t: the shell (ID D, length Ls of AN_HD, K1AU3-D1-0-036
+   p3 / p6) is a horizontal cylinder, the water below the level is the circular segment of its depth: R + yc, yc = the level from the
+   shell CL (the normal water level AN_HD.wl below the CL + the level read), times the length and the drain water density of the row.
+   Its rate is the level law of anHdStep (water density x the chord at the level x the length), so the store moves exactly with the level.
+   The tubes through the water are not taken off (as the level law: the tube layout NOT IN DOCS). E: kJ at the drain temperature */
+function anHpShellW(U) {
+  let m = 0,
+    E = 0;
+  for (const h of U.hd || []) {
+    const d = AN_HD.h.find(x => x[0] === h.k),
+      wl = AN_HD.wl[h.k];
+    if (!d || wl == null || !isFinite(h.y)) continue;
+    const R = d[8] / 2,
+      dd = R + Math.max(-R, Math.min(R, h.y / 1000 - wl)),
+      A = R * R * Math.acos((R - dd) / R) - (R - dd) * Math.sqrt(Math.max(0, 2 * R * dd - dd * dd)),
+      mi = (A * d[9] * d[10]) / 1000;
+    m += mi;
+    E += mi * 1000 * fwHw(0, h.k === 'H6' ? U.hpD2 : U.hpD1);
+  }
+  return { m, E };
 }
 function anHdStep(U, dt) {
   anHpLeak(U, dt);
