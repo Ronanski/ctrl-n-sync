@@ -2563,6 +2563,17 @@ function anAuxStep(U, dt) {
       anPortSet(U, 'aux.hdr', { P: U.asP, T: T3, h: hA3 });
       /* the deaerator pegging steam: PCV-AS1030 is a sink of the header substeps here, so its flow is written here (NANA reads it) */
       anPortSet(U, 'aux.peg', { m: (F.w1030 || 0) / 1000, h: hA3 });
+      /* Phase 11 ports (SUZU, YUI 2026-12-05), kg/h of the header substeps above -> T/H: main steam through PCV-AS1010 (+ the sootblower
+         steam U.msb of anSbStep, the scan before), cold reheat through PCV-AS1020-1 / -2, the gland seal feed PV-GS1031 + the warm-up
+         orifice at the seal header (TEGS1002 U.asTgs), the ejector motive steam at the header */
+      anPortSet(U, 'ms.aux', { m: (F.w1010 || 0) / 1000 + (U.msb || 0), x: { as: (F.w1010 || 0) / 1000, sb: U.msb || 0 } });
+      anPortSet(U, 'crh.aux', { m: (F.w1020 || 0) / 1000 });
+      anPortSet(U, 'gs.supply', { m: ((F.wGf || 0) + (F.wWu || 0)) / 1000, P: U.gsP + 1.0332, T: U.asTgs, h: U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : null });
+      anPortSet(U, 'ej.steam', { m: (F.wej || 0) / 1000, h: hA3 });
+      /* the store: the steam of the aux header (AN_AS.Va at TT-AS1003) and of the gland seal header (AN_AS.Vg at TEGS1002), IF97; E MJ */
+      const mA = U.asP > -0.9 ? (K.Va * steamRho(U.asP, Math.max(tsA, T3))) / 1000 : 0,
+        mG = U.gsP > -0.9 && isFinite(U.asTgs) ? (K.Vg * steamRho(U.gsP, Math.max(tsG, U.asTgs))) / 1000 : 0;
+      anPortSet(U, 'store.SUZU', { mw: mA + mG, E: mA * (isFinite(hA3) ? hA3 : 0) + mG * (U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : 0) });
     }
     anUnitWrite(U.asTAI[0], U.asT1);
     anUnitWrite(U.asTAI[1], U.asT17);
@@ -4569,6 +4580,9 @@ function anUnitStep0(dt) {
       U.Pd = Math.max(0, U.Pd + ((qSol / kWe - qL * r - mDr) * dt) / (AN_STORE.cs + U.Cw * r * steamDTsat(U.Pd)));
       U.Tw = tsatOf(U.Pd);
     }
+    /* Phase 11 ports (YUI 2026-12-05): AOI and KANA write their ports from the values of this scan (cfb.js anPortsAoi, hx.js anPortsKana) */
+    anPortsAoi(U, { F, Fb, av, tPa, tSa, fgm, qSol, qPan });
+    anPortsKana(U, { svS, Tp: up.T });
   }
   /* 3.2.0-beta.23 / Phase 11 rule 0 (SUZU 2026-11-28): the furnace, cyclone and seal pot thermocouples (TIFG1090 / 1091 lower layer under /
      above, TIFG1095 / 1096 cyclone outlet, TIFG1009 seal pot) read the solids loop. A circulating bed is well mixed: every bed
@@ -4590,6 +4604,8 @@ function anUnitStep0(dt) {
     const r = Math.max(0, +U.tafS.rt.v[U.saN] || 0) / AN_FD.sa.Q,
       p = [U.fnSaP, Math.max(0, U.fnSaP - AN_FD.sa.Lah * r * r)];
     U.saP.forEach((L, i) => anUnitWrite(L, () => p[Math.min(i, 1)]));
+    /* port air.sa (AOI): the hot SA after the air heater = PIFA1088, mmH2O g -> kg/cm2 abs */
+    if (anPortGet(U, 'air.sa')) U.pt['air.sa'].P = p[1] / 1e4 + 1.0332;
   }
   if (U.idfS && U.idfS.length) {
     const on = !U.idf || +U.idf.S.rt.v[U.idf.n] > 0.5,
@@ -4751,6 +4767,8 @@ function anUnitStep0(dt) {
       qlp = anVlvW(AN_VLV.lpb, olp, U.rr * Prh0 + 1.0332, U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : steamTsat(U.rr * Prh0), isFinite(U.cdP) ? U.cdP : 1.0332),
       qout = qlp + (AN_VLV.rhbT * U.rr * orb) / 100 + qip + (U.msvR = anSvFlow(U, AN_SV.r, U.rr * Prh0)); /* 3.2.4-beta.1 RH safety valves */
     U.qlp = qlp;
+    /* port rh.vent (RIN, Phase 11 ports YUI 2026-12-05): the RH blow-off MV-HR1391 + the RH safety valves, at the hot reheat steam */
+    anPortSet(U, 'rh.vent', { m: (AN_VLV.rhbT * U.rr * orb) / 100 + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
     /* in: the HP exhaust to the reheater (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands and the No.6 extraction) + the
        HP bypass; before: the whole main steam U.ms + U.mhp */
     U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */

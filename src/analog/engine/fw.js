@@ -219,6 +219,10 @@ function anDeaStep(U, dt) {
   U.daTb = wx; /* the turbine steam taken by the deaerator (the condenser does not get it) */
   if (U.xt && U.xt.dea) anUnitWrite(U.xt.dea, Pn);
   anPortSet(U, 'dea', { P: Pn + 1.0332, T: U.da.T, L: lvl });
+  /* store.NANA (Phase 11 ports YUI 2026-12-05): the deaerator storage water M (t) and its steam space at saturation are the water this
+     part holds; the HP heater shells hold their drain levels (anHdStep) and are not counted here (finding: the shell volume per mm is
+     there, the water at the zero of the level is not). E = the water at hf(T) + the vessel metal (AN_DA.Mm, steel cp), MJ */
+  anPortSet(U, 'store.NANA', { mw: M, E: (M * 1000 * fwHw(Pn, U.da.T) + K.Mm * 1000 * anSteelCp(U.da.T) * U.da.T) / 1000 });
   /* the extraction steam the heaters draw (T/H), for the turbine steam path (RIN tbDraws) */
   const e2 = isFinite(U.hpF2) ? U.hpF2 : 0,
     e1 = isFinite(U.hpF1) ? Math.max(0, U.hpF1 - e2) : 0;
@@ -882,6 +886,14 @@ function anHdStep(U, dt) {
     if (st || U.hdSeedN >= 50) U.hdSeed = false;
   }
   U.hdLvl = Object.fromEntries(U.hd.map(h => [h.k, Math.round(h.y * 10) / 10]));
+  /* port hph.emerg (NANA, Phase 11 ports YUI 2026-12-05): the HP heater alternate (emergency) drains to the condenser (AN_HDV .a), the
+     drain water at the drain temperature of its heater (U.hpD1 / U.hpD2) */
+  {
+    const em = U.hd.filter(h => h.k === 'H5' || h.k === 'H6'),
+      m = em.reduce((a, h) => a + (h.w2 || 0), 0),
+      hw = em.reduce((a, h) => a + (h.w2 || 0) * fwHw(0, h.k === 'H6' ? U.hpD2 : U.hpD1) /* saturated water at the drain temperature */, 0);
+    anPortSet(U, 'hph.emerg', { m, h: m > 0 ? hw / m : null, x: Object.fromEntries(em.map(h => [h.k, h.w2 || 0])) });
+  }
   U.hdHH = Object.fromEntries(U.hd.map(h => [h.k, h.hh ? 1 : 0]));
 }
 const AN_FWT = {
@@ -1052,6 +1064,19 @@ function anFwTagStep(U) {
     'FT-FW1119': r1(w2),
     'FT-FW1149': r1(wrh),
     'FT-FW1059': r1(whp)
+  });
+  /* Phase 11 ports, NANA (YUI 2026-12-05, docs/PHASES.md gate item 3). fw.eco_in: the drum feed through the economizer (AN_CYC.fdr; the
+     SH spray is tapped before FCV-FW1130, PD-017) at the No.2 HP heater outlet U.hpT2 (TT-FW1160) and PT-FW1160 above. fw.spray_src: the
+     SH spray water = the final feedwater after the No.2 HP heater (U.tSp) at the BFWP discharge U.fwPd (the HP heater tube side drop is
+     not in the model); x = the RH / HP bypass spray water from the BFWP 3rd stage U.fwPis at the deaerator water U.tSr */
+  const pFw = U.tt['PT-FW1160'],
+    A = 1.0332;
+  anPortSet(U, 'fw.eco_in', { m: fdr, P: isFinite(pFw) ? pFw + A : null, T: isFinite(U.hpT2) ? U.hpT2 : null, h: isFinite(pFw) && isFinite(U.hpT2) ? fwHw(pFw, U.hpT2) : null });
+  anPortSet(U, 'fw.spray_src', {
+    P: isFinite(U.fwPd) ? U.fwPd + A : null,
+    T: isFinite(U.tSp) ? U.tSp : null,
+    h: isFinite(U.fwPd) && isFinite(U.tSp) ? fwHw(U.fwPd, U.tSp) : null,
+    x: { Pbp: isFinite(U.fwPis) ? U.fwPis + A : null, Tbp: isFinite(U.tSr) ? U.tSr : null, hbp: isFinite(U.fwPis) && isFinite(U.tSr) ? fwHw(U.fwPis, U.tSr) : null }
   });
 }
 /* 3.2.3 (boiler model thread, drum level swings on the start-up level control): the start-up feedwater valve FCV-FW1130-2 (ABC-010

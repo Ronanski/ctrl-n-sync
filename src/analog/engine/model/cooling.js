@@ -327,6 +327,9 @@ function anSeawaterStep(U, dt) {
   /* condenser seawater temperatures */
   U.swTiA = AN_SW_TIN[0];
   U.swTiB = AN_SW_TIN[1];
+  /* port cw (SUZU, Phase 11 ports YUI 2026-12-05): the sea water through each condenser water box path, m3/h x sp. gr. 1.02 (EBARA
+     D1-0-064 p4, as the outlet rise below) = T/H, at the inlet temperature */
+  anPortSet(U, 'cw', { m: (r.Qc[0] + r.Qc[1]) * 1.02, T: (r.Qc[0] + r.Qc[1]) > 0 ? (r.Qc[0] * U.swTiA + r.Qc[1] * U.swTiB) / (r.Qc[0] + r.Qc[1]) : U.swTiA, x: { mA: r.Qc[0] * 1.02, mB: r.Qc[1] * 1.02, TA: U.swTiA, TB: U.swTiB } });
   /* Phase 11 (SUZU 2026-11-27): the outlet of each water box path = in + the heat that path takes from the condensing steam / (its
      water x cp): the condenser port of MEI (ports.js cd, x = {QA, QB} kW, the same water and cp, AN_CD.cp). Was a steam estimate of
      this part (main steam x 316 / 460 + LP bypass, a second copy of the condenser duty): deleted. No port yet (or no water): no rise */
@@ -853,7 +856,9 @@ function anBacStep(U, dt) {
     fw = Math.max(0, Math.min(1, (+U.acQ || 0) / AN_ACW_MB.Q)),
     Tb = isFinite(U.Tb) ? U.Tb : 30;
   let bacQ = 0,
-    toSilo = 0;
+    toSilo = 0,
+    aOut = 0 /* kg/s of bottom ash leaving the coolers (port ash.out) */,
+    aOutT = 0;
   'ABCD'.split('').forEach((x, i) => {
     const o = (U.bedSc || [])[i],
       run = typeof anDitlRun === 'function' && anDitlRun(i ? 'DITL-21A #' + x : 'DITL-21A') === 1,
@@ -885,6 +890,8 @@ function anBacStep(U, dt) {
     /* the water side, screw stopped: while the loop gives flow, the water passes through with no heat put in it (3 kg/s through the
        shell, seconds), so the outlets are the supply; no flow: it stands with the metal (tauS) */
     if (U.baConv && U.ba && !(U.ba.tw > 0)) toSilo += ma; /* kg/s to the silo (AN_BAS) */
+    aOut += ma;
+    aOutT += ma * a2;
     const f = Math.min(1, dt / tau),
       fW = Ch > 0 ? f : fw > 0 ? 1 : f,
       L = (k, v, g) => (U[k] = isFinite(U[k]) ? U[k] + (v - U[k]) * g : v);
@@ -894,6 +901,11 @@ function anBacStep(U, dt) {
     L('bw' + x + '2', w2, fW);
   });
   U.bacQ = bacQ; /* kW to the closed cooling water (acwLoad) */
+  /* port ash.out (SUZU, Phase 11 ports YUI 2026-12-05): the bottom ash the screw coolers pass (0.8 T/H per rpm, AN_BI.q) at their ash
+     outlet + the fly ash removed (the air heater hoppers and the ESP are not a store of the model: the fly ash leaves as it comes, AOI
+     port ash.fly); T = the cooler ash outlet */
+  const fly = anPortGet(U, 'ash.fly');
+  anPortSet(U, 'ash.out', { m: aOut * 3.6 + (fly && isFinite(fly.m) ? fly.m : 0), T: aOut > 0 ? aOutT / aOut : null, x: { bottom: aOut * 3.6, fly: fly && isFinite(fly.m) ? fly.m : 0 } });
   if (!isFinite(U.bhSilo)) U.bhSilo = 0;
   U.bhSilo = Math.max(0, Math.min(100, U.bhSilo + (100 * toSilo * dt) / (AN_BAS.rho * AN_BAS.V)));
 }

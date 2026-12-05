@@ -1187,6 +1187,7 @@ function anProcStep(S, dt) {
         if (pos > 0) mbdQ = (0.61 * 0.00159 * anFlashG(drumP, drumTw, 0) * Math.min(100, pos) * 3.6) / 100; /* kg/s -> T/H */
       }
       lhdQ += mbdQ;
+      const drn = lhdQ /* the drains and the mass blowdown to the blowdown tank (port bd.out), before the steam outlets below */;
       /* 3.2.3 SOHEE: the steam the sootblowers take between the drum and FT-MS1031 (unit.js AN_SB): it leaves the drum, unseen by the
          steam flow of the balance */
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && AN_UNIT.msb > 0) lhdQ += AN_UNIT.msb;
@@ -1211,6 +1212,8 @@ function anProcStep(S, dt) {
         if (pc != null) loss *= (Math.min(100, Math.max(0, pc)) / 100) * (anBdG(drumP * 0.980665 + 1.013) / anBdG(142.5 * 0.980665 + 1.013));
       }
       AN_CYC.cbd = loss;
+      /* port bd.out (KANA, Phase 11 ports YUI 2026-12-05): continuous blowdown + mass blowdown + lower ring header drains, drum water */
+      if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on) anPortSet(AN_UNIT, 'bd.out', { m: loss + drn, h: anHxHw(isFinite(drumTw) ? drumTw : steamTsat(drumP)) });
       /* a feedwater heater with its tubes and its bypass shut stops the feedwater (unit.js anHtrPath) */
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && isFinite(AN_UNIT.fwPath)) ffw *= AN_UNIT.fwPath;
       /* 3.2.4-beta.7: a tube leak (unit.js anTubeLeak): the water wall leak leaves the drum water, the economizer leak never reaches it */
@@ -1241,6 +1244,8 @@ function anProcStep(S, dt) {
         AN_THERM.mo = mo;
       }
       AN_CYC.y.dr = q.y;
+      AN_CYC.vw = q.vw /* m3, the drum water the balance integrates, after the expansion above (store.KANA, hx.js anPortsKana) */;
+      AN_CYC.rhoD = rhoD;
       AN_CYC.dl = fst + loss + lhdQ + tlQ; /* water and steam that leave the drum (and the cycle, a tube leak) */
       AN_CYC.fdr = ffw; /* beta.374: the water into the economizer and the drum */
       AN_CYC.ffw = ffw + fwSp; /* the deaerator gives this water (condensate cycle balance), the BFWPs and the HP heaters pass it: the

@@ -741,6 +741,23 @@ function anTbPorts(U, rpm, hpb) {
   anPortSet(U, 'gs.spill', { m: S.gs ? S.gs.m / 1000 : 0, h: S.gs ? S.gs.h : null });
   anPortSet(U, 'lp.bypass', { m: +U.qlp || 0, h: S.H && isFinite(S.H.hrh) ? S.H.hrh : null });
   anPortSet(U, 'shaft', { W: S.Whp + S.Wip > 0 ? S.Whp + S.Wip - AN_TB.mech : 0, n: isFinite(rpm) ? rpm : null });
+  /* Phase 11 ports, RIN (YUI 2026-12-05, docs/PHASES.md gate item 3) */
+  /* the RH spray TCV-FW1150 and the HP bypass spray TCV-FW1060 taken (fw.js, their vendor Cv at the BFWP 3rd stage) */
+  anPortSet(U, 'spray.rh', { m: U.wrhs || 0 });
+  anPortSet(U, 'spray.hpb', { m: U.whps || 0 });
+  /* the gland leak-off to the gland steam condenser: HB PPE-14-0725 R1 "Gland and leak flows" 421 kg/h in every case 1 ~ 9 (AN_TB.ssr.gsc),
+     while the gland seal header is in service (PT-GS1001 >= 0.10 kg/cm2 g, IBD TD-3 LOW alarm; anAuxStep U.gsP); the steam of the seal
+     header: the spill mix of the leaks (tbPath S.gs.h) */
+  const gsIn = isFinite(U.gsP) && U.gsP >= 0.1;
+  anPortSet(U, 'gs.leak', { m: gsIn ? AN_TB.ssr.gsc / 1000 : 0, h: S.gs && isFinite(S.gs.h) ? S.gs.h : null });
+  /* the store: the reheat steam in the cold reheat line, the reheater and the hot reheat line (AN_RHV, design volumes) at the hot reheat
+     pressure (as tbCrh), IF97 density; E = that steam + the reheat pipe metal (cfb.js anStoredEp RIN), MJ */
+  const Pg = isFinite(U.Prh) ? Math.max(0, U.Prh) : 0,
+    cr = U.pt && U.pt['crh.rh_in'],
+    Tc = cr && isFinite(cr.T) ? cr.T : steamTsat(Pg),
+    Th = U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : Tc,
+    mR = (AN_RHV.crh * steamRho(Pg, Tc) + AN_RHV.rh * steamRho(Pg, (Tc + Th) / 2) + AN_RHV.hrh * steamRho(Pg, Th)) / 1000;
+  anPortSet(U, 'store.RIN', { mw: mR, E: (anStoredEp(U).RIN + mR * 1000 * steamH(Pg, (Tc + Th) / 2)) / 1000 });
 }
 /* 3.2.3-beta.240 (live Cold start, ICV to CV transfer; user 2026-11-14: per the TCS drawings, the normal ATS load up, no GOV manual):
    the TCS load loop on the grid. FLOW DEMAND (TCE206 p.140: GOV.SET through the low select with LLM SET, which the ATS has at its upper

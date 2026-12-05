@@ -583,8 +583,7 @@ const AN_FG0 = anFgMol(89.5, 1, 0, 596, 12, 1 - 200 / 1822, 0);
    - reheat pipe: AN_RHPIPE.M kJ/K (unit.js, BOM K1AU3-MM-102 R3) x U.TpR;
    - tube metal of every bank: AN_HX [metal kJ/K] x U.hxM (hx.js; U.shM / U.rhM are not used by the scan and are not counted);
    - coal held in the bed (char store): U.cbed t x AN_BB.lhvC x 3600 x (1 - AN_BB.fUC), the heat it gives when it burns. */
-function anStoredE(U) {
-  if (!U) return NaN;
+function anStoredEp(U) {
   const B = AN_BB,
     n = x => (isFinite(x) ? x : 0),
     M = U.hxM,
@@ -596,18 +595,55 @@ function anStoredE(U) {
       if (Array.isArray(m)) m.forEach((t, i) => (hx += n(K[k][i][0]) * n(t)));
       else hx += n(K[k][0]) * n(m);
     }
-  return (
-    n(U.bedI) * 1000 * anBedH(n(U.Tb)) +
-    B.mRef * n(U.Trf) +
-    AN_SP.mF * n(U.Tsp) +
-    AN_SP.mB * n(U.TspB) +
-    AN_FG.mF * n(U.Tcy) +
-    AN_FG.mB * n(U.TcyB) +
-    n(U.Cw) * B.kW * n(U.Tw) +
-    AN_STORE.cs * n(U.kWe) * n(U.Pd) +
-    (AN_STORE.csh || 0) * n(U.kWe) * n(U.Psn) /* Phase 11 KANA 2026-11-29: the SH + main steam line node (unit.js anShNode) */ +
-    AN_RHPIPE.M * n(U.TpR) +
-    hx +
-    n(U.cbed) * B.lhvC * 3600 * (1 - B.fUC)
-  );
+  /* Phase 11 ports (YUI 2026-12-05): the same terms, split by the part that holds them (ports.js rule 4, store.<part>.E) */
+  return {
+    AOI:
+      n(U.bedI) * 1000 * anBedH(n(U.Tb)) +
+      B.mRef * n(U.Trf) +
+      AN_SP.mF * n(U.Tsp) +
+      AN_SP.mB * n(U.TspB) +
+      AN_FG.mF * n(U.Tcy) +
+      AN_FG.mB * n(U.TcyB) +
+      n(U.cbed) * B.lhvC * 3600 * (1 - B.fUC),
+    KANA:
+      n(U.Cw) * B.kW * n(U.Tw) +
+      AN_STORE.cs * n(U.kWe) * n(U.Pd) +
+      (AN_STORE.csh || 0) * n(U.kWe) * n(U.Psn) /* Phase 11 KANA 2026-11-29: the SH + main steam line node (unit.js anShNode) */ +
+      hx,
+    RIN: AN_RHPIPE.M * n(U.TpR)
+  };
+}
+function anStoredE(U) {
+  if (!U) return NaN;
+  const p = anStoredEp(U);
+  return p.AOI + p.KANA + p.RIN;
+}
+/* Phase 11 ports, AOI (YUI 2026-12-05, docs/PHASES.md gate item 3: every port of ports.js written by its part). Called once a plant
+   step from the bed balance of unit.js anUnitStep0 with the values that scan used (o), so a port is the plant of this scan, never a
+   second calculation. Units of ports.js: T/H, C, kJ/kg K, kW. Gas shares x = the mole (volume) shares of the anFgMol balance, wet */
+function anFgX(g) {
+  const w = g && g.wet > 0 ? g.wet : 0,
+    f = k => (w ? g.n[k] / w : null);
+  return { O2: f('O2'), CO2: f('CO2'), H2O: f('H2O'), SO2: f('SO2'), N2: f('N2') };
+}
+function anPortsAoi(U, o) {
+  const x = anFgX(o.fgm),
+    cp = T => (isFinite(T) ? anHxCp(T) : null),
+    gCy = Array.isArray(U.gCy) && isFinite(U.gCy[0]) ? U.gCy[0] : null;
+  anPortSet(U, 'coal.feed', { m: o.F, x: { burnt: o.Fb } } /* fed by the running feeders; x.burnt = volatiles + char burning now */);
+  /* the furnace air: the fan inlet flows less the air heater seal leak (anAphLeak), at the air heater outlet temperature (anAphStep).
+     P: the hot air pressure after the air heater is modelled for SA only (PIFA1088, written with that transmitter below in anUnitStep0) */
+  anPortSet(U, 'air.pa', { m: o.av[0], T: o.tPa });
+  anPortSet(U, 'air.sa', { m: o.av[1], T: o.tSa });
+  anPortSet(U, 'air.fa', { m: o.av[2], T: U.Tamb } /* the FA blowers take room air, no heater on PD-021 */);
+  /* the gas leaving the cyclones into the backpass (anHxRun U.gCy of the last scan; the mole balance gas incl. a wall leak steam) */
+  anPortSet(U, 'gas.fe', { m: o.fgm.m, T: gCy, cp: cp(gCy), x });
+  anPortSet(U, 'q.wall', { Q: o.qSol } /* kW to the furnace walls: upper walls + through the lower refractory */);
+  anPortSet(U, 'q.panel', { Q: o.qPan, T: U.Tu } /* kW to the in-furnace SH panels (hx.js, from the upper furnace mean Tu) */);
+  /* after the air heater: the ID fan gas (U.mIdG = furnace gas + APH seal leak air + economizer leak steam) at the APH gas outlet */
+  anPortSet(U, 'gas.stack', { m: isFinite(U.mIdG) ? U.mIdG : null, T: isFinite(U.aphGo) ? U.aphGo : null, cp: cp(U.aphGo), x });
+  anPortSet(U, 'ash.bed', { m: isFinite(U.bedOut) ? U.bedOut : 0, T: U.Tb } /* the screw coolers take bed solids at the bed temperature */);
+  anPortSet(U, 'ash.fly', { m: isFinite(U.flyA) ? U.flyA : 0 });
+  /* the store: no cycle water or steam in this part; E = bed, linings, cyclone, char (anStoredEp), MJ */
+  anPortSet(U, 'store.AOI', { mw: 0, E: anStoredEp(U).AOI / 1000 });
 }
