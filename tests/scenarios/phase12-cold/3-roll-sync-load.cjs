@@ -82,10 +82,11 @@
    /* main steam stop MOV: the warming bypass MV-MS1392 first, the MOV MV-MS1391 10 min later (DITL-38) */
    if (m === 1) { await H.T('auto', 'TICLO1002', 46); console.log('lube oil temp control', await H.g('TICLO1002')); }
    if (m === 1) console.log('MV-MS1392', await ditlOpen('DITL-38 #MV-MS1392', 'OPEN P\\.?B\\.?$'));
-   /* LP bypass desuperheater spray block valve XV-CD1114 (DITL-66 OPEN PB M.0520): without it no spray reaches TICHR1012 (unit.js U.spr),
-      the LP bypass outlet stays at 300 C and the LP bypass drops to MANUAL 0 % within 5 min (Cold 2026-12-05 run 2), which holds the ATS
-      at criteria 1.8. Opened with the LP bypass in service, as the 150 MW plant has it (bypass-spray-auto.js) */
-   if (m === 1) console.log('XV-CD1114', await ditlOpen('DITL-66', 'OPEN PB$'));
+   /* LP bypass desuperheater spray block valve XV-CD1114 in AUTO (DITL-66 row 5 AUTO MODE SELECTED M.0522, the maintained CRT
+      selection; as the 150 MW plant has it, bypass-spray-auto.js): it opens on the spray demand TICHR1012.MV (row 6). Closed, no spray
+      reaches TICHR1012 (unit.js U.spr), the LP bypass outlet stays at 300 C and the LP bypass drops to MANUAL 0 % within 5 min, which
+      holds the ATS at criteria 1.8 / B3 / B5 (Cold 2026-12-05 runs 2 and 5) */
+   if (m === 1) console.log('XV-CD1114 AUTO', await H.page.evaluate(() => { WORLD.live = true; return WORLD.dset(S.sheets.find(x => x.name.endsWith('DITL-66')).name, 4, true); }));
    if (m === 11) console.log('MV-MS1391', await ditlOpen('DITL-38 #MV-MS1391', 'OPEN P\\.?B\\.?$'));
    if (m === 3 || m === 13) console.log('MS MOVs', await H.outs('DITL-38 #MV-MS1392', 'FULL'), '|', await H.outs('DITL-38 #MV-MS1391', 'FULL'), 'Pmsv', await H.page.evaluate(() => AN.unit.Pmsv));
    if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', 7.6); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
