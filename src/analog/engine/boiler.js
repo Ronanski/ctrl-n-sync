@@ -307,6 +307,8 @@ function anDieselOilStep(U, dt) {
   w(A.za, zl('a', xa * 100));
   w(A.zr, zl('r', xr * 100));
   w(A.zf, zl('f', xf * 100));
+  /* port oil.guns (SUZU, Phase 11 ports YUI 2026-12-05): the diesel oil each start-up burner gun takes (doBurnerQ, T/H) */
+  anPortSet(U, 'oil.guns', { m: qb.reduce((s, q) => s + (q || 0), 0), x: { A: qb[0] || 0, B: qb[1] || 0, C: qb[2] || 0, D: qb[3] || 0 } });
   A.zb.forEach((l, i) => w(l, zl('b' + i, xc[i] * 100)));
 }
 /* 3.2.1 SEULGI: FANS, AIR AND FLUE GAS (docs/versions/v3.2.1/FANS_PLANT_MODEL.md). The air and gas FLOWS stay those of the loop model
@@ -1094,6 +1096,7 @@ function lmPub(U) {
   U.lmPl = Math.max(0, L.pl);
   U.lmPd = Math.max(0, L.pd);
   U.lmQ = L.q || 0;
+  if (typeof anPortSet === 'function') anPortSet(U, 'lime.feed', { m: U.lmQ } /* port (SUZU, Phase 11 ports YUI 2026-12-05): limestone into the furnace, T/H */);
   U.lmLock = (100 * L.mLock) / AN_LM.m.lock;
   U.lmDisp = (100 * L.mDisp) / AN_LM.m.disp;
   U.lmSilo = L.silo;
@@ -1191,6 +1194,7 @@ function sdPub(U) {
   U.sdM = (100 * D.m) / AN_SD.m;
   U.sdSilo = D.silo;
   U.sdQ = D.q || 0;
+  if (typeof anPortSet === 'function') anPortSet(U, 'sand.feed', { m: U.sdQ } /* port (SUZU, Phase 11 ports YUI 2026-12-05): bed sand into the furnace, T/H */);
 }
 /* ===== BOTTOM ASH TRANSMITTER AND CONVEYORS (016 BOTTOM ASH REMOVAL SYSTEM, PICT 16 / 17; docs/versions/v3.2.1/BOTTOM_ASH_PLANT_MODEL.md)
    The field devices of the bottom ash handling system (J.A.T. Engineering 130225, O&M L6 "Bottom ash" on the PC) under the drawings

@@ -531,3 +531,48 @@ function anHxStep(U, I, dt) {
     mGS
   };
 }
+/* Phase 11 ports, KANA (YUI 2026-12-05, docs/PHASES.md gate item 3). Called once a plant step from unit.js anUnitStep0 after the drum
+   law of the scan (o.svS = the SH safety valve flow of the scan, o.Tp = the in-furnace SH panel metal the bed balance used). Units of
+   ports.js: T/H, kg/cm2 abs, C, kJ/kg, mm.
+   store.KANA mw (t): the boiler water the drum balance integrates (plant.js: the water outside the drum AN_THERM.mo + the drum water
+   AN_CYC.vw at its density) + the steam held at IF97 density: the drum steam space (31.8 m3 drum, K1AU3D-101 / -109, less its water
+   U.vDr), the superheaters 75.8 m3 (FHI P2S8 Tab 2) at the mean of saturation and the SH outlet, the main steam line 16.7 m3 (unit.js
+   AN_STORE note, BOM K1AU3-MM-102) at the SH outlet. E (MJ): the KANA terms of cfb.js anStoredEp (water, steel, steam, tube metal) */
+const AN_KANA_V = { dr: 31.8, sh: 75.8, msl: 16.7 };
+function anPortsKana(U, o) {
+  const A = 1.0332,
+    Pd = isFinite(U.Pd) ? U.Pd : 0,
+    Psn = isFinite(U.Psn) ? U.Psn : Pd,
+    ts = steamTsat(Pd),
+    Tsh = U.hxO && isFinite(U.hxO.ms) ? U.hxO.ms : null,
+    Trh = U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : null,
+    Prh = isFinite(U.Prh) ? U.Prh : 0,
+    hsh = Tsh != null ? steamH(Psn, Tsh) : null,
+    hg = anHxHs(Pd, ts),
+    cyc = typeof AN_CYC !== 'undefined' ? AN_CYC : {},
+    gx = anFgX(U.fgM);
+  anPortSet(U, 'wall.T', { T: U.Tw });
+  anPortSet(U, 'panel.T', { T: isFinite(o.Tp) ? o.Tp : null });
+  /* the gas leaving the No.1 economizer = the air heater gas inlet (boiler.js anAphStep U.aphGi): the backpass gas + the economizer leak steam */
+  anPortSet(U, 'gas.eco_out', { m: (isFinite(U.mG) ? U.mG * 3.6 : 0) + (U.tlE || 0), T: isFinite(U.aphGi) ? U.aphGi : null, cp: isFinite(U.aphGi) ? anHxCp(U.aphGi) : null, x: gx });
+  anPortSet(U, 'spray.sh', { m: (U.w1s || 0) + (U.w2s || 0), x: { sh1: U.w1s || 0, sh2: U.w2s || 0 } });
+  anPortSet(U, 'drum', { P: Pd + A, T: U.Tw, L: cyc.y && isFinite(cyc.y.dr) ? cyc.y.dr : null });
+  anPortSet(U, 'ms.sh_out', { P: Psn + A, T: Tsh, h: hsh });
+  /* the main steam that leaves the cycle: blow-off PCV-MS1001 (U.mb less the HP bypass U.mhp) and the SH safety valve at the SH outlet
+     steam, the drum safety valves (U.msv less the SH one) at saturated steam */
+  const mBo = Math.max(0, (U.mb || 0) - (U.mhp || 0)),
+    mSs = Math.max(0, o.svS || 0),
+    mDs = Math.max(0, (U.msv || 0) - mSs),
+    mv = mBo + mSs + mDs;
+  anPortSet(U, 'ms.vent', { m: mv, h: mv > 0 ? ((mBo + mSs) * (hsh != null ? hsh : hg) + mDs * hg) / mv : hg, x: { blowoff: mBo, svSh: mSs, svDrum: mDs } });
+  anPortSet(U, 'hrh.rh_out', { T: Trh, h: Trh != null ? steamH(Prh, Trh) : null });
+  /* the store */
+  const rhoD = isFinite(cyc.rhoD) ? cyc.rhoD : anWaterRho(U.Tw) / 1000,
+    mWat = (isFinite(AN_THERM.mo) ? AN_THERM.mo / 1000 : 0) + (isFinite(cyc.vw) ? cyc.vw * rhoD : 0),
+    vd = isFinite(U.vDr) ? Math.min(AN_KANA_V.dr, U.vDr) : 0,
+    mStm =
+      (Pd > 0 || U.Tw >= ts - 0.01
+        ? (AN_KANA_V.dr - vd) * steamRho(Pd, ts) + AN_KANA_V.sh * steamRho(Psn, Tsh != null ? (ts + Tsh) / 2 : ts) + AN_KANA_V.msl * steamRho(Psn, Tsh != null ? Tsh : ts)
+        : 0) / 1000;
+  anPortSet(U, 'store.KANA', { mw: mWat + mStm, E: anStoredEp(U).KANA / 1000, x: { water: mWat, steam: mStm } });
+}
