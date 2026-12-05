@@ -45,7 +45,7 @@ function (one-path baseline). The unwritten ports are YUI's. No physics number, 
 - Bit-exact: Cold, 150 MW, Warm and Hot starts, 240 scans (2 min) each: the whole unit state equal to main before this change (Warm / Hot: main with the old files and the migration). The Warm / Hot files keep their saved DITL half (kd) as it was; only the analog half (kf) is the migrated one.
 - Each display tag of U.tt has one writer: checked at run (Cold and 150 MW, 92 tags, 8 tag steps, no tag with two).
 - `node tools/check/no-fit.cjs`, `node tools/check/one-path.cjs`: PASS, baselines updated.
-- Full make sweep: see the PR.
+- Full make sweep (main d14d622e with PR 819 ports + this PR, 2026-12-05 9:24 to 10:35 PM PHT): 22 / 22 PASS (4 on the DCS air), no trip, ports not written 0, page errors 0 (tools/accept/results/sweep-2026-12-05-gate.md, sweep-latest.json). tests/lanes/qa/phase11-gate.cjs: "left: nothing".
 
 ## Finding outside this item (for the owner of turbine.js)
 - turbine.js `AN_HRW = { rest: 228, ... }`: the 228 comes from HMI snapshot 5.png (Rule 0). Not changed here.
