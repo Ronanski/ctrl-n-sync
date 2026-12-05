@@ -268,7 +268,8 @@ function pkgFaStep(P, U, dt) {
       silo: K.silo.V0 * K.rhoB,
       vent: 0
     });
-  let busy = F.tk.findIndex(c => c.ph !== 'fill' && c.ph !== 'wait');
+  let busy = F.tk.findIndex(c => c.ph !== 'fill' && c.ph !== 'wait'),
+    conv = 0 /* kg conveyed to the silo in this step */;
   K.tanks.forEach((T, i) => {
     const c = F.tk[i],
       mMax = T.V * T.h.length * K.rhoB,
@@ -301,6 +302,7 @@ function pkgFaStep(P, U, dt) {
       const d = Math.min(c.m, K.R * dt);
       c.m -= d;
       F.silo += d;
+      conv += d;
       if (c.m <= 0) Object.assign(c, { ph: 'blow', t: 0, m: 0 });
     } else if (c.ph === 'blow') {
       const tau = (V + K.Vl) / K.q;
@@ -314,6 +316,10 @@ function pkgFaStep(P, U, dt) {
   F.vent = busy >= 0 && F.tk[busy].ph !== 'aiv' ? 1 : 0;
   F.lv = (100 * F.silo) / K.rhoB / K.silo.V;
   F.z = K.silo.z0 + F.silo / K.rhoB / K.silo.A;
+  /* Phase 11 ports (YUI 2026-12-05): the fly ash that leaves the hoppers for the silo (kg/s, the step mean; port ash.out of SUZU) and
+     the fly ash the 4 A/H + 10 ESP hoppers and the 11 tanks hold (kg; store.SUZU x.flyAsh) */
+  F.conv = dt > 0 ? conv / dt : 0;
+  F.held = F.tk.reduce((a, c) => a + (c.m || 0) + (c.hop || 0), 0);
 }
 /* ---------- FLY ASH (FA-OM L5-1 section 4): eleven blow tanks AH-A ~ D, EP-1A, 1B, 2A, 2B, 3, 4, 5. The tank cycle (air valve, 2.5 bar,
    discharge, level low and 0.4 bar + t, discharge close 5 s, inlet 3 s, filling until level high or the filling time) needs the filling

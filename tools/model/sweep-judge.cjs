@@ -196,6 +196,10 @@ function judge(S) {
     else if (a && b && isFinite(a.y) && isFinite(b.y)) S[i].dMdt = (((b.y - a.y) * (a.kgmm + b.kgmm)) / 2 / 1000) * 60;
     /* + the water outside the drum (plant.js anThermMass, FHI Tab 2: the loop at the drum saturation, the economizer at its own water) */
     if (isFinite(S[i].dMdt) && a && b && isFinite(a.mo) && isFinite(b.mo)) S[i].dMdt += ((b.mo - a.mo) / 1000) * 60;
+    /* + the steam the boiler holds (YUI 2026-12-05, Phase 11 balance: plant.js now makes that steam out of the drum water, hx.js
+       anKanaSteam): the feedwater above the steam out on a ramp is the change of the water AND of the held steam (a falling pressure
+       gives steam back, so the drum takes less feed). Old samples without mS keep the water only */
+    if (isFinite(S[i].dMdt) && a && b && isFinite(a.mS) && isFinite(b.mS)) S[i].dMdt += (b.mS - a.mS) * 60;
     /* the feedwater of the SAME minute (NANA 2026-11-29, item (b)): s.dMdt is the mass change over the minute before the sample, so the
        feedwater it pairs with is the mean of that minute (trapezoid of the two samples), not the reading at its end. When the drum level
        loop moves the feedwater fast (71 MW hold after the ramp: 218 -> 206 -> 198 T/H in two minutes) the end reading alone is 5 ~ 6 T/H

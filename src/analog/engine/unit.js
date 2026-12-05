@@ -2572,17 +2572,21 @@ function anAuxStep(U, dt) {
       anPortSet(U, 'aux.hdr', { P: U.asP, T: T3, h: hA3 });
       /* the deaerator pegging steam: PCV-AS1030 is a sink of the header substeps here, so its flow is written here (NANA reads it) */
       anPortSet(U, 'aux.peg', { m: (F.w1030 || 0) / 1000, h: hA3 });
-      /* Phase 11 ports (SUZU, YUI 2026-12-05), kg/h of the header substeps above -> T/H: main steam through PCV-AS1010 (+ the sootblower
-         steam U.msb of anSbStep, the scan before), cold reheat through PCV-AS1020-1 / -2, the gland seal feed PV-GS1031 + the warm-up
+      /* Phase 11 ports (SUZU, YUI 2026-12-05), kg/h of the header substeps above -> T/H: main steam through PCV-AS1010 (the
+         sootblowers: port ms.sb, anSbStep), cold reheat through PCV-AS1020-1 / -2, the gland seal feed PV-GS1031 + the warm-up
          orifice at the seal header (TEGS1002 U.asTgs), the ejector motive steam at the header */
-      anPortSet(U, 'ms.aux', { m: (F.w1010 || 0) / 1000 + (U.msb || 0), x: { as: (F.w1010 || 0) / 1000, sb: U.msb || 0 } });
+      anPortSet(U, 'ms.aux', { m: (F.w1010 || 0) / 1000 });
       anPortSet(U, 'crh.aux', { m: (F.w1020 || 0) / 1000 });
       anPortSet(U, 'gs.supply', { m: ((F.wGf || 0) + (F.wWu || 0)) / 1000, P: U.gsP + 1.0332, T: U.asTgs, h: U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : null });
       anPortSet(U, 'ej.steam', { m: (F.wej || 0) / 1000, h: hA3 });
       /* the store: the steam of the aux header (AN_AS.Va at TT-AS1003) and of the gland seal header (AN_AS.Vg at TEGS1002), IF97; E MJ */
       const mA = U.asP > -0.9 ? (K.Va * steamRho(U.asP, Math.max(tsA, T3))) / 1000 : 0,
         mG = U.gsP > -0.9 && isFinite(U.asTgs) ? (K.Vg * steamRho(U.gsP, Math.max(tsG, U.asTgs))) / 1000 : 0;
-      anPortSet(U, 'store.SUZU', { mw: mA + mG, E: mA * (isFinite(hA3) ? hA3 : 0) + mG * (U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : 0) });
+      anPortSet(U, 'store.SUZU', {
+        mw: mA + mG,
+        E: mA * (isFinite(hA3) ? hA3 : 0) + mG * (U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : 0),
+        x: { flyAsh: U.pkg && U.pkg.fa && isFinite(U.pkg.fa.held) ? U.pkg.fa.held / 1000 : null } /* t of fly ash in the hoppers and blow tanks (pkg.js) */
+      });
     }
     anUnitWrite(U.asTAI[0], U.asT1);
     anUnitWrite(U.asTAI[1], U.asT17);
@@ -3929,6 +3933,7 @@ function anUnitStep(dt) {
   if (M) M.on = ++M.n;
   try {
     anUnitStep0(dt);
+    anPortTick(AN_UNIT, dt); /* ports.js: the whole-plant water / steam balance over one plant minute (Phase 11 gate item 3) */
     anFieldStep();
     anGenInt(dt);
     anHistStep(dt); /* hist.js: the faceplate trend history, one sample a simulated second */
@@ -4163,6 +4168,8 @@ function anUnitStep0(dt) {
   anChemStep(U, dt);
   /* 3.2.3 SOHEE: the steam of the sootblowers (AN_SB) */
   anSbStep(U, dt);
+  /* port ms.sb (SUZU, Phase 11 balance YUI 2026-12-05): the sootblower steam leaves the cycle into the gas, at the SH outlet steam */
+  anPortSet(U, 'ms.sb', { m: U.msb || 0, h: anPortGet(U, 'ms.sh_out') ? anPortGet(U, 'ms.sh_out').h : null });
   /* Phase 8: the package PLCs on the Modbus link (engine/pkg.js) */
   if (typeof pkgStep === 'function') pkgStep(U, dt);
   /* Phase 8: the Modbus link DCS <-> TCS, alive bit and the 10 s dead line of TCT090A (tcs.js) */
@@ -4595,7 +4602,7 @@ function anUnitStep0(dt) {
       U.Tw = tsatOf(U.Pd);
     }
     /* Phase 11 ports (YUI 2026-12-05): AOI and KANA write their ports from the values of this scan (cfb.js anPortsAoi, hx.js anPortsKana) */
-    anPortsAoi(U, { F, Fb, av, tPa, tSa, fgm, qSol, qPan });
+    anPortsAoi(U, { F, Fb, av, av0, tPa, tSa, fgm, qSol, qPan });
     anPortsKana(U, { svS, Tp: up.T });
   }
   /* 3.2.0-beta.23 / Phase 11 rule 0 (SUZU 2026-11-28): the furnace, cyclone and seal pot thermocouples (TIFG1090 / 1091 lower layer under /

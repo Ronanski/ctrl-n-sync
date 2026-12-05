@@ -539,6 +539,20 @@ function anHxStep(U, I, dt) {
    U.vDr), the superheaters 75.8 m3 (FHI P2S8 Tab 2) at the mean of saturation and the SH outlet, the main steam line 16.7 m3 (unit.js
    AN_STORE note, BOM K1AU3-MM-102) at the SH outlet. E (MJ): the KANA terms of cfb.js anStoredEp (water, steel, steam, tube metal) */
 const AN_KANA_V = { dr: 31.8, sh: 75.8, msl: 16.7 };
+/* the steam the boiler holds, t (Phase 11 balance, YUI 2026-12-05), IF97 density: the drum steam space (the drum less its water U.vDr),
+   the riser steam U.vsR (plant.js anRiserStep) at the drum pressure, the superheaters at the mean of saturation and the SH outlet, the
+   main steam line at the SH outlet (U.Psn). Below saturation (a cold boiler) the vapour of the drum and risers at the water temperature.
+   plant.js takes its change out of the drum water, so the boiler water + this steam moves only with the flows in and out */
+function anKanaSteam(U) {
+  const Pd = isFinite(U.Pd) ? Math.max(0, U.Pd) : 0,
+    Psn = isFinite(U.Psn) ? Math.max(0, U.Psn) : Pd,
+    ts = steamTsat(Pd),
+    Tsh = U.hxO && isFinite(U.hxO.ms) ? U.hxO.ms : ts,
+    vd = isFinite(U.vDr) ? Math.max(0, Math.min(AN_KANA_V.dr, U.vDr)) : 0,
+    vs = isFinite(U.vsR) ? Math.max(0, U.vsR) : 0,
+    rg = steamRho(Pd, ts);
+  return ((AN_KANA_V.dr - vd + vs) * rg + AN_KANA_V.sh * steamRho(Psn, (ts + Tsh) / 2) + AN_KANA_V.msl * steamRho(Psn, Tsh)) / 1000;
+}
 function anPortsKana(U, o) {
   const A = 1.0332,
     Pd = isFinite(U.Pd) ? U.Pd : 0,
@@ -565,14 +579,13 @@ function anPortsKana(U, o) {
     mDs = Math.max(0, (U.msv || 0) - mSs),
     mv = mBo + mSs + mDs;
   anPortSet(U, 'ms.vent', { m: mv, h: mv > 0 ? ((mBo + mSs) * (hsh != null ? hsh : hg) + mDs * hg) / mv : hg, x: { blowoff: mBo, svSh: mSs, svDrum: mDs } });
+  anPortSet(U, 'tl.out', { m: (U.tlW || 0) + (U.tlE || 0) } /* a tube leak: its water leaves the drum balance (plant.js tlQ) into the gas */);
   anPortSet(U, 'hrh.rh_out', { T: Trh, h: Trh != null ? steamH(Prh, Trh) : null });
   /* the store */
   const rhoD = isFinite(cyc.rhoD) ? cyc.rhoD : anWaterRho(U.Tw) / 1000,
     mWat = (isFinite(AN_THERM.mo) ? AN_THERM.mo / 1000 : 0) + (isFinite(cyc.vw) ? cyc.vw * rhoD : 0),
-    vd = isFinite(U.vDr) ? Math.min(AN_KANA_V.dr, U.vDr) : 0,
-    mStm =
-      (Pd > 0 || U.Tw >= ts - 0.01
-        ? (AN_KANA_V.dr - vd) * steamRho(Pd, ts) + AN_KANA_V.sh * steamRho(Psn, Tsh != null ? (ts + Tsh) / 2 : ts) + AN_KANA_V.msl * steamRho(Psn, Tsh != null ? Tsh : ts)
-        : 0) / 1000;
-  anPortSet(U, 'store.KANA', { mw: mWat + mStm, E: anStoredEp(U).KANA / 1000, x: { water: mWat, steam: mStm } });
+    mStm = anKanaSteam(U);
+  /* the water outside the drum and the drum water exist only once the drum balance of plant.js has run (rule 3: not written = null) */
+  const wOk = isFinite(AN_THERM.mo) && isFinite(cyc.vw);
+  anPortSet(U, 'store.KANA', { mw: wOk ? mWat + mStm : null, E: anStoredEp(U).KANA / 1000, x: { water: mWat, steam: mStm } });
 }

@@ -70,8 +70,10 @@ const AN_PORTS = {
     'drum': { by: 'KANA', to: ['NANA', 'AOI'], kind: 'signal', v: ['P', 'T', 'L'], note: 'drum pressure, saturation, level', d150: {} },
     'ms.sh_out': { by: 'KANA', to: ['RIN'], kind: 'steam', v: ['P', 'T', 'h'], note: 'finishing SH outlet; the flow is the turbine + bypass draw (ms.draw)', d150: { P: 130.03, T: 541 }, src: 'FHI Fig 11, Fig 6, Tab 3 (129 kg/cm2 g)' },
     'ms.draw': { by: 'RIN', to: ['KANA'], kind: 'steam', v: ['m'], note: 'main steam taken: x = {tb: turbine stop / control valves, hpb: HP bypass}', d150: { m: 458.33 }, src: 'HB case 1' },
-    'ms.aux': { by: 'SUZU', to: ['KANA'], kind: 'steam', v: ['m'], note: 'main steam to the auxiliary steam header MV-AS1391 and to the sootblowers', d150: { m: 0 }, src: 'HB PPE-14-0725 case 1 has no such flow: closed at load' },
+    'ms.aux': { by: 'SUZU', to: ['KANA'], kind: 'steam', v: ['m'], note: 'main steam to the auxiliary steam header MV-AS1391 (the sootblowers: ms.sb)', d150: { m: 0 }, src: 'HB PPE-14-0725 case 1 has no such flow: closed at load' },
     'ms.vent': { by: 'KANA', to: [], kind: 'steam', v: ['m', 'h'], io: 'out', note: 'main steam blow-off PCV-MS1001 + drum / SH safety valves + vents', d150: { m: 0 }, src: 'HB PPE-14-0725 case 1 has no such flow: closed at load' },
+    'tl.out': { by: 'KANA', to: [], kind: 'water', v: ['m'], io: 'out', note: 'boiler tube leak water into the gas: water wall U.tlW + economizer U.tlE (a trainer fault, unit.js anTubeLeak)', d150: { m: 0 }, src: 'HB PPE-14-0725 case 1 has no such flow: no leak at load' },
+    'ms.sb': { by: 'SUZU', to: [], kind: 'steam', v: ['m', 'h'], io: 'out', note: 'sootblower steam taken from the SH into the gas (unit.js anSbStep U.msb)', d150: { m: 0 }, src: 'HB PPE-14-0725 case 1 has no such flow: sootblowers not in service' },
     'bd.out': { by: 'KANA', to: ['SUZU'], kind: 'water', v: ['m', 'h'], note: 'continuous / intermittent blowdown and boiler drains to the flash / blowdown tank', d150: { m: null } },
     /* ---- reheat ---- */
     'crh.rh_in': { by: 'RIN', to: ['KANA'], kind: 'steam', v: ['m', 'P', 'T', 'h'], note: 'cold reheat after the RH spray into the reheater banks (the HP exhaust less the No.6 extraction to the No.2 HP heater, ext.w_hp x.hp2)', d150: { m: 400.9, P: 38.64, T: 370.2 }, src: 'HB case 1 (HP exhaust 446.1 T/H less the No.6 extraction = reheater inlet 400.9 T/H)' },
@@ -128,9 +130,12 @@ function anPortGet(U, id) {
   return (U.pt && U.pt[id]) || null;
 }
 
+/* the water and steam that enter and leave the cycle (the boundary of the whole-plant balance) */
+const AN_PBAL = { IN: ['mu'], OUT: ['ms.vent', 'rh.vent', 'bd.out', 'ms.sb', 'tl.out'], win: 60 };
 /* THE WHOLE-PLANT WATER / STEAM MASS BALANCE (Phase 11 balance test): T/H in minus T/H out minus the rate of change of the water and
    steam the parts hold. ok: |res| <= tol T/H. missing: ports or stores not written yet (rule 3: they are reported, never filled) */
 function anPortBalance(U, prev, dt) {
+  if (!prev && U && U.ptBal && U.ptBal.last) return U.ptBal.last;
   const g = id => anPortGet(U, id),
     m = id => (g(id) && isFinite(g(id).m) ? +g(id).m : null),
     missing = [];
@@ -139,8 +144,8 @@ function anPortBalance(U, prev, dt) {
     return v || 0;
   };
   /* the water and steam that enter and leave the cycle */
-  const IN = ['mu'],
-    OUT = ['ms.vent', 'rh.vent', 'bd.out'];
+  const IN = AN_PBAL.IN,
+    OUT = AN_PBAL.OUT;
   let mi = 0,
     mo = 0;
   for (const id of IN) mi += need(id, m(id));
@@ -162,6 +167,37 @@ function anPortBalance(U, prev, dt) {
   };
 }
 
+/* THE BALANCE OVER ONE PLANT MINUTE (Phase 11 gate item 3, YUI 2026-12-05): one read of the stores tells nothing (no rate). Called once a
+   plant step after every part has written (unit.js anUnitStep): it integrates the boundary flows (T/H x s) and, every AN_PBAL.win plant
+   seconds, closes the window: in and out are the means over the window, dStore the change of the stores over it, res = in - out - dStore.
+   U.ptBal = { w: the open window, last: the last closed window }. anPortBalance(U) without a previous read returns that last window */
+function anPortTick(U, dt) {
+  if (!(dt > 0) || !U.pt) return;
+  const g = id => anPortGet(U, id),
+    m = id => (g(id) && isFinite(g(id).m) ? +g(id).m : null),
+    mw = () => Object.fromEntries(AN_PORTS.stores.map(s => [s, g(s) && isFinite(g(s).mw) ? +g(s).mw : null])),
+    B = U.ptBal && typeof U.ptBal === 'object' ? U.ptBal : { w: null, last: null };
+  /* a new window at the start, and after a load or a jump of the plant clock (the window is no longer the plant of these stores) */
+  if (!B.w || (isFinite(U.t) && isFinite(B.w.t0) && Math.abs(U.t - dt - B.w.t0 - B.w.a) > 1)) B.w = { a: 0, mi: 0, mo: 0, miss: [], s0: mw(), t0: isFinite(U.t) ? U.t - dt : NaN };
+  const W = B.w;
+  for (const id of AN_PBAL.IN) m(id) == null ? W.miss.push(id) : (W.mi += m(id) * dt);
+  for (const id of AN_PBAL.OUT) m(id) == null ? W.miss.push(id) : (W.mo += m(id) * dt);
+  W.a += dt;
+  if (W.a >= AN_PBAL.win) {
+    const s1 = mw(),
+      miss = new Set(W.miss);
+    let dS = 0;
+    for (const s of AN_PORTS.stores) {
+      if (W.s0[s] == null || s1[s] == null) miss.add(s);
+      else dS += ((s1[s] - W.s0[s]) / W.a) * 3600 /* t per s -> T/H */;
+    }
+    const mi = W.mi / W.a,
+      mo = W.mo / W.a;
+    B.last = { in: +mi.toFixed(3), out: +mo.toFixed(3), dStore: +dS.toFixed(3), res: +(mi - mo - dS).toFixed(3), dt: +W.a.toFixed(1), missing: [...miss] };
+    B.w = { a: 0, mi: 0, mo: 0, miss: [], s0: s1, t0: isFinite(U.t) ? U.t : NaN };
+  }
+  U.ptBal = B;
+}
 /* the balance and sweep tools read the ports in the page */
-if (typeof window !== 'undefined') window.LS_PORTS = { AN_PORTS, anPortGet, anPortBalance };
-if (typeof module !== 'undefined' && module.exports) module.exports = { AN_PORTS, anPortSet, anPortGet, anPortBalance };
+if (typeof window !== 'undefined') window.LS_PORTS = { AN_PORTS, anPortGet, anPortBalance, anPortTick };
+if (typeof module !== 'undefined' && module.exports) module.exports = { AN_PORTS, AN_PBAL, anPortSet, anPortGet, anPortBalance, anPortTick };
