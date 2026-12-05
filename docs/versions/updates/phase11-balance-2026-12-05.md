@@ -40,4 +40,5 @@ findings of `phase11-ports-written-2026-12-05.md` from design data.
 - New lane `tests/lanes/model/balance.cjs` (headless, "At 150 MW" start): every window has its ports and stores; 150 MW held
   4 minutes: |res| 0.01 ~ 0.05 T/H; sootblower N-1011 blowing 6 minutes: |res| 0.03 ~ 0.21 T/H (limit 1 T/H).
 - one-path PASS, model/ports PASS (64 ports).
-- Sweep 150 -> 45 MW: see the PR.
+- Sweep 150 -> 45 MW on main after PR 821 (`tools/accept/results/sweep-2026-12-05-balance.md`): curves 22 / 22 PASS (4 on the DCS air), no trip, 0 ports missing, balance of the last minute res 0.07 T/H.
+- The sweep judge (`tools/model/sweep-judge.cjs`): the boiler water storage rate of the Final feedwater flow curve now adds the change of the held steam (`mS`, sampled by `part1.cjs`), the same store the drum law now uses; without it the curve was 155.0 vs 162.9 T/H at 29.6 % on the 45 MW ramp.
