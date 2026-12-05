@@ -43,7 +43,7 @@ Jennie, bahagi o bukas:
 - #4 TCE / TCA sheets bilang tumatakbong logic, kapalit ng `tcs.js`. Tapos: step 1 (netlist, 254), step 2 unang bahagi (block meanings, 258). Susunod: ang 9 na macro, ang FG points, step 3 I/O.
 - #5 NO-SOURCE sa engine (251).
 - #11 ayos ng code (modules, hatiin ang `unit.js`).
-- #12 Warm / Hot sa start screen (mula sa trip sa 150 MW, physics). Phase 12 (2026-12-04): Warm at Hot restart hanggang 150 MW hold 30 min at 90 MW hold 30 min, walang trip (`w1-warm-hot-light-off.cjs` + stage 2 ~ 5, OPERATOR_GUIDE 9). Bukas: drum 171 / 227 mm sa 45 → 60 MW (judge ±150).
+- #12 Warm / Hot sa start screen (mula sa trip sa 150 MW, physics). Phase 12 (2026-12-04): Warm at Hot restart hanggang 150 MW hold 30 min at 90 MW hold 30 min, walang trip (`w1-warm-hot-light-off.cjs` + stage 2 ~ 5, OPERATOR_GUIDE 9). Bukas: drum 171 / 227 mm sa 45 → 60 MW (judge ±150). 2026-12-05: transmitter write sa plant.js, may floor ang gain ng chain (dati: maling basa ng burner air → burner shutdown sa Cold stage 3), `docs/versions/updates/phase12-transmitter-gain-floor.md`; Cold stage 3 → 5 tinatakbo pa.
 - #13 116 na alarm tag na wala sa app, at alarm priority.
 - #19 sootblower 80H ~ 80L.
 - Part load (ulat 290, plant trend 90 MW, O2 trim naka-hold gaya sa plant): bed 959 laban sa 955 at exit gas 760 laban sa FHI 755 (tama). MST 543 laban sa 522: may spray pa rin 3.6 + 5.7 t/h (plant 2nd spray 0), RHT 539 laban sa 521 (F1). Hindi fouling ang sanhi (ulat 290). Start-up bed 35-90 °C mas mainit kaysa 280 (F2). Cold run ng user (F3). Jennie.
