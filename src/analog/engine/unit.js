@@ -1062,6 +1062,8 @@ function anUnitStart() {
   U.own = own;
   anFwStart(U); /* Phase 11 (NANA): PT-CD1104 is written by the deaerator model */
   anBoilerStart(U); /* 3.2.1 SEULGI: the boiler-side plant model (boiler.js) */
+  U.tt = {}; /* the display transmitters by tag: state, empty at a start (AN_UNIT holds the same for a save without it) */
+  U.el = { l52: true }; /* the electrical state: 52L1 closed at a start */
   U.on = true;
   /* 3.2.0-beta.68: "Start at 150 MW" = the air compressors in service, the tanks at their set pressure (AN_AIR_SP: IHI PIC1 0.800 / 0.700 MPa) */
   U.iaP = AN_AIR_SP.ia;
