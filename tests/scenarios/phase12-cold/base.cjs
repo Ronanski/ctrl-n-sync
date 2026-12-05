@@ -43,22 +43,6 @@ module.exports = async (html, sp) => {
      boiler. The operator throttles LICCD1104 by hand while the hotwell falls below -100 mm (5 % a step, not under 10 %) and gives it
      back to AUTO above 0 mm; the make-up (LCV-MU1110 AUTO, MV-MU1001 open) fills the hotwell */
   const hwGuard = async () => { const [hw, mv, md] = await page.evaluate(() => [AN_CYC.levels().hw, +LS_LIVE.mvOf(LS_LIVE.fp('LICCD1104')), LS_LIVE.modeOf(LS_LIVE.fp('LICCD1104'))]);
-    if (hw < -100 && mv > 10) await T('man', 'LICCD1104', Math.max(10, mv - 5)); else if (hw > 0 && /MAN/.test(md)) await T('auto', 'LICCD1104');
-    /* Cold run 2026-12-05: in stage 2 the hotwell fell to -281 mm, LSLL-CD1110 stopped both condensate pumps (DITL-61A / #B STOPPED),
-       the deaerator emptied to -2041 mm and the boiler feed pump lost suction in stage 3. Operator: once the hotwell is back above 0 mm,
-       restart condensate pump A (REMOTE, DITL-61A start), one try per 12 guard calls (~2 min) */
-    if (hw > 0 && !(await page.evaluate(() => LS_OP.runOut('DITL-61A'))) && !(await page.evaluate(() => LS_OP.runOut('DITL-61A #B')))) {
-      if (!(cepN-- > 0)) { cepN = 12; await page.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-61A', 'CEP A'))); await run(3); await T('motor', 'DITL-61A', true); console.log('CEP A restart', await page.evaluate(() => LS_OP.runOut('DITL-61A'))); } }
-    await airGuard(); };
-  let cepN = 0;
-  /* air guard (Cold stage 3, 2026-12-05): with the oil burners in service the SA header stood at 200 T/H (FICFA1081 MAN 35 %) and the
-     burner air at 13.5 T/H, 1.3 T/H above BURNER x SEC. AIR FLOW < 18.7 % (12.155 T/H, DITL-14 row 21 M.3128, the burner SHUTDOWN
-     COMMAND); a small dip shut burner A, and with PA 187 T/H < 200 (ABC-007 M.3131) the loss of the oil was an MFT. The operator keeps
-     the SA header above 230 T/H (burner ignition air 14.36 T/H needs the header at its design 213 T/H, M&S 1612 13-4-73; same rule as
-     the Warm / Hot light-off) and the PA above 230 T/H (over the 220 T/H LOW alarm M.3130) while any oil burner is in: +2 % a step
-     on a MAN station, a station in AUTO is left to its loop */
-  const airGuard = async () => { if (!(await page.evaluate(() => (AN.unit.oilF || 0) > 0.01))) return;
-    for (const t of ['FICFA1081', 'FICFA1071']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
-      if (/MAN/.test(s) && pv < 230 && mv < 80) await T('man', t, Math.min(80, mv + 2)); } };
+    if (hw < -100 && mv > 10) await T('man', 'LICCD1104', Math.max(10, mv - 5)); else if (hw > 0 && /MAN/.test(md)) await T('auto', 'LICCD1104'); };
   return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };

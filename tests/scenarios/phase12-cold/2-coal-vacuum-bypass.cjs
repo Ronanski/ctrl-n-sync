@@ -9,7 +9,7 @@
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
    if (H.op !== o0) await H.page.evaluate(o => AN.field('lhd', o), H.op);
-   await H.hwGuard(); /* hotwell / condensate pump guard (base.cjs): Warm / Hot after the trip and Cold stage 2 (hotwell -281 mm) */
+   if (process.env.RESTART) await H.hwGuard(); /* Warm / Hot restart (RESTART=warm|hot): the hotwell starts low after the trip */
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
    const lp = H.lp ?? l; H.lp = l;
    if (l < -60 && l <= lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(5, (lp - l) / 5))); await H.T('man', 'LICBR1001B', H.mv); }
@@ -45,12 +45,6 @@
  console.log('MV-MU1001', await H.page.evaluate(() => { const sd = S.sheets.find(z => z.name.endsWith('DITL-60')); for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/ REMOTE( SELECTED)?$/.test(v) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'MV-MU1001 REMOTE'); } for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/OPEN PB$/.test(v)) return r + ' ' + WORLD.dpress(sd.name, r); } return 'no open pb'; }));
  for (let m = 1; m <= 300; m++) { if (!(await go(60))) await stop('C' + m); await vent();
    { const P = await H.page.evaluate(() => AN.unit.Pd); if (!H.byp) { if (P > P0 + 2) oil = Math.max(10, oil - 5); else if (P < P0 - 2) oil = Math.min(60, oil + 2); } else if (oil > 10) oil = Math.max(10, oil - 5); for (const x of 'ABCD') await H.T('man', 'FICDO1043' + x, oil); }
-   /* bed above the coal permit (Cold 2026-12-05: with the oil cut to 10 % after the bypass and the coal held at 10 %, the bed fell to
-      648 C, the coal permit (DITL-19 rows 15 / 16, furnace lower layer) dropped and FURNACE TEMP. INADEQUATE FOR COAL FIRING tripped stage 3
-      at its minute 7): feeder A +1 % a minute while the bed is under 720 C and not rising, -1 % above 800 C */
-   { const tb = await H.page.evaluate(() => AN.unit.Tb), dt = tb - (H.tb0 ?? tb); H.tb0 = tb; H.cl = H.cl ?? 10;
-     const c0 = H.cl; if (tb < 720 && dt <= 0 && H.cl < 30) H.cl += 1; else if (tb > 800 && H.cl > 10) H.cl -= 1;
-     if (H.cl !== c0) await H.T('man', 'FICCL1061A', H.cl); }
    if (!asDone && await H.page.evaluate(() => AN.tcs().aux.asv)) { asDone = 1; await H.T('man', 'PICAS1004', 20); await go(120); await H.T('auto', 'PICAS1004', 10); console.log('aux steam', await H.g('PICAS1004'), await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1))); }
    /* condensate pump A stops on hotwell low-low: the operator starts it again once the hotwell is back (DITL-61A START) */
    if (await H.page.evaluate(() => { const a = S.sheets.find(z => z.name.endsWith('DITL-61A')); return a && DUI.outVal(a, 5) === 0 && AN_CYC.levels().hw > -150; })) { console.log('CEP A restart', await H.page.evaluate(() => JSON.stringify(LS_OP.dmotor(S.sheets.find(z => z.name.endsWith('DITL-61A')).name, 1)))); }

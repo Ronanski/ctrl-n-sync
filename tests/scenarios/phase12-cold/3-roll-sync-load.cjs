@@ -9,7 +9,7 @@
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
    if (H.op !== o0) await H.page.evaluate(o => AN.field('lhd', o), H.op);
-   await H.hwGuard(); /* hotwell / condensate pump guard (base.cjs): Warm / Hot after the trip and Cold stage 2 (hotwell -281 mm) */
+   if (process.env.RESTART) await H.hwGuard(); /* Warm / Hot restart (RESTART=warm|hot): the hotwell starts low after the trip */
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
    const lp = H.lp ?? l; H.lp = l;
    if (H.noB) {} else if (l < -60 && l <= lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(5, (lp - l) / 5))); await H.T('man', 'LICBR1001B', H.mv); }
@@ -40,36 +40,9 @@
    if (lpOn && rb > 0 && u.Prh < 8.2) { rb = Math.max(0, rb - 5); await H.T('man', 'PICHR1391', rb); }
    if (lpOn && rb < 100 && u.Prh > 8.5) { rb = Math.min(100, rb + (u.Prh > 9 ? 10 : 5)); await H.T('man', 'PICHR1391', rb); }
    /* coal by hand on feeder A: hold MSP 123 (HP bypass SV) */
-   /* and the bed (Cold 2026-12-05: with the SA header and PA raised to 230 T/H by the air guard the bed fell 729 -> 652 C in 23 min and
-      FURNACE TEMP. INADEQUATE FOR COAL FIRING tripped the boiler): the stage 2 bed rule, +1 T/H a minute while the bed is under 720 C and
-      not rising; the pressure rule does not take coal away under 700 C (the HP bypass and the blow-off hold the pressure) */
-   /* before the roll the steam must come to the RUB CHECK window (ATS CRITERIA A2: MS 380 ~ 420 C at a cold HP metal, Fig. 2; Cold
-      2026-12-05: coal 24 ~ 28 T/H for the bed gave MS 495 C and the ATS held at A2): coal -1 T/H a minute while MS is over 420 C, down
-      to 5 T/H (the floor of the pressure rule). With the four oil burners in (all oil valves opened) the bed may fall under the furnace lower layer
-      permit: DITL-03F trips FURNACE TEMP. INADEQUATE FOR COAL FIRING only with a feeder running and the oil valves not all opened;
-      the bed rule (+1 under 720 C) then waits */
-   const dTb = u.Tb - (H.tb3 ?? u.Tb); H.tb3 = u.Tb;
-   const mst = parseFloat((await H.g('TICMS1004')).split(' ')[1]) || 0, oil4 = (await H.page.evaluate(() => AN.unit.oilF || 0)) > 1.6;
-   if (u.Pms < 118 && cl < 60) cl += 2; else if (u.Pms > 126 && cl > 5 && u.Tb > 700) cl -= 2;
-   else if (roll == null && oil4 && mst > 420 && cl > 5) cl -= 1; else if (!(roll == null && oil4) && u.Tb < 720 && dTb <= 0 && cl < 60) cl += 1;
-   await H.T('man', 'FICCL1061A', cl);
+   if (u.Pms < 118 && cl < 60) cl += 2; else if (u.Pms > 126 && cl > 5) cl -= 2; await H.T('man', 'FICCL1061A', cl);
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
-   /* the start-up valve is given up only when LICBR1001A really took AUTO (Cold 2026-12-05: the A press stayed MANUAL 0 %, the start-up
-      valve was closed 5 %/min anyway and the drum went L.L. at minute 10); else the start-up valve keeps the level and the press is tried
-      again each minute */
-   /* before the roll (Cold: ~100 T/H of steam through the HP bypass for the ~5 h HP warming) OPERATOR_GUIDE 7.4 (MSF < 120 T/H):
-      main valve by hand (FICFW1007 M, LICBR1001A M) under the start-up valve LICBR1001B A SV 0 (M.0226: B AUTO only with both M);
-      main valve +5 % when the level is under -80 mm, -3 % over 0 mm and -5 % over 60 mm, once a minute. Cold 2026-12-05: on
-      single element (LICBR1001A A) the main valve swung the feedwater 44 ~ 241 T/H against 100 ~ 117 T/H steam and the drum went L.L.
-      at minute 148; on the start-up valve alone the drum went L.L. at minute 7; three element (4.6) follows FIQMS1031, which does not
-      see the HP bypass steam (FICFW1007 SV 59 T/H at 100 T/H steam), L.L. at minute 7 */
-   if (!lvA && roll == null && u.Qs > 60) { const l = await lv(); H.mvA = H.mvA ?? (parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10);
-     const a0 = H.mvA; if (l < -80) H.mvA = Math.min(100, H.mvA + 5); else if (l > 60) H.mvA = Math.max(0, H.mvA - 5); else if (l > 0) H.mvA = Math.max(0, H.mvA - 3);
-     if (H.mvA !== a0 || !H.hand) { await H.T('man', 'LICBR1001A', H.mvA); if (!H.hand) { H.hand = 1; console.log('m' + m, 'main valve by hand', await H.g('LICBR1001A'), await H.g('LICBR1001B')); } } }
-   /* OPERATOR_GUIDE 4.2 at the roll: LICBR1001A A SV 0 (single element on the main valve), start-up valve closed 5 % a minute */
-   if (!lvA && roll != null) { await H.T('auto', 'LICBR1001A', 0); await H.run(3); const ga = await H.g('LICBR1001A');
-     if (/AUTO/.test(ga)) { lvA = 1; await H.T('man', 'LICBR1001B', parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0); H.noB = 1; console.log('level to LICBR1001A', ga); }
-     else if (m % 10 === 1) console.log('LICBR1001A did not take AUTO, start-up valve keeps the level', ga); }
+   if (!lvA && u.Qs > 60) { lvA = 1; await H.T('man', 'LICBR1001B', parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0); await H.T('auto', 'LICBR1001A', 0); H.noB = 1; console.log('level to LICBR1001A', await H.g('LICBR1001A')); }
    if (lvA) { const b = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; if (b > 0) await H.T('man', 'LICBR1001B', Math.max(0, b - 5)); }
    /* main steam stop MOV: the warming bypass MV-MS1392 first, the MOV MV-MS1391 10 min later (DITL-38) */
    if (m === 1) { await H.T('auto', 'TICLO1002', 46); console.log('lube oil temp control', await H.g('TICLO1002')); }
