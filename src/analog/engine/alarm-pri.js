@@ -179,6 +179,24 @@ AN.laneAlm = now => {
     if (!/HIGH|LOW/.test(r.lv) && names.some(([n]) => n.indexOf(T) >= 0)) continue;
     out.push(['L|' + r.tag + '|' + r.lv, { sh: e.sh, kind: 'ALM', nm: r.tag + ' ' + r.d, lv: r.lv }, key]);
   }
+  /* Phase 12 (YUI, 2026-12-06): a field contact of the I/O list that no drawing and no alarm list row reads (src/world/field FIELD.state:
+     a DCS cabinet system alarm, a BOP pump trip or running contact, a tank switch of a package, a local / remote selector). The DCS reads
+     it as a digital input of its station (the I/O list address in the state's src) and shows its change on the station: a status line
+     of priority 4 (LOW, "a status alarm of the field", AN.almPri above), raised while the contact stands out of its documented normal
+     state and gone when it is back. A contact that a row of the list above already raised, or that an alarm of the scan names, adds no
+     line (one signal, one alarm) */
+  {
+    const F = (typeof window !== 'undefined' ? window.FIELD : globalThis.FIELD) || {},
+      fst = (typeof AN_UNIT !== 'undefined' && AN_UNIT.fst) || {},
+      have = out.map(x => String(x[1].nm || '').toUpperCase());
+    for (const f of F.states || []) {
+      if (!fst[f.id]) continue;
+      const T = String(f.tag || '').toUpperCase();
+      /* a contact on a DITL row (WORLD.plantSw) is answered by its drawing (its CRT / ANN outputs) */
+      if (!T || swOn.has(anLaneN(T)) || have.some(n => n.indexOf(T) >= 0) || names.some(([n]) => n.indexOf(T) >= 0)) continue;
+      out.push(['F|' + f.id, { sh: 'ALARM LIST', kind: 'ALM', nm: f.tag + ' ' + String(f.t || '').toUpperCase() + ' = ' + (f.normal ? 0 : 1) /* the contact as the station reads it */, lv: 'ALARM' }, 'F|' + f.id]);
+    }
+  }
   /* a point with HIGH-HIGH and HIGH both over: one line, the higher level (as an ALM block gives one level).
      Phase 10 (2026-11-27): one line per DCS point (station and address), not per list tag. The list names both elements of a
      dual-element winding / bearing RTD (TE-CD1116-AU1 and -AU2) and the I/O list wires one, TT-CD1116-AU (STN103 AI0960): one signal,
