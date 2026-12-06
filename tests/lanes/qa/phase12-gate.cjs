@@ -10,6 +10,8 @@
       - repeatability: the trip scenarios twice from the same start, the same numbers;
       - malfunctions: tests/scenarios/phase12-faults.cjs over the whole list of the app (AN.fault() + WORLD.ftrip()), every one with its
         written expected answer, ALL PASS;
+      - real time: tests/scenarios/phase12-realtime.cjs, the app in a browser at x1 for 60 min, plant time = clock +-1 %, no minute
+        lost (ACCEPTANCE Part 2 "Real time"; the tablet run belongs to the live run of Part 3);
    3. the design-curve sweep after the last change of the 150 MW start passed (the Phase 11 gate reads it).
    Until then the row stays BAHAGI and this prints what is left. */
 const fs = require('fs'),
@@ -27,7 +29,7 @@ try {
 } catch (e) {}
 if (!R) left.push('no record of the long runs (tools/accept/results/phase12-record.json)');
 else {
-  for (const k of ['plant', 'cold', 'warm', 'hot', 'steady', 'repeat', 'faults']) {
+  for (const k of ['plant', 'cold', 'warm', 'hot', 'steady', 'repeat', 'faults', 'realtime']) {
     const x = R[k];
     if (!x) left.push(k + ': not run');
     else if (x.res !== 'PASS') left.push(k + ': ' + (x.res || '?') + (x.left ? ' (' + x.left + ')' : ''));

@@ -31,11 +31,12 @@ const HELP = `globalThis.H = {
   /* AN_FAULT_STUCK lives inside the engine closure: the stuck fault is read from the fault list (on) and the valve from its controller */
   stuck: id => { const f = (AN.fault() || []).find(q => q.id === id); return f && f.on ? 1 : null; },
   all: () => DITL.S.sheets.concat(WORLD.inst || []),
-  fv: tag => (FIELD.rows || []).filter(r => r.tag === tag && r.di).map(r => { try { const v = (r.v || r.get)(AN.unit, AN.fieldX); return v === true ? 1 : v === false ? 0 : +v; } catch (e) { return null; } }),
+  fv: tag => (FIELD.rows || []).filter(r => (r.tag === tag || r.io === tag) && r.di).map(r => { try { const v = (r.v || r.get)(AN.unit, AN.fieldX); return v === true ? 1 : v === false ? 0 : +v; } catch (e) { return null; } }),
   /* every DITL input row and output of the world, by sheet and name */
   snap: () => { const r = {}, o = {}; for (const s of H.all()) { for (let i = 0; i < (s.rows || []).length; i++) { let n = ''; try { n = DREAD.inName(s, i); } catch (e) {} r[s.name + ' | ' + (n || 'row ' + (i + 1))] = DUI.rowVal(s, i); } for (const q of DUI.outs(s) || []) o[s.name + ' | ' + q.name] = DUI.outVal(s, q.row); }
     /* the ABC sheets read field contacts too (the motor dampers of ABC-015 / 016 / 003x, I/O list DI): their digital nets */
-    const d = {}; for (const sh of AN.sheets) { const S = sh.S; if (!S || !S.rt) continue; for (const k in S.rt.v) { const v = S.rt.v[k]; if (v === 0 || v === 1 || v === true || v === false) d[sh.name + ' | ' + (AN.nm(S, k) || k)] = +v; } } return { r, o, d }; },
+    const d = {}; for (const sh of AN.sheets) { const S = sh.S; if (!S || !S.rt) continue; for (const k in S.rt.v) { const v = S.rt.v[k]; if (v === 0 || v === 1 || v === true || v === false) d[sh.name + ' | ' + (AN.nm(S, k) || k)] = +v; } } /* the alarm list lines (src/data/alarms, AN.laneAlm): a field contact read only by the alarm list answers with its line */
+    const al = {}; try { for (const x of AN.laneAlm(new Map()) || []) { const y = Array.isArray(x) ? x[1] : x; al[String(y.nm) + ' | ' + String(y.lv)] = 1; } } catch (e) {} return { r, o, d, al }; },
   /* the DITL rows of a field contact (the row text names its tag, an input row or the field side of an output row) and their value */
   tagRows: tag => { const r = []; for (const s of H.all()) { for (let i = 0; i < (s.rows || []).length; i++) { let n = ''; try { n = DREAD.inName(s, i); } catch (e) {} if (n && n.includes(tag)) r.push({ sh: s.name, i, n: String(n).slice(0, 90), v: DUI.rowVal(s, i) }); } } return r; },
   /* every output of those drawings, by name (the answer of the drawing to the contact) */
@@ -224,17 +225,18 @@ E_('ib.tt', {
    sheet of the row (src/digital) and the lane file that declares the contact (its src field: P&ID, I/O list, vendor drawing) */
 const FS = {
   seenT: 'the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address)',
-  ansT: 'the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads (motor dampers) moves a digital net of that sheet; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic)',
+  ansT: 'the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic)',
   src: 'FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI',
   pre: (E, id) => { const tag = JSON.parse(E.js(`JSON.stringify((FIELD.states.find(q => q.id === ${JSON.stringify(id)}) || {}).tag || '')`)); return { tag, v: JSON.parse(E.js(`JSON.stringify(H.fv(${JSON.stringify(tag)}))`)) }; },
   seen: (E, s0, a) => { const v = JSON.parse(E.js(`JSON.stringify(H.fv(${JSON.stringify(a.pre.tag)}))`)); return { ok: v.length > 0 && v.some((x, k) => x !== a.pre.v[k]), w: a.pre.tag + ' ' + a.pre.v.join('/') + ' -> ' + v.join('/') }; },
-  ans: (E, s0, a) => { const B = BASE(), now = JSON.parse(E.js('JSON.stringify(H.snap())')); const r = Object.keys(now.r).filter(k => now.r[k] !== B.r[k]), o = Object.keys(now.o).filter(k => now.o[k] !== B.o[k]), d = Object.keys(now.d || {}).filter(k => now.d[k] !== (B.d || {})[k]);
+  ans: (E, s0, a) => { const B = BASE(), now = JSON.parse(E.js('JSON.stringify(H.snap())')); const r = Object.keys(now.r).filter(k => now.r[k] !== B.r[k]), o = Object.keys(now.o).filter(k => now.o[k] !== B.o[k]), d = Object.keys(now.d || {}).filter(k => now.d[k] !== (B.d || {})[k]); const al = Object.keys(now.al || {}).filter(k => !(B.al || {})[k]);
     const nm = k => k.replace(/^\(\d+\)/, '').replace(/(Input|Output) row \d+ · /, '');
     const mon = JSON.parse(E.js(`JSON.stringify(/monitor point|no logic sheet|no interlock/i.test((FIELD.states.find(q => q.tag === ${JSON.stringify(a.pre.tag)}) || {}).src || ''))`));
     const w = (r.length ? 'rows ' + r.slice(0, 2).map(k => nm(k) + ' ' + B.r[k] + ' -> ' + now.r[k]).join('; ') + (r.length > 2 ? ' (+' + (r.length - 2) + ')' : '') : '') + (o.length ? (r.length ? '; ' : '') + 'outputs ' + o.slice(0, 2).map(k => nm(k) + ' ' + B.o[k] + ' -> ' + now.o[k]).join('; ') + (o.length > 2 ? ' (+' + (o.length - 2) + ')' : '') : '');
     const wd = d.length ? 'ABC ' + d.slice(0, 2).map(k => nm(k) + ' ' + B.d[k] + ' -> ' + now.d[k]).join('; ') + (d.length > 2 ? ' (+' + (d.length - 2) + ')' : '') : '';
     if (mon) return { ok: !r.length && !o.length, w: 'monitor point (lane file): ' + (w || 'no DITL row or output moved') };
-    return { ok: r.length > 0 || o.length > 0 || d.length > 0, w: [w, wd].filter(Boolean).join('; ') || 'nothing of the logic moved (DITL or ABC)' }; }
+    const wa = al.length ? 'alarm ' + al.slice(0, 2).join('; ') + (al.length > 2 ? ' (+' + (al.length - 2) + ')' : '') : '';
+    return { ok: r.length > 0 || o.length > 0 || d.length > 0 || al.length > 0, w: [w, wd, wa].filter(Boolean).join('; ') || 'nothing of the logic or the alarm list moved (DITL, ABC, alarm list)' }; }
 };
 
 /* the motor dampers (src/world/field/boiler.js 7a): no drawing reads their trip / torque / remote contacts (ABC-015 / 016 / 003x draw the
@@ -259,6 +261,16 @@ const DMP = Object.assign({}, FS, {
     return { ok: Math.abs(p1 - p0.p) < 0.05 && Math.abs(p2 - p0.p) > 5, w: p0.c + ' ' + p0.p.toFixed(1) + ' -> ' + x.toFixed(1) + ' %: MCV-' + dev + ' held at ' + p1.toFixed(1) + ' %; contact normal: ' + p2.toFixed(1) + ' %' };
   }
 });
+
+/* the Modbus lines DCS <-> TCS (src/world/field/dcs.js; tcs.js tcsLinkStep, TCS sheet TCT090A): a line with no change of its alive bit
+   for 10 s is dead; the TCS takes the DCS commands as OFF only when BOTH lines are dead, so one line lost: dead, commands still on, no trip */
+for (const l of ['A', 'B'])
+  EXPECT['fs.tcs.link' + l] = {
+    seenT: 'line ' + l + ' dead in the TCS after 10 s (TCT090A TP 031 / 034)', seen: (E, s0, a) => { const v = J(E, `(AN.unit.tlk || {})['${l}'] || {}`); return { ok: v.dead === 1, w: 'line ' + l + ' dead ' + v.dead }; },
+    ansT: 'the other line carries the DCS commands (TCS off only with both lines dead): commands not OFF, no turbine trip, no MFT',
+    src: 'TCS sheet TCT090A; tcs.js tcsLinkStep; Turbine Modbus list PLC-A / PLC-B',
+    ans: (E, s0, a) => { const off = J(E, `(AN.unit.tlk || {}).off`); return { ok: off === 0 && noMft(a), w: 'TCS DCS commands OFF ' + off + ', turbine ' + a.end.tb }; }
+  };
 
 /* the run with no fault, the same minutes (once per process) */
 let BASE_V = null;
