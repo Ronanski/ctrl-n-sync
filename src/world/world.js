@@ -1235,7 +1235,11 @@
               } else lost.push(sh.name + ' ' + AN.nm(sh.S, n) + ' TO ' + r + ' (analog wire, no comparator output beside it)');
             }
             const d = pick(d0, machAbc(src), String(AN.nm(sh.S, src) || '').trim(), row, true);
-            addIn(d, row, { k: 'a', sh, n: src, ref: sh.name });
+            /* Phase 12 (YUI 2026-12-06): an analog wire to an ANALOG row of the drawing (the row of a comparator, nl.an) is the value, as
+               the tag path below gives it ('v' + key). As a bit ('a': value > 0.5) the comparator read nothing: DITL-66 row 6
+               TICHR1012.MV (ABC-052) never reached the LP bypass spray block valve AUTO, so the valve never opened in AUTO */
+            const anr = src === n ? d.nl && (d.nl.an || []).find(a => a.row === row) : null;
+            addIn(d, row, anr && net && !net.dig ? { k: 'v', sh, n: src, key: anr.key, ref: sh.name } : { k: 'a', sh, n: src, ref: sh.name });
             /* 3.2.0-beta.23: a signal of no machine (ABC-027 M.2504 FURNACE LOWER LAYER TEMP > 700 C) to a row of a machine drawing
                that names no machine of the family and has one address (DITL-19 row 16 for coal feeders A, B, C): every instance
                reads it (CLAUDE.md rule 1, one address = one signal). Before, feeders B and C had no furnace temperature permissive */
