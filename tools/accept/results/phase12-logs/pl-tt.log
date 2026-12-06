@@ -1,0 +1,20 @@
+== tt
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3576 rpm, drum 143.0 kg/cm2, coal 0.0 T/H, level 3 mm, FW 455 T/H, furnace -37 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3427 rpm, drum 141.0 kg/cm2, coal 0.0 T/H, level -45 mm, FW 454 T/H, furnace -109 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   first out at 30 s: TURBINE TRIP FIRST OUT
+   60s MW 0.0 turbine off 3260 rpm, drum 135.6 kg/cm2, coal 0.0 T/H, level -132 mm, FW 475 T/H, furnace -98 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   120s MW 0.0 turbine off 2956 rpm, drum 123.4 kg/cm2, coal 0.0 T/H, level -232 mm, FW 512 T/H, furnace -83 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   180s MW 0.0 turbine off 2689 rpm, drum 112.7 kg/cm2, coal 0.0 T/H, level -190 mm, FW 513 T/H, furnace -80 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   240s MW 0.0 turbine off 2452 rpm, drum 105.8 kg/cm2, coal 0.0 T/H, level -55 mm, FW 444 T/H, furnace -79 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   300s MW 0.0 turbine off 2241 rpm, drum 103.4 kg/cm2, coal 0.0 T/H, level 90 mm, FW 302 T/H, furnace -79 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   plant 30..300 s: fans first stopped never, MFT held, level min -234 mm, furnace -109 .. -79 mmH2O, first out TURBINE TRIP FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] turbine tripped, MW 0.0
+PASS [LOGIC] 52G1 opens after the turbine trip (IBD TA-6: 52G open by ST TRIP)
+PASS [LOGIC] TURBINE TRIP -> MFT (DITL-03A row 19, IRP bypass off), first out TURBINE TRIP (DITL-06 row 27): TURBINE TRIP FIRST OUT
+PASS [LOGIC] HP bypass PCV-MS1020 opens (ABC-050 PICMS1006 MV 89 %)
+PASS [PLANT] fans stay in service 5 min after the MFT for the post purge (an MFT is no fan trip on DITL-25A ~ 27A): fans first stopped at never
+PASS [PLANT] furnace pressure held by PICFG108 in AUTO: -109 .. -79 mmH2O
+PASS [PLANT] no NaN in the plant model
+ALL PASS

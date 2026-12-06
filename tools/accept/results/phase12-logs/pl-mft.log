@@ -1,0 +1,20 @@
+== mft
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3585 rpm, drum 142.9 kg/cm2, coal 0.0 T/H, level 1 mm, FW 457 T/H, furnace -43 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3436 rpm, drum 140.8 kg/cm2, coal 0.0 T/H, level -46 mm, FW 456 T/H, furnace -109 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   first out at 30 s: BOILER EMERGENCY TRIP P.B. ON (CRT) FIRST OUT
+   60s MW 0.0 turbine off 3268 rpm, drum 135.4 kg/cm2, coal 0.0 T/H, level -132 mm, FW 476 T/H, furnace -97 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   120s MW 0.0 turbine off 2964 rpm, drum 123.2 kg/cm2, coal 0.0 T/H, level -228 mm, FW 512 T/H, furnace -83 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   180s MW 0.0 turbine off 2695 rpm, drum 112.6 kg/cm2, coal 0.0 T/H, level -186 mm, FW 512 T/H, furnace -80 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   240s MW 0.0 turbine off 2458 rpm, drum 105.8 kg/cm2, coal 0.0 T/H, level -51 mm, FW 441 T/H, furnace -79 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   300s MW 0.0 turbine off 2246 rpm, drum 103.4 kg/cm2, coal 0.0 T/H, level 92 mm, FW 299 T/H, furnace -79 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   plant 30..300 s: fans first stopped never, MFT held, level min -231 mm, furnace -109 .. -79 mmH2O, first out BOILER EMERGENCY TRIP P.B. ON (CRT) FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] DITL-03A MASTER FUEL TRIP (MFT) = 1 by the emergency trip button (DITL-03F O.0601 -> DITL-03A row 14)
+PASS [LOGIC] first out (DITL-06 row 17 O.0601) is the CRT emergency trip button, latched first: BOILER EMERGENCY TRIP P.B. ON (CRT) FIRST OUT
+PASS [LOGIC] coal 0 T/H within 5 s (MFT stops the coal feeders): 0.0
+PASS [LOGIC] MFT trips the turbine (DITL-03A MFT 1 / MFT 2 to the TCS) and 52G1 opens (IBD TA-6): off, 52G1 OPEN 1
+PASS [PLANT] fans stay in service 5 min after the MFT for the post purge (an MFT is no fan trip on DITL-25A ~ 27A): fans first stopped at never
+PASS [PLANT] furnace pressure held by PICFG108 in AUTO: -109 .. -79 mmH2O
+PASS [PLANT] no NaN in the plant model
+ALL PASS

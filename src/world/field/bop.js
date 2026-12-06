@@ -368,10 +368,10 @@ ST.push({ id: 'IW0724.lo', tag: 'LS-IW0724', di: 'I.0018', stn: 5, normal: 0, t:
 ST.push({ id: 'P0058.hh', tag: 'LSHH-P0058', di: 'I.001A', stn: 5, normal: 0, t: 'Waste water pit level high high', g: 'Water, waste water and fire', src: io(5) + ' I.001A "Waste water pit level switch high high"; normal = no high high (INFERRED: no inflow model)' });
 ST.push({ id: 'P1127.run', tag: 'MIR-P1127', di: 'I.017D', stn: 3, normal: 0, t: 'Transformer area pit submerge pump running', g: 'Water, waste water and fire', src: io(3) + ' I.017D "Transformer area pit submerge pump running"; normal = pit dry, pump stopped (INFERRED: no rain model)' });
 ST.push({ id: 'P0761B.run', tag: 'MIR-P0761B', di: 'I.0120', stn: 5, normal: 0, t: 'Hypochlorite unloading pump-B running', g: 'Chemical dosing', src: io(5) + ' I.0120 (beside MIT-P0761B I.0121 overload); normal = no unloading (INFERRED: runs only while a truck unloads)' });
-/* BFWP suction manual valves: a running or stand-by boiler feed pump has its suction valve open (a pump cannot run on a shut suction), so
-   normal = open */
-for (const [L, addr] of [['A', 'I.028F'], ['B', 'I.032F']])
-  ST.push({ id: 'FW103' + (L === 'A' ? 1 : 2) + '.open', tag: 'ZSO-FW103' + (L === 'A' ? 1 : 2), di: addr, stn: 2, normal: 1, t: 'BFWP-' + L + ' suction manual valve open', g: 'Feedwater and condensate', src: io(2) + ' ' + addr + ' "#1 BFWP-' + L + ' suction manual valve open"; normal = open (pump in service or stand-by)' });
+/* BFWP suction manual valves ZSO-FW1031 / 1032 (IO list STN102 I.028F / I.032F): NO field state here. The plant model already switches
+   them from the manual valves V-FW1001 / V-FW1002 of the HMI (src/world/plantsw.js, DITL-23A row 11 / 12), so a field state was a second
+   source that the switch never read (Phase 12 malfunction test 2026-12-06: closing it moved nothing). One source per tag (README): the
+   instructor closes the valve on the HMI */
 /* generator breaker 52G1 in REMOTE: the DCS closes it through the auto synchronizing (DITL-115 AUTO SYNCHRONIZE START COMMAND, TCS-DO1006),
    which works only with the breaker in REMOTE (INFERRED) */
 ST.push({ id: '52G1.rem', tag: 'MIL-52G1', di: 'I.0930', stn: 2, normal: 1, t: 'GCB 52G1 remote', g: 'Electrical and generator', src: io(2) + ' I.0930 "#1 GCB 52G1 remote"; normal = REMOTE (INFERRED: the auto synchronizing of the DCS closes it)' });
