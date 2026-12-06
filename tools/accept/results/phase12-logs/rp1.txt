@@ -1,0 +1,68 @@
+== mft
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3585 rpm, drum 142.9 kg/cm2, coal 0.0 T/H, level 1 mm, FW 457 T/H, furnace -43 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3436 rpm, drum 140.8 kg/cm2, coal 0.0 T/H, level -46 mm, FW 456 T/H, furnace -109 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   first out at 30 s: BOILER EMERGENCY TRIP P.B. ON (CRT) FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] DITL-03A MASTER FUEL TRIP (MFT) = 1 by the emergency trip button (DITL-03F O.0601 -> DITL-03A row 14)
+PASS [LOGIC] first out (DITL-06 row 17 O.0601) is the CRT emergency trip button, latched first: BOILER EMERGENCY TRIP P.B. ON (CRT) FIRST OUT
+PASS [LOGIC] coal 0 T/H within 5 s (MFT stops the coal feeders): 0.0
+PASS [LOGIC] MFT trips the turbine (DITL-03A MFT 1 / MFT 2 to the TCS) and 52G1 opens (IBD TA-6): off, 52G1 OPEN 1
+== tt
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3576 rpm, drum 143.0 kg/cm2, coal 0.0 T/H, level 3 mm, FW 455 T/H, furnace -37 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3427 rpm, drum 141.0 kg/cm2, coal 0.0 T/H, level -45 mm, FW 454 T/H, furnace -109 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   first out at 30 s: TURBINE TRIP FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] turbine tripped, MW 0.0
+PASS [LOGIC] 52G1 opens after the turbine trip (IBD TA-6: 52G open by ST TRIP)
+PASS [LOGIC] TURBINE TRIP -> MFT (DITL-03A row 19, IRP bypass off), first out TURBINE TRIP (DITL-06 row 27): TURBINE TRIP FIRST OUT
+PASS [LOGIC] HP bypass PCV-MS1020 opens (ABC-050 PICMS1006 MV 89 %)
+== gen
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine roll 3691 rpm, drum 143.1 kg/cm2, coal 79.8 T/H, level 3 mm, FW 454 T/H, furnace -20 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine roll 3615 rpm, drum 142.9 kg/cm2, coal 24.0 T/H, level -19 mm, FW 453 T/H, furnace -85 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   first out at 30 s: none
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] 52G1 open: GCB 52G1 ON (DITL-89) 0, 52G1 OPEN (DITL-03E row 3) 1
+PASS [LOGIC] turbine NOT tripped: it holds its own speed (house load), roll 3691 rpm
+PASS [LOGIC] no MFT at 30 s (the 52G trip alone is no MFT cause on DITL-03A)
+PASS [LOGIC] governor runback: GOV.SET at the runback position 4.2 % during the 60 s house load pulse: GOV.SET 4.2 % at 30 s
+PASS [LOGIC] boiler runs back: coal 89 -> 24 T/H, fire kept
+== bfp
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 152.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -19 mm, FW 185 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   30s MW 151.0 turbine load 3602 rpm, drum 142.9 kg/cm2, coal 88.6 T/H, level -20 mm, FW 457 T/H, furnace -17 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   first out at 30 s: none
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] BFWP A tripped, standby BFWP B auto start (DITL-23A #B AUTO STARTING)
+PASS [LOGIC] no MFT, MW 151.0
+PASS [LOGIC] feedwater back with BFWP B: 457 T/H of 459
+== idf
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3588 rpm, drum 142.0 kg/cm2, coal 0.0 T/H, level -19 mm, FW 459 T/H, furnace 76 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3439 rpm, drum 133.6 kg/cm2, coal 0.0 T/H, level -211 mm, FW 482 T/H, furnace 0 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   first out at 30 s: IDF STOPPED FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] IDF stopped by its field trip (IDF RUNNING 0)
+PASS [LOGIC] IDF STOPPED -> MFT (DITL-03A), first out IDF STOPPED alone: IDF STOPPED FIRST OUT
+PASS [LOGIC] MFT stops the coal and trips the turbine, 52G1 open: coal 0.0, turbine off
+== paf
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3588 rpm, drum 141.9 kg/cm2, coal 0.0 T/H, level -21 mm, FW 459 T/H, furnace -259 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 0 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3439 rpm, drum 134.9 kg/cm2, coal 0.0 T/H, level -175 mm, FW 476 T/H, furnace -16 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   first out at 30 s: PAF STOPPED FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] PAF stopped by its field trip (PAF RUNNING 0)
+PASS [LOGIC] PAF STOPPED -> MFT (DITL-03A), first out PAF STOPPED alone: PAF STOPPED FIRST OUT
+PASS [LOGIC] MFT stops the coal and trips the turbine, 52G1 open: coal 0.0, turbine off
+== saf
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3588 rpm, drum 141.8 kg/cm2, coal 0.0 T/H, level -23 mm, FW 459 T/H, furnace -232 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 0 SAF 0, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3439 rpm, drum 133.7 kg/cm2, coal 0.0 T/H, level -208 mm, FW 482 T/H, furnace -15 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   first out at 30 s: SAF STOPPED FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] SAF stopped by its field trip (SAF RUNNING 0)
+PASS [LOGIC] SAF STOPPED -> MFT (DITL-03A), first out SAF STOPPED alone: SAF STOPPED FIRST OUT
+PASS [LOGIC] MFT stops the coal and trips the turbine, 52G1 open: coal 0.0, turbine off
+ALL PASS

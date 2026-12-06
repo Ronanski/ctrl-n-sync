@@ -73,10 +73,10 @@ jobs:
         run: node tools/check/u-const.cjs
       - name: No plant snapshot / trend / SOP value in the plant model, tests or judges, not even as a check (user 2026-11-28 5:18 AM PHT); count only goes down
         run: node tools/check/no-snapshot.cjs
-      - name: TRIP SCENARIOS (Phase 12) - from 150 MW the CRT emergency trip button, a turbine trip, a 52G generator breaker trip and a BFWP A field trip, nothing forced; the trip chain inside 30 s (first out, MFT, turbine and 52G, standby BFWP start)
+      - name: TRIP SCENARIOS (Phase 12) - from 150 MW the CRT emergency trip button, a turbine trip, a 52G generator breaker trip, a BFWP A field trip and the ID / PA / SA fan field trips, nothing forced; the trip chain inside 30 s (first out, MFT, turbine and 52G, standby BFWP start)
         timeout-minutes: 8
         run: |
-          pids=""; for s in mft tt gen bfp; do node tests/scenarios/phase12-trips.cjs $s > /tmp/p12-$s.log 2>&1 & pids="$pids $!"; done
+          pids=""; for s in mft tt gen bfp idf paf saf; do node tests/scenarios/phase12-trips.cjs $s > /tmp/p12-$s.log 2>&1 & pids="$pids $!"; done
           f=0; for p in $pids; do wait $p || f=1; done; cat /tmp/p12-*.log; exit $f
       - name: TCS soft logic sheets (straight wires only, keys, sources)
         run: node tools/data/tce_check.mjs

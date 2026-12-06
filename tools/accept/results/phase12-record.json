@@ -1,0 +1,69 @@
+{
+  "about": "Phase 12 long runs that do not fit a Checks job (tests/lanes/qa/phase12-gate.cjs). Each: res, the commit the run was on, date (PHT), log. Logs in tools/accept/results/phase12-logs/ or the update report named.",
+  "plant": {
+    "res": "PASS",
+    "commit": "8d26493",
+    "date": "2026-12-06",
+    "what": "node tests/scenarios/phase12-trips.cjs <sc> --plant for mft, tt, gen, bfp, idf, paf, saf from the 150 MW start: LOGIC 30 s + PLANT 5 min (fans after the MFT, house load holds, drum, furnace pressure direction)",
+    "result": "7 / 7 ALL PASS (mft 8, tt 8, gen 9 incl. governor runback, bfp 7, idf 6, paf 6, saf 6 checks)",
+    "log": "phase12-logs/pl-<sc>.txt"
+  },
+  "cold": {
+    "res": "PASS",
+    "commit": "f53e734",
+    "date": "2026-12-06",
+    "what": "tests/scenarios/phase12-cold/ stages 3-6: Cold start to 45 MW, 150 MW held 30 min, 90 MW held 30 min, 45 MW held 30 min, no trip",
+    "result": "stage 5 drum max 64 mm, stage 6 drum max 32 mm (limit +-150)",
+    "log": "docs/versions/updates/phase12-warm-drum-rh-blowoff-2026-12-06.md; saves /mnt/project-files/phase12/cold-stage5-90mw-2026-12-06.json, cold-stage6-45mw-after-loaddown-2026-12-06.json"
+  },
+  "warm": {
+    "res": "PASS",
+    "commit": "f53e734",
+    "date": "2026-12-06",
+    "what": "Warm restart (save of the 150 MW trip) w1 + stages 2-6: 150 / 90 / 45 MW each held 30 min, no trip",
+    "result": "stage 5 drum max 62 mm, stage 6 drum max 34 mm",
+    "log": "docs/versions/updates/phase12-warm-drum-rh-blowoff-2026-12-06.md; saves phase12/warm-stage5-90mw-, warm-stage6-45mw-2026-12-06.json"
+  },
+  "hot": {
+    "res": "PASS",
+    "commit": "f53e734",
+    "date": "2026-12-06",
+    "what": "Hot restart, as Warm",
+    "result": "stage 5 drum max 93 mm, stage 6 drum max 33 mm",
+    "log": "docs/versions/updates/phase12-warm-drum-rh-blowoff-2026-12-06.md; save phase12/hot-stage6-45mw-2026-12-06.json"
+  },
+  "steady": {
+    "res": "PASS",
+    "commit": "7b717a6",
+    "date": "2026-12-06",
+    "what": "60 min at 150 MW from the start, nothing pressed: MW, MSP, MS flow, MS / RH temperature, drum level, O2, coal, FW, bed within +-2 % of the start (ANSI/ANS-3.5)",
+    "result": "largest 0.25 % (FW); drum level 1.99 -> -2.96 .. 1.94 mm = 0.3 % of the transmitter range -422 ~ 820 mm (the % of a start near 0 mm is not a measure)",
+    "log": "phase12-logs/steady3.txt"
+  },
+  "repeat": {
+    "res": "PASS",
+    "commit": "8d26493",
+    "date": "2026-12-06",
+    "what": "the 7 trip scenarios run twice from the same start",
+    "result": "the two logs are byte for byte the same (32 / 32 PASS each)",
+    "log": "phase12-logs/rp1.txt, rp2.txt"
+  },
+  "faults": {
+    "res": "PASS",
+    "commit": "0af63b8 (35 process) / b8b72d2 (field contacts)",
+    "date": "2026-12-06",
+    "what": "tests/scenarios/phase12-faults.cjs over AN.fault() + WORLD.ftrip(): 35 process malfunctions at 5 min, 243 field contacts at 1 min, each with its written expected answer",
+    "n": 278,
+    "pass": 278,
+    "result": "35 / 35 process, 243 / 243 field contacts. The 2 field states ZSO-FW1031 / 1032 (BFWP suction manual valves) were a second source of a switch the plant model drives from V-FW1001 / 1002 and are removed (245 -> 243)",
+    "log": "phase12-logs/prF.txt, fs-0..3.txt"
+  },
+  "realtime": {
+    "res": "PASS",
+    "commit": "994728e",
+    "date": "2026-12-07",
+    "what": "tests/scenarios/phase12-realtime.cjs: the app (built from the commit) in Chromium, Start at 150 MW, x1, RUN, 60 min of wall time, alone on the machine",
+    "result": "plant time / clock 1.0000 over 60 min; each minute x0.9985 .. x1.0016 (worst 0.16 %); no page error. A first run beside 4 other test jobs gave one minute pair 0.77 s short / long (1.28 %, the time carried to the next step, total 1.0000). The tablet run belongs to the live run (ACCEPTANCE Part 3)",
+    "log": "phase12-logs/realtime.txt"
+  }
+}

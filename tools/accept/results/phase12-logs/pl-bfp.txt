@@ -1,0 +1,19 @@
+== bfp
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 152.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -19 mm, FW 185 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   30s MW 151.0 turbine load 3602 rpm, drum 142.9 kg/cm2, coal 88.6 T/H, level -20 mm, FW 457 T/H, furnace -17 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   first out at 30 s: none
+   60s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.6 T/H, level -21 mm, FW 459 T/H, furnace -17 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   120s MW 151.0 turbine load 3602 rpm, drum 142.9 kg/cm2, coal 88.6 T/H, level -23 mm, FW 459 T/H, furnace -17 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   180s MW 151.0 turbine load 3600 rpm, drum 142.9 kg/cm2, coal 88.7 T/H, level -25 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   240s MW 151.0 turbine load 3599 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -26 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   300s MW 151.0 turbine load 3599 rpm, drum 142.9 kg/cm2, coal 88.9 T/H, level -27 mm, FW 459 T/H, furnace -15 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 0 B 1
+   plant 30..300 s: fans first stopped never, MFT none, level min -27 mm, furnace -17 .. -15 mmH2O, first out none
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] BFWP A tripped, standby BFWP B auto start (DITL-23A #B AUTO STARTING)
+PASS [LOGIC] no MFT, MW 151.0
+PASS [LOGIC] feedwater back with BFWP B: 457 T/H of 459
+PASS [PLANT] no MFT in 5 min, MW 151.0
+PASS [PLANT] drum level stays inside the alarm band: min -27 mm
+PASS [PLANT] no NaN in the plant model
+ALL PASS

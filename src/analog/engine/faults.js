@@ -36,6 +36,25 @@ function anFaultStuck(tag, x) {
   if (!isFinite(AN_FAULT_STUCK[tag]) && isFinite(x)) AN_FAULT_STUCK[tag] = x;
   return isFinite(AN_FAULT_STUCK[tag]) ? AN_FAULT_STUCK[tag] : null;
 }
+/* Phase 12 (YUI, 2026-12-06): a motor damper / motor valve that its field contacts say the DCS cannot move stays where it is: the motor
+   tripped (MIT-), its torque switch made (TS-, jammed) or LOCAL selected on its field panel (MIL- not REMOTE). The I/O list gives the
+   three contacts of each motor damper (src/world/field/boiler.js 7a, STN103 / 104: "trip", "torque", "remote"); the drawing positions the
+   damper through its actuator box (ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D) and reads none of them, so the answer
+   is in the field: a motor that is not running or not in REMOTE does not turn (textbook: the MCC opens on the thermal trip, LOCAL cuts the
+   remote command, the torque switch stops the motor). The actuator box keeps its position while one of them stands (plant.js ACT) */
+const AN_FHOLD = {};
+function anFieldHold(tag) {
+  const F = typeof FIELD !== 'undefined' ? FIELD : typeof window !== 'undefined' ? window.FIELD : null;
+  if (!tag || !F || !F.states || !F.states.length) return false;
+  const dev = String(tag).replace(/^[A-Z]{2,4}-/, '');
+  const L = AN_FHOLD[dev] || (AN_FHOLD[dev] = F.states.filter(q => q.tag === 'MIT-' + dev || q.tag === 'TS-' + dev || q.tag === 'MIL-' + dev));
+  if (!L.length) return false;
+  const X = typeof AN !== 'undefined' ? AN.fieldX : null;
+  return L.some(q => {
+    const v = X && X.state ? X.state(q.id) : null;
+    return v != null && v !== q.normal;
+  });
+}
 const AN_FAULT_ON = {};
 /* the I/O list record of the AI of a fault (range and SIG.AB address), read on a sheet of its station */
 function anFaultRec(f) {

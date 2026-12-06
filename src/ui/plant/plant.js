@@ -337,6 +337,10 @@
           fr = FR.find(x => (r && x.ai && +x.stn === r.st && x.ai === r.a) || N(x.tag) === c);
         if (fr) return { k: 'fld', f: fr.ai ? fr.stn + '|' + fr.ai : N(fr.tag), how: 'field row ' + fr.lane + ' (' + (fr.tag || fr.ai) + ')' };
       }
+      /* Phase 12 (2026-12-07): a switch the plant model drives on a DITL row named by its tag (src/world/plantsw.js: ZSO-FW1031 / 1032 =
+         the BFWP suction valves V-FW1001 / 1002). The value is that row (any instance 1 = 1): the same one source the logic reads */
+      const PSW = window.WORLD && typeof WORLD.plantSw === 'function' ? WORLD.plantSw() || [] : [];
+      if (PSW.some(m => m && m.tag && N(m.tag) === k)) return { k: 'psw', tag: k, how: 'plant switch on the DITL row ' + it.tag };
       /* lane 7 MINAMI 2026-11-25 (YUA reviews): no sheet, I/O row or field row: a word the TCS sends the DCS over Modbus (src/data/tcs-dcs.json
          modbus[], "PLC to DCS"), by its instrument tag or by its STN102 word ('SI1230', a bit 'SI1002.5'). The value is the TCS I/O end of
          that row (TCE_IO_LIVE.mbRead, lane 2), the same read the TCS program is fed with: one source, nothing new in the model */
@@ -471,6 +475,10 @@
       const U = window.AN && AN.unit,
         v = U && U.on && AN.fieldRead ? AN.fieldRead(r.f) : null;
       return v != null && isFinite(v) ? { v: +v, r } : null;
+    } else if (r.k === 'psw') {
+      const U = window.AN && AN.unit,
+        L = U && U.on && window.WORLD && WORLD.plantSw ? (WORLD.plantSw() || []).filter(m => m && m.tag && N(m.tag) === r.tag) : [];
+      return L.length ? { v: L.some(m => m.on) ? 1 : 0, r } : null;
     } else if (r.k === 'mb') {
       const U = window.AN && AN.unit,
         v = U && U.on && window.TCE_IO_LIVE ? TCE_IO_LIVE.mbRead(U, r.to) : NaN;

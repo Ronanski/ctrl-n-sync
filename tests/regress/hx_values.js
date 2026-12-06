@@ -17,8 +17,8 @@ const NOVAL = {
   condensate: ['di:RY-CD01'],
   /* flash pipe level switches: no model of the flash pipe level */
   extraction: ['di:LS-FS1410', 'di:LS-FS1411'],
-  /* deaerator level LL switch 4: alarm list "LL 177mm", the reference of the 177 mm (tank bottom or normal level) is not written */
-  feedwater: ['di:LSLL-CD1104-4'],
+  /* deaerator level LL switch 4: the plant switch of src/world/plantsw.js (AI0672 < -2147 mm, 177 mm from the bottom) shows on the box since 2026-12-07 */
+  feedwater: [],
   /* the ready-to-synchronize relays of the synchronizing panel and the DCS generator trip output (310SD03-743): no drawn logic */
   generator: ['di:RY-52G', 'di:RY-52L', 'di:MIT-GENS'],
   /* gland steam valves the gland model does not have (diverting valve, SSFV bypass) and the SSFV limit switch setting (tce-io.js needs) */

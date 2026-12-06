@@ -1,0 +1,246 @@
+== ai.o2a.lo · O2 analyzer A (AT-FG1122) signal lost
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] AT-FG1122 (AI0273) at its range end, SIG.AB B.0671 set: AI0273 forced on 1 AI block(s), SIG.AB B.0671 = 1
+PASS [ANSWER] the O2 select of AICFG112 drops analyzer A on its SIG.AB and reads analyzer B: the O2 trim goes on, no MFT, O2 held within 0.5 % [ABC-002 AICFG112 select of AI0273 (A, B.0671) / AI0433 (B, B.0701), engine/faults.js]: O2 3.00 -> 3.00, AICFG112 PV 3.00 A, MFT none
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== ai.o2a.hi · O2 analyzer A (AT-FG1122) over range
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] AT-FG1122 (AI0273) at its range end, SIG.AB B.0671 set: AI0273 forced on 1 AI block(s), SIG.AB B.0671 = 1
+PASS [ANSWER] the O2 select of AICFG112 drops analyzer A on its SIG.AB and reads analyzer B: the O2 trim goes on, no MFT, O2 held within 0.5 % [ABC-002 AICFG112 select of AI0273 (A, B.0671) / AI0433 (B, B.0701), engine/faults.js]: O2 3.00 -> 3.00, AICFG112 PV 3.00 A, MFT none
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== ai.dl1.lo · Drum level transmitter 1 (LT-BR1001-1) signal lost
+   5 min: MW 151..151, MSP 126.6..126.6, level -2..2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] LT-BR1001-1 (AI0130) at its range end, its SIG.AB set: AI0130 forced on 1 AI block(s)
+PASS [ANSWER] the drum level select of LICBR1001 leaves transmitter 1 out: the level control goes on with the others, level within 50 mm, no MFT [ABC-010 drum level select of LT-BR1001-1 / -2 / -3 (AI0130, SIG.AB), engine/faults.js]: level -2 .. 2 mm, LICBR1001 A
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== ai.dl1.hi · Drum level transmitter 1 (LT-BR1001-1) over range
+   5 min: MW 151..151, MSP 126.6..126.6, level -2..2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] LT-BR1001-1 (AI0130) at its range end, its SIG.AB set: AI0130 forced on 1 AI block(s)
+PASS [ANSWER] the drum level select of LICBR1001 leaves transmitter 1 out: the level control goes on with the others, level within 50 mm, no MFT [ABC-010 drum level select of LT-BR1001-1 / -2 / -3 (AI0130, SIG.AB), engine/faults.js]: level -2 .. 2 mm, LICBR1001 A
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== ai.msp.lo · Main steam pressure transmitter (PT-MS1002) signal lost
+   5 min: MW 0..153, MSP 114.1..137.0, level -422..76 mm, coal 0..89, furnace -345..0, O2 0.0..6.2
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] PT-MS1002 (AI0131) at 0 kg/cm2, SIG.AB B.0643 set: AI0131 forced on 1 AI block(s), SIG.AB B.0643 = 1
+PASS [ANSWER] the boiler master PIC-COBM backs up on SIG.AB (held, coal held); the drawing has no select on PT-MS1002 for the steam flow compensation: SI0228 = F(X) of AI0131 falls, the steam flow term of FICFW1007 with it, the feedwater is cut and the drum reaches L.L.: MFT, first out DRUM LEVEL L.L., the turbine trips on the MFT (unless the operator takes the feedwater in MANUAL first) [ABC-001C AI0131 -> F(X) SI0228, LC M.310D / M.310A, SIG.AB B.0643; ABC-010 FICFW1007 three element; DITL-03A / 06 drum L.L.]: MFT 85 s, first out DRUM LEVEL L.L. FIRST OUT · CRT (ANN), level min -422 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT 85 s, first out DRUM LEVEL L.L. FIRST OUT · CRT (ANN), turbine off at 85 s BOILER MFT
+== ai.msp.hi · Main steam pressure transmitter (PT-MS1002) over range
+   5 min: MW 151..151, MSP 126.6..126.8, level -2..-1 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] PT-MS1002 (AI0131) at the top of its range, SIG.AB B.0643 set: AI0131 forced on 1 AI block(s), SIG.AB B.0643 = 1
+PASS [ANSWER] the boiler master PIC-COBM backs up on SIG.AB (held); the steam flow compensation F(X) SI0228 is at its top point already at the normal pressure, so the feedwater holds: no MFT, MSP and level held [ABC-001C AI0131 -> F(X) SI0228, SIG.AB B.0643; ABC-010 FICFW1007]: PIC-COBM B, level -2 .. -1 mm, MSP 126.6 .. 126.8
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== ai.fpa.lo · Furnace pressure transmitter A (PT-FG1085) signal lost
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] PT-FG1085 (AI0132) at its range end, its SIG.AB set: AI0132 forced on 1 AI block(s)
+PASS [ANSWER] the furnace pressure select of PICFG108 leaves transmitter A out: the draft control goes on with B / C, furnace pressure within 20 mmH2O, no MFT [ABC-008 PICFG108 select of PT-FG1085 A / B / C (AI0132, SIG.AB)]: furnace -16 .. -16 mmH2O, PICFG108 A
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== ai.fpa.hi · Furnace pressure transmitter A (PT-FG1085) over range
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] PT-FG1085 (AI0132) at its range end, its SIG.AB set: AI0132 forced on 1 AI block(s)
+PASS [ANSWER] the furnace pressure select of PICFG108 leaves transmitter A out: the draft control goes on with B / C, furnace pressure within 20 mmH2O, no MFT [ABC-008 PICFG108 select of PT-FG1085 A / B / C (AI0132, SIG.AB)]: furnace -16 .. -16 mmH2O, PICFG108 A
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== cv.fw · Feedwater control valve FCV-FW1130-1 (FICFW1007) stuck
+   5 min: MW 151..151, MSP 126.6..126.6, level -6..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] FICFW1007 valve held at its opening (the stuck fault stands in AN.fault()): cv.fw on 1
+PASS [ANSWER] at a held load the process needs no valve move: the plant holds (ABC-010 FICFW1007, drum level held), no MFT, MW held [engine/faults.js anFaultStuck; ABC-010 FICFW1007, drum level held]: MW 151 .. 151, level -6 .. -2 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== cv.shs · SH spray valve TCV-FW1110 (TICBR1130) stuck
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] TICBR1130 valve held at its opening (the stuck fault stands in AN.fault()): cv.shs on 1
+PASS [ANSWER] at a held load the process needs no valve move: the plant holds (ABC-011 TICBR1130 SH spray 1), no MFT, MW held [engine/faults.js anFaultStuck; ABC-011 TICBR1130 SH spray 1]: MW 151 .. 151, level -3 .. -2 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== cv.dea · Deaerator level valve LCV-CD1104 (LICCD1104) stuck
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] LICCD1104 valve held at its opening (the stuck fault stands in AN.fault()): cv.dea on 1
+PASS [ANSWER] at a held load the process needs no valve move: the plant holds (ABC-047 LICCD1104 deaerator level), no MFT, MW held [engine/faults.js anFaultStuck; ABC-047 LICCD1104 deaerator level]: MW 151 .. 151, level -3 .. -2 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== mt.bfwpa · BFWP A trips in the field (MIT-P1115A)
+   5 min: MW 151..152, MSP 126.5..126.7, level -27..-2 mm, coal 88..89, furnace -18..-15, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] BFWP A stopped (DITL-23A RUNNING 0): DITL-23A running 0
+PASS [ANSWER] the standby BFWP B starts in AUTO (DITL-23A #B), feedwater back, no MFT, level within the alarm band 100 mm [DITL-23A / 23A #B auto start; tests/scenarios/phase12-trips.cjs bfp]: BFWP B running 1, level min -27 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== mt.paf · PA fan trips in the field (MIT-F1053)
+   5 min: MW 0..151, MSP 98.4..131.0, level -421..23 mm, coal 0..89, furnace -344..0, O2 0.0..5.8
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] PAF stopped (DITL-26A RUNNING 0): DITL-26A running 0
+PASS [ANSWER] one fan of its kind: PAF STOPPED -> MFT (DITL-03A), first out PAF STOPPED, turbine trip on the MFT [DITL-26A field trip; DITL-03A MFT; DITL-05 / 06 first out; tests/scenarios/phase12-trips.cjs paf]: MFT 5 s, first out PAF STOPPED FIRST OUT · CRT (ANN)
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT 5 s, first out PAF STOPPED FIRST OUT · CRT (ANN), turbine off at 5 s BOILER MFT
+== mt.saf · SA fan trips in the field (MIT-F1054)
+   5 min: MW 0..151, MSP 98.5..131.0, level -416..32 mm, coal 0..89, furnace -284..0, O2 0.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] SAF stopped (DITL-27A RUNNING 0): DITL-27A running 0
+PASS [ANSWER] one fan of its kind: SAF STOPPED -> MFT (DITL-03A), first out SAF STOPPED, turbine trip on the MFT [DITL-27A field trip; DITL-03A MFT; DITL-05 / 06 first out; tests/scenarios/phase12-trips.cjs saf]: MFT 5 s, first out SAF STOPPED FIRST OUT · CRT (ANN)
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT 5 s, first out SAF STOPPED FIRST OUT · CRT (ANN), turbine off at 5 s BOILER MFT
+== mt.idf · ID fan trips in the field (MIT-F1056)
+   5 min: MW 0..151, MSP 98.5..131.1, level -416..32 mm, coal 0..89, furnace -16..76, O2 0.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] IDF stopped (DITL-25A RUNNING 0): DITL-25A running 0
+PASS [ANSWER] one fan of its kind: IDF STOPPED -> MFT (DITL-03A), first out IDF STOPPED, turbine trip on the MFT [DITL-25A field trip; DITL-03A MFT; DITL-05 / 06 first out; tests/scenarios/phase12-trips.cjs idf]: MFT 5 s, first out IDF STOPPED FIRST OUT · CRT (ANN)
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT 5 s, first out IDF STOPPED FIRST OUT · CRT (ANN), turbine off at 5 s BOILER MFT
+== mt.cfa · Coal feeder A trips in the field (MIR-CL1061-A)
+   5 min: MW 149..151, MSP 121.8..126.6, level -14..25 mm, coal 73..89, furnace -29..20, O2 3.0..5.6
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] coal feeder A stopped (DITL-19 RUNNING 0): DITL-19 running 0
+PASS [ANSWER] feeders B and C run on (no gate of DITL-19 #B / #C reads feeder A), the fire stays on: no MFT (DITL-03F LOSS OF ALL FUEL needs every feeder off) [DITL-19 / 19 #B / 19 #C; DITL-03F; ABC-004A ~ C coal feeder masters]: feeder B 1, C 1, coal 73 .. 89 T/H, MW min 149, MFT none
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== mt.cepa · Condensate pump A trips in the field (MIT-P1116A)
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] condensate pump A stopped (DITL-61A RUNNING 0): DITL-61A running 0
+PASS [ANSWER] the standby condensate pump B starts in AUTO (DITL-61A ANY CONDENSATE PUMP AUTO STARTING), no MFT, no turbine trip [DITL-61A / 61A #B auto start]: CEP B running 1, MW min 151
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== mt.faa · FA blower A trips in the field (MIT-F1055A)
+   5 min: MW 151..151, MSP 126.2..126.9, level -9..0 mm, coal 88..90, furnace -56..-12, O2 2.8..3.1
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] FAB A stopped (DITL-28A FAB A RUNNING 0, FAB A TRIP 1): FAB A RUNNING 0, FAB A TRIP 1
+PASS [ANSWER] FAB B in AUTO starts on the FAB A TRIP (DITL-28A #B rows 2 / 18), no MFT, no turbine trip [DITL-28A #B row 2 M.1040 FAB B AUTO MODE SELECTED, row 18 I.0047 FAB A TRIP]: FAB B RUNNING 1, MW min 151
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== mt.swpb · Seawater pump B trips in the field (MIT-P1501B)
+   5 min: MW 151..151, MSP 126.4..126.6, level -5..-2 mm, coal 89..89, furnace -16..-13, O2 2.9..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] DITL-29A #B RUNNING 0: DITL-29A #B running 0
+PASS [ANSWER] the drawing has no standby auto start (SWP C runs on, SWP A stopped R M): its TRIP alarm comes on; the plant runs on the machines still in service, no MFT, no turbine trip in 5 min [DITL-29A #B (outputs TRIP / STOPPED alarms, no AUTO START row); SWP C runs on, SWP A stopped R M]: SEAWATER PUMP B TRIP 1, MW 151 .. 151, MFT none
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== el.1am · Unit black-out: 6.6 kV bus 1AM lost (no bus transfer)
+   5 min: MW 0..151, MSP 93.2..131.8, level -424..-2 mm, coal 0..89, furnace -16..11, O2 0.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] every DITL motor stops on the undervoltage relays: ID, PA, SA fans and BFWP A off: IDF / PAF / SAF / BFWP A running 0 / 0 / 0 / 0
+PASS [ANSWER] the logic of the drawings trips the unit: MFT (fans stopped), the turbine trips on the MFT, 52G1 opens [K1AU3-E1-0-102 SLD bus 1AM; DITL-03A MFT; DITL-05 / 06 first out; IBD TA-6]: MFT 5 s, first out SAF STOPPED FIRST OUT · CRT (ANN), PAF STOPPED FIRST OUT · CRT (ANN), IDF STOPPED FIRST OUT · CRT (ANN), turbine off, 52G1 ON 0
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT 5 s, first out SAF STOPPED FIRST OUT · CRT (ANN), PAF STOPPED FIRST OUT · CRT (ANN), IDF STOPPED FIRST OUT · CRT (ANN), turbine off at 5 s CONTROL OIL PRESS. VERY LOW TRIP
+== cf.jamA · Coal feeder A discharge chute plugged (no coal to the furnace)
+   5 min: MW 137..151, MSP 111.5..126.6, level -34..37 mm, coal 59..89, furnace -48..-9, O2 3.0..7.9
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] COAL FEEDER A DISCHARGE PLUGED (CRT, ANN) on: DISCHARGE PLUGED 1
+PASS [ANSWER] an alarm only (no gate of the start / stop latch reads it): feeder A keeps running and its feed rate reads as before (belt load x speed), so FIC-CM counts coal that does not reach the furnace: the coal burnt is 2/3 of the coal measured (energy balance), no MFT, the turbine stays on load. The MW falls with the fire (2 feeders at the feeder limit carry 2/3 of the 150 MW coal): reported, not judged (the 10 MW band had no source, removed with the user OK 2026-12-06, docs/ACCEPTANCE.md) [Yamato L12 coal feeder P7 / P8 signal 18, P4 / P8 feed rate = belt load x speed; DITL-19 output 15; world.js jamSet; ABC-004A FIC-CM; energy balance]: feeder A running 1, coal measured 100.0 / burnt 66.6 T/H (2/3 = 66.6), MW 151 -> 137
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== cf.jamB · Coal feeder B discharge chute plugged (no coal to the furnace)
+   5 min: MW 137..151, MSP 111.5..126.6, level -34..37 mm, coal 59..89, furnace -48..-8, O2 3.0..7.8
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] COAL FEEDER B DISCHARGE PLUGED (CRT, ANN) on: DISCHARGE PLUGED 1
+PASS [ANSWER] an alarm only (no gate of the start / stop latch reads it): feeder B keeps running and its feed rate reads as before (belt load x speed), so FIC-CM counts coal that does not reach the furnace: the coal burnt is 2/3 of the coal measured (energy balance), no MFT, the turbine stays on load. The MW falls with the fire (2 feeders at the feeder limit carry 2/3 of the 150 MW coal): reported, not judged (the 10 MW band had no source, removed with the user OK 2026-12-06, docs/ACCEPTANCE.md) [Yamato L12 coal feeder P7 / P8 signal 18, P4 / P8 feed rate = belt load x speed; DITL-19 #B output 15; world.js jamSet; ABC-004A FIC-CM; energy balance]: feeder B running 1, coal measured 100.0 / burnt 66.6 T/H (2/3 = 66.6), MW 151 -> 137
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== cf.jamC · Coal feeder C discharge chute plugged (no coal to the furnace)
+   5 min: MW 137..151, MSP 111.5..126.6, level -34..37 mm, coal 59..89, furnace -48..-8, O2 3.0..7.8
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] COAL FEEDER C DISCHARGE PLUGED (CRT, ANN) on: DISCHARGE PLUGED 1
+PASS [ANSWER] an alarm only (no gate of the start / stop latch reads it): feeder C keeps running and its feed rate reads as before (belt load x speed), so FIC-CM counts coal that does not reach the furnace: the coal burnt is 2/3 of the coal measured (energy balance), no MFT, the turbine stays on load. The MW falls with the fire (2 feeders at the feeder limit carry 2/3 of the 150 MW coal): reported, not judged (the 10 MW band had no source, removed with the user OK 2026-12-06, docs/ACCEPTANCE.md) [Yamato L12 coal feeder P7 / P8 signal 18, P4 / P8 feed rate = belt load x speed; DITL-19 #C output 15; world.js jamSet; ABC-004A FIC-CM; energy balance]: feeder C running 1, coal measured 100.0 / burnt 66.6 T/H (2/3 = 66.6), MW 151 -> 137
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== tl.ww · Boiler tube leak: furnace water wall (grows to a rupture)
+   5 min: MW 151..151, MSP 125.3..127.9, level -71..1 mm, coal 83..90, furnace -22..4, O2 3.0..3.8
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the water wall leak flows and grows (10 mm hole, area x2 per 10 min): leak 16.4 T/H
+PASS [ANSWER] the three element drum level control makes up the leak (mass balance of the drum): the feedwater (FT-FW1007) reads above the main steam by at least half the leak and by the end of the run the water in (feedwater - leak) covers the steam (within 2 % of the steam): the level is recovering, no MFT in 5 min. The level dip is reported, not judged (the 100 mm band had no source, removed with the user OK 2026-12-06, docs/ACCEPTANCE.md) [unit.js AN_TL / anTubeLeak (FHI plant-study 03 T9 p29; IF97 HEM flux anFlashG); ABC-010 FICFW1007 three element; drum mass balance]: FW - steam -0.5 -> 19.1 T/H (leak 16.4, net into the drum 2.7), level min -71 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== tl.eco · Boiler tube leak: economizer (grows to a rupture)
+   5 min: MW 151..151, MSP 124.8..126.6, level -228..-2 mm, coal 89..98, furnace -16..33, O2 2.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the economizer leak flows and grows (10 mm hole, area x2 per 10 min): leak 53.2 T/H
+PASS [ANSWER] the three element drum level control makes up the leak (mass balance of the drum): the feedwater (FT-FW1007) reads above the main steam by at least half the leak and by the end of the run the water in (feedwater - leak) covers the steam (within 2 % of the steam): the level is recovering, no MFT in 5 min. The level dip is reported, not judged (the 100 mm band had no source, removed with the user OK 2026-12-06, docs/ACCEPTANCE.md) [unit.js AN_TL / anTubeLeak (FHI plant-study 03 T9 p29; IF97 HEM flux anFlashG); ABC-010 FICFW1007 three element; drum mass balance]: FW - steam -0.5 -> 61.1 T/H (leak 53.2, net into the drum 7.9), level min -228 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== hl.1 · No.1 HP heater tube leak (grows)
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] HP heater No.1 tube leak flows and grows (3 mm hole, x2 per 10 min): leak 3.6 T/H
+PASS [ANSWER] the leak goes to the shell and back by the drains (the cycle keeps its water); the BFWP passes it too: no MFT, MW held above 145 in 5 min [fw.js AN_HL / anHdStep (HP heater O&M FHI 2015 Sect 2 p2; plant-study 09 s5)]: MW 151 .. 151, level -3 .. -2 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== hl.2 · No.2 HP heater tube leak (grows)
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] HP heater No.2 tube leak flows and grows (3 mm hole, x2 per 10 min): leak 3.3 T/H
+PASS [ANSWER] the leak goes to the shell and back by the drains (the cycle keeps its water); the BFWP passes it too: no MFT, MW held above 145 in 5 min [fw.js AN_HL / anHdStep (HP heater O&M FHI 2015 Sect 2 p2; plant-study 09 s5)]: MW 151 .. 151, level -3 .. -2 mm
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== aph.plug · Air heater plugged, gas side (grows)
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-10, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] air heater gas side loss rises (U.aphPl > 0): added loss 0.167 x design
+PASS [ANSWER] the ID fan goes deeper (PICFG108 holds the furnace pressure): furnace within 20 mmH2O, no MFT [boiler.js AN_APL (FHI T6 p7, P5S2); ABC-008 PICFG108]: furnace -16 .. -10 mmH2O, PICFG108 MV 51.8 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== aph.leak · Air heater seal leak, air to gas (grows)
+   5 min: MW 151..151, MSP 126.3..126.6, level -4..-1 mm, coal 89..90, furnace -16..-11, O2 2.6..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] air heater seal leak rises (U.aphLk > 0): added leak 0.167 x design
+PASS [ANSWER] the furnace gets less of the air the fans read; the O2 trim raises the air: O2 within 0.5 %, no MFT [boiler.js AN_APK (L20 Howden OMM sheet 17); ABC-002 AICFG112 O2 trim]: O2 3.00 -> 2.59 (2.59 .. 3.00)
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== cd.air · Condenser air in-leakage (grows)
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] condenser air in-leak grows (U.cdLk > 1): in-leak x1.41
+PASS [ANSWER] the condenser pressure rises until the ejectors take the leak (x2 per 10 min, so slow): no turbine trip, no MFT in 5 min [unit.js cd.air (ED 066 p6 design orifice); tcs.js vacuum trip 1.11]: condenser 0.067 kg/cm2, MW min 151
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== grid.lo · Grid frequency falls to 59.5 Hz (a unit trips elsewhere)
+   5 min: MW 151..154, MSP 125.8..127.3, level -12..-2 mm, coal 87..92, furnace -25..-4, O2 2.7..3.2
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] grid frequency falls toward 59.5 Hz: grid 59.48 Hz
+PASS [ANSWER] the unit stays on the grid at the lower frequency: no trip, no MFT, MW within 10 MW [unit.js anGridHz; TCS speed / load control]: MW 150.9 .. 153.8
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== gen.86t · Generator transformer lockout relay 86T operated (transformer protection)
+   5 min: MW 0..151, MSP 102.2..132.0, level -234..88 mm, coal 0..89, furnace -109..-16, O2 3.0..20.9
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] 86T operated, 86G-A and 86G-B lock out: 86T true, 86G-A true, 86G-B true
+PASS [ANSWER] the lockouts open 52G and trip the turbine (TA-9 inputs 17 / 19); the turbine trip makes the MFT (DITL-03A row 19), first out TURBINE TRIP [GEE-2015-0173 rows 33 / 66; gen-panel.js tcsLo86; DITL-03A row 19; DITL-05 / 06]: 52G1 ON 0, turbine off, MFT 5 s, TURBINE TRIP FIRST OUT · CRT (ANN)
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT 5 s, first out TURBINE TRIP FIRST OUT · CRT (ANN), turbine off at 5 s GEN./UNIT TRANS. PROTECTION A & GEN. LOCKOUT RELAY A
+== gen.52g · Generator breaker 52G trips open (breaker trip, turbine not tripped)
+   5 min: MW 0..151, MSP 104.3..130.8, level -242..3 mm, coal 24..89, furnace -101..-16, O2 3.0..15.3
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] 52G1 open (DITL-89 GCB 52G1 ON 0): 52G1 ON 0
+PASS [ANSWER] full load rejection: the turbine is not tripped and holds its own speed on house load, no MFT (the 52G trip alone is no MFT cause) [elec.js anElec52gTrip (TG manual tg-2-1-1 p137); DITL-03A; tests/scenarios/phase12-trips.cjs gen]: turbine roll, MFT none
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== cf.wet · Wet coal: moisture 34 % to 40 % (less heat per tonne)
+   5 min: MW 151..151, MSP 124.6..126.7, level -11..14 mm, coal 88..99, furnace -19..21, O2 3.0..4.5
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] coal moisture rises (dry share U.coalR < 1): dry share 0.909
+PASS [ANSWER] less heat per tonne: the CCS feeds more coal for the same MW: coal up, MW within 10 MW, no MFT [unit.js anCoalWet (FHI P2S7 Tab 2 / 3); ABC-004 coal master]: coal 88.8 -> 99.3 T/H, MW min 151
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== ib.tt · IRP bypass: TURBINE TRIP to MFT (DITL-03A row 19)
+   5 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] DITL-03A row 19 (TURBINE TRIP) bypassed at the IRP: bypass true
+PASS [ANSWER] a bypass only removes the MFT on a turbine trip: on load nothing moves, no MFT, MW held [world.js W.IB (PR-OPE-5003 coal-out step); DITL-03A row 19]: MW 151.0 .. 151.0
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+ALL PASS

@@ -1,0 +1,428 @@
+== fs.CL1061-A.plugIn · Coal feeder A inlet plugged
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIA-CL1061-A3 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-19 | COAL FEEDER A INLET PLUGED · CRT (ANN) 0 -> 1; alarm MIA-CL1061-A3 COAL FEEDER A INLET PLUGGED = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CL1061-A.coAuto · Coal feeder A clean-out conveyor selector in MAN
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIA-CL1061-A8 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-19 | COAL FEEDER A CLEAN OUT CONVEYOR AUTO MODE · CRT 1 -> 0; alarm MIA-CL1061-A8 COAL FEEDER A CLEAN-OUT CONVEYOR SELECTOR IN MAN = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CL1061-B.plugIn · Coal feeder B inlet plugged
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIA-CL1061-B3 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-19 #B | COAL FEEDER B INLET PLUGED · CRT (ANN) 0 -> 1; alarm MIA-CL1061-B3 COAL FEEDER B INLET PLUGGED = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CL1061-B.coAuto · Coal feeder B clean-out conveyor selector in MAN
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIA-CL1061-B8 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-19 #B | COAL FEEDER B CLEAN OUT CONVEYOR AUTO MODE · CRT 1 -> 0; alarm MIA-CL1061-B8 COAL FEEDER B CLEAN-OUT CONVEYOR SELECTOR IN MAN = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CL1061-C.plugIn · Coal feeder C inlet plugged
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIA-CL1061-C3 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-19 #C | COAL FEEDER C INLET PLUGED · CRT (ANN) 0 -> 1; alarm MIA-CL1061-C3 COAL FEEDER C INLET PLUGGED = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CL1061-C.coAuto · Coal feeder C clean-out conveyor selector in MAN
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIA-CL1061-C8 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-19 #C | COAL FEEDER C CLEAN OUT CONVEYOR AUTO MODE · CRT 1 -> 0; alarm MIA-CL1061-C8 COAL FEEDER C CLEAN-OUT CONVEYOR SELECTOR IN MAN = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1006.trip · Damper FA1006 motor tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1006 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1006.MV 49.2 -> 59.2 %: MCV-FA1006 held at 49.2 %; contact normal: 59.2 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1007.torque · Damper FA1007 torque switch made (jammed)
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): TS-FA1007 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1007.MV 25.3 -> 35.3 %: MCV-FA1007 held at 25.3 %; contact normal: 35.3 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1008.remote · Damper FA1008 in LOCAL on the field panel
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-FA1008 1 -> 0
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1008.MV 49.1 -> 59.1 %: MCV-FA1008 held at 49.1 %; contact normal: 59.1 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1010.trip · Damper FA1010 motor tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1010 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1010.MV 48.5 -> 58.5 %: MCV-FA1010 held at 48.5 %; contact normal: 58.5 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1011.torque · Damper FA1011 torque switch made (jammed)
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): TS-FA1011 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1011.MV 25.3 -> 35.3 %: MCV-FA1011 held at 25.3 %; contact normal: 35.3 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1012.remote · Damper FA1012 in LOCAL on the field panel
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-FA1012 1 -> 0
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1012.MV 48.8 -> 58.8 %: MCV-FA1012 held at 48.8 %; contact normal: 58.8 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1014.trip · Damper FA1014 motor tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1014 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1014.MV 49.4 -> 59.4 %: MCV-FA1014 held at 49.4 %; contact normal: 59.4 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1015.torque · Damper FA1015 torque switch made (jammed)
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): TS-FA1015 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1015.MV 24.3 -> 34.3 %: MCV-FA1015 held at 24.3 %; contact normal: 34.3 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1016.remote · Damper FA1016 in LOCAL on the field panel
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-FA1016 1 -> 0
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1016.MV 49.0 -> 59.0 %: MCV-FA1016 held at 49.0 %; contact normal: 59.0 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1018.trip · Damper FA1018 motor tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1018 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1018.MV 0.5 -> 10.5 %: MCV-FA1018 held at 0.5 %; contact normal: 10.5 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1019.torque · Damper FA1019 torque switch made (jammed)
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): TS-FA1019 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1019.MV 25.5 -> 35.5 %: MCV-FA1019 held at 25.5 %; contact normal: 35.5 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1020.remote · Damper FA1020 in LOCAL on the field panel
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-FA1020 1 -> 0
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1020.MV 49.1 -> 59.1 %: MCV-FA1020 held at 49.1 %; contact normal: 59.1 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1022.trip · Damper FA1022 motor tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1022 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1022.MV 48.7 -> 58.7 %: MCV-FA1022 held at 48.7 %; contact normal: 58.7 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1023.torque · Damper FA1023 torque switch made (jammed)
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): TS-FA1023 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1023.MV 23.5 -> 33.5 %: MCV-FA1023 held at 23.5 %; contact normal: 33.5 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1024.remote · Damper FA1024 in LOCAL on the field panel
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-FA1024 1 -> 0
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1024.MV 48.7 -> 58.7 %: MCV-FA1024 held at 48.7 %; contact normal: 58.7 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1026.trip · Damper FA1026 motor tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1026 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: HICFA1026.MV 48.3 -> 58.3 %: MCV-FA1026 held at 48.3 %; contact normal: 58.3 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1043-A.torque · Damper FA1043-A torque switch made (jammed)
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): TS-FA1043-A 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: AMT out 25.0 -> 35.0 %: MCV-FA1043-A held at 25.0 %; contact normal: 35.0 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1043-B.remote · Damper FA1043-B in LOCAL on the field panel
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-FA1043-B 1 -> 0
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: AMT out 25.0 -> 35.0 %: MCV-FA1043-B held at 25.0 %; contact normal: 35.0 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.damper-FA1043-D.trip · Damper FA1043-D motor tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1043-D 0 -> 1
+PASS [ANSWER] no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it [I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold]: AMT out 25.0 -> 35.0 %: MCV-FA1043-D held at 25.0 %; contact normal: 35.0 %
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.BR1391.mil · MV-BR1391 not in remote
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-BR1391 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: monitor point (lane file): no DITL row or output moved
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.HR1391.ts · MV-HR1391 torque switch made
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): TS-HR1391 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: monitor point (lane file): no DITL row or output moved
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.FA1054-1.mit · SAF inlet damper tripped
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-FA1054-1 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: monitor point (lane file): no DITL row or output moved
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.DO1043-A.lampTest · Burner A local panel lamp test pressed
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): BI7-DO1043-A 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-18 | I.0041 · I.0041 BURNER A LCP LAMP TEST 0 -> 1; outputs DITL-18 | BURNER A LAMP TEST · CRT 0 -> 1; alarm BI7-DO1043-A BURNER A LOCAL PANEL LAMP TEST PRESSED = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CL1061-A.remote · Coal feeder A in LOCAL
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-CL1061-A 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-19 | I.0132 · I.0132 COAL FEEDER A REMOTE SELECTED 1 -> 0; DITL-19 | I.0132 · COAL FEEDER A REMOTE SELECTED 1 -> 0 (+2); outputs DITL-19 | COAL FEEDER A REMOTE SELECTED · CRT 1 -> 0; DITL-19 | COAL FEEDER A/B/C ALL IN REMOTE AND RUNNING 1 -> 0 (+2); ABC ABC-004A | M.3405 1 -> 0; ABC-004B | M.3405 1 -> 0 (+1); alarm MIL-CL1061-A COAL FEEDER A IN LOCAL = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CL1061-C.remote · Coal feeder C in LOCAL
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-CL1061-C 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-19 | I.0492 · COAL FEEDER C REMOTE SELECTED 1 -> 0; DITL-19 #B | I.0492 · COAL FEEDER C REMOTE SELECTED 1 -> 0 (+2); outputs DITL-19 | COAL FEEDER A/B/C ALL IN REMOTE AND RUNNING 1 -> 0; DITL-19 #B | COAL FEEDER A/B/C ALL IN REMOTE AND RUNNING 1 -> 0 (+2); ABC ABC-004A | M.3405 1 -> 0; ABC-004B | M.3405 1 -> 0 (+1); alarm MIL-CL1061-C COAL FEEDER C IN LOCAL = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.FA1052.fireSen · Air preheater fire detection sensor open circuit
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): XA-FA1052-2 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-43 | AIR PREHEATER FIRE SENSOR NOT OPEN · CRT (ANN) 1 -> 0; alarm XA-FA1052-2 AIR PREHEATER FIRE DETECTION SENSOR OPEN CIRCUIT = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.FA1052.emg · Air preheater emergency push button operated
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): ES-FA1052 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: outputs DITL-43 | FAILURE AIR PREHEATER EMERGENCY P.B. ON · CRT (ANN) 0 -> 1; alarm ES-FA1052 AIR PREHEATER EMERGENCY PUSH BUTTON OPERATED = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.P1127.pit · Transformer area pit level high high
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): LSHH-P1127 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm LSHH-P1127 TRANSFORMER AREA PIT LEVEL HIGH HIGH = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CH1101.hi · Tri-sodium phosphate solution tank level high
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): LSH-CH1101 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm LSH-CH1101 #1 TRI-SODIUM PHOSPHATE SOLUTION TANK LEVEL HIGH SWITCH | HIGH
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.CH1105.ll · Carbon hydraride solution tank level low low
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): LSLL-CH1105 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm LSLL-CH1105 #1 CARBON HYDRARIDE SOLUTION TANK LEVEL LOW-LOW SWITCH | LOW-LOW; LSL-CH1105 #1 CARBON HYDRARIDE SOLUTION TANK LEVEL LOW SWITCH | LOW
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.Z1107B.trip · Tri-sodium phosphate dosing pump-B trip
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-Z1107B 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm MIT-Z1107B TRI-SODIUM PHOSPHATE DOSING PUMP-B TRIP = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.Z1109B.trip · Carbon hydraride dosing pump-B trip
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-Z1109B 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm MIT-Z1109B CARBON HYDRARIDE DOSING PUMP-B TRIP = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.P0762A.trip · Hypo-chlorinated dosing system NaOCl dosing pump-A overload
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-P0762A 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm MIT-P0762A HYPO-CHLORINATED DOSING SYSTEM NAOCL DOSING PUMP-A OVERLOAD = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.IA1061-A.hi · Coal feeder A air tank pressure high
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): PS-IA1061-A1 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm PS-IA1061-A1 #1 COAL FEEDER A INSTRUMENT AIR PRESSURE SWITCH HIGH | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.IA1061-C.hi · Coal feeder C air tank pressure high
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): PS-IA1061-C1 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm PS-IA1061-C1 #1 COAL FEEDER C INSTRUMENT AIR PRESSURE SWITCH HIGH | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.IW0714.lo · Industrial water tank level low
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): LS-IW0714 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm LS-IW0714 INDUSTRIAL WATER TANK LEVEL LOW SWITCH | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.P0058B.trip · Waste water pump-B electric trouble
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-P0058B 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm MIT-P0058B WASTE WATER PUMP-B ELECTRIC TROUBLE = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.P1127.run · Transformer area pit submerge pump running
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIR-P1127 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm MIR-P1127 TRANSFORMER AREA PIT SUBMERGE PUMP RUNNING = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.52G1.rem · GCB 52G1 remote
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-52G1 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm MIL-52G1 GCB 52G1 REMOTE = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.P0719.run · Fire pump P-0719 (motor driven) running
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIR-P0719 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-87 | FIRE FIGHTING PUMP P-0719 MIR-P0719 RUNNING 0 -> 1; outputs DITL-87 | IW TANK TO FIRE WATER TANK MV NOT OPEN · CRT (ANN) 0 -> 1
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.dcs.ARP1-SYSERR · Alarm relay panel ARP1: power or fuse fault
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): ARP1-SYSERR 0/0 -> 1/1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-42 | ARP SYSTEM ALARM 0 -> 1; outputs DITL-42 | ARP SYSTEM ALARM · OPC (ANN) 0 -> 1; alarm ARP1-SYSERR ALARM RELAY PANEL ARP1: POWER OR FUSE FAULT = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.dcs.1023-SYSERR · Control cabinet FCS1023 system alarm
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): 1023-SYSERR 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm 1023-SYSERR CONTROL CABINET FCS1023 SYSTEM ALARM = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.dcs.1033-SYSERR · Control cabinet FCS1033 system alarm
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): 1033-SYSERR 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm 1033-SYSERR CONTROL CABINET FCS1033 SYSTEM ALARM = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.dcs.GCS10DE-SYSERR · Gateway cabinet GCS10D / 10E system alarm
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): GCS10DE-SYSERR 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm GCS10DE-SYSERR GATEWAY CABINET GCS10D / 10E SYSTEM ALARM = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.dcs.1012-SYSERR · Control cabinet FCS1012 system alarm
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): 1012-SYSERR 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm 1012-SYSERR CONTROL CABINET FCS1012 SYSTEM ALARM = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.dcs.ANN-RESET · Annunciator RESET push button pressed
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): ANN-RESET 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: alarm ANN-RESET ANNUNCIATOR RESET PUSH BUTTON PRESSED = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.PA-DRY-A.alarm · Plant air dryer A alarm
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-D0703A 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-45 | I.0084 PLANT AIR DRYER-A ALARM 0 -> 1; outputs DITL-45 | PLANT AIR DRYER-A ALARM · CRT (ANN) 0 -> 1; alarm MIT-D0703A PLANT AIR DRYER A ALARM = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.IA-DRY-B.remote · Instrument air dryer B not in remote
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-D0704B 1 -> 0
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-45 #B | I.009C INSTRUMENT AIR DRYER-B REMOTE 1 -> 0; DITL-45 #B | I.009C INSTRUMENT AIR DRYER-B REMOTE 1 -> 0; outputs DITL-45 #B | INSTRUMENT AIR DRYER-B REMOTE · CRT 1 -> 0; alarm MIL-D0704B INSTRUMENT AIR DRYER B NOT IN REMOTE = 0 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.SB-N1011.trip · Sootblower N-1011 trip
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-N1011 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows (S4)DITL-80A | M.400B · S/B ANY TROUBLE PRESENT 0 -> 1; (S10)DITL-80G | N-1011~38, AIR PREHEATER S/B NOT TRIP 1 -> 0 (+57); outputs (S20)DITL-80Q | S/B ANY TROUBLE PRESET 0 -> 1; (S20)DITL-80Q | N-1011~38, AIR PREHEATER S/B NOT TRIP 1 -> 0; alarm MIT-N1011 SOOTBLOWER N-1011 TRIP = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.SB-APH.local · Air preheater sootblower system in local
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIL-SB-APH01 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows (S4)DITL-80A | -I.073E AIR PREHEATER SOOTBLOWER SYSTEM REMOTE SELECTED 1 -> 0; (S16)DITL-80M | I.073E · AIR PREHEATER SOOTBLOWER SYSTEM LOCAL SELECTED 0 -> 1; outputs (S16)DITL-80M | AIR PREHEATER S/B REMOTE SELECTED · CRT 1 -> 0; alarm MIL-SB-APH01 AIR PREHEATER SOOTBLOWER SYSTEM IN LOCAL = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.L1060-D.trip · Bottom ash screw cooler D inverter trip
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-L1060D 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-21A | I.0250 · I.0250 BOTTOM ASH SCREW COOLER A FORWARD RUNNING 0 -> 1; DITL-21A | I.0250 · I.0250 BOTTOM ASH SCREW COOLER A FORWARD RUNNING 0 -> 1 (+22); outputs DITL-21A | ASH SCREW COOLER A FORWARD RUNNING · CRT 0 -> 1; DITL-21A | BOTTOM ASH SCREW COOLER A RUNNING · LCP 0 -> 1 (+11); ABC ABC-009A | M.0281 0 -> 1; ABC-009A | M.0291 0 -> 1 (+6); alarm MIT-L1060D BOTTOM ASH SCREW COOLER D INVERTER TRIP = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.BH1752.zs · Bucket elevator block switch operated
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): ZS-BH1752 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows (B59)DITL-BA59 | MIR-L-1090 CHAIN CONVEYOR(L-1090) RUNNING_INPUT 1 -> 0; (B59)DITL-BA59 | MIR-L-1091 BUCKET ELEVATOR(L-1091) RUNNING_INPUT 1 -> 0 (+15); outputs (B59)DITL-BA59 | CHAIN CONVEYOR RUNNING · BA-73/68 1 -> 0; (B59)DITL-BA59 | BUCKET ELEVATOR RUNNING · BA-73/68/67 1 -> 0 (+8)
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.BH1754.ls · Ash silo high level
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): LS-BH1754 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows (B59)DITL-BA59 | MIR-L-1090 CHAIN CONVEYOR(L-1090) RUNNING_INPUT 1 -> 0; (B59)DITL-BA59 | MIR-L-1091 BUCKET ELEVATOR(L-1091) RUNNING_INPUT 1 -> 0 (+25); outputs (B59)DITL-BA59 | CHAIN CONVEYOR RUNNING · BA-73/68 1 -> 0; (B59)DITL-BA59 | BUCKET ELEVATOR RUNNING · BA-73/68/67 1 -> 0 (+11)
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.M1311.fault · Limestone rotofeeder fault
+   1 min: MW 151..151, MSP 126.5..126.6, level -3..-2 mm, coal 89..89, furnace -19..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): MIT-M1311 0/0/0 -> 1/1/1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows DITL-01 | MIR-M1311 LIMESTONE FEEDER ROTARY VALVE RUNNING 1 -> 0; (L10)DITL-LS10 | I.0171 · ROTOFEEDER FAULT 0 -> 1 (+11); outputs (L10)DITL-LS10 | M.180F FILLING CYCLE ENABLED FLAG · INTERNAL FLAG 1 ENABLED 1 -> 0; (L10)DITL-LS10 | M.180F FILLING CYCLE ENABLED FLAG · INTERNAL FLAG 1 ENABLED 1 -> 0 (+10); ABC ABC-013 | COS manual value undefined -> 0; ABC-030 | IP out undefined -> 0 (+4); alarm MIT-M1311 LIMESTONE ROTOFEEDER FAULT = 1 | ALARM
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+== fs.LM1811.lsh · Limestone silo level high
+   1 min: MW 151..151, MSP 126.6..126.6, level -3..-2 mm, coal 89..89, furnace -16..-16, O2 3.0..3.0
+PASS [LIST] an expected answer is written for this malfunction
+PASS [SEEN] the field contact changes: the DI point the DCS reads (FIELD row of its tag, I/O list address): LSH-LM1811 0 -> 1
+PASS [ANSWER] the logic answers as drawn: a contact on a DITL input row or on the field wire of a DITL output row moves that row / output (the drawing then acts by its own gates), a contact an ABC sheet reads moves a digital net of that sheet, a contact the alarm list reads (src/data/alarms) raises its alarm line; a contact the lane file declares a monitor point (no logic sheet reads it) moves no DITL output; against the same minutes with no fault (the engine is deterministic) [FIELD.state src of the contact (I/O list, P&ID, Phase 6 wiring read); DITL sheet of the row; ABC sheet of the DI]: rows (L240)DITL-LS240 | LIMESTONE SILO LSH 0 -> 1; outputs (L240)DITL-LS240 | SILO LEVEL H ALARM · HMI ALARM 1 ALARM 0 -> 1
+PASS [CLEAN] no NaN in the plant model
+PASS [CLEAN] an MFT / turbine trip shows its cause: MFT none, turbine on load
+ALL PASS

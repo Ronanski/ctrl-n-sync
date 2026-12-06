@@ -1,0 +1,18 @@
+== paf
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine off 3588 rpm, drum 141.9 kg/cm2, coal 0.0 T/H, level -21 mm, FW 459 T/H, furnace -259 mmH2O A, MFT 1, 52G 0, fans IDF 1 PAF 0 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine off 3439 rpm, drum 134.9 kg/cm2, coal 0.0 T/H, level -175 mm, FW 476 T/H, furnace -16 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   first out at 30 s: PAF STOPPED FIRST OUT
+   60s MW 0.0 turbine off 3271 rpm, drum 125.0 kg/cm2, coal 0.0 T/H, level -334 mm, FW 514 T/H, furnace 0 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   120s MW 0.0 turbine off 2966 rpm, drum 108.9 kg/cm2, coal 0.0 T/H, level -412 mm, FW 521 T/H, furnace 0 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   180s MW 0.0 turbine off 2697 rpm, drum 100.0 kg/cm2, coal 0.0 T/H, level -283 mm, FW 442 T/H, furnace 0 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   240s MW 0.0 turbine off 2460 rpm, drum 98.6 kg/cm2, coal 0.0 T/H, level -116 mm, FW 272 T/H, furnace 0 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   300s MW 0.0 turbine off 2248 rpm, drum 99.4 kg/cm2, coal 0.0 T/H, level 23 mm, FW 157 T/H, furnace 0 mmH2O B, MFT 1, 52G 0, fans IDF 0 PAF 0 SAF 0, BFWP A 1 B 0
+   plant 30..300 s: fans first stopped 35 s, MFT held, level min -421 mm, furnace -2 .. 0 mmH2O, first out PAF STOPPED FIRST OUT
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] PAF stopped by its field trip (PAF RUNNING 0)
+PASS [LOGIC] PAF STOPPED -> MFT (DITL-03A), first out PAF STOPPED alone: PAF STOPPED FIRST OUT
+PASS [LOGIC] MFT stops the coal and trips the turbine, 52G1 open: coal 0.0, turbine off
+PASS [PLANT] furnace pressure in the first 30 s moves the way the lost fan sends it (down, a forced draft fan lost): -345 .. -16 mmH2O from -16
+PASS [PLANT] no NaN in the plant model
+ALL PASS

@@ -2357,8 +2357,10 @@ function anStep(S, dt) {
       case 'VLV': {
         let x0 = rd(b.i[0]);
         if (b.k === 'VLV' && b.i.length && nets[b.i[0]].dig) x0 = x0 > 0.5 ? 100 : 0;
-        const t = Math.max(0, Math.min(100, x0));
+        let t = Math.max(0, Math.min(100, x0));
         if (s.pos == null) s.pos = t;
+        /* a motor damper whose field contacts stop its motor (trip, torque, LOCAL) holds (faults.js anFieldHold) */
+        if (b.k === 'ACT' && b.tag && typeof anFieldHold === 'function' && anFieldHold(b.tag)) t = s.pos;
         const st = (100 / Math.max(P.stroke, 0.1)) * dt;
         s.pos += Math.max(-st, Math.min(st, t - s.pos));
         s.mv = Math.abs(t - s.pos) > 0.05;

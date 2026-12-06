@@ -1,0 +1,21 @@
+== gen
+   0s MW 151.0 turbine load 3601 rpm, drum 142.9 kg/cm2, coal 88.8 T/H, level -2 mm, FW 459 T/H, furnace -16 mmH2O A, MFT 0, 52G 1, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   5s MW 0.0 turbine roll 3691 rpm, drum 143.1 kg/cm2, coal 79.8 T/H, level 3 mm, FW 454 T/H, furnace -20 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   30s MW 0.0 turbine roll 3615 rpm, drum 142.9 kg/cm2, coal 24.0 T/H, level -19 mm, FW 453 T/H, furnace -85 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   first out at 30 s: none
+   60s MW 0.0 turbine roll 3614 rpm, drum 140.3 kg/cm2, coal 24.0 T/H, level -85 mm, FW 464 T/H, furnace -101 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   120s MW 0.0 turbine roll 3618 rpm, drum 132.3 kg/cm2, coal 24.0 T/H, level -206 mm, FW 499 T/H, furnace -94 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   180s MW 0.0 turbine roll 3618 rpm, drum 123.1 kg/cm2, coal 24.0 T/H, level -239 mm, FW 527 T/H, furnace -91 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   240s MW 0.0 turbine roll 3618 rpm, drum 114.6 kg/cm2, coal 24.0 T/H, level -157 mm, FW 525 T/H, furnace -90 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   300s MW 0.0 turbine roll 3618 rpm, drum 109.3 kg/cm2, coal 24.0 T/H, level -10 mm, FW 461 T/H, furnace -89 mmH2O A, MFT 0, 52G 0, fans IDF 1 PAF 1 SAF 1, BFWP A 1 B 0
+   plant 30..300 s: fans first stopped never, MFT none, level min -242 mm, furnace -101 .. -89 mmH2O, first out none
+PASS [LOGIC] start: 150 MW, no MFT, 52G1 ON, fans running, BFWP A in service and B on standby
+PASS [LOGIC] 52G1 open: GCB 52G1 ON (DITL-89) 0, 52G1 OPEN (DITL-03E row 3) 1
+PASS [LOGIC] turbine NOT tripped: it holds its own speed (house load), roll 3691 rpm
+PASS [LOGIC] no MFT at 30 s (the 52G trip alone is no MFT cause on DITL-03A)
+PASS [LOGIC] governor runback: GOV.SET at the runback position 4.2 % during the 60 s house load pulse: GOV.SET 4.2 % at 30 s
+PASS [LOGIC] boiler runs back: coal 89 -> 24 T/H, fire kept
+PASS [PLANT] house load holds 5 min (no MFT, turbine at speed): MFT none
+PASS [PLANT] furnace pressure held by PICFG108 in AUTO: -101 .. -89 mmH2O
+PASS [PLANT] no NaN in the plant model
+ALL PASS
