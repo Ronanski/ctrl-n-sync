@@ -55,7 +55,12 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    const l = await lvl(); lmax = Math.max(lmax, Math.abs(l));
    /* 4.5 LP bypass and the RH blow-off: the LP bypass closed by hand -10 %/min, then A 7.6 and R; RH blow-off PICHR1391 closed -10 %/min, then A */
    if (!done.lp) { const v = await mv('PICHR1003'); if (v > 0.5) await H.T('man', 'PICHR1003', Math.max(0, v - 10)); else await once('lp', async () => (await H.T('auto', 'PICHR1003', 7.6), await H.run(5), await H.T('rem', 'PICHR1003'), await H.g('PICHR1003'))); }
-   if (!done.rb) { const v = await mv('PICHR1391'); if (v > 0.5) await H.T('man', 'PICHR1391', Math.max(0, v - 10)); else await once('rb', async () => (await H.T('auto', 'PICHR1391', 35.5), await H.g('PICHR1391'))); }
+   /* RH blow-off: OPERATOR_GUIDE 3.3 -5 %/min, and held while MSP > 125 or rising > 0.5 kg/cm2 a minute (FHI Fig 1 rate). Closing it sends
+      the vented reheat steam through the IP / LP turbine: at a held 45 MW the governor closes the CV and MSP rises. Warm 2026-12-06: -10 %/min
+      from 100 % lifted MSP 122 -> 132 in 11 min, over the blow-off PICMS1002 SV 128 (HP SV + 5): PCV-MS1001 vents upstream of FIQMS1031,
+      the feedwater misses that steam and the drum fell to -166 mm (three times, each time MSP passed 128) */
+   const dpr = u.Pms - (H.rP ?? u.Pms); H.rP = u.Pms;
+   if (!done.rb) { const v = await mv('PICHR1391'); if (v > 0.5) { if (u.Pms <= 125 && dpr <= 0.5) await H.T('man', 'PICHR1391', Math.max(0, v - 5)); } else await once('rb', async () => (await H.T('auto', 'PICHR1391', 35.5), await H.g('PICHR1391'))); }
    /* feedwater heaters into service at low load, after the ICV -> CV transfer (I.0418, the permissive of DITL-94 ~ 98): the drain level
       controllers LICHD A, then the extraction MOVs MV-TS1005 -> 1001 (DITL-98 -> 94), REMOTE and OPEN P.B., one every 5 min. Left closed
       (as in the first runs), the feedwater reaches the economizer at ~53 C and 150 MW needs ~100 T/H of coal; put in at 150 MW, the
@@ -70,7 +75,7 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    if (m === 2) await once('coal', async () => { await H.T('man', 'HS-COAL', 33.1); for (const f of 'ABC') await H.T('auto', 'FICCL1061' + f); await H.run(3); await H.T('auto', 'FIC-CF', await pv('FIC-CF')); return (await H.g('HS-COAL')) + ' ' + (await H.g('FIC-CF')) + ' ' + (await H.g('FIC-CM')); });
    /* while FIC-CF is LOCAL the coal is its SV, by hand: Fig 1 rate (<= 1 kg/cm2 a minute) towards MSP 123 */
    if (done.coal && !done.cf) { const k = slow(u); if (k) await H.T('auto', 'FIC-CF', num(await H.g('FIC-CF'), 1) + k); }
-   if (process.env.DBG && m >= 40 && m <= 80) console.log('  dbg m' + m, 'P ' + u.Pms.toFixed(1), 'Qs ' + u.Qs.toFixed(0), 'coal ' + u.Fc.toFixed(1), 'lvl ' + (await lvl()).toFixed(0), await H.g('FIC-CF'), await H.g('FIC-CM'), await H.g('PICMS1006'), await heat());
+   if (process.env.DBG && m >= +(process.env.DBG_FROM || 40) && m <= +(process.env.DBG_TO || 80)) console.log('  dbg m' + m, 'P ' + u.Pms.toFixed(1), 'Qs ' + u.Qs.toFixed(0), 'coal ' + u.Fc.toFixed(1), 'lvl ' + (await lvl()).toFixed(0), await H.g('FIC-CF'), await H.g('FIC-CM'), await H.g('PICMS1006'), await heat());
    /* the coal / air masters wait until the heaters are in (last MOV at m23) AND the pressure has settled: 123 +- 3 and |dP| < 0.3 a minute for
       5 minutes. A fixed minute 40 handed over at MSP 126 and falling 2 a minute with the coal at 22 T/H: MSP 84, then 135, drum L.L. (2026-12-04) */
    { const dq = u.Pms - (H.hP ?? u.Pms); H.hP = u.Pms; H.hs = m >= 30 && Math.abs(u.Pms - 123) < 3 && Math.abs(dq) < 0.3 ? (H.hs || 0) + 1 : 0; if (H.hs >= 5) H.hxDone = 1; }
