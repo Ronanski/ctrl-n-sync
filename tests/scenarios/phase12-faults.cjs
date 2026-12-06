@@ -47,7 +47,7 @@ const HELP = `globalThis.H = {
 const EXPECT = {};
 const E_ = (ids, x) => [].concat(ids).forEach(i => (EXPECT[i] = x));
 const J = (E, x) => JSON.parse(E.js('JSON.stringify(' + x + ')'));
-const noMft = a => a.mftAt == null && a.tripAt == null;
+const noMft = a => a.mftAt == null && a.tripAt == null && a.offAt == null; /* no MFT, no turbine trip, still on load */
 /* group 1, the transmitters (engine/faults.js AN_FAULT_LIST: the AI to the end of its I/O list range and its SIG.AB flag) */
 const AI = (ai, ab) => (E, s0, a) => { const n = J(E, `H.aiF('${ai}')`), f = J(E, `H.sab('${ab}')`); return { ok: n > 0 && f === 1, w: ai + ' forced on ' + n + ' AI block(s), SIG.AB ' + ab + ' = ' + f }; };
 E_(['ai.o2a.lo', 'ai.o2a.hi'], {
@@ -257,7 +257,9 @@ function scenario(id) {
       const s = st();
       for (const q of keys) if (isFinite(s[q])) { a.min[q] = Math.min(a.min[q], s[q]); a.max[q] = Math.max(a.max[q], s[q]); }
       if (a.mftAt == null && s.mft === 1) a.mftAt = t;
-      if (a.tripAt == null && s.tb !== 'load') a.tripAt = t;
+      /* off load: a turbine trip ('off') or a breaker open with the turbine on its own speed ('roll', the 52G load rejection) */
+      if (a.offAt == null && s.tb !== 'load') a.offAt = t;
+      if (a.tripAt == null && (s.tb === 'off' || s.trip)) a.tripAt = t;
     }
     a.end = st();
     a.fo = JSON.parse(E.js('JSON.stringify(H.fo())'));
