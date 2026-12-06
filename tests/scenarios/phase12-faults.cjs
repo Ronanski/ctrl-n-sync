@@ -229,6 +229,29 @@ const FS = {
     return { ok: r.length > 0 || o.length > 0 || d.length > 0, w: [w, wd].filter(Boolean).join('; ') || 'nothing of the logic moved (DITL or ABC)' }; }
 };
 
+/* the motor dampers (src/world/field/boiler.js 7a): no drawing reads their trip / torque / remote contacts (ABC-015 / 016 / 003x draw the
+   MAN station and the actuator box only), the answer is in the field: the motor does not turn (faults.js anFieldHold). Check: the station
+   output (the input of its AO) forced 10 % away for 10 s, the damper stays; the contact back to normal, the same command moves it (stroke 30 s) */
+const DMP = Object.assign({}, FS, {
+  ansT: 'no drawing reads the contact (the actuator box of ABC-015 / 016 / 003x only): the damper motor does not turn: the station output (the input of its AO) 10 % away for 10 s, the damper stays; with the contact back to normal the same output moves it',
+  src: 'I/O list STN103 / 104 damper "trip" / "torque" / "remote"; ABC-015 / 016 MCV-FA1005 ~ 1026, ABC-003A ~ D MCV-FA1043-A ~ D; faults.js anFieldHold',
+  ans: (E, s0, a) => {
+    const id = a.id, dev = id.replace(/^fs\.damper-/, '').replace(/\.[a-z]+$/, '');
+    const pos = () => J(E, `(()=>{for(const sh of AN.sheets){const S=sh.S;if(!S)continue;const b=S.blk.find(b=>b.k==='ACT'&&b.tag==='MCV-${dev}');if(!b)continue;const o=S.blk.find(q=>q.k==='AO'&&q.o.includes(b.i[0]));return {p:+S.rt.st[b.id].pos,sh:sh.name,n:o?o.i[0]:-1,c:o?String(AN.nm(S,o.i[0])||''):''};}return null})()`);
+    const p0 = pos();
+    if (!p0 || p0.n < 0) return { ok: false, w: 'no actuator / AO of MCV-' + dev };
+    const x = p0.p > 50 ? p0.p - 10 : p0.p + 10, f = v => E.js(`(()=>{const S=AN.sheets.find(s=>s.name===${JSON.stringify(p0.sh)}).S;${v == null ? 'delete S.rt.force[' + p0.n + ']' : 'S.rt.force[' + p0.n + ']=' + v};return 0})()`);
+    f(x);
+    E.step(20);
+    const p1 = pos().p;
+    E.js(`String(AN.fault(${JSON.stringify(id)}, false))`); /* the field state back to normal (faults.js anFault, group fs) */
+    E.step(20);
+    const p2 = pos().p;
+    f(null);
+    return { ok: Math.abs(p1 - p0.p) < 0.05 && Math.abs(p2 - p0.p) > 5, w: p0.c + ' ' + p0.p.toFixed(1) + ' -> ' + x.toFixed(1) + ' %: MCV-' + dev + ' held at ' + p1.toFixed(1) + ' %; contact normal: ' + p2.toFixed(1) + ' %' };
+  }
+});
+
 /* the run with no fault, the same minutes (once per process) */
 let BASE_V = null;
 const BASE = () => BASE_V;
@@ -245,7 +268,7 @@ function scenario(id) {
     const st = () => JSON.parse(E.js('JSON.stringify(H.st())'));
     E.step(20);
     const s0 = st();
-    const x0 = EXPECT[id] || (/^fs\./.test(id) ? FS : null);
+    const x0 = EXPECT[id] || (/^fs\.damper-/.test(id) ? DMP : /^fs\./.test(id) ? FS : null);
     const pre = x0 && x0.pre ? x0.pre(E, id) : null;
     const isAn = JSON.parse(E.js(`JSON.stringify((AN.fault ? AN.fault() : []).map(q => q.id))`)).includes(id);
     const r = isAn ? E.js(`String(AN.fault(${JSON.stringify(id)}, true))`) : E.js(`String(WORLD.ftrip(${JSON.stringify(id)}, true))`);
