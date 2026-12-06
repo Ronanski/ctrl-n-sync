@@ -6,6 +6,8 @@
      tt   turbine trip (AN.turbine('trip'), the TCS trip of the trainer)
      gen  generator breaker 52G trips open, turbine not tripped (trainer fault gen.52g)
      bfp  BFWP A trips in the field (trainer fault mt.bfwpa, MIT-P1115A), BFWP B on standby in AUTO
+     idf / paf / saf  the ID / PA / SA fan trips in the field (trainer faults mt.idf / mt.paf / mt.saf: the ELECTRIC TROUBLE flag of
+          DITL-25A / 26A / 27A); one fan each, so the logic gives the MFT (DITL-03A, first out IDF / PAF / SAF STOPPED, DITL-05 / 06)
    Each check names the drawing it comes from. Two groups:
      LOGIC  the trip chain inside 30 s (first out, MFT outputs, turbine / 52G, standby start): deterministic, the Checks gate
      PLANT  what the plant does in the next 5 min (fans in service after the MFT, house load holds, drum level, no MFT on a BFWP trip):
@@ -16,7 +18,8 @@ const { load } = require(path.join(__dirname, '..', '..', 'tools', 'trace', 'wor
 const args = process.argv.slice(2);
 const PLANT = args.includes('--plant');
 const want = args.filter(a => !a.startsWith('--'));
-const SC = want.length ? want : ['mft', 'tt', 'gen', 'bfp'];
+const FAN = { idf: 'IDF', paf: 'PAF', saf: 'SAF' };
+const SC = want.length ? want : ['mft', 'tt', 'gen', 'bfp', 'idf', 'paf', 'saf'];
 
 const HELP = `globalThis.H = {
   sh: n => DITL.S.sheets.concat(WORLD.inst || []).find(s => s.name.endsWith(')' + n)),
@@ -50,11 +53,13 @@ function scenario(sc) {
     if (sc === 'tt') E.js(`AN.turbine('trip')`);
     if (sc === 'gen') E.js(`WORLD.ftrip('gen.52g', true)`);
     if (sc === 'bfp') E.js(`WORLD.ftrip('mt.bfwpa', true)`);
+    if (FAN[sc]) E.js(`WORLD.ftrip('mt.${sc}', true)`);
     let t = 0;
     const run = (sec, cb) => { for (let k = 0; k < sec * 2; k++) { E.step(1); t += 0.5; if (cb) cb(t); } };
     /* LOGIC: the trip chain inside 30 s */
     let s5 = null;
-    run(30, tt => { if (tt === 5) s5 = st(); });
+    let e0 = 1e9, e1 = -1e9; /* furnace pressure over the first 30 s (the fan trips: the swing is over within seconds) */
+    run(30, tt => { if (tt === 5) s5 = st(); if (FAN[sc] && tt % 1 === 0) { const p = st().fp; e0 = Math.min(e0, p); e1 = Math.max(e1, p); } });
     const s30 = st(), f30 = fo();
     say(5, s5);
     say(30, s30);
@@ -82,6 +87,12 @@ function scenario(sc) {
       C('LOGIC', s30.mft === 0 && s30.MW > 145, 'no MFT, MW ' + s30.MW.toFixed(1));
       C('LOGIC', s30.fw > 0.9 * s0.fw, 'feedwater back with BFWP B: ' + s30.fw.toFixed(0) + ' T/H of ' + s0.fw.toFixed(0));
     }
+    if (FAN[sc]) {
+      const F = FAN[sc];
+      C('LOGIC', s5[sc] === 0, F + ' stopped by its field trip (' + F + ' RUNNING ' + s5[sc] + ')');
+      C('LOGIC', s5.mft === 1 && f30.length === 1 && new RegExp(F + ' STOPPED FIRST OUT').test(f30[0]), F + ' STOPPED -> MFT (DITL-03A), first out ' + F + ' STOPPED alone: ' + f30.join(', '));
+      C('LOGIC', s5.Fc < 1 && s5.tb !== 'load' && s5.g52 === 0, 'MFT stops the coal and trips the turbine, 52G1 open: coal ' + s5.Fc.toFixed(1) + ', turbine ' + s5.tb);
+    }
     if (PLANT) {
       /* PLANT: the next 4.5 min (to 300 s) */
       let fansOff = null, mftAt = null, lvlMin = 1e9, fpMin = 1e9, fpMax = -1e9;
@@ -102,6 +113,12 @@ function scenario(sc) {
       if (sc === 'gen') {
         C('PLANT', mftAt == null && s9.tb !== 'off', 'house load holds 5 min (no MFT, turbine at speed): MFT ' + (mftAt == null ? 'none' : 'at ' + mftAt + ' s, first out ' + fo().join(', ')));
         C('PLANT', fpMin > -150 && fpMax < 150, 'furnace pressure held by PICFG108 in AUTO: ' + fpMin.toFixed(0) + ' .. ' + fpMax.toFixed(0) + ' mmH2O');
+      }
+      if (FAN[sc]) {
+        /* the direction of the furnace pressure: the ID fan lost, the SA / PA fans push gas in with nothing drawing it out (positive); the PA or
+           SA fan lost, the ID fan draws on with less air in (negative) */
+        const up = sc === 'idf';
+        C('PLANT', up ? e1 > 0 : e0 < s0.fp - 50, 'furnace pressure in the first 30 s moves the way the lost fan sends it (' + (up ? 'up, the ID fan lost' : 'down, a forced draft fan lost') + '): ' + e0.toFixed(0) + ' .. ' + e1.toFixed(0) + ' mmH2O from ' + s0.fp.toFixed(0));
       }
       if (sc === 'bfp') {
         C('PLANT', mftAt == null && s9.MW > 145, 'no MFT in 5 min, MW ' + s9.MW.toFixed(1));
