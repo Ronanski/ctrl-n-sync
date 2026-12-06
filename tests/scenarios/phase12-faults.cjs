@@ -150,17 +150,17 @@ E_('el.1am', {
 for (const [id, sh, L] of [['cf.jamA', 'DITL-19', 'A'], ['cf.jamB', 'DITL-19 #B', 'B'], ['cf.jamC', 'DITL-19 #C', 'C']])
   E_(id, {
     seenT: 'COAL FEEDER ' + L + ' DISCHARGE PLUGED (CRT, ANN) on', seen: (E, s0, a) => { const v = J(E, `H.out('${sh}', 'DISCHARGE PLUGED')`); return { ok: v === 1, w: 'DISCHARGE PLUGED ' + v }; },
-    ansT: 'an alarm only (no gate of the start / stop latch reads it): feeder ' + L + ' keeps running, its coal does not reach the furnace, the CCS raises the coal of the three: no MFT, MW within 10 MW',
-    src: 'Yamato L12 coal feeder P7 / P8 signal 18; ' + sh + ' output 15; world.js jamSet',
-    ans: (E, s0, a) => { const r = J(E, `H.run('${sh}')`); return { ok: r === 1 && noMft(a) && a.min.MW > s0.MW - 10, w: 'feeder ' + L + ' running ' + r + ', coal ' + a.min.Fc.toFixed(0) + ' .. ' + a.max.Fc.toFixed(0) + ' T/H, MW min ' + a.min.MW.toFixed(0) }; }
+    ansT: 'an alarm only (no gate of the start / stop latch reads it): feeder ' + L + ' keeps running and its feed rate reads as before (belt load x speed), so FIC-CM counts coal that does not reach the furnace: the coal burnt is 2/3 of the coal measured (energy balance), no MFT, the turbine stays on load. The MW falls with the fire (2 feeders at the feeder limit carry 2/3 of the 150 MW coal): reported, not judged (the 10 MW band had no source, removed with the user OK 2026-12-06, docs/ACCEPTANCE.md)',
+    src: 'Yamato L12 coal feeder P7 / P8 signal 18, P4 / P8 feed rate = belt load x speed; ' + sh + ' output 15; world.js jamSet; ABC-004A FIC-CM; energy balance',
+    ans: (E, s0, a) => { const r = J(E, `H.run('${sh}')`), m = J(E, `H.ctl('ABC-004A', 'FIC-CM')`).pv, f = a.end.Fc; return { ok: r === 1 && noMft(a) && Math.abs(f - (2 / 3) * m) < 0.01 * m, w: 'feeder ' + L + ' running ' + r + ', coal measured ' + m.toFixed(1) + ' / burnt ' + f.toFixed(1) + ' T/H (2/3 = ' + ((2 / 3) * m).toFixed(1) + '), MW ' + s0.MW.toFixed(0) + ' -> ' + a.end.MW.toFixed(0) }; }
   });
 /* group 6, the leaks that grow (no DCS detector: the operator sees them in the process values) */
 for (const [id, k, nm] of [['tl.ww', 'tlW', 'water wall'], ['tl.eco', 'tlE', 'economizer']])
   E_(id, {
     seenT: 'the ' + nm + ' leak flows and grows (10 mm hole, area x2 per 10 min)', seen: (E, s0, a) => { const v = U_(E, k); return { ok: v > 5, w: 'leak ' + (+v).toFixed(1) + ' T/H' }; },
-    ansT: 'the drum level control makes up the leak: the feedwater (FT-FW1007) reads above the main steam flow by about the leak, level held, no MFT in ' + MIN + ' min (the plant can run with the small leak; it trips only near a rupture)',
-    src: 'unit.js AN_TL (FHI plant-study 03 T9 p29); ABC-010 FICFW1007 three element',
-    ans: (E, s0, a) => { const v = U_(E, k), g0 = s0.fw - s0.ms, g1 = a.end.fw - a.end.ms; return { ok: noMft(a) && g1 - g0 > 0.5 * v && a.min.lvl > -100, w: 'FW - steam ' + g0.toFixed(1) + ' -> ' + g1.toFixed(1) + ' T/H (leak ' + (+v).toFixed(1) + '), level min ' + a.min.lvl.toFixed(0) + ' mm' }; }
+    ansT: 'the three element drum level control makes up the leak (mass balance of the drum): the feedwater (FT-FW1007) reads above the main steam by at least half the leak and by the end of the run the water in (feedwater - leak) covers the steam (within 2 % of the steam): the level is recovering, no MFT in ' + MIN + ' min. The level dip is reported, not judged (the 100 mm band had no source, removed with the user OK 2026-12-06, docs/ACCEPTANCE.md)',
+    src: 'unit.js AN_TL / anTubeLeak (FHI plant-study 03 T9 p29; IF97 HEM flux anFlashG); ABC-010 FICFW1007 three element; drum mass balance',
+    ans: (E, s0, a) => { const v = U_(E, k), g0 = s0.fw - s0.ms, g1 = a.end.fw - a.end.ms; return { ok: noMft(a) && g1 - g0 > 0.5 * v && g1 - v > -0.02 * a.end.ms, w: 'FW - steam ' + g0.toFixed(1) + ' -> ' + g1.toFixed(1) + ' T/H (leak ' + (+v).toFixed(1) + ', net into the drum ' + (g1 - v).toFixed(1) + '), level min ' + a.min.lvl.toFixed(0) + ' mm' }; }
   });
 for (const [id, i] of [['hl.1', 0], ['hl.2', 1]])
   E_(id, {
