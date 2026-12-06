@@ -212,7 +212,7 @@ for (const x of 'ABC') {
   });
   const ic = 'CL1061-' + x + '.coTrip';
   states.push({ id: ic, tag: 'MIT-CL1061-' + x + '1', normal: 0, t: 'Coal feeder ' + x + ' clean-out conveyor tripped', g: 'Coal and limestone',
-    src: YAM + ': clean-out conveyor motor fault contact' });
+    src: YAM + ': clean-out conveyor motor fault contact; monitor point: no logic row reads it (DITL-19 has no clean-out trip row; Yamato 60GM4130690005 E5: the thermal relay 49-1 = R5 drops the conveyor only, no feeder interlock)' });
   fr.push({ stn: 4, di: 1, tag: 'MIT-CL1061-' + x + '1', v: (U, X) => X.state(ic), rel: 'clean-out conveyor motor tripped', src: 'IO list STN104 ' + mit1 + '; ' + YAM });
   /* clean-out conveyor of the feeder package (0.55 kW DOL), Yamato ladder 60GM4130690005 sheet E5 rev 5 (PDF p 21), no conveyor timer:
      KM1 / R4 = NOT R5 AND [K3 AUTO: R2 | K3 MAN: (K4 OR KM1 seal) AND NOT K5]. R2 = feeder running (sheet E3) = the DITL-19 motor model,
@@ -385,7 +385,7 @@ FIELD.add(lane, [
     const vid = 'CL1061-' + x + '7.remote',
       va = { A: 'I.0135', B: 'I.0455', C: 'I.0495' }[x];
     st.push({ id: vid, tag: 'YSR-CL1061-' + x + '7', normal: 1, t: 'Coal feeder ' + x + ' outlet isolation valve in LOCAL', g: 'Coal and limestone',
-      src: 'IO list STN104 ' + va + ' YSR-CL1061-' + x + '7 "Coal feeder-' + x + ' outlet discharge isolation valve remote"; the DCS opens the valve in service (XV-CL1061-' + x + ', DITL-20' + cp + ')' });
+      src: 'IO list STN104 ' + va + ' YSR-CL1061-' + x + '7 "Coal feeder-' + x + ' outlet discharge isolation valve remote"; the DCS opens the valve in service (XV-CL1061-' + x + ', DITL-20' + cp + '); monitor point: no logic row reads it (CRT only, Phase 6 slice 10)' });
     rw.push({ stn: 4, di: 1, tag: 'YSR-CL1061-' + x + '7', v: (U, X) => X.state(vid), rel: 'REMOTE selected for the outlet isolation valve',
       src: 'IO list STN104 ' + va + '; field state ' + vid });
   }
