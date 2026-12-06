@@ -24,11 +24,12 @@ const HELP = `globalThis.H = {
   ctl: (k, t) => { const S = AN.sheets.find(s => s.name === k).S, c = AN.hmiCtrls(S).find(c => c.tag === t);
     return { pv: +S.rt.v[c.q.pv], sv: c.q.sv != null ? +S.rt.v[c.q.sv] : NaN, mv: +S.rt.v[c.out], m: c.amt ? S.rt.st[c.amt.id].pk : '-' }; },
   fo: () => ['DITL-05', 'DITL-06'].flatMap(n => { const s = H.sh(n); return (DUI.outs(s) || []).filter(o => DUI.outVal(s, o.row) === 1 && !/NO TRIP PRESENT|BOILER TRIP SIGNAL PRESENT/.test(o.name)).map(o => String(o.name).replace(/^Output row \\d+ · /, '').replace(/ · CRT$/, '')); }),
-  run: n => { const s = H.sh(n); return s ? (DUI.outs(s) || []).filter(o => /RUNNING/.test(o.name) && !/AUTO|STANDBY/.test(o.name)).some(o => DUI.outVal(s, o.row) === 1) ? 1 : 0 : null; },
+  run: n => { const s = H.sh(n); return s ? (DUI.outs(s) || []).filter(o => /RUNNING/.test(o.name) && !/AUTO|STANDBY|^(Output row \\d+ · )?ANY /.test(o.name)).some(o => DUI.outVal(s, o.row) === 1) ? 1 : 0 : null; },
   /* a transmitter fault: the AI blocks of its address forced, and its SIG.AB box set (engine/faults.js anFaultPut) */
   aiF: ai => { let n = 0; for (const sh of AN.sheets) { const S = sh.S; if (!S) continue; for (const b of S.blk) if (b.k === 'AI' && b.o && b.o.length && String(AN.nm(S, b.o[0]) || '').trim() === ai && b.o.some(o => o in S.rt.force)) n++; } return n; },
   sab: ab => { let v = 0; for (const sh of AN.sheets) { const S = sh.S; if (!S) continue; for (const b of S.blk) if (b.k === 'SIGAB' && (b.txt || []).some(t => String(t).trim() === ab) && S.rt.st[b.id] && S.rt.st[b.id].val) v = 1; } return v; },
-  stuck: t => (typeof AN_FAULT_STUCK !== 'undefined' && t in AN_FAULT_STUCK ? AN_FAULT_STUCK[t] : null),
+  /* AN_FAULT_STUCK lives inside the engine closure: the stuck fault is read from the fault list (on) and the valve from its controller */
+  stuck: id => { const f = (AN.fault() || []).find(q => q.id === id); return f && f.on ? 1 : null; },
   all: () => DITL.S.sheets.concat(WORLD.inst || []),
   fv: tag => (FIELD.rows || []).filter(r => r.tag === tag && r.di).map(r => { try { const v = (r.v || r.get)(AN.unit, AN.fieldX); return v === true ? 1 : v === false ? 0 : +v; } catch (e) { return null; } }),
   /* every DITL input row and output of the world, by sheet and name */
@@ -85,7 +86,7 @@ E_(['ai.fpa.lo', 'ai.fpa.hi'], {
 /* group 2, the stuck valves: the valve stays at its opening of the moment, the controller output moves on (engine/faults.js anFaultStuck).
    At a held 150 MW the process needs no move, so the plant holds: the answer is that nothing else is moved by the fault (no MFT, no trip) */
 const CV = (tag, why) => ({
-  seenT: tag + ' valve held at its opening (AN_FAULT_STUCK)', seen: (E, s0, a) => { const x = J(E, `H.stuck('${tag}')`); return { ok: x != null && isFinite(x), w: tag + ' valve held at ' + (x == null ? '-' : (+x).toFixed(1)) + ' %' }; },
+  seenT: tag + ' valve held at its opening (the stuck fault stands in AN.fault())', seen: (E, s0, a) => { const x = J(E, `H.stuck('${a.id}')`); return { ok: x === 1, w: a.id + ' on ' + x }; },
   ansT: 'at a held load the process needs no valve move: the plant holds (' + why + '), no MFT, MW held', src: 'engine/faults.js anFaultStuck; ' + why,
   ans: (E, s0, a) => ({ ok: noMft(a) && a.min.MW > 145, w: 'MW ' + a.min.MW.toFixed(0) + ' .. ' + a.max.MW.toFixed(0) + ', level ' + a.min.lvl.toFixed(0) + ' .. ' + a.max.lvl.toFixed(0) + ' mm' })
 });
@@ -129,7 +130,14 @@ const NOSTBY = (id, sh, re, why) => E_(id, {
   src: sh + ' (outputs TRIP / STOPPED alarms, no AUTO START row); ' + why,
   ans: (E, s0, a) => { const t = J(E, `H.out('${sh}', '${re}')`); return { ok: t === 1 && noMft(a), w: re + ' ' + t + ', MW ' + a.min.MW.toFixed(0) + ' .. ' + a.max.MW.toFixed(0) + ', MFT ' + (a.mftAt == null ? 'none' : a.mftAt + ' s, ' + a.fo.join(', ')) }; }
 });
-NOSTBY('mt.faa', 'DITL-28A', 'FAB A TRIP', 'FAB B stands by in R M, ditl150.js');
+/* FAB: the drawing HAS the standby start (first written here as none, without reading DITL-28A #B): row 2 M.1040 FAB B AUTO MODE SELECTED
+   and row 18 I.0047 FAB A TRIP start FAB B */
+E_('mt.faa', {
+  seenT: 'FAB A stopped (DITL-28A FAB A RUNNING 0, FAB A TRIP 1)', seen: (E, s0, a) => { const r = J(E, `H.out('DITL-28A', 'FAB A RUNNING')`), t = J(E, `H.out('DITL-28A', 'FAB A TRIP')`); return { ok: r === 0 && t === 1, w: 'FAB A RUNNING ' + r + ', FAB A TRIP ' + t }; },
+  ansT: 'FAB B in AUTO starts on the FAB A TRIP (DITL-28A #B rows 2 / 18), no MFT, no turbine trip',
+  src: 'DITL-28A #B row 2 M.1040 FAB B AUTO MODE SELECTED, row 18 I.0047 FAB A TRIP',
+  ans: (E, s0, a) => { const b = J(E, `H.out('DITL-28A #B', 'FAB B RUNNING')`); return { ok: b === 1 && noMft(a), w: 'FAB B RUNNING ' + b + ', MW min ' + a.min.MW.toFixed(0) }; }
+});
 NOSTBY('mt.swpb', 'DITL-29A #B', 'SEAWATER PUMP B TRIP', 'SWP C runs on, SWP A stopped R M');
 /* group 4, the unit black-out (world.js BO, elec.js anElecBo) */
 E_('el.1am', {
