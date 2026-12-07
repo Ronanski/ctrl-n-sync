@@ -15,3 +15,10 @@ and read together with the Phase 11 sweep (`sweep-latest.json`, 22 / 22).
 - Efficiency at 45 MW: 91.2 % raw; the refractory and metal give back 2.98 MW in the window (cfb.js anStoredE), 89.2 % on the steady
   equivalent (the sweep's heat rate rule).
 - `tools/accept/part1.cjs` now also logs phi, uRel and bedI (not judged).
+
+## Rule 8: bed temperature band (user 2026-12-07 6:46 PM PHT "Ok ok sige approved")
+
+The 850 ~ 870 C hold written as "SU:10198" (first in 359a45e, 2026-11-23) has no document in the repo or the project files, so it
+cannot be pass / fail (ACCEPTANCE rule 2). The band at 90 / 150 MW is the FHI P2S4 p2-4-8 normal 850 ~ 900 C (`part1-targets.json`,
+ACCEPTANCE row and the 8 h steady row). YUA will read SU:10198 on the PC when it is connected; if it is a design document the band
+goes back. 45 MW (calculated 720 ~ 770) unchanged. Bed row: 90 / 150 MW pasado (889.0 / 882.7), 45 MW still open (776.8).
