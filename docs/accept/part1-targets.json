@@ -5,7 +5,7 @@
   {"key": "MSF", "row": "Main steam flow", "label": "Main steam flow T/H", "t": [149.95, 273.36, 458.33], "tol": 3, "kind": "p", "src": "HB PPE-14-0725 cases 7 / 4 / 1"},
   {"key": "Pms", "row": "Main steam sa turbine", "label": "Main steam pressure at the turbine ata (HB)", "t": [98.9, 126.0, 126], "tol": 1.5, "kind": "a", "src": "HB PPE-14-0725"},
   {"key": "MSTt", "row": "Main steam sa turbine", "label": "Main steam temperature at the turbine C (HB)", "t": [505, 538, 538], "tol": 5, "kind": "a", "src": "HB PPE-14-0725"},
-  {"key": "Psh", "row": "SH outlet pressure", "label": "SH outlet pressure kg/cm2g", "t": [100.0, 126.5, 129], "tol": 1.5, "kind": "a", "src": "FHI Fig 11, Tab 3"},
+  {"key": "Psh", "row": "SH outlet pressure", "label": "SH outlet pressure kg/cm2g", "t": [100.0, 126.5, 126.58], "tol": 1.5, "kind": "a", "src": "FHI Fig 11, Tab 3; 150 MW: HB 126 ata at the MSV + the main steam line drop (ACCEPTANCE rule 9, user 2026-12-07; FHI Fig 11 129 logged)"},
   {"key": "MST", "row": "SH outlet temperature", "label": "SH outlet temperature C", "t": [507, 541, 541], "tol": 5, "kind": "a", "src": "FHI Fig 6; 45 MW Fig 2 cold start table"},
   {"key": "CRHf", "row": "Cold reheat", "label": "Cold reheat flow T/H", "t": [145.0, 265.4, 446.1], "tol": 3, "kind": "p", "src": "HB PPE-14-0725"},
   {"key": "Pcr", "row": "Cold reheat", "label": "Cold reheat pressure ata", "t": [12.79, 23.48, 38.64], "tol": 1, "kind": "a", "src": "HB PPE-14-0725"},

@@ -22,3 +22,9 @@ The 850 ~ 870 C hold written as "SU:10198" (first in 359a45e, 2026-11-23) has no
 cannot be pass / fail (ACCEPTANCE rule 2). The band at 90 / 150 MW is the FHI P2S4 p2-4-8 normal 850 ~ 900 C (`part1-targets.json`,
 ACCEPTANCE row and the 8 h steady row). YUA will read SU:10198 on the PC when it is connected; if it is a design document the band
 goes back. 45 MW (calculated 720 ~ 770) unchanged. Bed row: 90 / 150 MW pasado (889.0 / 882.7), 45 MW still open (776.8).
+
+## Rule 9: main steam pressure at 150 MW (user 2026-12-07 8:13 PM PHT "Kung ano ang makatotohanan")
+
+FHI Fig 11 (129 kg/cm2 g at the SH outlet) and HB (126 ata at the MSV) need a 4.0 kg/cm2 main steam line drop; the line list and BOM
+give 1.74 at 474 T/H (unit.js AN_MSLN, an upper bound). The realistic one is the HB pressure plus that drop, which is the PIC-COBM SV
+126.58: the 150 MW SH outlet target. FHI Fig 11 is logged beside it. Part 1: 16 / 24 pasado.
