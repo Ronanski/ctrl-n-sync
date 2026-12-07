@@ -1,0 +1,17 @@
+# Phase 14 prep: ACCEPTANCE Part 1 status (2026-12-07 PHT)
+
+Phase 14 (V&V) is the live run of Part 3, on the user's call. Its pass needs Part 1 at every hold, so Part 1 was measured on main
+(`tools/accept/part1.cjs`, 150 -> 90 -> 45 MW, 60 min settle, 30 min window; result `tools/accept/results/part1-2026-12-07-main.md`)
+and read together with the Phase 11 sweep (`sweep-latest.json`, 22 / 22).
+
+- 15 of 24 rows pasado. The Part 1 tool still judges the air rows on the FHI numbers; the sweep judges them on the DCS demand and the
+  DCS-air rule (ACCEPTANCE rule 6, user 2026-12-05), and the furnace DP on its low ~ 2100 band (the row's own tolerance column).
+- 9 rows open, written in the row: SH outlet pressure (DCS SV 126.58 from HB vs FHI Fig 11 129), hot reheat temperature (not read by
+  the tool), economizer water and APH gas out at 45 / 90 MW (no target), bed temperature, coal / limestone / efficiency at 45 MW
+  (calculated targets), the 8 h steady run.
+- Bed temperature 883 / 889 C at 150 / 90 MW vs the 850 ~ 870 hold (SU:10198). 150 MW: furnace air 565 vs 596 T/H (DCS), J&L solids
+  share 0.84 (uRel 0.973, inventory 1.13). 90 MW: DCS air is above FHI and the bed is still hot, so the part-load bed is a physics item.
+  The PA flow bias HIC-TADBS is 0 in the start (checked headless 40 min: no change).
+- Efficiency at 45 MW: 91.2 % raw; the refractory and metal give back 2.98 MW in the window (cfb.js anStoredE), 89.2 % on the steady
+  equivalent (the sweep's heat rate rule).
+- `tools/accept/part1.cjs` now also logs phi, uRel and bedI (not judged).
