@@ -28,3 +28,9 @@ goes back. 45 MW (calculated 720 ~ 770) unchanged. Bed row: 90 / 150 MW pasado (
 FHI Fig 11 (129 kg/cm2 g at the SH outlet) and HB (126 ata at the MSV) need a 4.0 kg/cm2 main steam line drop; the line list and BOM
 give 1.74 at 474 T/H (unit.js AN_MSLN, an upper bound). The realistic one is the HB pressure plus that drop, which is the PIC-COBM SV
 126.58: the 150 MW SH outlet target. FHI Fig 11 is logged beside it. Part 1: 16 / 24 pasado.
+
+## Steady at 150 MW (2026-12-07)
+
+`tools/accept/steady-150.cjs` (headless, ~3x real time): 360 plant min before the 2 h cloud job limit stopped it. Deviation from the
+start: MW 0.00, MSP 0.02 kg/cm2, drum level 3.2 mm, MST 0.08 C, bed 881.4 ~ 882.8 C, no MFT (log
+`tools/accept/results/phase12-logs/steady-150-6h-2026-12-07.txt`). The last 2 h of the 8 h row are not run.
