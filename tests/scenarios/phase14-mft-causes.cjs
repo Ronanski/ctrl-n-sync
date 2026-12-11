@@ -20,14 +20,14 @@ const HELP = `globalThis.H = {
   fo: () => ['DITL-05', 'DITL-06'].flatMap(n => { const s = H.sh(n); return (DUI.outs(s) || []).filter(o => DUI.outVal(s, o.row) === 1 && !/NO TRIP PRESENT|BOILER TRIP SIGNAL PRESENT/.test(o.name)).map(o => String(o.name).replace(/^Output row \\d+ · /, '').replace(/ · CRT.*$/, '')); })
 }; 0`;
 /* the output nets of the AI blocks of address ai on sheet nm */
-const aiNets = (AN, nm, ai) => {
+const aiNets = (AN, nm, ai, stn) => {
   const o = [];
   for (const sh of AN.sheets) {
     if ((nm && sh.name !== nm) || !sh.S) continue;
     for (const b of sh.S.blk) {
       if (b.k !== 'AI' || !b.o || b.o[0] == null) continue;
       const m = /^(?:S(\d)\s*)?(AI\d{4})$/.exec((AN.nm(sh.S, b.o[0]) || '').trim());
-      if (m && m[2] === ai) o.push([sh.S, b.o[0]]);
+      if (m && m[2] === ai && (stn == null || String(m[1] || sh.stn) === String(stn))) o.push([sh.S, b.o[0]]);
     }
   }
   return o;
@@ -42,9 +42,9 @@ const forceNets = (AN, nm, labs) => {
   const N = labs.map(l => net(AN, nm, l));
   return v => N.forEach(([S, n]) => (S.rt.force[n] = v));
 };
-const holdAI = (AN, nm, ais) => {
+const holdAI = (AN, nm, ais, stn) => {
   const v = { x: null };
-  for (const [S, o] of ais.flatMap(a => aiNets(AN, nm, a))) {
+  for (const [S, o] of ais.flatMap(a => aiNets(AN, nm, a, stn))) {
     const b = S.blk.find(z => z.k === 'AI' && z.o && z.o[0] === o),
       st = S.rt.st[b.id];
     let r = st.val;
@@ -68,6 +68,8 @@ const CASES = [
      5 s = M.3100 TOTAL AIR FLOW < 25 % MCR; the PA flow alone low = PRIMARY AIR FLOW L.L. (DITL-03F) */
   ['air-25', E => holdAI(E.AN, null, ['AI0513', 'AI0484', 'AI0545']), null, 0, /TOTAL AIR FLOW < 25% MCR/],
   ['pa-ll', E => holdAI(E.AN, null, ['AI0484']), null, 0, /PRIMARY AIR FLOW L\.L\./],
+  /* RH outlet header TT-HR1002-1 / -2 (I/O list STN102 AI0867 / AI0899): DITL-03H rows 10 / 11 (field/ditl.js 5b) > 568 C = REHEATER OUTLET HEADER TEMP. H.H. (MFT) */
+  ['rh-hh', E => holdAI(E.AN, null, ['AI0867', 'AI0899'], 2), null, 580, /REHEATER OUTLET HEADER TEMP\. H\.H\./],
   /* loss of instrument air: the compressor headers A / B (PT-IA0706-A / B) and the unit 1 header (PT-IA1706) together, unit.js AN_AIR */
   ['inst-air', holdU(['iaPA', 'iaPB', 'iaPU']), 5.5, 2.5, /INSTRUMENT AIR PRESSURE L\.L\./]
 ];

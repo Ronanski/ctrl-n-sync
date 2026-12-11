@@ -31,3 +31,10 @@ Feedwater, BFWPs, HP heaters: TAMA. Part 1 final feedwater pasado; `tests/regres
 
 MFT: bagong `tests/scenarios/phase14-mft-causes.cjs` (drum H.H. / L.L., furnace pressure H.H. / L.L., instrument air L.L., total air < 25 % MCR, PA flow L.L.: bawat isa walang MFT sa normal 10 s, MFT at tamang iisang first out lampas sa set point ng switch). Kasama ang Phase 12: 13 / 18 na MFT cause.
 
+
+## MFT: RH outlet H.H. at cyclone outlet H.H. (DITL-03H) naikabit (2026-12-11)
+
+- Bug: ang LOCAL analog rows ng DITL-03H (rows 10/11 TT-HR1002-1/-2, 13~16 TT-FG1095/1096-A/B, 17 ZT-MS1020, 23 ZT-HR1010) ay walang value source; default lang ng row (277.5 C, 267.5 C, 15 %, 7.5 %). Kaya hindi kailanman kumikilos ang REHEATER OUTLET HEADER TEMP. H.H. (> 568 C) at CYCLONE OUTLET GAS TEMP. H.H. (NO REHEATER STEAM) (> 535 C).
+- Ayos: `src/world/field/ditl.js` 5b (an: 1 rows): TT-HR1002 = ABC-019 AI0867/AI0899 (STN102); TT-FG1095/1096 = U.gCy (gas sa labas ng cyclone A/B); ZT-MS1020 = U.hpbO; ZT-HR1010 = U.vp.lpb.
+- 150 MW: RH 537.9 C, cyclone 902 C, bypass 0 %; walang MFT (tumatakbo ang turbine). Bagong standing alarm ayon sa drawing: CYCLONE OUTLET GAS TEMP. > 535 C (CRT).
+- Test: `tests/scenarios/phase14-mft-causes.cjs rh-hh` PASS (580 C = MFT sa 1 s, first out tama). MFT causes 14/18.
