@@ -104,6 +104,28 @@ const want = process.argv.slice(2);
     ok(t <= wait, nm + ': ' + past + ' gives the MFT at ' + t + ' s');
     ok(fo.length === 1 && re.test(fo[0]), nm + ': first out ' + (fo.join(', ') || 'none'));
   }
+  /* CYCLONE OUTLET GAS TEMP. H.H. (NO REHEATER STEAM), DITL-03H: AND(HP bypass ZT-MS1020 < 5 %, row 18 input = turbine tripped,
+     cyclone A (TT-FG1095-A and 1096-A) > 535 OR cyclone B > 535) -> ON DELAY -> rows 14 / 16 / 17. A turbine trip at 150 MW gives
+     the MFT itself first (TURBINE TRIP FIRST OUT), so this cause is checked as its signal: with the HP bypass open after the trip the
+     H.H. stays 0; the bypass held shut (U.hpbO 0, a failed valve) gives the H.H. while the cyclone is hot */
+  if (!want.length || want.includes('cyclone-hh')) {
+    const E = load();
+    await E.start('150');
+    E.js(HELP);
+    E.step(4);
+    const U = E.AN.unit,
+      hh = () => E.js(`DUI.outVal(H.sh('DITL-03H'), 13)`);
+    ok(hh() === 0, 'cyclone-hh: 150 MW, cyclone ' + (+U.gCy[0]).toFixed(0) + ' C, turbine running: no H.H.');
+    E.AN.turbine('fault', { id: 'TA-9', net: 20, on: 1 });
+    let on = 0;
+    for (let i = 0; i < 50; i++) (E.step(1), (on |= hh()));
+    ok(on === 0 && U.hpbO > 5, 'cyclone-hh: turbine tripped, HP bypass open ' + (+U.hpbO).toFixed(0) + ' %: no H.H. for 25 s');
+    let x = 0;
+    Object.defineProperty(U, 'hpbO', { get: () => x, set: () => {}, configurable: true });
+    let t = NaN;
+    for (let i = 1; i <= 40 && isNaN(t); i++) (E.step(1), hh() === 1 && (t = i / 2));
+    ok(t <= 20, 'cyclone-hh: HP bypass held shut, cyclone ' + (+U.gCy[0]).toFixed(0) + ' C > 535: H.H. at ' + t + ' s');
+  }
   console.log('Covered elsewhere: IDF / PAF / SAF STOPPED, BOILER EMERGENCY TRIP P.B. (CRT), TURBINE TRIP (tests/scenarios/phase12-trips.cjs), DRUM LEVEL L.L. by a transmitter fault (phase12-faults.cjs), LOSS OF ALL FUEL (Phase 12 stage runs, bed 698 C feeders trip).');
   console.log((bad ? 'FAIL' : 'PASS') + ' phase14-mft-causes: ' + bad + ' failed');
   process.exit(bad ? 1 : 0);

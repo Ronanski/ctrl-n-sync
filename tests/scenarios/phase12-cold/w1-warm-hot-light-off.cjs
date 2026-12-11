@@ -3,7 +3,7 @@
    bed > 700 C, coal permit DITL-19 rows 15 / 16), so stages 2 ~ 6 continue from it.
    Operator steps, as tests/regress/idf_cold_start.js (Cold fan start, purge, light-off) and OPERATOR_GUIDE 1.1 ~ 1.5:
    ID / SA / PA fans through DITL-25A / 27A / 26A (field REMOTE, vanes, FA blower A, PAF lube oil pump); the superheater pass flue gas bias
-   damper HIC-TADBS to >= 60 % SH (DITL-01 row 19, M.0507, a FURNACE PURGE PERMISSIVE input); furnace purge (DITL-02 row 6, 5 min, MFT
+   damper HICHR1002B to >= 60 % SH (DITL-01 row 19, M.0507, a FURNACE PURGE PERMISSIVE input); furnace purge (DITL-02 row 6, 5 min, MFT
    reset); burners A ~ D light-off (DITL-09 row 9 "ON"); oil by the Fig 1 saturation rate. The drum is already at pressure: the MS blow-off
    PICMS1002 holds it (AUTO, its own SV) and the steam goes nowhere else until stage 2 (HP bypass).
    Usage: node w1-warm-hot-light-off.cjs dist/logic-sim-*.html <warm|hot .json, decoded from src/data/st*.txt> <out.json> */
@@ -70,9 +70,11 @@
  await H.T('auto', 'LICCD1104'); await H.T('auto', 'LICCD1110A');
  await H.T('auto', 'LICBR1001B', 0); H.fw = 1;
  await say('fans');
- /* the SH pass flue gas bias damper to the SH side (DITL-01 row 19 M.0507 >= 60 %): HIC-TADBS MAN, 5 % a step */
- for (let k = 0; k < 40 && (await rows('DITL-01', [20])) !== '1'; k++) { const v = await P.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-TADBS'))); await H.T('man', 'HIC-TADBS', Math.min(100, v + 5)); await R(10); }
- console.log('bias damper', await H.g('HIC-TADBS'), 'M.0507', await rows('DITL-01', [20]));
+ /* the SH pass flue gas bias damper to the SH side (DITL-01 row 19 M.0507 >= 60 %): its MAN station HICHR1002B (ABC-020, TCV-FG1117,
+    src/ui/plant/hmi-bias.js), 5 % a step. Before 2026-12-11 this moved HIC-TADBS, the PA flow bias of ABC-002 (-50 ~ +50 T/H), so the
+    damper never reached 60 % */
+ for (let k = 0; k < 40 && (await rows('DITL-01', [20])) !== '1'; k++) { const v = await P.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HICHR1002B'))); await H.T('man', 'HICHR1002B', Math.min(100, v + 5)); await R(10); }
+ console.log('bias damper', await H.g('HICHR1002B'), 'M.0507', await rows('DITL-01', [20]));
  if (await mft()) {
  /* 1.2 purge: furnace draft AUTO on the ID fan damper, PA / SA vanes up to TOTAL AIR >= 25 % MCR, S.A. dampers 25 %, PURGE START */
  await H.T('auto', 'PICFG108A');

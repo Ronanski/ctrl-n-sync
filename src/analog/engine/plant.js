@@ -266,6 +266,13 @@ function anProcList(S) {
 /* beta.278 (JENNIE, reset_worker): hx (unit.js: the heat / main valve flow of a spray, a superheater stage, the feedwater) and nsat (unit.js
    natRH: the part of the spray range below saturation) are written by the unit model during a run: a Reset after a run kept them (hx as
    undefined, nsat 0) where a fresh page has neither, on both engines */
+/* the continuous blowdown design flow (T/H): mass balance K1AU3-A2-0-001 sheet K1AU3-MB-019 (PDF p 11) item 22, the CBD line from the drum
+   to the flash tank, 15 T/H (5.5 kg/cm2, 160 C). The drum level model takes it as the setting of the field blowdown valve (pr.integLoss,
+   AN.blowdown) times the MV-BD1002 opening and the drum pressure (below). Phase 14 (YUI 2026-12-11, user "Ibalik ang 15 T/H (MB-019)"):
+   from 2026-11-28 (2be63e6, the 150 MW start became st150) the setting was 0 and MV-BD1002 shut in st150, so the blowdown was 0 at
+   150 MW, the phosphate rose to 5.09 ppm and the pH 9.51 / conductivity 19.5 alarms stood. st150 re-settled with the valve open and the
+   setting at this flow (tools/steady150/init/cbd-open.js) */
+const AN_CBD_DESIGN = 15;
 const AN_PROC_RUN = ['integ', 'y0', 'ld', 'uf', 'smul', 'sbase', 'tcap', 'fr', 'tsat', 'src', 'shold', 'scap', 'sflo', 'op', 'fell', 'dn', 'cyc', 'mul', 'integLoss', 'integLoss0', 'hx', 'nsat'];
 const AN_SERIES = { PICFG108: 1, PICFG108A: 1 };
 /* 3.2.0-beta.40: controller -> the hand station whose output is the real actuator of the process (ABC-020, see xman below) */
@@ -1200,7 +1207,7 @@ function anProcStep(S, dt) {
          (boiler vent and drain, PDF p 11): item 22, the CBD line from the drum to the flash tank, design 15 T/H (5.5 kg/cm2, 160 C);
          item 23, the MBD line to the blowdown tank, 50 T/H; item 24, the common drum outlet, 50 T/H at 142.5 kg/cm2; item 25, the
          soot blowing steam 8 T/H (taken from the superheater, intermittent). 3.2.3-beta.66: integLoss is now the CBD design 15 T/H
-         (hmi-op.js AN_CBD_DESIGN); before it was a 25 T/H plant value, of which 10 T/H had no outlet on MB-019. integLoss stays the setting of the
+         (AN_CBD_DESIGN above); before it was a 25 T/H plant value, of which 10 T/H had no outlet on MB-019. integLoss stays the setting of the
          field blowdown valve (AN.blowdown); now it also follows the MOV position and, as a choked flashing flow, the drum pressure:
          x G(P) / G(142.5 kg/cm2). Phase 11 (KANA 2026-11-27): the 15 T/H of item 22 is a design flow, so the normaliser is the drum
          pressure of the same design sheet (MB-019 item 24, the common drum outlet, 142.5 kg/cm2), DOC; before it was 134 kg/cm2, the
