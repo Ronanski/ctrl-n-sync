@@ -56,10 +56,15 @@
       values the ATS reads). One step each 3 min: +1 T/H a minute (5 -> 15 T/H in 10 min) swelled the drum to H.H MFT at minute 17 (run 3) */
    const win = oil4 && (roll == null || (u.step ?? -1) < 3);
    const rht = await H.page.evaluate(() => { const c = (AN.tcs() || {}).crit || {}; return c['1.72'] ? +c['1.72'].val : NaN; });
+   /* Phase 14 (YUI 2026-12-12, Hot restart): the windows are the ones the ATS shows (tcs.js tcsCrit 1.71 / 1.72, Fig. 2 / 3 at the HP metal
+      and RH bowl temperature), not the cold metal numbers 420 / 395 / 425: after a Hot trip the metal is hot, the window is higher, and
+      coal held down to 5 T/H for a 420 C MS took the bed 596 -> 508 C and the steam pressure 124 -> 47 kg/cm2 */
+   const [w71, w72] = await H.page.evaluate(() => { const c = (AN.tcs() || {}).crit || {}, w = k => { const m = String((c[k] || {}).txt || '').match(/\((\d+) ~ (\d+) C/); return m ? [+m[1], +m[2]] : null; }; return [w('1.71'), w('1.72')]; });
+   const msHi = w71 ? w71[1] : 420, rhLo = w72 ? w72[0] : 395, rhHi = w72 ? w72[1] : 425;
    if (u.Pms < 118 && cl < 60) {} else if (u.Pms > 126 && cl > 5 && u.Tb > 700) {}
    /* the windows hold until the ATS ACCELERATION step has started (A3 reads 1.71 again): run 4 rolled at minute 32, then the bed rule raised coal to
       24 T/H, MS went to 441 C and the ATS waited at 100 rpm for 100 min until HP EXHAUST STEAM TEMP. VERY HIGH tripped the turbine */
-   else if (win && (mst > 420 || rht > 425) && cl > 5) cl -= 1; else if (win && rht < 395 && mst < 420 && cl < 60 && m % 3 === 0) cl += 1; else if (!win && u.Tb < 720 && dTb <= 0 && cl < 60) cl += 1;
+   else if (win && (mst > msHi || rht > rhHi) && cl > 5) cl -= 1; else if (win && rht < rhLo && mst < msHi && cl < 60 && m % 3 === 0) cl += 1; else if (!win && u.Tb < 720 && dTb <= 0 && cl < 60) cl += 1;
    await H.T('man', 'FICCL1061A', cl);
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
    /* the start-up valve is given up only when LICBR1001A really took AUTO (Cold 2026-12-05: the A press stayed MANUAL 0 %, the start-up
