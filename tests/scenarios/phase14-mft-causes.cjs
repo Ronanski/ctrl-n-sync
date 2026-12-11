@@ -23,7 +23,7 @@ const HELP = `globalThis.H = {
 const aiNets = (AN, nm, ai) => {
   const o = [];
   for (const sh of AN.sheets) {
-    if (sh.name !== nm || !sh.S) continue;
+    if ((nm && sh.name !== nm) || !sh.S) continue;
     for (const b of sh.S.blk) {
       if (b.k !== 'AI' || !b.o || b.o[0] == null) continue;
       const m = /^(?:S(\d)\s*)?(AI\d{4})$/.exec((AN.nm(sh.S, b.o[0]) || '').trim());
@@ -43,11 +43,13 @@ const forceNets = (AN, nm, labs) => {
   return v => N.forEach(([S, n]) => (S.rt.force[n] = v));
 };
 const holdAI = (AN, nm, ais) => {
-  const v = { x: NaN };
+  const v = { x: null };
   for (const [S, o] of ais.flatMap(a => aiNets(AN, nm, a))) {
     const b = S.blk.find(z => z.k === 'AI' && z.o && z.o[0] === o),
       st = S.rt.st[b.id];
-    Object.defineProperty(st, 'val', { get: () => v.x, set: () => {}, configurable: true });
+    let r = st.val;
+    /* null = the model's own value passes (the normal side of the case) */
+    Object.defineProperty(st, 'val', { get: () => (v.x == null ? r : v.x), set: x => (r = x), configurable: true });
   }
   return x => (v.x = x);
 };
@@ -62,6 +64,10 @@ const CASES = [
   ['drum-ll', E => forceNets(E.AN, 'ABC-010', ['LIBR10011.PV', 'LIBR10012.PV']), -100, -260, /DRUM LEVEL L\.L\./],
   ['furnace-hh', E => holdAI(E.AN, 'ABC-008', ['AI0132', 'AI0260', 'AI0388']), 150, 280, /FURNACE PRESSURE H\.H\./],
   ['furnace-ll', E => holdAI(E.AN, 'ABC-008', ['AI0132', 'AI0260', 'AI0388']), -150, -280, /FURNACE PRESSURE L\.L\./],
+  /* the air flow transmitters (SA AI0513, PA AI0484, FA AI0545, every sheet that reads them): ABC-006 total air = SUM < 151.5 T/H for
+     5 s = M.3100 TOTAL AIR FLOW < 25 % MCR; the PA flow alone low = PRIMARY AIR FLOW L.L. (DITL-03F) */
+  ['air-25', E => holdAI(E.AN, null, ['AI0513', 'AI0484', 'AI0545']), null, 0, /TOTAL AIR FLOW < 25% MCR/],
+  ['pa-ll', E => holdAI(E.AN, null, ['AI0484']), null, 0, /PRIMARY AIR FLOW L\.L\./],
   /* loss of instrument air: the compressor headers A / B (PT-IA0706-A / B) and the unit 1 header (PT-IA1706) together, unit.js AN_AIR */
   ['inst-air', holdU(['iaPA', 'iaPB', 'iaPU']), 5.5, 2.5, /INSTRUMENT AIR PRESSURE L\.L\./]
 ];
@@ -77,7 +83,7 @@ const want = process.argv.slice(2);
       set = mk(E);
     set(normal);
     E.step(20);
-    ok(mft() === 0, nm + ': ' + normal + ' for 10 s, no MFT');
+    ok(mft() === 0, nm + ': ' + (normal == null ? 'the model value' : normal) + ' for 10 s, no MFT');
     set(past);
     let t = NaN;
     for (let i = 1; i <= 20 && isNaN(t); i++) {
