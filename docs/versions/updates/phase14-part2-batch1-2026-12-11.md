@@ -28,3 +28,6 @@ Sea water / make-up / closed cooling / sampling: TAMA. Ang `tests/regress/hx_val
 
 Feedwater, BFWPs, HP heaters: TAMA. Part 1 final feedwater pasado; `tests/regress/feedwater.js` 2026-12-11 ALL PASS (BFWP-A sa KSB curve, B auto start). Part 2 TAMA 17; kabuuan 33, natitira 24.
 
+
+MFT: bagong `tests/scenarios/phase14-mft-causes.cjs` (drum H.H. / L.L., furnace pressure H.H. / L.L., instrument air L.L.: bawat isa walang MFT sa normal 10 s, MFT at tamang iisang first out lampas sa set point ng switch). Kasama ang Phase 12: 11 / 18 na MFT cause.
+

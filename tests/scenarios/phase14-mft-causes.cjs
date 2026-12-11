@@ -1,0 +1,94 @@
+/* ACCEPTANCE Part 2 "Diesel oil, burners, purge, MFT" (Phase 14 prep, YUI 2026-12-11): the MFT causes of DITL-03A that the plant model
+   gives a value for, from the 150 MW start, one fresh plant per case. The transmitter (the output net of its AI block on the ABC sheet,
+   S.rt.force, as tools/alarms/force.cjs does) or the model value (Object.defineProperty) is set past the switch set point that
+   src/world/plantsw.js reads (drum level LSHH 254 / LSLL -178 mm on ABC-010 AI0130 / AI0258; furnace pressure PSHH 267 / PSLL -267
+   mmH2O on ABC-008 AI0132 / AI0260 / AI0388; instrument air PSL-IA1706 2.8 kg/cm2 on unit.js iaPU, all from the alarm list). First the
+   normal side for 10 s (no MFT), then past the set point: DITL-03A MASTER FUEL TRIP within 10 s and the first out of DITL-05 / 06 names
+   that cause (one first out only).
+   Usage: node tests/scenarios/phase14-mft-causes.cjs [case ...] */
+'use strict';
+const path = require('path'),
+  { load } = require(path.join(__dirname, '..', '..', 'tools', 'trace', 'world.cjs'));
+let bad = 0;
+const ok = (c, t) => {
+  if (!c) bad++;
+  console.log((c ? 'PASS ' : 'FAIL ') + t);
+};
+const HELP = `globalThis.H = {
+  sh: n => DITL.S.sheets.concat(WORLD.inst || []).find(s => s.name.endsWith(')' + n)),
+  out: (n, re) => { const s = H.sh(n), o = (DUI.outs(s) || []).find(q => new RegExp(re).test(q.name)); return o ? DUI.outVal(s, o.row) : null; },
+  fo: () => ['DITL-05', 'DITL-06'].flatMap(n => { const s = H.sh(n); return (DUI.outs(s) || []).filter(o => DUI.outVal(s, o.row) === 1 && !/NO TRIP PRESENT|BOILER TRIP SIGNAL PRESENT/.test(o.name)).map(o => String(o.name).replace(/^Output row \\d+ · /, '').replace(/ · CRT.*$/, '')); })
+}; 0`;
+/* the output nets of the AI blocks of address ai on sheet nm */
+const aiNets = (AN, nm, ai) => {
+  const o = [];
+  for (const sh of AN.sheets) {
+    if (sh.name !== nm || !sh.S) continue;
+    for (const b of sh.S.blk) {
+      if (b.k !== 'AI' || !b.o || b.o[0] == null) continue;
+      const m = /^(?:S(\d)\s*)?(AI\d{4})$/.exec((AN.nm(sh.S, b.o[0]) || '').trim());
+      if (m && m[2] === ai) o.push([sh.S, b.o[0]]);
+    }
+  }
+  return o;
+};
+/* the value a switch of plantsw.js reads: the ABC net of that label when it is driven (drum level LIBR1001x.PV), else the input value of
+   the AI block (st.val); the test holds it */
+const net = (AN, nm, lab) => {
+  const S = AN.sheets.find(x => x.name === nm).S;
+  return [S, S.lab.findIndex(x => x && String(x.t).trim() === lab)];
+};
+const forceNets = (AN, nm, labs) => {
+  const N = labs.map(l => net(AN, nm, l));
+  return v => N.forEach(([S, n]) => (S.rt.force[n] = v));
+};
+const holdAI = (AN, nm, ais) => {
+  const v = { x: NaN };
+  for (const [S, o] of ais.flatMap(a => aiNets(AN, nm, a))) {
+    const b = S.blk.find(z => z.k === 'AI' && z.o && z.o[0] === o),
+      st = S.rt.st[b.id];
+    Object.defineProperty(st, 'val', { get: () => v.x, set: () => {}, configurable: true });
+  }
+  return x => (v.x = x);
+};
+const holdU = keys => E => {
+  const v = { x: NaN };
+  for (const k of keys) Object.defineProperty(E.AN.unit, k, { get: () => v.x, set: () => {}, configurable: true });
+  return x => (v.x = x);
+};
+/* [case, setter, normal, past, first out] */
+const CASES = [
+  ['drum-hh', E => forceNets(E.AN, 'ABC-010', ['LIBR10011.PV', 'LIBR10012.PV']), 100, 270, /DRUM LEVEL H\.H\./],
+  ['drum-ll', E => forceNets(E.AN, 'ABC-010', ['LIBR10011.PV', 'LIBR10012.PV']), -100, -260, /DRUM LEVEL L\.L\./],
+  ['furnace-hh', E => holdAI(E.AN, 'ABC-008', ['AI0132', 'AI0260', 'AI0388']), 150, 280, /FURNACE PRESSURE H\.H\./],
+  ['furnace-ll', E => holdAI(E.AN, 'ABC-008', ['AI0132', 'AI0260', 'AI0388']), -150, -280, /FURNACE PRESSURE L\.L\./],
+  /* loss of instrument air: the compressor headers A / B (PT-IA0706-A / B) and the unit 1 header (PT-IA1706) together, unit.js AN_AIR */
+  ['inst-air', holdU(['iaPA', 'iaPB', 'iaPU']), 5.5, 2.5, /INSTRUMENT AIR PRESSURE L\.L\./]
+];
+const want = process.argv.slice(2);
+(async () => {
+  for (const [nm, mk, normal, past, re] of CASES) {
+    if (want.length && !want.includes(nm)) continue;
+    const E = load();
+    await E.start('150');
+    E.js(HELP);
+    E.step(4);
+    const mft = () => E.js(`H.out('DITL-03A', 'MASTER FUEL TRIP')`),
+      set = mk(E);
+    set(normal);
+    E.step(20);
+    ok(mft() === 0, nm + ': ' + normal + ' for 10 s, no MFT');
+    set(past);
+    let t = NaN;
+    for (let i = 1; i <= 20 && isNaN(t); i++) {
+      E.step(1);
+      if (mft() === 1) t = i / 2;
+    }
+    const fo = JSON.parse(E.js('JSON.stringify(H.fo())'));
+    ok(t <= 10, nm + ': ' + past + ' gives the MFT at ' + t + ' s');
+    ok(fo.length === 1 && re.test(fo[0]), nm + ': first out ' + (fo.join(', ') || 'none'));
+  }
+  console.log('Covered elsewhere: IDF / PAF / SAF STOPPED, BOILER EMERGENCY TRIP P.B. (CRT), TURBINE TRIP (tests/scenarios/phase12-trips.cjs), DRUM LEVEL L.L. by a transmitter fault (phase12-faults.cjs), LOSS OF ALL FUEL (Phase 12 stage runs, bed 698 C feeders trip).');
+  console.log((bad ? 'FAIL' : 'PASS') + ' phase14-mft-causes: ' + bad + ' failed');
+  process.exit(bad ? 1 : 0);
+})();
