@@ -16,3 +16,8 @@
 - Dagdag sa `tests/scenarios/phase14-mft-causes.cjs`: furnace temp inadequate for coal (ABC-027 AI0832 ~ 0866 hawak sa 650 C: MFT sa 47.5 s, first out "FURNACE TEMP. INADQUATE FOR COAL FIRING", baybay ng drawing), emergency trip P.B. (OPC) (DITL-03F rows 25 / 26 N.C. bukas: 1 s), all FAB stopped (FAB A field trip + FAB B trip contact: DITL-03B 60 SEC. ON DELAY, MFT sa ~62 s). Bawat case may sariling hintay (wait) ayon sa timer ng drawing.
 - Cold stage 2 (`tests/scenarios/phase12-cold/2-coal-vacuum-bypass.cjs` mula cold-coal-permit-40ksc) sa bagong kabit ng DITL-03H: tapos (AT 123), walang MFT.
 - Natitira: cyclone outlet H.H. (no RH steam): nakakabit, hindi pa nasubok.
+
+## Turbine trips 20 / 23 (2026-12-11)
+
+- Dagdag sa `tests/scenarios/phase14-ibd-trips.cjs`: HP inlet / exhaust DP (TA-21, PT-CR1006 ABC-019 AI0529 hawak sa 5 kg/cm2: trip sa 1.5 s), HP exhaust pressure very high (TA-22, 46 kg/cm2 g > 44.9: 1.5 s), TCS major trouble at turbine shutdown command (TA-9 input 20 / 18 hawak sa AN.turbine('fault'): 1 s). Lahat tama ang first out.
+- Hindi pa: thrust bearing front / rear (walang model ng rotor position), back-up overspeed (sa overspeed test mode lang, tinatanggihan sa 150 MW na sarado ang 52G).
