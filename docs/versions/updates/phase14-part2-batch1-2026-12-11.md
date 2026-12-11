@@ -25,3 +25,6 @@ Turbine trips: bagong `tests/scenarios/phase14-ibd-trips.cjs`, bawat trip input 
 
 Sea water / make-up / closed cooling / sampling: TAMA. Ang `tests/regress/hx_values.js` (Checks) ay walang NOVAL sa sea-water, makeup-cooling, sampling at compressed-air pages: bawat value box ay may value sa 150 MW. Part 2 TAMA 16; kabuuan 32 pasado, 25 natitira.
 
+
+Feedwater, BFWPs, HP heaters: TAMA. Part 1 final feedwater pasado; `tests/regress/feedwater.js` 2026-12-11 ALL PASS (BFWP-A sa KSB curve, B auto start). Part 2 TAMA 17; kabuuan 33, natitira 24.
+

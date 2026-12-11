@@ -17,9 +17,9 @@ Inaprubahan ng user: **GO LIST, 2026-11-24 06:06 PHT** (GO FINISH LINE 2026-11-2
 ## Bilang (2026-12-11 2:30 PM PHT, kumpleto-planta batch 1; process 2026-12-07 mula sa sweep at sukat sa main; bagong paraan, RULES.md 3.12)
 
 - Part 1 (process): 24 na item. **16 pasado, 8 bukas (2026-12-07: sweep 22/22 + Part 1 sa main; bed temp sa 45 MW, mga kinuwentang target sa 45 MW, 8 oras na steady).** Ang hangin, O2, SH spray, furnace gas out at APH gas in ay hinuhusgahan sa hangin ng DCS (rule 6), gaya ng sweep.
-- Part 2 (kumpleto): 32 na item (21 + 11 ANS-3.5, idinagdag ng user 2026-11-25 8:43 PM). Pasado (TAMA): 16 (ABC at DITL sheets; HMI pages, Starting points at Sea water / cooling 2026-12-11; Bilis 135 ~ 144 FPS, sukat ni Rosé; Gamit ng instructor, Phase 13 2026-11-27; 10 item ng Phase 12 2026-12-07: turbine trip, MFT, BFWP trip, fan trips, load rejection, runback, malfunctions, steady, real time, repeatability). Natitira: 16. May usad: I/O UNLINKED 0; alarms 717 / 717 nakatala, 25 nakatayo sa 150 MW; turbine trips 16 / 23.
+- Part 2 (kumpleto): 32 na item (21 + 11 ANS-3.5, idinagdag ng user 2026-11-25 8:43 PM). Pasado (TAMA): 17 (ABC at DITL sheets; HMI pages, Starting points, Sea water / cooling at Feedwater 2026-12-11; Bilis 135 ~ 144 FPS, sukat ni Rosé; Gamit ng instructor, Phase 13 2026-11-27; 10 item ng Phase 12 2026-12-07: turbine trip, MFT, BFWP trip, fan trips, load rejection, runback, malfunctions, steady, real time, repeatability). Natitira: 15. May usad: I/O UNLINKED 0; alarms 717 / 717 nakatala, 25 nakatayo sa 150 MW; turbine trips 16 / 23.
 - Part 3 (live run): 1 item. Natitira: 1 (ang user ang nagpapasya kung kailan).
-- **Kabuuan: 32 pasado, 25 natitira.**
+- **Kabuuan: 33 pasado, 24 natitira.**
 
 ## Part 1 · Process bawat load
 
@@ -70,7 +70,7 @@ TAMA = nasa app at may patunay; MAY = nasa app, hindi pa nasusuri ang galaw; KUL
 | Fans, air, flue gas, air heater, ESP | Fan curves (Cheng Chen), FHI P5 | KULANG (ESP walang signal; fan motor temp) | Fan flow at current sa fan curve; ESP sa I/O list |
 | Diesel oil, burners, purge, MFT | M&S BMS 1612 13-4-105, DITL-02 / 03 / 07 | KULANG (58 burner / purge signal walang kabit) | Bawat MFT input ng DITL-03A nagti-trip; purge 300 s |
 | **Tubig at steam cycle** | | | |
-| Feedwater, BFWPs, HP heaters | P&ID, heat balance, pump data | KULANG (HP heater No.2 drain; 42 tag) | Part 1 FW temperature; pump curve |
+| Feedwater, BFWPs, HP heaters | P&ID, heat balance, pump data | TAMA (2026-12-11): Part 1 final feedwater °C pasado sa 45 / 90 / 150 MW; BFWP sa KSB curve Q43446D (`tests/regress/feedwater.js`: 507 m3/h, PT-FW1011 172.9 vs 173.0 ng data sheet, 298.1 A vs motor law 298.5, strainer DP 0.081; trip ng A = auto start ng B, walang boiler trip) | Part 1 FW temperature; pump curve |
 | Condensate, LP heaters, deaerator, hotwell | P&ID, K2MC3A-100, heat balance | KULANG (J6 hotwell; CEP auto; 23 tag) | Level stable sa load change |
 | Extraction, aux steam, gland, vacuum | Heat balance, P&ID | KULANG (extraction ±3 % hindi pa sukat) | Extraction pressures sa heat balance ±3 % |
 | Sea water, make-up, closed cooling, air compressors, sampling | P&ID, vendor data | TAMA (2026-12-11): bawat value box ng pages na sea water, makeup / closed cooling, sampling at compressed air ay may value sa 150 MW (`tests/regress/hx_values.js` sa Checks: walang NOVAL sa apat na page; ang industrial water lang ang may 6, ibang row); SWP trip naayos at may test; I/O UNLINKED 0; air compressor / dryer LABAS (SCOPE 4) | Bawat pump at valve sa page, may value |
