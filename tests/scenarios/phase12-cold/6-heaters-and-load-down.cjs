@@ -44,6 +44,11 @@ log('RH temperature', await rhAuto());
    if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ')); break; }
    const u = await U(); u.m = m; if (u.st !== 'load') { console.log('turbine left load at minute ' + m + ': ' + u.st + ' ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip))); break; }
    lmax = Math.max(lmax, Math.abs(await lvl()));
+   /* Phase 14 ACCEPTANCE Part 2 Condensate (record only, no pass rule here): the hotwell and deaerator levels (AN_CYC.levels, mm) and any
+      level alarm of the condenser / hotwell / deaerator standing in the alarm list (AN.laneAlm) through the heaters and the load change */
+   { const q = await H.page.evaluate(() => { const v = AN_CYC.levels(), a = (AN.laneAlm ? [...AN.laneAlm(new Map())] : []).map(x => String((x[1] && x[1].nm) || x[0])).filter(t => /HOTWELL|DEAERATOR.*LEVEL|CONDENSER.*LEVEL|STORAGE TANK.*LEVEL/i.test(t)); return { hw: v.hw, da: v.da, a }; });
+     H.cd = H.cd || { hw: [1e9, -1e9], da: [1e9, -1e9], a: new Set() }; H.cd.hw = [Math.min(H.cd.hw[0], q.hw), Math.max(H.cd.hw[1], q.hw)]; H.cd.da = [Math.min(H.cd.da[0], q.da), Math.max(H.cd.da[1], q.da)]; q.a.forEach(t => H.cd.a.add('m' + m + ' ' + phase + ' ' + t));
+     if (m % 10 === 0) log('m' + m, 'levels hotwell ' + (+q.hw).toFixed(0) + ' DA ' + (+q.da).toFixed(0) + ' mm' + (q.a.length ? ' ALARM ' + q.a.join('; ') : '')); }
    /* heaters: one MOV every 5 min */
    const k = Math.floor((m - 1) / 5); if ((m - 1) % 5 === 0 && k < movs.length) log('m' + m, movs[k], await movOpen(movs[k]), await heat());
    /* coal by hand while FIC-CM is MANUAL (the HIGH MONITOR); R again once the feeder demand is below it, then the masters A */
@@ -68,6 +73,7 @@ log('RH temperature', await rhAuto());
    if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; pLo = Math.min(pLo, u.Pms); pHi = Math.max(pHi, u.Pms); if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
    if (m % 10 === 0) await say('m' + m + ' ' + phase + ' ' + (await heat()) + (process.env.VB ? ' ' + (await modes()) : ''));
  }
+ if (H.cd) console.log('CONDENSATE hotwell ' + H.cd.hw.map(x => x.toFixed(0)).join(' ~ ') + ' mm, deaerator ' + H.cd.da.map(x => x.toFixed(0)).join(' ~ ') + ' mm, level alarms: ' + ([...H.cd.a].slice(0, 20).join(' | ') || 'none'));
  const ok = (from === 'd45' || (coalAt150 != null && n90 >= 30)) && n45 >= 30 && lmax < 150;
  console.log((ok ? 'PASS' : 'FAIL') + ' coal at 150 MW with heaters ' + (coalAt150 == null ? '-' : coalAt150.toFixed(1)) + ' T/H, 90 MW ' + n90 + ' min, 45 MW ' + n45 + ' min (MSP ' + pLo.toFixed(1) + ' ~ ' + pHi.toFixed(1) + '), drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
  await H.browser.close(); process.exit(ok ? 0 : 1); })();
