@@ -12,7 +12,7 @@
   {"key": "Tcr", "row": "Cold reheat", "label": "Cold reheat temperature C", "t": [328.8, 358.1, 370.2], "tol": 5, "kind": "a", "src": "HB PPE-14-0725"},
   {"key": "HRHf", "row": "Hot reheat", "label": "Hot reheat flow T/H", "t": [134.8, 243.1, 400.9], "tol": 3, "kind": "p", "src": "HB PPE-14-0725"},
   {"key": "Prh", "row": "Hot reheat", "label": "Hot reheat pressure ata", "t": [11.51, 21.13, 34.77], "tol": 1, "kind": "a", "src": "HB PPE-14-0725"},
-  {"key": "Thr", "row": "Hot reheat", "label": "Hot reheat temperature at the turbine C", "t": [505, 538, 538], "tol": 5, "kind": "a", "src": "HB PPE-14-0725", "measured": false},
+  {"key": "Thr", "row": "Hot reheat", "label": "Hot reheat temperature at the turbine C", "t": [505, 538, 538], "tol": 5, "kind": "a", "src": "HB PPE-14-0725"},
   {"key": "RHT", "row": "RH outlet temperature", "label": "RH outlet temperature C", "t": [488, 541, 541], "tol": 5, "kind": "a", "src": "FHI Fig 6, Tab 3; 45 MW logic SV ABC-020 S2-LN6"},
   {"key": "tEco", "row": "Economizer outlet water", "label": "Economizer outlet water C", "t": [null, null, 303], "tol": 3, "kind": "a", "src": "FHI Tab 3"},
   {"key": "Tfw", "row": "Final feedwater", "label": "Final feedwater C", "t": [188.6, 218.0, 245.4], "tol": 3, "kind": "a", "src": "HB PPE-14-0725, FHI Tab 3"},
