@@ -187,6 +187,27 @@ FIELD.add(lane, [
   { stn: 2, an: 1, tag: 'PT-SB1042', sheet: 'DITL-80K', row: 17, v: U => (U.sbA ? U.sbA.p42 : NaN), rel: 'U.sbA.p42 (unit.js AN_SB.aph)', src: 'DITL-80K row 17; IO list stn 2 AI0550' }
 ]);
 
+/* 5b. DITL-03H (MFT causes, Phase 14 Part 2 2026-12-11): the LOCAL analog rows of the sheet had no value source (s.avw empty, the row
+   default 277.5 C / 267.5 C / 15 % / 7.5 % only), so REHEATER OUTLET HEADER TEMP. H.H. (> 568 C, rows 10 / 11) and CYCLONE OUTLET GAS
+   TEMP. H.H. (NO REHEATER STEAM) (> 535 C, rows 13 ~ 16, with the bypass positions rows 17 / 23 < 5 %) could never act. One signal per
+   tag (CLAUDE.md rule 1): each row reads the transmitter the I/O list names, the same value as the ABC AI block / HMI:
+   - TT-HR1002-1 / -2 STN102 AI0867 / AI0899 (ABC-019, HMI TIHR10021 / 10022)
+   - TT-FG1095-A / -B STN101 AI0660 / AI0661 and TT-FG1096-A / -B AI0676 / AI0677: the gas leaving cyclone A / B (unit.js U.gCy, the
+     value of the field rows TT-FG1096-A / B in field/boiler.js)
+   - ZT-MS1020 STN102 AI0384 and ZT-HR1010 STN102 AI0385: the HP / LP turbine bypass valve positions. No AI block of the ABC sheets
+     carries them, so the rows read the valve travel of the plant model: U.hpbO (PCV-MS1020, the same value as ZSC-MS1020 in plantsw.js)
+     and U.vp.lpb (PCV-HR1010, turbine.js anVlvStroke) */
+FIELD.add(lane, [
+  { stn: 2, an: 1, tag: 'TT-HR1002-1', sheet: 'DITL-03H', row: 10, v: (U, X) => X.ai('2|AI0867'), rel: 'RH outlet header (ABC-019 AI0867)', src: 'DITL-03H row 10; IO list STN102 AI0867' },
+  { stn: 2, an: 1, tag: 'TT-HR1002-2', sheet: 'DITL-03H', row: 11, v: (U, X) => X.ai('2|AI0899'), rel: 'RH outlet header (ABC-019 AI0899)', src: 'DITL-03H row 11; IO list STN102 AI0899' },
+  ...[['TT-FG1095-A', 13, 0, 'AI0660'], ['TT-FG1096-A', 14, 0, 'AI0676'], ['TT-FG1095-B', 15, 1, 'AI0661'], ['TT-FG1096-B', 16, 1, 'AI0677']].map(([tag, row, i, ai]) => ({
+    stn: 1, an: 1, tag, sheet: 'DITL-03H', row, v: U => (U.gCy ? U.gCy[i] : NaN), rel: 'gas leaving cyclone ' + 'AB'[i] + ' (unit.js U.gCy[' + i + '])',
+    src: 'DITL-03H row ' + row + '; IO list STN101 ' + ai
+  })),
+  { stn: 2, an: 1, tag: 'ZT-MS1020', sheet: 'DITL-03H', row: 17, v: U => U.hpbO, rel: 'HP bypass PCV-MS1020 travel (unit.js U.hpbO)', src: 'DITL-03H row 17; IO list STN102 AI0384' },
+  { stn: 2, an: 1, tag: 'ZT-HR1010', sheet: 'DITL-03H', row: 23, v: U => (U.vp ? U.vp.lpb : NaN), rel: 'LP bypass PCV-HR1010 travel (unit.js U.vp.lpb)', src: 'DITL-03H row 23; IO list STN102 AI0385' }
+]);
+
 /* 6. DITL-LS230 rows 6 / 9 INT. REGISTER 2.5 / 0.5 kg/cm2: fixed compare constants of the limestone logic (the Y input of the X / Y compare
    against PT-LM1812: X >= 2.5 = M.1838 CONV. PRESS. HIGH LIMIT, X <= 0.5 = M.1839 CONV. PRESS. LOW LIMIT; sheet 230 rows 4 ~ 9, symbol
    key sheet 250, YUA C14). Plant sheet set points, not a model value */

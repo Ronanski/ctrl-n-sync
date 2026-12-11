@@ -127,10 +127,50 @@ const first = U => U.tc && U.tc.ib && U.tc.ib.first;
       ok(first(U) === 'MAIN STEAM TEMP. VERY LOW TRIP', 'mst-low: first out ' + first(U));
     }
   }
+  /* HP TURBINE INLET / EXHAUST DIFF. PRESS. (TA-21, the line of TCS_DP on the first stage pressure PT-ST1001 ABC-052 AI0883) and HP
+     TURBINE EXHAUST STEAM PRESS. VERY HIGH (TA-22, 2/3 >= 44.9 kg/cm2 g): both read the cold reheat pressure PT-CR1006 (ABC-019 AI0529,
+     tcs-trip.js tcsCrp). Its AI input is held: the model value for 10 s (no trip), then 5 kg/cm2 (the difference far over the line) or
+     46 kg/cm2 g (over 44.9) */
+  for (const [nm, x, fo] of [
+    ['hp-dp', 5, 'HP TURBINE INLET/EXHAUST STEAM DIFF. PRESS. VERY HIGH TRIP'],
+    ['hp-exh-p', 46, 'HP TURBINE EXHAUST STEAM PRESS. VERY HIGH TRIP']
+  ]) {
+    if (want.length && !want.includes(nm)) continue;
+    const E = await fresh(),
+      U = E.AN.unit,
+      S = E.AN.sheets.find(q => q.name === 'ABC-019').S,
+      v = { x: null };
+    for (const b of S.blk.filter(z => z.k === 'AI' && z.o && /AI0529$/.test((E.AN.nm(S, z.o[0]) || '').trim()))) {
+      const st = S.rt.st[b.id];
+      let r = st.val;
+      Object.defineProperty(st, 'val', { get: () => (v.x == null ? r : v.x), set: y => (r = y), configurable: true });
+    }
+    E.step(20);
+    ok(!(U.tc && U.tc.trip), nm + ': cold reheat pressure of the model for 10 s, no trip');
+    v.x = x;
+    const t = tripAt(E, 20);
+    ok(t <= 4, nm + ': PT-CR1006 ' + x + ' kg/cm2 g trips at ' + t + ' s');
+    ok(first(U) === fo, nm + ': first out ' + first(U));
+  }
+  /* TCS MAJOR TROUBLE (TA-9 input 20) and TURBINE SHUTDOWN COMMAND (input 18, the ATS SHUT-DOWN step): no plant value makes them; the input
+     is held as the instructor's field fault does (AN.turbine('fault', { id, net, on }), tcs-trip.js tcsTripFault) */
+  for (const [nm, net, fo] of [
+    ['major-trouble', 20, 'TCS MAJOR TROUBLE'],
+    ['shutdown', 18, 'TURBINE SHUTDOWN COMMAND']
+  ]) {
+    if (want.length && !want.includes(nm)) continue;
+    const E = await fresh(),
+      U = E.AN.unit;
+    E.step(20);
+    ok(!(U.tc && U.tc.trip), nm + ': 10 s at 150 MW, no trip');
+    E.AN.turbine('fault', { id: 'TA-9', net, on: 1 });
+    const t = tripAt(E, 20);
+    ok(t <= 2, nm + ': TA-9 input ' + net + ' held trips at ' + t + ' s');
+    ok(first(U) === fo, nm + ': first out ' + first(U));
+  }
   console.log(
     'NOT DRIVEN (no model value): THRUST BEARING FAILURE FRONT / REAR (TA-12 rotor position ZE-STn003: no model, Phase 9 NO-SOURCE); ' +
-      'HP INLET / EXHAUST DIFF. PRESS., HP EXHAUST PRESS. VERY HIGH (TA-21 / TA-19: the first stage and HP exhaust pressures are the steam path, ' +
-      'not one held value); BACK-UP OVERSPEED (only in the over speed test mode); TURBINE SHUTDOWN COMMAND, TCS MAJOR TROUBLE. ' +
+      'BACK-UP OVERSPEED (only in the over speed test mode). ' +
       'Covered elsewhere: NO.1 vibration and vacuum (tests/lanes/model/turbine-scenarios.cjs), BOILER MFT 1 / 2 (tests/scenarios/phase12-trips.cjs mft)'
   );
   console.log((bad ? 'FAIL' : 'PASS') + ' phase14-ibd-trips: ' + bad + ' failed');
