@@ -42,3 +42,9 @@ MFT: bagong `tests/scenarios/phase14-mft-causes.cjs` (drum H.H. / L.L., furnace 
 ## Extraction pressures (2026-12-11)
 
 - Part 1 run (settle 60 min, window 30 min), `tools/accept/results/part1-2026-12-11-extraction.md`: Px6/Px5/DA/Px3/Px2/Px1 laban sa HB cases 1/4/7. 45 MW max +2.3 %, 90 MW +1.0 %, 150 MW +0.6 %: lahat sa ±3 %. Part 2 Extraction row = TAMA. Kabuuan 34 pasado / 23 natitira.
+
+## MFT causes 17 / 18 (2026-12-11)
+
+- Dagdag sa `tests/scenarios/phase14-mft-causes.cjs`: furnace temp inadequate for coal (ABC-027 AI0832 ~ 0866 hawak sa 650 C: MFT sa 47.5 s, first out "FURNACE TEMP. INADQUATE FOR COAL FIRING", baybay ng drawing), emergency trip P.B. (OPC) (DITL-03F rows 25 / 26 N.C. bukas: 1 s), all FAB stopped (FAB A field trip + FAB B trip contact: DITL-03B 60 SEC. ON DELAY, MFT sa ~62 s). Bawat case may sariling hintay (wait) ayon sa timer ng drawing.
+- Cold stage 2 (`tests/scenarios/phase12-cold/2-coal-vacuum-bypass.cjs` mula cold-coal-permit-40ksc) sa bagong kabit ng DITL-03H: tapos (AT 123), walang MFT.
+- Natitira: cyclone outlet H.H. (no RH steam): nakakabit, hindi pa nasubok.

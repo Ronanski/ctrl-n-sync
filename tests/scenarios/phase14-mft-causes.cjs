@@ -70,12 +70,20 @@ const CASES = [
   ['pa-ll', E => holdAI(E.AN, null, ['AI0484']), null, 0, /PRIMARY AIR FLOW L\.L\./],
   /* RH outlet header TT-HR1002-1 / -2 (I/O list STN102 AI0867 / AI0899): DITL-03H rows 10 / 11 (field/ditl.js 5b) > 568 C = REHEATER OUTLET HEADER TEMP. H.H. (MFT) */
   ['rh-hh', E => holdAI(E.AN, null, ['AI0867', 'AI0899'], 2), null, 580, /REHEATER OUTLET HEADER TEMP\. H\.H\./],
+  /* furnace lower layer temperature (ABC-027 AI0832 ~ AI0866, the comparator > 700 C = M.3339 FURNACE LOWER LAYER UNDER TEMP. ADEQUATE FOR
+     COAL FIRING, DITL-03F row 16) under 700 C (the ABC-027 bit falls 40 ~ 60 s after the temperature, so the case waits up to 120 s) with coal in and no start-up burner in service = FURNACE TEMP. INADEQUATE FOR COAL FIRING */
+  ['furnace-temp', E => holdAI(E.AN, 'ABC-027', ['AI0832', 'AI0833', 'AI0834', 'AI0835', 'AI0836', 'AI0837', 'AI0864', 'AI0865', 'AI0866']), null, 650, /FURNACE TEMP\. INADE?QUATE/, 120],
+  /* the field emergency trip push buttons (OPC) BOILER EMERGENCY TRIP P.B.(1) / (2) (N.C.), DITL-03F rows 25 / 26: pressed = the contact opens */
+  ['opc-pb', E => v => { if (v) for (const r of [24, 25]) E.js(`H.sh('DITL-03F').sig['${r}:S'] = false`); }, null, 1, /EMERGENCY TRIP P\.B\. ON \(OPC\)/],
+  /* both FA blowers stopped: FAB A trips in the field (mt.faa, MIT-F1055A) and the trip contact of the standby FAB B (DITL-28A #B row 4
+     I.0367 FAB B TRIP) keeps B from its auto start; DITL-03B: FAB A STOPPED AND FAB B STOPPED, 60 SEC. ON DELAY = ALL FAB STOPPED */
+  ['fab-all', E => v => { if (v) { E.js(`WORLD.ftrip('mt.faa', true)`); E.js(`H.sh('DITL-28A #B').sig['3:S'] = true`); } }, null, 1, /ALL FAB STOPPED/, 90],
   /* loss of instrument air: the compressor headers A / B (PT-IA0706-A / B) and the unit 1 header (PT-IA1706) together, unit.js AN_AIR */
   ['inst-air', holdU(['iaPA', 'iaPB', 'iaPU']), 5.5, 2.5, /INSTRUMENT AIR PRESSURE L\.L\./]
 ];
 const want = process.argv.slice(2);
 (async () => {
-  for (const [nm, mk, normal, past, re] of CASES) {
+  for (const [nm, mk, normal, past, re, wait = 10] of CASES) {
     if (want.length && !want.includes(nm)) continue;
     const E = load();
     await E.start('150');
@@ -88,12 +96,12 @@ const want = process.argv.slice(2);
     ok(mft() === 0, nm + ': ' + (normal == null ? 'the model value' : normal) + ' for 10 s, no MFT');
     set(past);
     let t = NaN;
-    for (let i = 1; i <= 20 && isNaN(t); i++) {
+    for (let i = 1; i <= wait * 2 && isNaN(t); i++) {
       E.step(1);
       if (mft() === 1) t = i / 2;
     }
     const fo = JSON.parse(E.js('JSON.stringify(H.fo())'));
-    ok(t <= 10, nm + ': ' + past + ' gives the MFT at ' + t + ' s');
+    ok(t <= wait, nm + ': ' + past + ' gives the MFT at ' + t + ' s');
     ok(fo.length === 1 && re.test(fo[0]), nm + ': first out ' + (fo.join(', ') || 'none'));
   }
   console.log('Covered elsewhere: IDF / PAF / SAF STOPPED, BOILER EMERGENCY TRIP P.B. (CRT), TURBINE TRIP (tests/scenarios/phase12-trips.cjs), DRUM LEVEL L.L. by a transmitter fault (phase12-faults.cjs), LOSS OF ALL FUEL (Phase 12 stage runs, bed 698 C feeders trip).');
