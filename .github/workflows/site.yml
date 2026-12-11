@@ -8,12 +8,14 @@ on:
   workflow_run: { workflows: [Checks], types: [completed] }
   workflow_dispatch: # by hand (after a GO STABLE release: the Stable page takes the new tag at once)
 permissions: { contents: read, pages: write, id-token: write }
+# Two jobs, as in GitHub's own Pages workflow: build uploads the page, deploy publishes it.
+# One job did both, and deploy-pages asked for the artifact half a second after the upload: about 1 run in 5 got
+# "No artifacts named github-pages were found" (the artifact list was not up to date yet) or "Deployment failed, try again later".
+# The deploy job starts on a new runner after the build job ends, and tries once more after 30 s when the first try fails.
 jobs:
-  deploy:
+  build:
     if: (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')) && !github.event.repository.private
-    concurrency: { group: pages, cancel-in-progress: false }
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, path: beta, fetch-depth: 0 }
@@ -45,5 +47,18 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
+  deploy:
+    needs: build
+    concurrency: { group: pages, cancel-in-progress: false }
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url || steps.d2.outputs.page_url }}' }
+    steps:
       - id: d
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before the second try
+        if: steps.d.outcome == 'failure'
+        run: sleep 30
+      - id: d2
+        if: steps.d.outcome == 'failure'
         uses: actions/deploy-pages@v4
