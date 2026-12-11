@@ -22,3 +22,6 @@ Ang 25 nakatayong alarm, isa-isa: `tools/accept/results/standing-150-2026-12-11.
 Part 1 tool: binabasa na rin ang extraction pressures (U.tbS.P: No.6, No.5, deaerator, No.3 / 2 / 1) para sa Part 2 row "Extraction"; hindi pa hinuhusgahan.
 
 Turbine trips: bagong `tests/scenarios/phase14-ibd-trips.cjs`, bawat trip input ng IBD TA-9 na may value sa model, mula 150 MW, isang bagong planta bawat kaso: normal na gilid ng OFF 10 s = walang trip; lampas ON = trip at tamang first out. 13 kaso PASS (kasama ang 2 sa turbine-scenarios at MFT sa phase12-trips: 16 / 23). Ang ON / OFF ay binabasa mula sa CMP ng IBD sheet sa app.
+
+Sea water / make-up / closed cooling / sampling: TAMA. Ang `tests/regress/hx_values.js` (Checks) ay walang NOVAL sa sea-water, makeup-cooling, sampling at compressed-air pages: bawat value box ay may value sa 150 MW. Part 2 TAMA 16; kabuuan 32 pasado, 25 natitira.
+
