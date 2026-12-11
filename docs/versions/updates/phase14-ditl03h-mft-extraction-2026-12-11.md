@@ -21,3 +21,8 @@
 
 - Dagdag sa `tests/scenarios/phase14-ibd-trips.cjs`: HP inlet / exhaust DP (TA-21, PT-CR1006 ABC-019 AI0529 hawak sa 5 kg/cm2: trip sa 1.5 s), HP exhaust pressure very high (TA-22, 46 kg/cm2 g > 44.9: 1.5 s), TCS major trouble at turbine shutdown command (TA-9 input 20 / 18 hawak sa AN.turbine('fault'): 1 s). Lahat tama ang first out.
 - Hindi pa: thrust bearing front / rear (walang model ng rotor position), back-up overspeed (sa overspeed test mode lang, tinatanggihan sa 150 MW na sarado ang 52G).
+
+## Fans sa fan curve (2026-12-11)
+
+- Bagong `tools/accept/fans.cjs` (browser, mula sa saves sa 45 / 90 / 150 MW, 2 min run): PAF / SAF sa ilalim ng full-open curve ng Cheng Chen (anFdCrv sa node vm), current sa ilalim ng rated ng TECO motor; IDF coupling speed sa 350 ~ 1,145 rpm; FA blower sa loob ng chart at current sa pagitan ng L.L. 24.6 at FLA 49.4 A. 24 / 24 PASS (`tools/accept/results/fans-2026-12-11.md`).
+- ESP: iisang DCS I/O point (PT-FG1134, STN101 AI0163). Part 2 Fans row = TAMA; Kabuuan 35 pasado / 22 natitira.
