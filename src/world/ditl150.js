@@ -645,11 +645,11 @@
       }
       /* 3.2.0 P1 #3 / #4: the eight valves of DITL-38 (one drawing, src/world/world.js W.MCV). On load the turbine takes its steam
          through the main steam stop MOV MV-MS1391 and the feedwater flows through the discharge MOVs of the pumps (BFWP-A in service, BFWP-B standby in AUTO: its discharge open so that the auto start feeds at once); the warming bypass
-         MV-MS1392, the filling bypasses MV-FW1391 / 1392, the mass blowdown MV-BD1001 and the continuous blowdown MV-BD1002 are shut
-         (design: HB PPE-14-0725 case 1 has no make-up, so no blowdown leaves the cycle at 150 MW; the 15 T/H of MB-019 item 22 is the
-         sizing flow of the CBD line). Before 2026-11-28 MV-BD1002 was 100 % open (14.8 T/H) */
+         MV-MS1392, the filling bypasses MV-FW1391 / 1392 and the mass blowdown MV-BD1001 are shut. The continuous blowdown MV-BD1002 is
+         100 % open: mass balance K1AU3-MB-019 item 22 = 15 T/H continuous blowdown at 150 MW (user 2026-12-11 "Ibalik ang 15 T/H (MB-019)";
+         2026-11-28 to 12-11 it was shut and the CBD flow was 0, which let the drum phosphate rise to the pH / conductivity alarms) */
       {
-        const OPEN = { 'MV-MS1391': 100, 'MV-FW1001': 100, 'MV-FW1002': 100 } /* open, %; the rest shut */;
+        const OPEN = { 'MV-MS1391': 100, 'MV-FW1001': 100, 'MV-FW1002': 100, 'MV-BD1002': 100 } /* open, %; the rest shut */;
         for (const s of ALL()) {
           const lbl = s._inst && s._inst.lbl;
           if (!lbl || !s.nl || !(s.nl.mv || []).length) continue;

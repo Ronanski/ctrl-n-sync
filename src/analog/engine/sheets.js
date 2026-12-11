@@ -266,6 +266,8 @@ function anResetAll() {
             else delete b.proc[f];
         }
         b.proc.integLoss = 0;
+        /* the open setting of the field blowdown valve (AN.blowdown(true)): the CBD design flow (plant.js AN_CBD_DESIGN, MB-019 item 22) */
+        if ((b.txt || [])[1] === 'LICBR1001' && typeof AN_CBD_DESIGN !== 'undefined') b.proc.integLoss0 = AN_CBD_DESIGN;
       }
     const v = AN.sv[sh.name];
     if (v && v.p)

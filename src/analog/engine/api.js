@@ -56,6 +56,7 @@ function anEngAPI() {
     tcsInit: h => (AN_UNIT.on ? tcsInit(AN_UNIT, h) : null),
     oilValve: anOilValve,
     blowdown: anBlowdown,
+    cbdDesign: () => AN_CBD_DESIGN /* plant.js, MB-019 item 22 */,
     field: anField,
     tsat: steamTsat,
     fieldState: () => Object.assign({}, AN_SRC.field),

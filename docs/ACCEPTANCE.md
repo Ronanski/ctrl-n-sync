@@ -16,10 +16,10 @@ Inaprubahan ng user: **GO LIST, 2026-11-24 06:06 PHT** (GO FINISH LINE 2026-11-2
 
 ## Bilang (2026-12-11 2:30 PM PHT, kumpleto-planta batch 1; process 2026-12-07 mula sa sweep at sukat sa main; bagong paraan, RULES.md 3.12)
 
-- Part 1 (process): 24 na item. **16 pasado, 8 bukas (2026-12-07: sweep 22/22 + Part 1 sa main; bed temp sa 45 MW, mga kinuwentang target sa 45 MW, 8 oras na steady).** Ang hangin, O2, SH spray, furnace gas out at APH gas in ay hinuhusgahan sa hangin ng DCS (rule 6), gaya ng sweep.
-- Part 2 (kumpleto): 32 na item (21 + 11 ANS-3.5, idinagdag ng user 2026-11-25 8:43 PM). Pasado (TAMA): 20 (ABC at DITL sheets; HMI pages, Starting points, Sea water / cooling, Feedwater, Extraction, Fans at Condensate 2026-12-11; Bilis 135 ~ 144 FPS, sukat ni Rosé; Gamit ng instructor, Phase 13 2026-11-27; 10 item ng Phase 12 2026-12-07: turbine trip, MFT, BFWP trip, fan trips, load rejection, runback, malfunctions, steady, real time, repeatability). Natitira: 12. May usad: I/O UNLINKED 0; alarms 717 / 717 nakatala, 25 nakatayo sa 150 MW; turbine trips 20 / 23.
+- Part 1 (process): 24 na item. **17 pasado, 7 bukas (2026-12-07: sweep 22/22 + Part 1 sa main; 2026-12-11: 8 oras na steady pasado; bukas pa ang bed temp at mga kinuwentang target sa 45 MW).** Ang hangin, O2, SH spray, furnace gas out at APH gas in ay hinuhusgahan sa hangin ng DCS (rule 6), gaya ng sweep.
+- Part 2 (kumpleto): 32 na item (21 + 11 ANS-3.5, idinagdag ng user 2026-11-25 8:43 PM). Pasado (TAMA): 20 (ABC at DITL sheets; HMI pages, Starting points, Sea water / cooling, Feedwater, Extraction, Fans at Condensate 2026-12-11; Bilis 135 ~ 144 FPS, sukat ni Rosé; Gamit ng instructor, Phase 13 2026-11-27; 10 item ng Phase 12 2026-12-07: turbine trip, MFT, BFWP trip, fan trips, load rejection, runback, malfunctions, steady, real time, repeatability). Natitira: 12. May usad: I/O UNLINKED 0; alarms 717 / 717 nakatala, 21 ~ 22 nakatayo sa 150 MW (2026-12-11, wala na ang drum pH / conductivity matapos ibalik ang blowdown 15 T/H); turbine trips 20 / 23.
 - Part 3 (live run): 1 item. Natitira: 1 (ang user ang nagpapasya kung kailan).
-- **Kabuuan: 36 pasado, 21 natitira.**
+- **Kabuuan: 37 pasado, 20 natitira.**
 
 ## Part 1 · Process bawat load
 
@@ -53,7 +53,7 @@ Steady na takbo, 30 min na walang ginagalaw, naka-AUTO ang lahat ng loop. 45 / 9
 | O2, % | 12.7 (kinuwenta, logic air) | 3.6 | 3.6 | ±0.5 | FHI Fig 7; 45 MW kinuwenta: stoichiometric 5.43 kg air / kg coal (Tab 2) sa hangin ng 40 %; parehong paraan sa 40 % = 9.0 laban sa Fig 7 8.8; 45 MW sa logic air 446: coal 32.3 × 5.43 = 175.4 T/H stoich, EA 2.543, O2 ≈ 20.95 × 1.543 / 2.543 = 12.7 (sa FHI air 365: 10.9) | pasado (DCS O2 demand, rule 6; sweep 2026-12-06 22/22 + Part 1 2026-12-07 sa main: 12.2 / 6.8 / 3.0) |
 | Boiler efficiency (LHV), % | 88.5 | 91 | 90.9 | ±1 | FHI Tab 3 sa 150 MW; 45 / 90 MW kinuwenta: parehong losses, iba ang excess air at exit gas | BUKAS: 90 / 150 MW pasado (91.6 / 90.1); 45 MW 91.2 hilaw, 89.2 kapag binawas ang init na inilalabas ng refractory (2.98 MW), hindi pa ito ang basa ng tool |
 | **Steady (lahat ng load)** | | | | | | |
-| Galaw sa 8 oras na walang ginagalaw | MW ±2 · MSP ±2 · drum level ±60 mm · MST ±6 °C · bed sa 850 ~ 900 °C | | | sa loob ng band | ISA-77.20; bands ng behaviour gate; bed FHI P2S4 (rule 8) | BUKAS: 6 oras sa 150 MW pasado (2026-12-07, tools/accept/steady-150.cjs: MW 0.00, MSP 0.02, drum 3.2 mm, MST 0.08 °C, bed 881.4 ~ 882.8, walang MFT); ang huling 2 oras ay hindi natapos (2 oras lang ang isang cloud run) |
+| Galaw sa 8 oras na walang ginagalaw | MW ±2 · MSP ±2 · drum level ±60 mm · MST ±6 °C · bed sa 850 ~ 900 °C | | | sa loob ng band | ISA-77.20; bands ng behaviour gate; bed FHI P2S4 (rule 8) | pasado (2026-12-11, buong 8 oras sa 150 MW, tools/accept/steady-150.cjs, `tools/accept/results/steady-8h-2026-12-11.md`): MW 0.02, MSP 0.02, drum 3.9 mm, MST 0.13 °C, bed 881.4 ~ 882.9 °C, walang MFT |
 
 Cold start-up (FHI Fig 1, 2): pagtaas ≤ 110 °C/h (pababa 83 °C/h); turbine roll ~6.0 h, sync ~7.0 h, full load ~12.5 h mula light-off. Cold shutdown: Fig 5. Turbine roll, soak at sync: TCE / TCA ATS criteria (heat soak Fig 1 / 2, hold timer Fig 3). Warm (8 ~ 56 h) at Hot (< 8 h): FHI Fig 3 / 4 (furnace 360 / 700 °C, SH 40 / 100 kg/cm² sa restart).
 
