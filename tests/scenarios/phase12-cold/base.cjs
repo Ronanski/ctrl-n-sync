@@ -56,9 +56,14 @@ module.exports = async (html, sp) => {
      COMMAND); a small dip shut burner A, and with PA 187 T/H < 200 (ABC-007 M.3131) the loss of the oil was an MFT. The operator keeps
      the SA header above 230 T/H (burner ignition air 14.36 T/H needs the header at its design 213 T/H, M&S 1612 13-4-73; same rule as
      the Warm / Hot light-off) and the PA above 230 T/H (over the 220 T/H LOW alarm M.3130) while any oil burner is in: +2 % a step
-     on a MAN station, a station in AUTO is left to its loop */
-  const airGuard = async () => { if (!(await page.evaluate(() => (AN.unit.oilF || 0) > 0.01))) return;
-    for (const t of ['FICFA1081', 'FICFA1071']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
+     on a MAN station, a station in AUTO is left to its loop.
+     Phase 14 (YUI 2026-12-12, Hot restart): the PA part only once coal is in. PRIMARY AIR FLOW L.L. (M.3131, DITL-03F) trips the boiler
+     only when the oil goes out (Cold stage 3 above; Hot light-off 2026-12-11 with PA 84 T/H on four oil burners: no MFT), and
+     OPERATOR_GUIDE 1.3 says after the light-off "bawasan ang hangin sa minimum". With PA held at 230 T/H on oil alone the bed of
+     the Hot restart stood at 651 C (oil 8 T/H, 100 min) and never reached the 700 C coal permit; with PA at its purge setting it reached
+     709 C in 22 min (hot-815 save, same code) */
+  const airGuard = async () => { const [oil, coal] = await page.evaluate(() => [(AN.unit.oilF || 0) > 0.01, (AN.unit.Fc || 0) > 0.1]); if (!oil) return;
+    for (const t of coal ? ['FICFA1081', 'FICFA1071'] : ['FICFA1081']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
       if (/MAN/.test(s) && pv < 230 && mv < 80) await T('man', t, Math.min(80, mv + 2)); } };
   return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };

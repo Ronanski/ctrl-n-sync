@@ -68,6 +68,10 @@
  H.hwg = 1;
  if (!(await runO('DITL-61A'))) { await rem('DITL-61A', 'CEP A'); await R(3); const m = await miss('DITL-61A'); await H.T('motor', 'DITL-61A', true); await R(30); console.log('CEP A', await runO('DITL-61A'), 'missing', m.join(', ') || 'none'); }
  await H.T('auto', 'LICCD1104'); await H.T('auto', 'LICCD1110A');
+ /* OPERATOR_GUIDE step 1 drum level: the start-up valve LICBR1001B only, FICFW1007 / LICBR1001A in MAN (M.0226), the main feedwater valve
+    shut until MSF > 60 T/H (OPERATOR_GUIDE 4.2). The Hot save holds LICBR1001A / FICFW1007 MAN 18.3 % from the 150 MW trip: at drum pressure it fed
+    ~200 T/H against 60 ~ 80 T/H of steam, the operator drain stood open and stage 2 (drain reset) ran to DRUM LEVEL H.H. in 60 s */
+ await H.T('man', 'LICBR1001A', 0); await R(5); await H.T('man', 'FICFW1007', 0) /* FICFW1007 MAN follows the LICBR1001A MV: both to 0 */;
  await H.T('auto', 'LICBR1001B', 0); H.fw = 1;
  await say('fans');
  /* the SH pass flue gas bias damper to the SH side (DITL-01 row 19 M.0507 >= 60 %): its MAN station HICHR1002B (ABC-020, TCV-FG1117,
