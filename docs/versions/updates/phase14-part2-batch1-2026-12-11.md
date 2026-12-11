@@ -38,3 +38,7 @@ MFT: bagong `tests/scenarios/phase14-mft-causes.cjs` (drum H.H. / L.L., furnace 
 - Ayos: `src/world/field/ditl.js` 5b (an: 1 rows): TT-HR1002 = ABC-019 AI0867/AI0899 (STN102); TT-FG1095/1096 = U.gCy (gas sa labas ng cyclone A/B); ZT-MS1020 = U.hpbO; ZT-HR1010 = U.vp.lpb.
 - 150 MW: RH 537.9 C, cyclone 902 C, bypass 0 %; walang MFT (tumatakbo ang turbine). Bagong standing alarm ayon sa drawing: CYCLONE OUTLET GAS TEMP. > 535 C (CRT).
 - Test: `tests/scenarios/phase14-mft-causes.cjs rh-hh` PASS (580 C = MFT sa 1 s, first out tama). MFT causes 14/18.
+
+## Extraction pressures (2026-12-11)
+
+- Part 1 run (settle 60 min, window 30 min), `tools/accept/results/part1-2026-12-11-extraction.md`: Px6/Px5/DA/Px3/Px2/Px1 laban sa HB cases 1/4/7. 45 MW max +2.3 %, 90 MW +1.0 %, 150 MW +0.6 %: lahat sa ±3 %. Part 2 Extraction row = TAMA. Kabuuan 34 pasado / 23 natitira.

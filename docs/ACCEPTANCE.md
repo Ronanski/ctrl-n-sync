@@ -17,9 +17,9 @@ Inaprubahan ng user: **GO LIST, 2026-11-24 06:06 PHT** (GO FINISH LINE 2026-11-2
 ## Bilang (2026-12-11 2:30 PM PHT, kumpleto-planta batch 1; process 2026-12-07 mula sa sweep at sukat sa main; bagong paraan, RULES.md 3.12)
 
 - Part 1 (process): 24 na item. **16 pasado, 8 bukas (2026-12-07: sweep 22/22 + Part 1 sa main; bed temp sa 45 MW, mga kinuwentang target sa 45 MW, 8 oras na steady).** Ang hangin, O2, SH spray, furnace gas out at APH gas in ay hinuhusgahan sa hangin ng DCS (rule 6), gaya ng sweep.
-- Part 2 (kumpleto): 32 na item (21 + 11 ANS-3.5, idinagdag ng user 2026-11-25 8:43 PM). Pasado (TAMA): 17 (ABC at DITL sheets; HMI pages, Starting points, Sea water / cooling at Feedwater 2026-12-11; Bilis 135 ~ 144 FPS, sukat ni Rosé; Gamit ng instructor, Phase 13 2026-11-27; 10 item ng Phase 12 2026-12-07: turbine trip, MFT, BFWP trip, fan trips, load rejection, runback, malfunctions, steady, real time, repeatability). Natitira: 15. May usad: I/O UNLINKED 0; alarms 717 / 717 nakatala, 25 nakatayo sa 150 MW; turbine trips 16 / 23.
+- Part 2 (kumpleto): 32 na item (21 + 11 ANS-3.5, idinagdag ng user 2026-11-25 8:43 PM). Pasado (TAMA): 18 (ABC at DITL sheets; HMI pages, Starting points, Sea water / cooling, Feedwater at Extraction 2026-12-11; Bilis 135 ~ 144 FPS, sukat ni Rosé; Gamit ng instructor, Phase 13 2026-11-27; 10 item ng Phase 12 2026-12-07: turbine trip, MFT, BFWP trip, fan trips, load rejection, runback, malfunctions, steady, real time, repeatability). Natitira: 14. May usad: I/O UNLINKED 0; alarms 717 / 717 nakatala, 25 nakatayo sa 150 MW; turbine trips 16 / 23.
 - Part 3 (live run): 1 item. Natitira: 1 (ang user ang nagpapasya kung kailan).
-- **Kabuuan: 33 pasado, 24 natitira.**
+- **Kabuuan: 34 pasado, 23 natitira.**
 
 ## Part 1 · Process bawat load
 
@@ -72,7 +72,7 @@ TAMA = nasa app at may patunay; MAY = nasa app, hindi pa nasusuri ang galaw; KUL
 | **Tubig at steam cycle** | | | |
 | Feedwater, BFWPs, HP heaters | P&ID, heat balance, pump data | TAMA (2026-12-11): Part 1 final feedwater °C pasado sa 45 / 90 / 150 MW; BFWP sa KSB curve Q43446D (`tests/regress/feedwater.js`: 507 m3/h, PT-FW1011 172.9 vs 173.0 ng data sheet, 298.1 A vs motor law 298.5, strainer DP 0.081; trip ng A = auto start ng B, walang boiler trip) | Part 1 FW temperature; pump curve |
 | Condensate, LP heaters, deaerator, hotwell | P&ID, K2MC3A-100, heat balance | KULANG (J6 hotwell; CEP auto; 23 tag) | Level stable sa load change |
-| Extraction, aux steam, gland, vacuum | Heat balance, P&ID | KULANG (extraction ±3 % hindi pa sukat) | Extraction pressures sa heat balance ±3 % |
+| Extraction, aux steam, gland, vacuum | Heat balance, P&ID | TAMA (2026-12-11): 18 / 18 extraction pressure sa HB ±3 % (Part 1 run, `tools/accept/part1.cjs` Px6 ~ Px1 = U.tbS.P): 45 MW pinakamalayo +2.3 % (No.2 LP 0.293 vs 0.286 ata), 90 MW +1.0 %, 150 MW +0.6 %; aux steam, gland at vacuum tumakbo nang walang trip sa Part 1 at sa steady runs | Extraction pressures sa heat balance ±3 % |
 | Sea water, make-up, closed cooling, air compressors, sampling | P&ID, vendor data | TAMA (2026-12-11): bawat value box ng pages na sea water, makeup / closed cooling, sampling at compressed air ay may value sa 150 MW (`tests/regress/hx_values.js` sa Checks: walang NOVAL sa apat na page; ang industrial water lang ang may 6, ibang row); SWP trip naayos at may test; I/O UNLINKED 0; air compressor / dryer LABAS (SCOPE 4) | Bawat pump at valve sa page, may value |
 | **Turbine at generator (TCS)** | | | |
 | TCS logic: speed, load, ATS, thermal stress | TCE / TCA sheets (499) | MAY (2026-12-11): 419 / 419 TCE / TCA sheet tumatakbo bilang logic at kumpleto sa drawing (`tce-complete.cjs`, Phase 6); ang ATS sequence (310SC90-775 page 12 ~ 28) ay nasa `src/analog/engine/tcs.js` pa, hindi pa sa sheets | Ang TCE / TCA sheets mismo ang tumatakbong logic |
