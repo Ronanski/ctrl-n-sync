@@ -16,3 +16,7 @@ Ang Estado ng Part 2 ay galing pa sa 2026-11-24. Binasa ulit sa main gamit ang m
 Bilang: Part 2 TAMA 13 -> 15; kabuuan 29 -> 31 pasado, 26 natitira.
 
 Bago: `tools/accept/standing-150.cjs [MIN] [out.json]` = listahan ng alarm line na nakatayo sa steady 150 MW (AN.laneAlm), bawat 10 min.
+
+Ang 25 nakatayong alarm, isa-isa: `tools/accept/results/standing-150-2026-12-11.md` (12 kagamitang patay sa 150 MW; 13 galing sa model, kasama ang nawalang continuous blowdown mula 2be63e6).
+
+Part 1 tool: binabasa na rin ang extraction pressures (U.tbS.P: No.6, No.5, deaerator, No.3 / 2 / 1) para sa Part 2 row "Extraction"; hindi pa hinuhusgahan.
