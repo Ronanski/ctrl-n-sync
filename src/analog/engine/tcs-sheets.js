@@ -166,15 +166,45 @@ function tcsShBind(p, U, c) {
       const k = key.replace(':', '.').replace(/\.[A-Z]+$/, '');
       x.st = sm.mot[k] || (sm.mot[k] = {});
     }
-  /* a new memory: the nets take the run states before any command goes to a motor (no time passes) */
+  /* a new memory: the nets take the run states before any command goes to a motor (no time passes). Phase 14 row 78: also a memory
+     from before the ATS move (a save of a plant on load whose sheets never took a target speed, tcsGovStale): its governor memories
+     are set from the plant (tcsGovSeed) and settle the same way */
+  const stale = own && tcsGovStale(p, U);
+  if (stale) for (let i = 0; i < 48; i++) {
+      tcsGovSeed(p, U);
+      tcsShSlow(p, window.TCE_RUN, U, TCS_SH.slow);
+    }
   if (!own) {
     tcsHwSeed(p, c); /* the start-up mode the plant holds (tcs-dcs.js) */
     /* the controllers are in service already: INITIAL (TCE050 tp002 / TCA100 tpA001, 10 s) is over */
-    for (let i = 0; i < 48; i++) tcsShSlow(p, window.TCE_RUN, U, TCS_SH.slow);
+    for (let i = 0; i < 48; i++) {
+      tcsGovSeed(p, U); /* a plant on load: the governor memories (tcs-dcs.js) */
+      tcsShSlow(p, window.TCE_RUN, U, TCS_SH.slow);
+    }
     tcsShFeed(p, U, c);
     for (let i = 0; i < 2; i++) for (const q of p.drv) window.TCE_RUN.scan(p, q, 0);
   }
   return sm;
+}
+/* Phase 14 row 78 (ATS move): the GOV SET and LLM SET of the CRT (AN.turbine('gov' | 'llm'), tcs.js tcsGovCmd) go into the sheets
+   through their CRT OPE INC/DEC macros (TCE196 004 LME025, TCE205 006 LME026, tce-run.js): in manual the operator holds SYNCHRO and the
+   set value SV-C is the target, so MANU = SYNCHRO and PERM, and OUT = SV-C - Z (Z = the set now), +-1 per scan, drives the integrator
+   (I 005 / I 102) to it. Out of manual both are released and the set follows X (the DCS target / the governor follow) */
+function tcsShSv(p, U) {
+  const tb = U && U.tb;
+  if (!tb) return;
+  const put = (sh, man, sv) => {
+    const a = p.idx.get('CRT:' + sh + '.crt.SYNCHRO'),
+      b = p.idx.get('CRT:' + sh + '.crt.SV-C');
+    if (a == null || b == null || !man || !isFinite(sv)) return;
+    p.v[a] = 1;
+    p.v[b] = sv;
+  };
+  put('TCE196', tb.govMan, (100 * tb.gov) / TCS_FD);
+  put('TCE205', tb.llmMan, (100 * tb.llmSv) / TCS_FD);
+  /* the TARGET LOAD of the TCS panel (tb.aim, MW) on the CRT INC/DEC macro of TCE194 (I 004, 0 .. 155.0 MW) while the unit is on load;
+     the sheet itself holds it (PERM A005: TRANSFER REGION COMPLETE(IP) and A015) and tracks GEN. MW in DCS CONTROL ON */
+  put('TCE194', tb.st === 'load', tb.aim);
 }
 /* a CRT push button of the program ('CRT:TCE300.b007.START', 'CRT:TCA501.TCA501_1_IYS'): '' or the reason */
 function tcsShPress(c, port, sec) {
@@ -210,12 +240,21 @@ function tcsSheets(U, c, dt) {
   const R = window.TCE_RUN,
     sm = tcsShBind(p, U, c),
     v = p.v,
+    stale = tcsGovStale(p, U),
     s = n => v[p.idx.get(n)] > 0.5;
+  /* Phase 14 row 78: the 52G closed on a sheet memory that never took the governor (tcsGovStale): its memories are set from the plant
+     and settle as at a bind (tcsShBind) */
+  if (stale)
+    for (let i = 0; i < 48; i++) {
+      tcsGovSeed(p, U);
+      tcsShSlow(p, R, U, TCS_SH.slow);
+    }
   /* the local panel started or stopped the purifier since the last step */
   if (tcsPur() !== !!sm.pur) tcsShMot(c, 'pur').on = tcsPur() ? 1 : 0;
   for (let n = Math.max(1, Math.ceil(dt / TCS_SH.slice - 1e-9)), h = dt / n; n > 0; n--) {
     tcsShFeed(p, U, c, h);
     for (const [i, q] of p.crt) v[i] = sm.pb[q] > 0 ? 1 : 0;
+    tcsShSv(p, U);
     for (const q of p.drv) for (q.acc += h; q.acc >= q.cyc - 1e-9; q.acc -= q.cyc) R.scan(p, q, q.cyc);
     tcsShSlow(p, R, U, h);
     for (const q in sm.pb) if (!((sm.pb[q] -= h) > 1e-9)) delete sm.pb[q];

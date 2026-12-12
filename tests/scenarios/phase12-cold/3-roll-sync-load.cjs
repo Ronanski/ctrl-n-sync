@@ -5,6 +5,13 @@
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
+ /* Phase 14 (YUI 2026-12-13, ATS load up on the TCS sheets at the TCS rate, TCA768A hot table 1 %/min below 22.5 MW; before the model went
+    5 %/min): from the 52G close the feedwater is the main valve by hand (OPERATOR_GUIDE 7.4: LICBR1001A M, FICFW1007.MV follows it,
+    start-up valve LICBR1001B M 0), moved +-3 % a step by the level and its trend. The steam meter does not see the HP bypass steam, so
+    FW = MSF is not the steam made; the single-element AUTO (FW 0 at +60 mm for 3 min with 140 T/H of steam) took the drum to L.L. */
+ const fw3 = async () => { const st = await H.page.evaluate(() => AN.unit.tb.st); if (st !== 'load' && st !== 'sync') return; const l = await lv();
+   if (!H.fw3) { H.fw3 = 1; H.noB = 1; H.amv = parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10; await H.T('man', 'FICFW1007', H.amv); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'LICBR1001B', 0); console.log('FW main valve by hand', H.amv, await H.g('FICFW1007')); }
+   const dl = l - (H.l0 ?? l); H.l0 = l; const d = Math.round(Math.max(-3, Math.min(3, -l / 40 - dl / 10))); if (d) { H.amv = Math.max(0, Math.min(100, H.amv + d)); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'FICFW1007', H.amv); } };
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
@@ -14,7 +21,7 @@
    const lp = H.lp ?? l; H.lp = l;
    if (H.noB) {} else if (l < -60 && l <= lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(5, (lp - l) / 5))); await H.T('man', 'LICBR1001B', H.mv); }
    else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); } };
- const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
+ const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); await fw3(); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
  const say = async w => console.log(w + ' ' + await H.st() + ' | lvl ' + (await lv()).toFixed(0) + ' drn ' + (H.op||0) + ' ' + await H.g('PICFG108') + ' | lv ' + JSON.stringify(await H.page.evaluate(() => { const y = AN_CYC.levels(); for (const k in y) y[k] = Math.round(y[k]); return y; })) + ' fwQp ' + (await H.page.evaluate(() => AN.unit.fwQp.toFixed(0))) + ' | coalOK ' + ((await H.ins('DITL-19')).match(/15:[^|]*=(\d)/) || [])[1]);
  const stop = async w => { console.log('MFT during ' + w + ': ' + await fo() + ' | TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + ' | ' + await H.st()); await H.browser.close(); process.exit(1); };
  await H.run(10); await H.page.evaluate(() => AN.field('lhd', 0));
@@ -65,6 +72,9 @@
    /* the windows hold until the ATS ACCELERATION step has started (A3 reads 1.71 again): run 4 rolled at minute 32, then the bed rule raised coal to
       24 T/H, MS went to 441 C and the ATS waited at 100 rpm for 100 min until HP EXHAUST STEAM TEMP. VERY HIGH tripped the turbine */
    else if (win && (mst > msHi || rht > rhHi) && cl > 5) cl -= 1; else if (win && rht < rhLo && mst < msHi && cl < 60 && m % 3 === 0) cl += 1; else if (!win && u.Tb < 720 && dTb <= 0 && cl < 60) cl += 1;
+   /* after the 52G close the HP bypass goes to REMOTE (SV = MSP + 2, closed) and the steam has only the CVs at the load up rate: the coal
+      follows the pressure (stage 4 rule, Fig 1), cut 2 x the rise when it rises > 0.5 kg/cm2 a minute or MSP > 125, +1 when it falls under 123 */
+   { const dp = u.Pms - (H.pp ?? u.Pms); H.pp = u.Pms; if (sync != null && (dp > 0.5 || u.Pms > 125)) cl = Math.max(5, cl - Math.max(1, 2 * dp)); else if (sync != null && dp < -0.5 && u.Pms < 123) cl = Math.min(60, cl + 1); }
    await H.T('man', 'FICCL1061A', cl);
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
    /* the start-up valve is given up only when LICBR1001A really took AUTO (Cold 2026-12-05: the A press stayed MANUAL 0 %, the start-up
