@@ -1413,7 +1413,8 @@ const AN_SW_V0 = {
                   UA = 36,430 kW/K at the design point (O&M: NTU = ln(8.65 / 3.05)); off the design point UA = A / (1 / h_w + R_wall
                   + R_rest), the series resistances of the tube (anCdUA, AN_CDU): the seawater film by Dittus-Boelter at the tube
                   velocity and the mean water temperature, the titanium wall, and the rest (steam film + fouling at CF 0.85) taken
-                  from the design point; Ts follows with tau 30 s (NO-SOURCE); no seawater = no condensing: Ts goes to 100 C;
+                  from the design point; Ts follows the seawater transit of the tubes (AN_CD Lt / velocity, 5.1 s at design; Phase 14 2026-12-12,
+                  the old tau 30 s had no source) and, with no seawater flow, the shell storage cSt; no seawater = no condensing: Ts goes to 100 C;
      pressure     PT-CD1110 = saturation of Ts, and the air of a condenser not in vacuum (U.vac, the ejectors) takes it to the atmosphere;
                   hotwell temperature = Ts (alarm list normal 38.6 = saturation of the design 68.6 mbar);
      turbine      the TCS LOW VACUUM trip at 0.26 kg/cm2 abs (IBD 310SC90-794 rev 2 sheet TA-10: 2 of 3, ON >= 0.26, OFF <= 0.22; LOW alarm 0.14);
