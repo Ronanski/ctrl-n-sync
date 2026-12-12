@@ -168,9 +168,28 @@ const first = U => U.tc && U.tc.ib && U.tc.ib.first;
     ok(t <= 2, nm + ': TA-9 input ' + net + ' held trips at ' + t + ' s');
     ok(first(U) === fo, nm + ': first out ' + first(U));
   }
+  /* BACK-UP OVERSPEED (TA-15 SE-STn001-1 / 2 / 3, 111.75 %): reached only in OVER SPEED TEST MODE (BK-UP) (tcs.js TCS_OST, TCE177), which
+     adds 108 rpm to the back-up readings (TCE145) and runs the speed up by its pattern. The test is permitted off the line in governing
+     mode, so the generator breaker opens first at 150 MW (trainer fault gen.52g, the turbine stays at speed), then the CRT ON: the trip
+     comes at 4023 - 108 = 3915 rpm, before the MAIN electrical overspeed (3978 rpm) */
+  if (!want.length || want.includes('backup-overspeed')) {
+    const E = await fresh(),
+      U = E.AN.unit;
+    E.step(10);
+    E.js("WORLD.ftrip('gen.52g',true)");
+    E.step(240);
+    ok(U.tb.st === 'roll' && !(U.tc && U.tc.trip), 'backup-overspeed: 52G open, turbine at speed ' + U.tb.rpm.toFixed(0) + ' rpm, no trip');
+    ok(E.AN.turbine('ostbk', 1) === '', 'backup-overspeed: OVERSPEED TEST (BK-UP) ON accepted (governing mode)');
+    let t = NaN, rpm = 0;
+    for (let i = 1; i <= 400 && isNaN(t); i++) {
+      E.step(1);
+      if (U.tc && U.tc.trip) (t = i / 2), (rpm = U.tb.rpm);
+    }
+    ok(rpm > 3900 && rpm < 3930, 'backup-overspeed: trips at ' + rpm.toFixed(0) + ' rpm (4023 - 108 = 3915) after ' + t + ' s');
+    ok(first(U) === 'TURBINE SPEED (TURBINE BACK-UP OVERSPEED) TRIP', 'backup-overspeed: first out ' + first(U));
+  }
   console.log(
-    'NOT DRIVEN (no model value): THRUST BEARING FAILURE FRONT / REAR (TA-12 rotor position ZE-STn003: no model, Phase 9 NO-SOURCE); ' +
-      'BACK-UP OVERSPEED (only in the over speed test mode). ' +
+    'NOT DRIVEN (no model value): THRUST BEARING FAILURE FRONT / REAR (TA-12 rotor position ZE-STn003: no model, Phase 9 NO-SOURCE). ' +
       'Covered elsewhere: NO.1 vibration and vacuum (tests/lanes/model/turbine-scenarios.cjs), BOILER MFT 1 / 2 (tests/scenarios/phase12-trips.cjs mft)'
   );
   console.log((bad ? 'FAIL' : 'PASS') + ' phase14-ibd-trips: ' + bad + ' failed');

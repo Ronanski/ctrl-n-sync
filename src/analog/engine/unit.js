@@ -1433,7 +1433,8 @@ const AN_CD = {
   UA: 36430,
   Cd: 31500,
   cp: 3.994,
-  tau: 30,
+  Lt: 12.32 /* m, tube effective length between the tube sheets (D1-039 R1): the Ts lag is L / V, see anCondStep */,
+  cSt: 76.28 * 1025 * 3.994 + 11700 /* kJ/K, tube-side seawater (D1-039 76.28 m3) + titanium tubes, the no-flow storage, see anCondStep */,
   Ptrip: 0.26,
   Tref: 38.65 /* C, condenser design steam side, K2MC3A */,
   qQ: [0, 100, 200, 300, 400, 450, 480, 560],
@@ -1631,7 +1632,13 @@ function anCondStep(U, dt) {
   else if (Q > 0) Tss = Tin + Q / (C * (1 - Math.exp(-UA / C)));
   Tss = Math.min(100, Tss);
   if (!isFinite(U.cdTs)) U.cdTs = Tss;
-  U.cdTs += (Tss - U.cdTs) * Math.min(1, dt / K.tau);
+  /* Phase 14 (YUI 2026-12-12, was tau 30 s NO-SOURCE): the lag of Ts is the seawater in the tubes. With flow, the tube water is
+     replaced in its transit time L / V (1 pass, effective length 12.32 m between the tube sheets, D1-039 R1; V = 2.4 m/s x flow /
+     31,500 t/h, the velocity of the tube law above): 5.1 s at the design flow. The titanium wall (0.5 mm: 22.5 t x 0.52 kJ/kg K =
+     11.7 MJ/K) follows in C_Ti / UA = 0.3 s, inside that. With no seawater the condensing steam heats the still tube-side water and
+     the tubes: dTs / dt = Q / C_st, C_st = 76.28 m3 (tube side, D1-039) x 1,025 kg/m3 x 3.994 kJ/kg K + 11,700 kJ/K = 324 MJ/K */
+  if (C <= 1) U.cdTs = Math.min(100, U.cdTs + (Q * dt) / K.cSt);
+  else U.cdTs += (Tss - U.cdTs) * Math.min(1, dt / (K.Lt / Math.max(1e-6, (AN_CDU.Vd * W) / K.Cd)));
   const vac = isFinite(U.vac) ? Math.max(0, Math.min(1, U.vac)) : 1,
     Ps = Math.min(1.033, anPsat(U.cdTs));
   U.cdQ = Math.round(Q / 100) / 10; /* MW */
