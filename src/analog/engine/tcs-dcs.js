@@ -36,6 +36,40 @@ function tcsHwMode(U) {
 }
 /* a new program memory beside a running plant (150 MW start, an old save): the START-UP MODE MT1 memories of TCA500 (HP first stage and reheat
    bowl) stand as the turbine was started: the mode the plant state holds */
+/* Phase 14 row 78 (YUI 2026-12-12, ATS move slice 1): a new program memory beside a plant ON LOAD (150 MW start, an old save): the
+   memories the start-up sequence of the sheets leaves at load stand as that run left them, or the sheet governor holds the valves at
+   the INITIAL values and the FLOW DEMAND (TCE206) stays at -2 %: TCE162 FFR 018 target speed accepted, TCE053 TD 054 FORCED CLOSE
+   over, TCE184 FFR 028 IP -> HP TRANSFER COMPLETE (plant tb.xfer), TCE205 I A007 LLM SET at its HL 102 % (LLM UPPER, TCA533),
+   TCE196 I 005 GOV SET = the flow demand of the plant, TCE180 FFR 011 DCS CONTROL MODE as the DCS feedback I.0082 stands, TCE185
+   L-RATE (LME043 AM 007) at the ATS load rate it took at the 52G close (its TR input, TCA769 MLT 005). Each memory with a reset
+   priority (FFR) is set again at each settling scan of tcsShBind until the nets agree */
+function tcsGovSeed(p, U) {
+  const tb = U && U.tb;
+  if (!tb || tb.st !== 'load') return;
+  const B = U.cvBias || 0.2,
+    fd = isFinite(tb.fd) ? tb.fd : B + (1 - B) * Math.max(0, +U.gv || 0),
+    on = U.di && U.di.on && U.di.on.S && U.di.on.S.rt ? +(U.di.on.S.rt.ext[U.di.on.n] ?? U.di.on.S.rt.v[U.di.on.n]) > 0.5 : false /* I.0082 DCS CONTROL MODE ON FEEDBACK */,
+    tr = p.idx.has('TCA769:mlt005') ? p.v[p.idx.get('TCA769:mlt005')] : NaN,
+    S = {
+      'TCE162:ffr018': { y: 1 },
+      'TCE053:td054': { t: 0 },
+      'TCE184:ffr028': { y: tb.xfer ? 1 : 0 },
+      'TCE205:iA007': { i: 102 },
+      'TCE196:i005': { i: fd * 100 },
+      'TCE180:ffr011': { y: on ? 1 : 0 }
+    };
+  for (const [k, x] of p.keyed) {
+    if (S[k]) Object.assign(x.st, S[k]);
+    if (k === 'TCE185:lrA003.OUT' && x.st['AM 007'] && isFinite(tr) && !(x.st['AM 007'].y > 0)) x.st['AM 007'].y = tr;
+  }
+}
+/* a plant on load whose sheet memory never accepted a target speed (TCE162 FFR 018 = 0): a save or start state made before the sheets
+   drove the turbine valves */
+function tcsGovStale(p, U) {
+  if (!(U && U.tb && U.tb.st === 'load')) return false;
+  for (const [k, x] of p.keyed) if (k === 'TCE162:ffr018') return !(x.st && x.st.y > 0);
+  return false;
+}
 function tcsHwSeed(p, c) {
   const k = Object.keys(TCS_HW_MODE).indexOf(c.mode);
   if (k < 0) return;

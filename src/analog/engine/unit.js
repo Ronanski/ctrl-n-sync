@@ -244,7 +244,7 @@ const AN_UNIT = {
      this object), which had no MW, so MW was undefined until the starting state set it (MW0 / 0). The generator gives 0 MW until then */
   MW: 0,
 
-  tcs: 20 /* s, not used since 1.0.0-beta.304 (the MW loop takes the TCE195 gains, AN_TCE195); kept for the save points */,
+  tcs: 20 /* s, not used since 1.0.0-beta.304 (the MW loop is the TCE195 / 196 sheets, turbine.js anTbFlow); kept for the save points */,
   /* other steam outlets of the main steam line, flow at 100 % open and the anchor pressure, as a share of the anchor flow (the valve
      sizes: valve sheets below): ABC-050 PICMS1006 HP turbine bypass PCV-MS1020 (main steam -> cold reheat) and
      ABC-013 PICMS1002 main steam blow-off PCV-MS1001 (start-up vent to the silencer) */
