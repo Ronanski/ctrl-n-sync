@@ -573,7 +573,8 @@ const has = (txt, tag) => {
           }
         }
       }
-      const tags = String(T + ' ' + RT).match(/\b[A-Z]{1,6}\d?-[A-Z]{1,3}\d{3,4}[A-Z0-9-]*\b/g) || [];
+      /* the prefix may hold an underscore: PDS_H-BH1750 / PDS_L-BH1750 (bag filter DP switch high / low, DITL-BA60 rows 17 / 18) */
+      const tags = String(T + ' ' + RT).match(/\b[A-Z][A-Z_]{0,5}\d?-[A-Z]{1,3}\d{3,4}[A-Z0-9-]*\b/g) || [];
       const isIn = srcRows.has(i),
         isOut = outRows.has(i);
       if (!isIn && !isOut && !adrs.size && !tags.length) return;
@@ -785,13 +786,22 @@ const has = (txt, tag) => {
           dOk.some(
             x => x.row > 0 && (input ? x.io === 'in' && !/^NONE/.test(x.src) : x.io !== 'in' || !/^NONE/.test(x.src))
           ) ||
-          /* the field I/O sheets DITL-16 / 17 / 18 compute their limit switch and flame detector rows themselves (03b-sim; KIRARA) */
-          (input && dOk.some(x => x.row > 0 && x.io === 'out' && /DITL-1[678](\s#\S+)?$/.test(x.sh))) ||
+          /* the field I/O sheets DITL-16 / 17 / 18 compute their limit switch and flame detector rows themselves (03b-sim; KIRARA); the
+             debris filter panels of DITL-39 the same (03b-sim FD 'DITL-39': IN OPERATION I.0095 / I.0415 from the REMOTE AUTO START / STOP
+             P.B. with a seawater pump running) */
+          (input && dOk.some(x => x.row > 0 && x.io === 'out' && /DITL-(1[678]|39)(\s#\S+)?$/.test(x.sh) && (!/DITL-39/.test(x.sh) || /^DIR-/.test(tag)))) ||
           /* the drawing prints the DCS input address beside a driven OUTPUT row (MCC / local panel side): that output net is the panel
              contact the input reads (RARA 2026-11-25: DITL-22 / 23A / 29A / 30 / 61A / 76 / 77 / 111 / 112 MIL / MIS / MIV / MIR) */
           /* only the MCC / VCB status contacts (MIL remote, MIS stopped, MIV VCB, MIR running, MIT trip): a field or panel input printed
              beside an output (XA- fire detect, IRP stop commands) stays a gap until its own source is found */
-          (input && /^MI[LSVRT]-/.test(tag) && dOk.some(x => x.row > 0 && x.io === 'out'));
+          (input && /^MI[LSVRT]-/.test(tag) && dOk.some(x => x.row > 0 && x.io === 'out')) ||
+          /* Phase 14 (2026-12-12): DITL-03C / 03D draw the interlock relay panel IRP1 logic itself (input rows L = IRP, FROM 03A-72 MFT,
+             03B-55 IDF STOPPED, 03C-65 / 76 FURNACE H.H.H. / H.H., 03E-73 DRUM L.L.; the 2oo3 of PSHHH-FG1085 ~ 1087 on DITL-03C), and print
+             the DCS input of each IRP relay beside its output row: I.0566 FURNACE-HHH, I.056A ~ D IDF / FAB / SAF / PAF-STOP-CMD. The relay
+             list IRP-1 (src/ui/plant/relay.js) agrees: items 09 ~ 15 = 2oo3 of the HHH switches -> I.0566, item 33 IR01 (IDF stopped) ->
+             I.056B, item 36 IR24 (IR12 HHH / IR16 HH) -> I.056C, item 38 = the DCS output O.0604 DR-LVL-LL -> I.056D. That output net is the
+             relay contact the input reads */
+          (input && dOk.some(x => x.row > 0 && x.io === 'out' && /DITL-03[CD]$/.test(x.sh)));
         /* on the drawing but not on a net or a row: the tag written on a sheet, or the device of a typical-drawing table copy
            (DITL-38 "#MV-BD1002": the valve runs from DITL-50 by its tag, its I/O addresses are not on any row) */
         const dev = tag.replace(/^[A-Z0-9]{1,6}-/, '').replace(/-\d$/, '');
