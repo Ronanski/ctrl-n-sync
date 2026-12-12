@@ -4739,13 +4739,18 @@ function anUnitStep0(dt) {
      PERMISSIVE I.0081 nor TRANSFER COMPLETE again: the turbine master could not go AUTO after the restart. The model writes them always */
   {
     dirt(U.di.xfer, tb.xfer ? 1 : 0);
-    /* TCE p.127 TCE180: permissive = NOT (52G not closed, TURBINE TRIP, FORCED CLOSE by HOUSE LOAD OPERATION, IP START before the
-       TRANSFER REGION COMPLETE(IP)); the reset group also resets DCS CONTROL MODE ON */
-    /* LMYP OTS: + GOV. MANUAL and LLM MANUAL of the TCS CRT (TCE180 reset group, tcs.js tcsGovCmd) */
-    tb.perm = onGrid && !trip && !(U.tc && U.tc.trip) && tb.xfer && !(U.el && U.el.l52 === false) && !tb.govMan && !tb.llmMan;
-    dirt(U.di.perm, tb.perm ? 1 : 0);
-    if (U.di.onCmd >= 0 && +v[U.di.onCmd] > 0.5 && tb.perm) dirt(U.di.on, 1);
-    if ((U.di.offCmd >= 0 && +v[U.di.offCmd] > 0.5) || !tb.perm) dirt(U.di.on, 0);
+    /* Phase 14 row 78 (YUI 2026-12-12, ATS move): DCS CONTROL MODE PERMISSIVE I.0081 and DCS MODE ON FEEDBACK I.0082 are the TCE180
+       sheet itself (TCE p.127: NOT 021 = none of the reset group, FFR 011 = set by the DCS ON COMMAND O.0178 (TCE900-17) held 1 s, reset
+       by O.0179 or the reset group, which has the GOV / LLM manual of the CRT). Before, the model computed both from its own copy of the
+       reset group. A program that does not run (NaN) leaves the inputs as they are */
+    const sh = k => (typeof tcsShNet === 'function' ? tcsShNet(k) : undefined),
+      pm = sh('TCE180:not021'),
+      on = sh('TCE180:ffr011');
+    if (typeof pm === 'number' && isFinite(pm)) {
+      tb.perm = pm > 0.5;
+      dirt(U.di.perm, tb.perm ? 1 : 0);
+    }
+    if (typeof on === 'number' && isFinite(on)) dirt(U.di.on, on > 0.5 ? 1 : 0);
   }
   /* AI0534 turbine speed: the TCS output TCE970-6 (TCE610); before the program runs, the shaft */
   if (U.spd && U.spd.length) anUnitWrite(U.spd, tcsHw(U, 'TCE970-6') ?? tb.rpm);
