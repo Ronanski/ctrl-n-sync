@@ -198,10 +198,13 @@ function tcsShSv(p, U) {
       b = p.idx.get('CRT:' + sh + '.crt.SV-C');
     if (a == null || b == null || !man || !isFinite(sv)) return;
     p.v[a] = 1;
-    p.v[b] = (100 * sv) / TCS_FD;
+    p.v[b] = sv;
   };
-  put('TCE196', tb.govMan, tb.gov);
-  put('TCE205', tb.llmMan, tb.llmSv);
+  put('TCE196', tb.govMan, (100 * tb.gov) / TCS_FD);
+  put('TCE205', tb.llmMan, (100 * tb.llmSv) / TCS_FD);
+  /* the TARGET LOAD of the TCS panel (tb.aim, MW) on the CRT INC/DEC macro of TCE194 (I 004, 0 .. 155.0 MW) while the unit is on load;
+     the sheet itself holds it (PERM A005: TRANSFER REGION COMPLETE(IP) and A015) and tracks GEN. MW in DCS CONTROL ON */
+  put('TCE194', tb.st === 'load', tb.aim);
 }
 /* a CRT push button of the program ('CRT:TCE300.b007.START', 'CRT:TCA501.TCA501_1_IYS'): '' or the reason */
 function tcsShPress(c, port, sec) {
@@ -237,7 +240,15 @@ function tcsSheets(U, c, dt) {
   const R = window.TCE_RUN,
     sm = tcsShBind(p, U, c),
     v = p.v,
+    stale = tcsGovStale(p, U),
     s = n => v[p.idx.get(n)] > 0.5;
+  /* Phase 14 row 78: the 52G closed on a sheet memory that never took the governor (tcsGovStale): its memories are set from the plant
+     and settle as at a bind (tcsShBind) */
+  if (stale)
+    for (let i = 0; i < 48; i++) {
+      tcsGovSeed(p, U);
+      tcsShSlow(p, R, U, TCS_SH.slow);
+    }
   /* the local panel started or stopped the purifier since the last step */
   if (tcsPur() !== !!sm.pur) tcsShMot(c, 'pur').on = tcsPur() ? 1 : 0;
   for (let n = Math.max(1, Math.ceil(dt / TCS_SH.slice - 1e-9)), h = dt / n; n > 0; n--) {

@@ -933,6 +933,9 @@ function tcsStep(U, dt) {
       if (tb.st !== 'load') {
         tb.st = 'load';
         tb.aim = isFinite(c.aim) ? c.aim : 45;
+        /* the TCS panel LOAD UP = CRT LOAD UP START of TCE184 (LOAD UP CONTROL MODE FFR007: ICV -> CV transfer to the LOAD UP LOAD
+           DEMAND of TCE190, 30 MW IP start / 17.5 MW HP start), then the TARGET LOAD of TCE194 (tcs-sheets.js tcsShSv) */
+        tcsShCrt(c, 'TCE184', 'JYS');
       }
       /* load hold: the load stays where it is while a step criteria B is lost, and goes on to the target after it (before: the hold
          wrote the load of the moment into the target and the step ended there, 18.7 MW of 45 in the hot start-up check) */

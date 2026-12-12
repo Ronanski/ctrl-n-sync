@@ -45,9 +45,12 @@ function tcsHwMode(U) {
    priority (FFR) is set again at each settling scan of tcsShBind until the nets agree */
 function tcsGovSeed(p, U) {
   const tb = U && U.tb;
-  if (!tb || tb.st !== 'load') return;
+  if (!tb || !(tb.st === 'load' || tb.st === 'sync')) return;
+  /* the flow demand the valves stand at now (TCE207: ICV = demand / CV OPENING BIAS below the bias, CV = (demand - bias) / (1 - bias)
+     above it): at the 52G close of a start-up only the ICVs pass the no-load steam */
   const B = U.cvBias || 0.2,
-    fd = isFinite(tb.fd) ? tb.fd : B + (1 - B) * Math.max(0, +U.gv || 0),
+    g = Math.max(0, +U.gv || 0),
+    fd = isFinite(tb.fd) ? tb.fd : g > 0 ? B + (1 - B) * g : B * Math.max(0, +tb.icv || 0),
     on = U.di && U.di.on && U.di.on.S && U.di.on.S.rt ? +(U.di.on.S.rt.ext[U.di.on.n] ?? U.di.on.S.rt.v[U.di.on.n]) > 0.5 : false /* I.0082 DCS CONTROL MODE ON FEEDBACK */,
     tr = p.idx.has('TCA769:mlt005') ? p.v[p.idx.get('TCA769:mlt005')] : NaN,
     S = {
@@ -63,10 +66,11 @@ function tcsGovSeed(p, U) {
     if (k === 'TCE185:lrA003.OUT' && x.st['AM 007'] && isFinite(tr) && !(x.st['AM 007'].y > 0)) x.st['AM 007'].y = tr;
   }
 }
-/* a plant on load whose sheet memory never accepted a target speed (TCE162 FFR 018 = 0): a save or start state made before the sheets
-   drove the turbine valves */
+/* a plant on the grid (52G closed: sync / load) whose sheet memory never accepted a target speed (TCE162 FFR 018 = 0): a save or start
+   state made before the sheets drove the turbine valves, or a start-up whose roll the model still makes (Phase 14 row 78: the roll moves
+   to the sheets in a later part; until then the 52G close hands the valves to the sheets at the flow demand they stand at) */
 function tcsGovStale(p, U) {
-  if (!(U && U.tb && U.tb.st === 'load')) return false;
+  if (!(U && U.tb && (U.tb.st === 'load' || U.tb.st === 'sync'))) return false;
   for (const [k, x] of p.keyed) if (k === 'TCE162:ffr018') return !(x.st && x.st.y > 0);
   return false;
 }
