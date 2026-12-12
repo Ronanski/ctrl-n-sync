@@ -9,10 +9,15 @@ module.exports = async (html, sp) => {
   await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx && window.DITL150, null, { timeout: 180000 });
   await page.waitForTimeout(1500);
   /* sp 'cold' = the Cold start button itself (AN.loadStart('cold', true), as tests/regress/idf_cold_start.js), not a save file */
+  /* SAVE POINT FIRST (user 2026-12-12, CLAUDE.md): Cold and more than 2 h of plant time need FULL_RUN=1 locally (CI has CI=true) */
+  const spOk = !!(process.env.CI || process.env.FULL_RUN === '1'),
+    spNo = w => { if (!spOk) throw new Error(w + ' is not allowed locally: start from the nearest save point (CLAUDE.md), or FULL_RUN=1 when the user asked for it'); };
+  let simT = 0;
+  if (sp === 'cold') spNo('a full Cold start');
   if (sp === 'cold') await page.evaluate(async () => { await AN.ades(); WORLD.set(true); await AN.loadStart('cold', true); AN.run = false; });
   else { const sv = JSON.parse(fs.readFileSync(sp, 'utf8'));
     await page.evaluate(async sv => { AN.run = false; WORLD.set(true); await DITL150.savePut({ kf: sv.kf, kd: sv.kd, ver: sv.ver || '' }); AN.run = false; }, sv); }
-  const run = s => page.evaluate(async n => { const C = AN.sheets.find(s => s.name === 'ABC-001C'); for (let j = 0; j < n * 2; j++) { WORLD.live = true; AN.stepSet(C, 0.5); WORLD.tick(0.5); if (j % 200 === 199) await new Promise(r => setTimeout(r, 0)); } }, s);
+  const run = s => ((simT += s) > 7200 && spNo('a run of more than 2 h plant time (' + Math.round(simT / 60) + ' min)'), page.evaluate(async n => { const C = AN.sheets.find(s => s.name === 'ABC-001C'); for (let j = 0; j < n * 2; j++) { WORLD.live = true; AN.stepSet(C, 0.5); WORLD.tick(0.5); if (j % 200 === 199) await new Promise(r => setTimeout(r, 0)); } }, s));
   const T = (f, ...a) => page.evaluate(([f, a]) => ((WORLD.live = true), TOP[f](...a)), [f, a]);
   const press = (sh, i) => page.evaluate(([sh, i]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, i); }, [sh, i]);
   const outs = (sh, re) => page.evaluate(([sh, re]) => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return (DUI.outs(a) || []).filter(o => !re || new RegExp(re).test(o.name)).map(o => o.name.replace(/Output row (\d+) · /, 'r$1 ') + '=' + DUI.outVal(a, o.row)).join(' | '); }, [sh, re || '']);
