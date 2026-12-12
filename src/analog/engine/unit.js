@@ -255,7 +255,7 @@ const AN_UNIT = {
        is a fixed nozzle, so its inlet pressure is proportional to the steam through it (design: RH 401 T/H, MHPS HB PPE-14-0725 p6 HRH 400,944 kg/h, MB-012; the FHI "181.9 T/H" is lb/h read as kg/h; at 36.6 / 35.1 kg/cm2
        at MCR; 02.png: 15.0 kg/cm2 at 203.7 T/H, 4.PNG 34.0 at 474 T/H: 34.0 x 203.7 / 474 = 14.6). The HP bypass PCV-MS1020
        (ABC-050) adds steam to the cold reheat; the LP bypass PCV-HR1003 (ABC-052) takes steam out of the hot reheat (size as the
-       valve sheet L21, lpb below). Reheater volume lag tauRH (NO-SOURCE).
+       valve sheet L21, lpb below). The reheater volume: turbine.js tbCrh (design volumes AN_RHV; the old lag tauRH is deleted, see below).
      - SH / RH steam temperatures: the bank heat balance of hx.js (gas side Zukauskas + WSGG, IF97 steam, the sprays by enthalpy).
        Phase 11 (KANA 2026-11-27): the old note of the pre-hx.js curve model (drop linear in load, pickup at the anchor, ASSUMED) deleted.
      - O2 (ABC-002 AT-FG1122 / 1123): O2 = 21 x (1 - stoichiometric air / total air), total air = PA + SA + FA of ABC-006 (FT-FA1071,
@@ -266,7 +266,7 @@ const AN_UNIT = {
   /* 2.2.0-beta.16 (M4 step 3, bypass system and pressure raise): while the turbine is shut (cold start, before the roll) the reheater
      is a closed volume: the HP bypass fills it, the LP bypass (ABC-052 PCV-HR1003) and the RH blow-off (ABC-054 PICHR1391 through MV-HR1391,
      the operator's warming line-up) empty it. Crh = steam stored per kg/cm2 of
-     hot reheat pressure ((T/H) x s per kg/cm2; the reheater alone is 60 m3 (FHI T8T2 60,068 kg of water, hydro test 60 m3; RH alone Crh = 120), the piping volume is NO-SOURCE, about 200 m3 in all kept: steam at
+     hot reheat pressure ((T/H) x s per kg/cm2; the reheater alone is 60 m3 (FHI T8T2 60,068 kg of water, hydro test 60 m3; RH alone Crh = 120), the piping volume was then not read and about 200 m3 in all was kept: steam at
      7.6 kg/cm2 is about 4 kg/m3, so about 110 kg per kg/cm2 = 400 (T/H) x s; 40 T/H through the HP bypass fills 0 -> 7.6 kg/cm2 in
      about 75 s); rhb = size of the RH blow-off as a share of the anchor flow at the anchor reheat pressure (silencer, below) */
   /* the reheat steam storage is turbine.js tbCrh (design volumes AN_RHV at the IF97 density, Phase 11 RIN 2026-11-29; the Crh 400 of the note above is deleted); rhb (RH blow-off) is AN_VLV.rhbT */
