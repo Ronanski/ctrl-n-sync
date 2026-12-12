@@ -2,6 +2,16 @@
    (tools/build/engine-bundle.js worldBundle, as tests/regress/eng_world.js). Nothing of the app is changed: the trace only reads.
    start(kind): '150' = the "At 150 MW" start of the app (AN.loadStart 150: the #st150 save point src/data/st150.txt, hmi-op.js
    anPlantLoad150G); 'cold' = Reset (AN.reset + ditlStates). */
+/* SAVE POINT FIRST (user 2026-12-12, CLAUDE.md): a local run starts from the nearest save point. A full Cold start or more than 2 h of
+   plant time needs FULL_RUN=1 (the CI has CI=true, so the Checks go on) */
+const spOk = () => !!(process.env.CI || process.env.FULL_RUN === '1');
+const spGuard = what => {
+  if (!spOk()) throw new Error(what + ' is not allowed locally: start from the nearest save point (CLAUDE.md), or set FULL_RUN=1 when the user asked for it');
+};
+const spBudget = t => {
+  if (t > 7200) spGuard('a run of more than 2 h plant time (' + Math.round(t / 60) + ' min)');
+};
+
 const fs = require('fs'),
   vm = require('vm'),
   zlib = require('zlib'),
@@ -60,6 +70,7 @@ function load() {
     js: code => vm.runInContext(code, ctx),
     /* one scan of the app: ABC-001C step (its tier steps the joined sheets) + one scan of the world, 0.5 s as the behaviour gate */
     step(n, dt = 0.5) {
+      spBudget((E.simT = (E.simT || 0) + n * dt));
       for (let k = 0; k < n; k++) {
         ctx.ENGINE.E.stepSet(C1, dt);
         WORLD.tick(dt);
@@ -67,6 +78,7 @@ function load() {
     },
     async start(kind) {
       if (kind === 'cold') {
+        spGuard('a full Cold start');
         AN.reset();
         DITL.ditlStates();
         E.step(4);
