@@ -4320,8 +4320,11 @@ function anUnitStep0(dt) {
     U.gv = Math.max(0, U.gv - dt / AN_TBV.cv);
     U.tcsT = 0;
   } else if (tb.st === 'roll' && !tb.rej) {
-    U.gv = 0;
+    /* Phase 14 row 78 (ATS move, roll): off the grid the TCS sheets drive the valves too: the speed control (TCE169, target speed of
+       TCE161 / TCE164 at the acceleration of TCE160) gives GOV.SET -> FLOW DEMAND -> ICV / CV demands (anTbFlow); the speed is the swing
+       equation below. Before, tcs.js set the speed by a ramp and the ICV by hand (kinematic roll), and the CVs stayed shut */
     U.tcsT = 0;
+    U.gv = anTbFlow(U, tb, D, dt, dirt);
   } else if (!tb.xfer && !tb.rej) {
     /* IP start mode (TCE207): the one flow demand opens the ICV first; the CVs stay shut until it passes the CV OPENING BIAS (20 %) */
     U.gv = anTbFlow(U, tb, D, dt, dirt);
@@ -4715,9 +4718,9 @@ function anUnitStep0(dt) {
     U,
     tb,
     dt,
-    (onGrid && !trip && tb.xfer) || !!tb.rej,
+    (onGrid && !trip && tb.xfer) || !!tb.rej || (tb.st === 'roll' && !trip && !!U.tc),
     PmA,
-    tb.rej ? (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : 0) : D
+    tb.rej || tb.st === 'roll' ? anTbNoLoad(U, tb) : D
   );
   U.rpm = tb.rpm;
   U.icvp = 100 * tb.icv;

@@ -800,6 +800,13 @@ function anTbFlow(U, tb, D, dt, dirt) {
    AN_GEN.S): Pm = the turbine steam power MWss (no tauMW lag: the CV / ICV cut the steam at once; U.MW = anGenW, the reheater lag is in
    the reheat steam of unit.js), Pe = the house load (elec.js). On the grid (52L1 closed) the grid holds 3600 rpm (the
    sync check relay 25 closes 52L1 at once in the model, elec.js) */
+/* Phase 14 row 78: the shaft load off the grid = the no-load losses of the generator (anGenTemp U.genT.L at 0 kA: field, exciter, core and
+   windage / friction, LM-GEE-2014-0822 R0 p31, at rated speed), as on a load rejection. During the roll (no field) the windage / friction
+   part goes with the cube of the speed (fan law, CALC); the rated-speed value is the one of the type test */
+function anTbNoLoad(U, tb) {
+  const L = U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : 0;
+  return tb.st === 'roll' && !tb.rej ? L * Math.pow(Math.max(0, tb.rpm || 0) / 3600, 3) : L;
+}
 function anTbSpeed(U, tb, dt, on, Pm, Pe) {
   const hz = anGridHz(U, dt);
   if (!(U.el && U.el.l52 === false) && !tb.rej) {
@@ -808,7 +815,7 @@ function anTbSpeed(U, tb, dt, on, Pm, Pe) {
     return;
   }
   if (!on || !isFinite(Pe) || !(U.Hgen > 0)) return;
-  const w = Math.max(0.5, (tb.rpm || 3600) / 3600);
+  const w = Math.max(tb.st === 'roll' && !tb.rej ? 0.02 : 0.5, (tb.rpm || 3600) / 3600) /* roll: from turning gear speed */;
   tb.rpm = Math.max(0, (w + (dt * (Pm - Pe)) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
 }
 /* 3.2.3 (SOHEE): the LP turbine bypass warming valve XV-HR1010-1 (DITL-83, I/O list STN102 O.0846 "LP turbine bypass steam pressure
