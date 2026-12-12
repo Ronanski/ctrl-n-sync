@@ -1501,9 +1501,6 @@ function anCepI(Ps, o) {
   }
   return I;
 }
-/* MW lost to the back pressure. docs/versions/v3.2.1/HEAT_BALANCE.md: calculated from the mass balance (exhaust quality 0.92 closes the
-   balance at 150 MW). At constant entropy dh/dT = x hfg / T = 7.1 kJ/kg per C at 38.65 C; with 0.85 LP efficiency (NO-SOURCE) 6 kJ/kg per C,
-   on the exhaust steam, 0.70 of the main steam (309.7 / 446 T/H, MB-013). A better vacuum gives a small gain, capped at 1 C. */
 /* 3.2.4-beta.1 (Jennie, user 2026-11-17 "unahin mo nlng ang mga pinakamahalaga sa operation"): THE BOILER SAFETY VALVES. Before: none,
    so an over-pressure had no relief. Source: K1AU3-D1-0-011 RA Engineering Data of Safety Valve for Section I (FHI master documents
    D1, Consolidated / Dresser 1700 series, Fluids Control approval Rev. E): set pressure kg/cm2 G and rated capacity kg/h of Unit 1:
@@ -2302,7 +2299,12 @@ const AN_AS = {
      PCV-AS1010 throttles the main steam at constant enthalpy, the spray TCV-CD1124 (MV of TICAS1001) mixes condensate into it
      (TT-AS1001, IO list S2 AI0641 "main steam desuperheater downstream"); the header TT-AS1003 (S2 AI0642) mixes that steam with
      the cold reheat through PCV-AS1020-1 / -2; TT-AS1017 (S2 AI0902 "gland steam turbine side") is fed by PV-GS1031 from the
-     header and the gland desuperheater spray (MV of TICAS1017). Spray capacities and UA1 / Mc1: NO-SOURCE (not in the docs).
+     header and the gland desuperheater spray (MV of TICAS1017). The TCV-CD1124 spray capacity is NO-SOURCE (no valve data in the repo).
+     Phase 14 (YUI 2026-12-12): the gland desuperheater spray TCV-CD1126 full open = its design flow, condensate MB-016 item 18, 8 T/H
+     (SUZU read 2026-11-27, suzu-gland-2026-11-27.md; the same basis as MV-MU1001 = MB-016 item 20, cooling.js). TT-AS1001 (Mc1 / UA1)
+     sits on AS-1-002 12" S40 (isometric K1AU3-MM-2304 p11: 8.222 m, TE-AS2001 on it; suzu-aux-steam-2026-11-28.md): ASME B36.10 12" S40
+     323.85 x 10.31 mm = 79.7 kg/m, 655 kg x 0.49 = 321 kJ/K; loss 0.895 W/m K (12", below) x 8.222 m = 7.4 W/K. The header node takes
+     the rest of the lines: 5751 - 655 = 5096 kg, 105.9 - 7.4 = 98.5 W/K.
      Header (Mc3, UA3) and gland (Mc17, UA17) are DERIVED from design data (fix 18): metal = the line lengths of the aux steam
      isometrics K1AU3-MM-2304 (sister unit #2, main lines AS-1-002 ~ 036, pipe only, 105.9 W/K, 5751 kg) and of the gland lines in
      MHPS TDA-15-046 R2 Att-2 (GS-n-001 8" 10.1 m, GS-n-040 6" 13.7 m, GS-n-010 ~ 025 8" 2.2 m: 913 kg), ASME B36.10 S40 / STD
@@ -2315,12 +2317,12 @@ const AN_AS = {
      GS-n-021 8" 1.2 m to the header GS-n-001 8" 10.1 m, one drain GS-n-004 2" / orifice 5 mm at the tie-in, no vent; the TT-AS1017
      location is NOT IN DOCS (IO list only: 0 ~ 300 C, JB1T-T210, to TCS). The value is left as it was until a design source is found */
   sprA: 1000 /* kg/h TCV-CD1124 full open, NO-SOURCE */,
-  sprG: 300 /* kg/h gland desuperheater spray full open, NO-SOURCE */,
+  sprG: 8000 /* kg/h gland desuperheater spray TCV-CD1126 full open, DERIVED MB-016 item 18 (see above) */,
   cps: 2.2 /* kJ/kg K steam */,
-  Mc1: 300 /* kJ/K, NO-SOURCE */,
-  UA1: 0.05 /* kW/K, NO-SOURCE */,
-  Mc3: 2818 /* kJ/K, DERIVED 5751 kg x 0.49 (see above) */,
-  UA3: 0.106 /* kW/K, DERIVED 105.9 W/K (see above) */,
+  Mc1: 321 /* kJ/K, DERIVED AS-1-002 12" S40 8.222 m, 655 kg x 0.49 (see above) */,
+  UA1: 0.0074 /* kW/K, DERIVED 0.895 W/m K x 8.222 m (see above) */,
+  Mc3: 2497 /* kJ/K, DERIVED (5751 - 655) kg x 0.49, AS-1-002 is node 1 (see above) */,
+  UA3: 0.0985 /* kW/K, DERIVED 105.9 - 7.4 W/K, AS-1-002 is node 1 (see above) */,
   Mc17: 447 /* kJ/K, DERIVED 913 kg x 0.49 (see above) */,
   UA17: 0.018 /* kW/K, DERIVED 18.0 W/K (see above) */,
   G17: 0.0433 /* kW/K, NO-SOURCE (see above) */,
