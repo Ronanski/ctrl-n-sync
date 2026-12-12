@@ -29,5 +29,5 @@ LIGHTOFF_TO=22 node tests/scenarios/phase12-cold/w1-warm-hot-light-off.cjs <html
 | Drum level | inside ±254 mm | -154 ~ +88 mm |
 
 **Not changed:**
-- The LICBR1001B MAN 5.6 % stayed MAN through the run; the AUTO press did not take. The level stayed inside the alarm band.
+- LICBR1001B stayed MAN 5.6 % through the run (why is not yet checked). The level stayed inside the alarm band.
 - There is no app change.
