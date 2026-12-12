@@ -26,8 +26,9 @@ const NOVAL = {
   /* industrial water: no model of the industrial / fire water tanks, pumps and strainers yet (the tanks are filled by the water
      treatment plant, out of scope; field/bop.js) */
   'industrial-water': ['LT-IW0714', 'LT-IW0724', 'ZT-IW0391', 'DPT-IW0715-A', 'DPT-IW0715-B', 'PT-IW0715'],
-  /* turbine metal temperatures, expansion and rotor position: no model of the turbine casing and rotor metal yet */
-  'turbine-readings': ['TE-ST1008', 'TE-ST1001-2', 'TE-ST1002-1', 'TE-ST1002-2', 'TE-ST1005', 'TE-ST1006-1', 'TE-ST1006-2', 'TE-ST1007-1', 'TE-ST1007-2', 'TE-ST1903-B1', 'TE-ST1903-B2', 'ZE-ST1002-1', 'ZE-ST1002-2', 'ZE-ST1003-1', 'ZE-ST1003-2', 'ZE-ST1003-3', 'ZE-ST1004']
+  /* turbine metal temperatures, expansion and rotor position: no model of the turbine casing and rotor metal yet
+     (TE-ST1001-2 HP first stage outer wall and TE-ST1005 reheat bowl outer wall have values since 2026-12-12: tcs.js Thpo/Trho) */
+  'turbine-readings': ['TE-ST1008', 'TE-ST1002-1', 'TE-ST1002-2', 'TE-ST1006-1', 'TE-ST1006-2', 'TE-ST1007-1', 'TE-ST1007-2', 'TE-ST1903-B1', 'TE-ST1903-B2', 'ZE-ST1002-1', 'ZE-ST1002-2', 'ZE-ST1003-1', 'ZE-ST1003-2', 'ZE-ST1003-3', 'ZE-ST1004']
 };
 (async () => {
   const { browser, page, errs } = await open(html);
