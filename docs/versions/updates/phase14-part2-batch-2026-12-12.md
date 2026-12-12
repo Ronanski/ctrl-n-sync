@@ -9,3 +9,28 @@
 
 The stale condenser note "Ts follows with tau 30 s (NO-SOURCE)" now describes the PR 842 law: the tube transit, and the shell storage
 when there is no seawater flow.
+
+## Part 1: economizer outlet water and air heater gas out at 45 / 90 MW (calculated from design)
+
+The targets are derived from design data. No PC read was needed.
+
+- **Economizer** (`tools/accept/derive/eco-partload.py`):
+  - MCR point from FHI Tab 3: water 245.4 -> 303 C at 460 T/H, gas out 322 C. The gas is 7.45 kg per kg coal x 89 T/H, with the hx.js
+    gas cp. This gives gas in 494.7 C, LMTD 125.5 and UA 296 kW/K.
+  - Part load: UA x (gas flow / MCR)^0.6, with the gas film controlling. Water in = HB final feedwater, gas out = Howden 265 / 285, gas
+    flow = DCS logic total air + coal (rule 6).
+  - Result: 45 MW 299 C, 90 MW 290 C.
+- **Air heater** (`tools/accept/derive/aph-partload.py`):
+  - MCR: 322 -> 135 C with the Howden leakage of 53 T/H. The air side is PA 354 + SA 218 T/H at 45 / 39 C. This gives UA 705 kW/K, and
+    air out 298 C against the read hot PA leaving the APH, 287 C.
+  - Part load: UA x flow^0.6, gas in = Howden 265 / 285 C.
+  - Result: 45 MW 130 C, 90 MW 122 C.
+
+**Model vs derived target (3 h settle run, 2026-12-11):**
+
+| Value | 45 MW model / target | 90 MW model / target | Tolerance |
+|---|---|---|---|
+| Economizer outlet water | 293.9 / 299 | 290.3 / 290 | ±3 C |
+| Air heater gas out | 112.1 / 130 | 118.4 / 122 | ±10 C |
+
+At 90 MW both are inside the tolerance. At 45 MW both are outside. The status is left BUKAS for the judge.
