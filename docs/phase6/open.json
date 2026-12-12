@@ -23,12 +23,6 @@
   "ditl": [
     {
       "sheet": "DITL-43",
-      "input": "r5 AIR PREHEATER NOT TRIP FROM 43-55",
-      "type": "b",
-      "why": "Row of the AIR PREHEATER INVERTER PANEL box (drawn as a box on DITL-43, not a DCS sheet). The app runs the panel itself: src/digital/parts/03b-sim.js INV[\"DITL-43\"] / invStep sets the RUNNING and speed rows from START / STOP COMMAND after 2 s, and NOT TRIP is the field bit (instructor trip s._ftrip). The trace does not see a writer inside the sheet code, so it counts the row."
-    },
-    {
-      "sheet": "DITL-43",
       "input": "r10 AIR PREHEATER RUNNING FROM 43-53",
       "type": "b",
       "why": "Row of the AIR PREHEATER INVERTER PANEL box (drawn as a box on DITL-43, not a DCS sheet). The app runs the panel itself: src/digital/parts/03b-sim.js INV[\"DITL-43\"] / invStep sets the RUNNING and speed rows from START / STOP COMMAND after 2 s, and NOT TRIP is the field bit (instructor trip s._ftrip). The trace does not see a writer inside the sheet code, so it counts the row."
