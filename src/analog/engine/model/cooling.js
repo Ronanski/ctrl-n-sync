@@ -833,17 +833,19 @@ function anSuzuMotorPort(U) {
    = AN_ACW acT6) through the shell and the shaft. Source: Rauma "Technical specification" E130122B (O&M V13 Bottom ash screw cooler,
    01_Technical Specification/3094): ash 2000 kg/h normal, 4000 kg/h max at 0.5 ~ 5 rpm; ash in max 920 C, out < 150 C normal,
    about 250 C at max; cooling water in max 33 C, out about 60 C, 3 kg/s normal, 5.5 kg/s max; K 57 W/m2K.
-     UA      from the max case: Q = 4000 / 3600 x 0.84 x (920 - 250) = 625 kW; water 5.5 kg/s 33 -> 60 C; counter flow LMTD
-             (860, 217) = 466 K -> UA = 1.34 kW/K per cooler. Check at the normal case (2000 kg/h, 3 kg/s, 33 C): ash out 89 C < 150 OK.
+     UA      from the max case: Q = 4000 / 3600 x (anBedH(920) - anBedH(250)) = 4000 / 3600 x 766.5 = 852 kW; water 5.5 kg/s 33 -> 60 C;
+             counter flow LMTD (860, 217) = 467 K -> UA = 1.82 kW/K per cooler. Check at the normal case (2000 kg/h, 3 kg/s, 33 C): ash
+             out 88 C < 150 OK.
      ash     the flow of the bed drain step (AN_BI.q 0.8 T/H per rpm, the SIC-L1060x speed) while the cooler runs; in = the bed
-             temperature, at most the 920 C of the spec; cp 0.84 kJ/kgK (NO-SOURCE, textbook value of ash).
+             temperature, at most the 920 C of the spec; cp = the bed solids of cfb.js (the bed drain IS the bed: anBedCp, quartz, NIST
+             Shomate; Phase 14 YUI 2026-12-12, was 0.84 room value), its mean over the spec range 250 ~ 920 C = 766.5 / 670 = 1.144 kJ/kg K.
      water   3 kg/s per cooler (spec normal) while an ACWP gives flow (x acQ / the MB-021 design 1500 T/H); in = the supply of the loop (TT-CW1156).
      stopped no ash: no heat; the water outlets go to the supply, the ash thermocouples cool to the water in. tau 120 s running, 1800 s
              stopped (NO-SOURCE: the metal mass is not in the spec).
    TT-BH1060-x1 / x2 = ash in / out (DITL-21A rows 11 / 12 INLET / OUTLET ASH TEMP.); TT-CW1060-x1 / x2 = the SHELL SIDE OUTLET /
    SHAFT COOLING water temperatures (DITL-21A rows 14 / 13, also fed from here by plantsw.js): both outlets, one water outlet
    temperature for both (NO-SOURCE: the shell / shaft split of the 3 kg/s is not in the spec); the inlet is TT-CW1156. LT-BH1750 bottom ash silo T-1090: Phase 11 (SUZU 2026-11-27, was a fixed 15.8 %, NO-FIT-OK: history) a mass balance, AN_BAS. */
-const AN_BAC = { UA: 1.34, cpA: 0.84, mw: 3, Tmax: 920, tauR: 120, tauS: 1800 };
+const AN_BAC = { UA: 1.82, cpA: 1.144, mw: 3, Tmax: 920, tauR: 120, tauS: 1800 };
 /* the bottom ash silo T-1090 (LT-BH1750, IO list STN103 AI0386 0 ~ 100 %). In: the ash of the running screw coolers while the chain
    conveyor L-1090 runs (DITL-BA68, U.baConv) and the two-way L-1094 is to the silo (closed, U.ba.tw 0; open = to the vibrating screens).
    Out: the unloading to the trucks is local (no DCS signal), none here. V 200 m3: JAT layout 130225A-LAYOUT-01 rev 0 equipment table

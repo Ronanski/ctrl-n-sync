@@ -69,7 +69,7 @@
     /* 2.2.0-beta.6: drains first (the gland steam drains MV-AS1392 / 1393 / 1397 too; else the GLAND rule below reads "GLAND STM DRAIN
        SEPARATOR DRAIN MOV" as open) */
     [/DRAIN (MOV|VALVE|VLV)|DRN (MOV|VLV)|WARMING LINE DRN|LINE DRAIN|\bDRAIN\b.*\bMOV\b/, 0, 'unit on load, the drains are shut (HB case 1: no steam leaves the cycle, make-up 0)'],
-    [/GLAND.*DESUPERHEATER|DESUPERHEATER.*GLAND/, 0, 'XVCD1125 condensate to gland steam desuperheater: closed (NO-SOURCE)'],
+    [/GLAND.*DESUPERHEATER|DESUPERHEATER.*GLAND/, 0, 'XVCD1125 condensate to gland steam desuperheater: closed (Hitachi HB PPE-14-0725 case 1: the unit self-seals at 150 MW, the HP packing leak-off 403 + 1,417 kg/h feeds the gland header and no aux steam enters it, so PV-GS1031 is shut and the gland desuperheater passes no steam to spray)'],
     [/(FAB|BLOWER)-?\s*B\s*OUTLET/, 0, 'XVFA1055B3 FA blower-B (standby) discharge: closed'],
     [/LP HTR.*BYPASS|LPH.*BYPASS/, 0, 'MVCD1003 #1 LPH bypass shut (HB case 1: the condensate through No.1 LPH)'],
     [/LP HTR.*(INLET|OUTLET)|LPH.*(INLET|OUTLET)/, 1, 'MVCD1001 / MVCD1002 #1 LPH inlet / outlet open (HB case 1)'],
