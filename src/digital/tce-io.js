@@ -131,18 +131,14 @@
     'DCS CONTROL MODE ON from the DCS: STN101 O.0178 TCS-DO1002 (XSMM COORDINATION CONTROL ON COMMAND, DCS I/O list sh 7)',
     1,
     'O.0178',
-    'TCS-DO1002',
-    /* Phase 14 row 78: the ABC-001C output O.0178 itself (unit.js U.di.onCmd); before, no read: the sheet input stayed 0 */
-    U => (U && U.S && U.di && U.di.onCmd >= 0 ? +U.S.rt.v[U.di.onCmd] : NaN)
+    'TCS-DO1002'
   );
   D(
     'TCE900-18',
     'DCS CONTROL MODE OFF from the DCS: STN101 O.0179 TCS-DO1003 (XSMM COORDINATION CONTROL OFF COMMAND, DCS I/O list sh 7)',
     1,
     'O.0179',
-    'TCS-DO1003',
-    /* Phase 14 row 78: the ABC-001C output O.0179 itself (unit.js U.di.offCmd); before, no read: the sheet input stayed 0 */
-    U => (U && U.S && U.di && U.di.offCmd >= 0 ? +U.S.rt.v[U.di.offCmd] : NaN)
+    'TCS-DO1003'
   );
   M('TCE900-19', 'DS CLOSED (GMCB disconnecting switch): the app has no DS operation; the unit line-up is closed (the model closes 52G, which needs the DS closed)', () => 1);
   M('TCE900-20', '52G CLOSED: the generator breaker of the model (tb.st sync / load, g52)', (U, L) => L.g52);
@@ -237,7 +233,8 @@
     isFinite(L.rpm) ? b(L.rpm < 2400) : NaN
   );
   O('TCE960-19', 'ACCELERATION RELAY OPERATED -> DCS (XSMM, DCS I/O list sh 5, IBD TA-33)');
-  /* the DCS input ABC-001C I.0082, which unit.js writes from the sheet TCE180 FFR 011 (Phase 14 row 78) */
+  /* the engine value: the DCS input ABC-001C I.0082 the engine writes (unit.js U.di.on: set by the DCS MODE ON command O.0178 while the
+     permissive holds, reset by O.0179 or the permissive lost; TCE180 FFR011 -> TCE601 007 on the drawing) */
   O('TCE960-20', 'DCS MODE ON FEEDBACK -> DCS STN101 I.0082 TCS-DI1047 (ABC-001C); TCE180 DCS CONTROL MODE ON (FFR011) -> TCE601 007', U => {
     const m = U && U.di && U.di.on;
     return m && m.S && m.S.rt ? b(+m.S.rt.ext[m.n] > 0.5) : NaN;
@@ -261,7 +258,8 @@
   O('TCE961-1', 'control oil pump (B) start command -> MCC (c.cop[1])', (U, L) => L.copB);
   O('TCE961-2', 'main oil pump (B) start command -> MCC (c.mop[1])', (U, L) => L.mopB);
   O('TCE961-3', 'ASD1 START SIGNAL (52G) -> synchronizer ASD1 (tcs-gen.js g.start)', (U, L) => L.synStart);
-  /* tb.perm of unit.js = the sheet TCE180 NOT 021 (Phase 14 row 78), the same value it writes to ABC-001C I.0081 */
+  /* the engine value: tb.perm of unit.js (TCE p.127 TCE180: NOT (52G not closed, TURBINE TRIP, HOUSE LOAD forced close, IP start before
+     TRANSFER REGION COMPLETE), the same value it writes to ABC-001C I.0081) */
   O('TCE961-5', 'DCS CONTROL MODE PERMISSIVE -> DCS STN101 I.0081 TCS-DI1046 (ABC-001C); TCE180 output B -> TCE602', U =>
     U && U.tb && U.tb.perm != null ? b(U.tb.perm) : NaN);
   O(
