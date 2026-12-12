@@ -97,6 +97,17 @@ const TCS = {
   pWarm: 5.0 /* kg/cm2 g, STIE-14747 p35 ~ 36 upper value, see tauWarm */,
   tauChest: 900 /* s, CV chest inner wall toward the main steam in chest warming */,
   tauChestO: 1500 /* s, CV chest outer wall toward the inner wall */,
+  /* Phase 14 row 78 (YUI 2026-12-12) CALC, tools/accept/derive/casing-wall.py: the OUTER wall metal of the HP first stage inner casing
+     (TE-ST1001-2, TCA961-25) and of the reheat bowl (TE-ST1005, TCA960-27) follow the inner wall by conduction through the wall, first
+     mode of a slab heated on its inner face, outer face adiabatic: tau = 4 t^2 / (pi^2 alpha), alpha 7e-6 m2/s (the steel of the rotor
+     model above). The wall t is not in the docs (section 310PK03-994 prints no casing size): sized by the hoop stress of the design
+     pressure, t = P r / (S E - 0.6 P) (ASME VIII-1 UG-27), r = the stage 1 / stage 12 blade tip radius scaled off 310PK03-994 (0.46 /
+     0.635 m), P = the first-stage pressure 121.3 at g (turbine.js) / the hot reheat design 45 kg/cm2 g (FHI HR-1-013), E 0.8 (casting),
+     S = 50 MPa, the low end of the Cr-Mo / CrMoV allowable at 540 ~ 550 C (TEXTBOOK span 50 ~ 120 MPa): the thickest wall, the slowest
+     outer wall (t 167 / 71 mm). Over the whole span the inner - outer difference at the FHI Fig 1 110 C/h ramp is 8 ~ 61 C, under the
+     TCA531 limit 122 C (CRI 1.34 / 1.35), so the criterion answer at the design ramp does not hang on S */
+  tauHpO: 1604 /* s, HP first stage outer wall toward the inner wall (above) */,
+  tauRhO: 291 /* s, reheat bowl outer wall toward the inner wall (above) */,
   /* 3.2.3-beta.75 CALC (user: reverse engineer, no ASSUMED): turbine metal cooling with no steam. The start-up modes of the plant by
      the time since shutdown, FHI SECT_7 Fig. 3 / 4 (warm start-up after an 8 to 56 hour shutdown, hot under 8 hours), are the turbine
      modes by metal temperature, STIE-14811 p147 Fig. 1.4 (Hot above 420 C, Warm 230 ~ 420 C). First order toward the ambient 30 C:
@@ -173,6 +184,8 @@ function tcsInit(U, how) {
     gseAu: false,
     Thp: hot /* HP first stage inner wall metal, C */,
     Trh: hot /* reheat bowl inner wall metal, C */,
+    Thpo: hot /* HP first stage outer wall metal, C (tauHpO) */,
+    Trho: hot /* reheat bowl outer wall metal, C (tauRhO) */,
     Tcvi: hot,
     Tcvo: hot,
     Tx: svc ? 45 : T /* LP exhaust hood steam temperature, C */,
@@ -636,6 +649,11 @@ function tcsMetal(U, c, s, dt) {
   if ((c.cur === 1 && c.ph === 'chest') || c.rst) c.Tcvi += ((s.mst - c.Tcvi) * dt) / TCS.tauChest;
   else c.Tcvi += ((Ta - c.Tcvi) * dt) / TCS.tauCool;
   c.Tcvo += ((c.Tcvi - c.Tcvo) * dt) / TCS.tauChestO;
+  /* the outer walls (a state from before 2026-12-12 has none: they start at their inner wall) */
+  if (!isFinite(c.Thpo)) c.Thpo = c.Thp;
+  if (!isFinite(c.Trho)) c.Trho = c.Trh;
+  c.Thpo += ((c.Thp - c.Thpo) * Math.min(dt, TCS.tauHpO)) / TCS.tauHpO;
+  c.Trho += ((c.Trh - c.Trho) * Math.min(dt, TCS.tauRhO)) / TCS.tauRhO;
   /* shell expansion (HP side), mm: 3 mm at about 180 C (page 20 question 2 > 3 mm after the 1800 rpm soak; IBD TD-4 3 mm ON / 2.5 OFF; the linear law is NO-SOURCE) */
   c.sexp = Math.max(0, (c.Thp - Ta) * 0.02);
   return Ta;
