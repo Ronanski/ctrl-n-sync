@@ -21,10 +21,8 @@
    "owner": "Phase 11 (plant model)",
    "why": "TSI / metal temperature of the turbine: the turbine model has no casing metal temperature, differential expansion, rotor axial position or eccentricity (tce-io.js \"needs\"). The Modbus end and address are linked; the value needs the model",
    "rows": [
-    "30043",
     "30044",
     "30045",
-    "30051",
     "30052",
     "30053",
     "30054",
@@ -40,10 +38,8 @@
     "30091"
    ],
    "names": [
-    "TE-ST1001-2 HP Turbine First Stage Outer Wall Metal Temp.",
     "TE-ST1002-1 HP Turbine Exhaust Inner Wall Metal Temp. (Upper)",
     "TE-ST1002-2 HP Turbine Exhaust Inner Wall Metal Temp. (Lower)",
-    "TE-ST1005 Reheat Bowl Outer Metal Temp.",
     "TE-ST1006-1 IP Turbine After 15 Stage Inner Wall Metal Temp. (Upper)",
     "TE-ST1006-2 IP Turbine After 15 Stage Inner Wall Metal Temp. (Lower)",
     "TE-ST1007-1 IP Turbine After 18 Stage Inner Wall Metal Temp. (Upper)",

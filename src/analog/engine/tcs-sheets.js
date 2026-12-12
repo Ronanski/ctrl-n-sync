@@ -88,6 +88,12 @@ function tcsShProg() {
   const p = R.compile(L),
     io = window.TCE_IO_LIVE,
     ch = n => (/ ERR$/.test(n) ? '' : n.split(' ')[0]);
+  /* the TCS hardware status the sheets read from the system sheet TCT040 (not in the app): its "NORMAL" contacts stand at 1, as the app has
+     no hardware fault (the same as the PI/O channel ERR = 0 below). TCA819 A9 / A10 EHG CPU (A) / (B) NORMAL, TCA817 A16 MODBUS IF DI P.S.
+     NORMAL (GXR15); the ABNORMAL / TROUBLE / TEMP. HIGH contacts of TCT040 stay 0. At 0 these latched TCA817 / TCA819 abnormal and kept
+     CRI 1.2 TCS NORMAL (TCA532 NOT 001) off for good */
+  p.ok = ['CON:TCT040.A9', 'CON:TCT040.A10', 'CON:TCT040.A16'].filter(n => p.idx.has(n)).map(n => p.idx.get(n));
+  for (const i of p.ok) p.v[i] = 1;
   p.v0 = p.v.slice();
   p.drv = p.plan.filter(q => TCS_SH.ids.includes(q.id));
   p.rest = p.plan.filter(q => !TCS_SH.ids.includes(q.id) && q.cyc > 0);
@@ -126,6 +132,7 @@ const tcsShMot = (c, k) => {
   return (sm.mot[m] = sm.mot[m] || {});
 };
 function tcsShFeed(p, U, c, h) {
+  for (const i of p.ok || []) p.v[i] = 1; /* the TCS hardware NORMAL contacts (tcsShProg): a keyframe from before 2026-12-12 holds 0 */
   for (const [i, f] of p.in) {
     const x = +f(U, c);
     if (isFinite(x)) p.v[i] = x;

@@ -740,6 +740,8 @@
       U => num(U.tc && U.tc.Thp)
     ],
     'REHEAT BOWL INNER WALL METAL TEMP.': ['reheat bowl inner wall metal (tcs.js c.Trh)', U => num(U.tc && U.tc.Trh)],
+    'HP TURBINE FIRST STAGE OUTER WALL METAL TEMP.': ['HP first stage outer wall metal (tcs.js c.Thpo)', U => num(U.tc && U.tc.Thpo)],
+    'REHEAT BOWL OUTER METAL TEMP.': ['reheat bowl outer wall metal (tcs.js c.Trho)', U => num(U.tc && U.tc.Trho)],
     'CV (B) INNER WALL METAL TEMP.': ['CV chest inner wall metal (tcs.js c.Tcvi)', U => num(U.tc && U.tc.Tcvi)],
     'CV (B) OUTER WALL METAL TEMP.': ['CV chest outer wall metal (tcs.js c.Tcvo)', U => num(U.tc && U.tc.Tcvo)],
     'LP TURBINE EXHAUST HOOD STEAM TEMP.': ['LP exhaust hood steam (tcs.js c.Tx)', U => num(U.tc && U.tc.Tx)],
