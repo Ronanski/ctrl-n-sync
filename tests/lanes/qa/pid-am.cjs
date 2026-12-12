@@ -8,7 +8,7 @@ const fs = require('fs'),
   path = require('path');
 const root = path.resolve(__dirname, '..', '..', '..');
 const { load } = require(path.join(root, 'tools/trace/world.cjs'));
-const FLOOR = 56; /* first headless run 2026-11-26: 66 PID, 56 PASS, 7 to another sheet, 3 after a summing block */
+const FLOOR = 66; /* 2026-12-12: all 66 (was 56: the check took the stub output of PID drawn with two analog outputs, and stopped at a bias SUM before the selector) */
 /* the argument of page.evaluate(...): from its first character to the comma or ')' that closes it at depth 0 */
 function evalFn(file) {
   const src = fs.readFileSync(path.join(root, 'tests/regress', file), 'utf8'),
