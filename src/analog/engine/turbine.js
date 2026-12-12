@@ -761,36 +761,71 @@ function anTbPorts(U, rpm, hpb) {
     mR = (AN_RHV.crh * steamRho(Pg, Tc) + AN_RHV.rh * steamRho(Pg, (Tc + Th) / 2) + AN_RHV.hrh * steamRho(Pg, Th)) / 1000;
   anPortSet(U, 'store.RIN', { mw: mR, E: (anStoredEp(U).RIN + mR * 1000 * steamH(Pg, (Tc + Th) / 2)) / 1000 });
 }
-/* Phase 14 row 78 (YUI 2026-12-12, ATS move slice 1, the load on the grid): the FLOW DEMAND, the GOV SET and the LLM SET are the
-   TCS sheets themselves (one path): TCE206 ADD 010 FLOW DEMAND (GOV SET TCE196 I 005 low-selected with LLM SET TCE205 I A007, the speed
-   path FILTER 006, PRESS COMPENSATE 030), TCE207 HEAT SOAK CONTROL ICV / CV split, the valve demands TCE214 MT 003 / 013 (ICV A / B) and
-   TCE212 MT 004 / 012 (CV A / B, their FG 003 / 036 = AN_CV.fgA / fgB). The model's own TCE195 / 196 PI, LLM follow-up and droop
-   (AN_TCE195, tcsGovLlm) are deleted; tb.fy reads the GOV SET of the sheet. The CV share U.gv is the CV part of that flow demand (TCE207: (demand - CV OPENING BIAS) / (1 - bias)),
-   so tbCvLift gives the TCE212 lift of the sheet; the valves follow at their servo rate (U.vRate). TRANSFER = TCE207 CMP C004 (CV
-   OPEN CMP, the CV demand over 0.5 %). A program that does not run (NaN) holds the valves where they are */
+/* 3.2.3-beta.240 (live Cold start, ICV to CV transfer; user 2026-11-14: per the TCS drawings, the normal ATS load up, no GOV manual):
+   the TCS load loop on the grid. FLOW DEMAND (TCE206 p.140: GOV.SET through the low select with LLM SET, which the ATS has at its upper
+   limit) = the TCS target load as a share of the rating (feedforward, the target MW of TCE195) + the integral of the MW error (TCE195 GOV
+   CONTROL PI on TARGET MW - GEN. MW, AN_TCE195 below), moved at most 1 %/s (TCE207 A007 RI / RD). TCE207: ICV demand =
+   flow demand / CV OPENING BIAS (full open at 20 %), CV demand = (flow demand - 20 %) / 80 % (the CV share U.gv; each CV's lift is then
+   the TCE212 UNT-FG 003 / 036 of the flow demand, tbCvLift). The valves follow at 10 %/s (TCE214 SG C007, TCE211 SG A035). TRANSFER (ICV TO CV TRANSFER COMPLETE I.0418) =
+   the CV demand over 0.5 % (TCE207 CV OPEN CMP C004). So the CVs open as the demand rises past the ICV range, the same demand that
+   opened the ICV: no step at the transfer (was: the ICV integrator, then a switch to a slow CV integrator from 2 %, beta.239) */
+/* 1.0.0-beta.304 (JENNIE, user 2026-11-22: "s totoong planta, hnd static mga values kht na attain mo ang target mw mo"): the MW loop
+   gains of the TCS drawing. TCE195 GOVERNOR CONTROL(1) (331DM09784 PDF p.137, sheet page 135): SUB001 TARGET MW DEMAND - GEN. MW (TCE070,
+   in MW: TMR AI HL 244.8 MW / LL -12.0 MW, PDF p.38) -> G021 K 1 -> PIV022 G1 0.05, G2 1.0, TI 5.0 s, HL 110 %, LL -5 % = GOV CONTROL
+   SIGNAL in % flow demand. So 1 MW of error gives 0.05 % at once and 0.05 x 1.0 / 5.0 = 0.01 %/s more. Before, the integral was 1 / (U.tcs
+   20 s x 150 MW) = 0.033 %/s per MW (NO-SOURCE), 3.3 times the drawing: the MW was held to +-0.02 MW at 150 MW while the main steam
+   pressure swings as on the plant (plant trend SCENARIO 1 A, 150 MW hold: MW sd 0.43, MW / MSF correlation 0.86, MW / MSP 0.40; NO-FIT-OK: history, the gains are the drawing's). With the
+   drawing the loop closes in about 100 / (0.01 x 150) = 67 s, so the steam pressure swings of the boiler reach the MW as on the plant.
+   Phase 11 RIN 2026-11-28 (one logic, as drawn; YUA read /mnt/project-files/rin-lms027-reads-2026-11-28.md, TCA.pdf 331DM09788):
+   - PIV is the VELOCITY PI of ML 13 (TCA014): Y = G1 (X(j) - X(j-1)) + G2 TS / TI X(j) + F, F = 0: its output is the change of the
+     GOV CONTROL SIGNAL per cycle, which TCE196 GOV SET integrates. So GOV SET moves at G1 dX/dt + (G2 / TI) X: 0.05 % per MW at
+     once and 0.2 %/s per MW of error (was G1 G2 / TI = 0.01 %/s per MW, the ISA form, not the macro list).
+   - LMS027 is the value clamp of ML 41 (TCA017) on the error, HL / LL set each cycle by PA2 027: 2.5 x LOAD UP / DOWN RATE (TCE185:
+     L-RATE %/min x G010 0.025), or 2.5 x +/-0.06 on RUNBACK COMMAND. HL = 0.0625 x L-RATE. A clamped error moves GOV SET at E / TI =
+     0.75 x L-RATE %/min (DERIVED in the read). The error unit is MW: SUB001 takes TARGET MW DEMAND and GEN. MW (TCE070 in MW, TMR AI
+     HL 244.8 MW) and TCE195 has no MW-to-% gain (G021 K 1); DERIVED, the unit is not printed. L-RATE = U.rateUp (MW/min) x 100 / 150
+     (the AI0421 / TCE970-2 0 ~ 5 %/min). The TCE195 RUNBACK COMMAND input has no source in the model (drawn '-'): the load rates hold.
+   - The feedforward D / M0 of the model (not drawn) and the offset integral tb.fi are deleted; tb.fy is GOV SET of MW CONTROL (TCE196),
+     limited 110 / -5 % (PIV022 HL / LL), set to the flow demand in INITIAL, GOV MANUAL and LLM limiting (X tracks GOV SET) */
+const AN_TCE195 = { g1: 0.05, g2: 1.0, ti: 5.0, hl: 110, ll: -5, kr: 2.5, kl: 0.025 }; /* TCE195 PIV022 G1, G2, TI s, HL / LL %; G028 / G029 K; TCE185 G010 K */
 function anTbFlow(U, tb, D, dt, dirt) {
   const B = U.cvBias || 0.2,
-    L = (x, lo, hi) => Math.max(lo, Math.min(hi, x)),
-    n = k => {
-      const x = typeof tcsShNet === 'function' ? tcsShNet(k) : undefined;
-      return typeof x === 'number' && isFinite(x) ? x : NaN;
-    },
-    f = n('TCE206:add010'),
-    ia = n('TCE214:mt003.DEMAND'),
-    ib = n('TCE214:mt013.DEMAND');
-  if (!isFinite(f) || !isFinite(ia) || !isFinite(ib)) return +U.gv || 0;
-  const fdT = L(f / 100, 0, 1.4),
-    icvD = L((ia + ib) / 200, 0, 1),
+    L = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  if (!isFinite(tb.fd)) tb.fd = tb.xfer ? B + (1 - B) * L(+U.gv || 0, 0, 1.4) : B * L(+tb.icv || 0, 0, 1);
+  const P = AN_TCE195,
+    lo = P.ll / 100,
+    hi = P.hl / 100,
+    lr = (P.kr * P.kl * (isFinite(U.rateUp) ? U.rateUp : 7.5) * 100) / 150 /* LMS027 HL = -LL, MW */,
+    eMW = L(D - U.MW, -lr, lr) /* LMS027 clamp, G021 K 1 */,
+    e0 = isFinite(tb.e0) ? tb.e0 : eMW;
+  /* PIV022 (velocity) into GOV SET (TCE196): X tracks GOV SET while not in MW control (bumpless) */
+  if (!isFinite(tb.fy)) tb.fy = L(tb.fd, lo, hi);
+  tb.fy = L(tb.fy + (P.g1 * (eMW - e0) + (P.g2 * dt * eMW) / P.ti) / 100, lo, hi);
+  tb.e0 = eMW;
+  /* 3.2.4 (JENNIE): the speed path of TCE206 (p.140, ADD008 with GOV.SET) acts on the grid too: flow span x (rpm - 3600, less the dead
+     band) / (droop x 3600), the same law as on house load. The MW error integral (TCE195) then takes the MW back to its target. It is
+     added after the rate limit (the FILTER LME240 T 0.3 s is shorter than the scan of the model): the droop answers at once */
+  const r = (U.fdRate || 0.01) * dt,
+    dr = tb.st === 'load' ? (U.flowSpan * anDb((tb.rpm || 3600) - 3600, U.dbRpm || 0)) / ((U.droop || 0.06) * 3600) : 0;
+  /* TCS GOV. MANUAL (tcs.js tcsGovCmd, TCE196): the flow demand goes to the operator's GOV SET at the same rate; the MW error integral and
+     the target load follow it, so the return to MW CONTROL is bumpless (TCE195 PIV022 X tracks GOV SET) */
+  if (tb.govMan && isFinite(tb.gov)) {
+    tb.fd = L(tb.fd + L(L(tb.gov / (tb.gk || 1), 0, 1.4) - tb.fd, -r, r), 0, 1.4);
+    tb.fy = L(tb.fd, lo, hi);
+    if (isFinite(U.MW)) tb.aim = tb.tgt = U.MW;
+  } else tb.fd = L(tb.fd + L(L(tb.fy, 0, 1.4) - tb.fd, -r, r), 0, 1.4);
+  tb.fdD = dr;
+  const s = (U.vRate || 0.1) * dt,
+    /* TCE206: FLOW DEMAND = low select of GOV SET and LLM SET (tcs.js tcsGovLlm), then the speed path */
+    fdT = L(tcsGovLlm(U, tb, tb.fd, dt) - dr, 0, 1.4),
+    icvD = L(fdT / B, 0, 1),
     cvD = L((fdT - B) / (1 - B), 0, 1.4),
-    s = (U.vRate || 0.1) * dt,
     i0 = tb.icv == null ? icvD : tb.icv;
-  tb.fd = fdT;
-  tb.fy = n('TCE196:i005') / 100;
-  tb.llm = n('TCE205:iA007') / 100;
-  tb.lim = n('TCE206:a044') > 0.5;
   tb.icv = L(i0 + L(icvD - i0, -s, s), 0, 1);
   const gv = L((+U.gv || 0) + L(cvD - (+U.gv || 0), -s, s), 0, 1.4) /* the HP CV opening: anUnitStep0 writes it (one path) */;
-  if (!tb.xfer && n('TCE207:cmpC004') > 0.5) {
+  /* the MW error integral follows the GOV SET held by the LLM (tcs.js tcsGovLlm, TCE196 GOV follow): no wind-up while limiting */
+  if (tb.lim && !tb.govMan) tb.fy = L(tb.fd, lo, hi);
+  if (!tb.xfer && cvD > 0.005) {
     tb.xfer = true;
     dirt(U.di.xfer, 1);
   }
