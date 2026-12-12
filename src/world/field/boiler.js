@@ -291,10 +291,11 @@ FIELD.add(lane, fr);
 /* 7d. 6.6 kV VCB of the boiler fans (Phase 6 slice 8, 2026-11-26; STN103). The fans hang on BUS 1AM (elec.js: ETAP load flow, M-1004 PAF,
    M-1220 IDF). As the BFWP / condensate pump VCBs of bop.js: VCB ON = the fan's motor sheet runs and its breaker is not opened by a field
    trip or the black-out (X.ftrip covers both, field/README.md), VCB OFF = NOT ON. No logic row reads these (QA trace: on no parsed
-   sheet; the IDF VCB ON I.0044 is on DITL-80Q and stays with that sheet). */
+   sheet. Phase 14 2026-12-12: the IDF VCB ON I.0044 was once kept with DITL-80Q, but DITL-80x are the sootblower sheets of
+   STN102 (230/230 sootblower I/O points), so the STN103 point has its own field row like the other fans). */
 const vr = [];
 for (const [tg, on, off, sh, nm] of [
-  ['MIV-F1056-', null, 'I.0045', 'DITL-25A', 'IDF'],
+  ['MIV-F1056-', 'I.0044', 'I.0045', 'DITL-25A', 'IDF'],
   ['MIV-F1053-', 'I.0364', 'I.0365', 'DITL-26A', 'PAF'],
   ['MIV-F1054-', 'I.0524', 'I.0525', 'DITL-27A', 'SAF'],
   ['MIV-F1055A', 'I.004A', 'I.004B', 'DITL-28A', 'FA blower-A'],

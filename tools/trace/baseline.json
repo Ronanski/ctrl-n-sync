@@ -3,9 +3,9 @@
  "up": {
   "sheets.abc": 51,
   "sheets.ditlRunning": 245,
-  "io.linked": 1881,
-  "io.value": 2301,
-  "mem.onSheet": 3073,
+  "io.linked": 1887,
+  "io.value": 2306,
+  "mem.onSheet": 3227,
   "alarms.withSetPoint": 96,
   "hmi.faceplateBound": 120,
   "fx.tablesUsed": 91,
@@ -15,12 +15,12 @@
  "down": {
   "io.unlinked": 0,
   "io.noSource": 4,
-  "io.onDrawing": 129,
+  "io.onDrawing": 127,
   "io.copyClash": 0,
   "mem.noSource": 2,
   "breaks.B1_abcInputNoSource": 3,
   "breaks.B1_ditlInputNoSource": 13,
-  "breaks.B2_ioInputNowhere": 6,
+  "breaks.B2_ioInputNowhere": 0,
   "breaks.B3_faceplateNoController": 16,
   "breaks.B4_alarmNoSetPoint": 9
  },

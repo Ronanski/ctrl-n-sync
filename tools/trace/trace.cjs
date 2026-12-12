@@ -406,6 +406,11 @@ const has = (txt, tag) => {
        I.057A SIL-SD1300 "#1 Boiler sand injection system remote", I.0571 sand silo vent filter trip, AI0387 LT-SD1800). DITL-777
        (SYSTEM TRIP) has no I/O tag and no title block station, so it takes the station of its system */
     if (st == null && /\)DITL-77[1-7]$/.test(s.name || '')) st = 3;
+    /* Phase 14 (2026-12-12): the sootblower sheets DITL-80x are station 102: all 230 sootblower points of the I/O list are STN102, and the
+       addresses the sheets print match its text there (DITL-80S I.024C / I.024D / O.016E / O.016F = MIT / MIL / MOR / MOS-SB1001 steam
+       supply motor valve; DITL-80Q I.0044 = ZSO-SB1059 drain SOV (R) opened; DITL-80M I.073E = MIL-SB-APH01 air heater sootblower local).
+       The vote of the tags on their text gave station 103 for some (STN103 has I.0044 IDF VCB ON, I.073E FA1013 damper torque) */
+    if (/\)DITL-80[A-Z]$/.test(((s._inst && s._inst.base) || s).name || '')) st = 2;
     return (s._qaStnOwn = st);
   };
   /* an address list of machines A / B / C / D written short: "I.0047/367", "O.0080/400", "O.0088/408 O.0728/1048" */
