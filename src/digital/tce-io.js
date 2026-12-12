@@ -131,14 +131,18 @@
     'DCS CONTROL MODE ON from the DCS: STN101 O.0178 TCS-DO1002 (XSMM COORDINATION CONTROL ON COMMAND, DCS I/O list sh 7)',
     1,
     'O.0178',
-    'TCS-DO1002'
+    'TCS-DO1002',
+    /* Phase 14 row 78: the ABC-001C output O.0178 itself (unit.js U.di.onCmd); before, no read: the sheet input stayed 0 */
+    U => (U && U.S && U.di && U.di.onCmd >= 0 ? +U.S.rt.v[U.di.onCmd] : NaN)
   );
   D(
     'TCE900-18',
     'DCS CONTROL MODE OFF from the DCS: STN101 O.0179 TCS-DO1003 (XSMM COORDINATION CONTROL OFF COMMAND, DCS I/O list sh 7)',
     1,
     'O.0179',
-    'TCS-DO1003'
+    'TCS-DO1003',
+    /* Phase 14 row 78: the ABC-001C output O.0179 itself (unit.js U.di.offCmd); before, no read: the sheet input stayed 0 */
+    U => (U && U.S && U.di && U.di.offCmd >= 0 ? +U.S.rt.v[U.di.offCmd] : NaN)
   );
   M('TCE900-19', 'DS CLOSED (GMCB disconnecting switch): the app has no DS operation; the unit line-up is closed (the model closes 52G, which needs the DS closed)', () => 1);
   M('TCE900-20', '52G CLOSED: the generator breaker of the model (tb.st sync / load, g52)', (U, L) => L.g52);
