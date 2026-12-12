@@ -22,20 +22,29 @@
  /* the drum swells when the hot bed and the fans start to make steam again: the operator drains (OPERATOR_GUIDE 1.x, stage 1 drain) */
  const drain = async () => { const l = await lv(); H.op = H.op || 0; const o0 = H.op;
    if (l > 100) H.op = Math.min(40, H.op + 2); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - 2);
+   /* Cold light-off: the first boil (water near 100 C at 0 kg/cm2) swells the drum by ~250 mm in 5 min (run 2026-12-12: 97 -> 340 mm,
+      DRUM LEVEL H.H. MFT): the operator drains to about -150 mm before it (from -29 mm the swell still ran to 318 mm) */
+   if (H.lo) { const [tw, pd] = await P.evaluate(() => [+AN.unit.Tw, +AN.unit.Pd]); H.pre = tw > 80 && pd < 1; if (H.pre && l > -150) H.op = Math.min(40, Math.max(H.op, o0) + 4); }
    if (H.op !== o0) await P.evaluate(o => AN.field('lhd', o), H.op);
    if (H.hwg) await H.hwGuard();
    /* OPERATOR_GUIDE 1.x (stage 1): level falling below -60 mm: start-up valve LICBR1001B MAN +1 ~ 5 % a step; back to AUTO SV 0 once it rises */
    if (H.fw) { const lp = H.lp ?? l; H.lp = l;
      /* at drum pressure the light-off steams 60 ~ 90 T/H at once (Hot 2026-12-04: -60 mm assist at 5 % a step ran to L.L.): the assist starts
         below 0 mm and follows the fall (one % per 2 mm a step, up to 10 %) */
-     if (l < 0 && l < lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(10, (lp - l) / 2))); await H.T('man', 'LICBR1001B', H.mv); }
-     else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); } }
+     /* (the first boil: the start-up valve assist only below -200 mm, else it fills against the drain and the swell) */
+     if (l < (H.pre ? -200 : 0) && l < lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(10, (lp - l) / 2))); await H.T('man', 'LICBR1001B', H.mv); }
+     else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); }
+     /* a start-up valve left in MAN (logic force or an earlier assist) feeding while the level is high: back to AUTO SV 0 (OPERATOR_GUIDE 9.4) */
+     else if (!H.fm && l > 50 && /MAN/.test(await H.g('LICBR1001B'))) await H.T('auto', 'LICBR1001B', 0); }
    /* furnace draft: the ID fan hydraulic coupling PICFG108 stays MANUAL below 14 % (ABC-008 M.0205); with the damper PICFG108A in AUTO
       the operator raises the coupling while the furnace is above 0 mmH2O (more air and the hot gas: +64 mmH2O and a furnace pressure
       MFT at the first light-off, 2026-12-04) */
    if (H.idf) { const f = await P.evaluate(() => [+LS_LIVE.pvOf(LS_LIVE.fp('PICFG108')), +LS_LIVE.mvOf(LS_LIVE.fp('PICFG108')), LS_LIVE.modeOf(LS_LIVE.fp('PICFG108'))]);
      if (/MAN/.test(f[2]) && f[0] > 0) await H.T('man', 'PICFG108', Math.min(70, f[1] + 2)); else if (/MAN/.test(f[2]) && f[0] < -60 && f[1] > 14) await H.T('man', 'PICFG108', f[1] - 1); } };
  const R = async s => { for (let k = 0; k < s; k += 10) { await H.run(Math.min(10, s - k)); await drain(); } };
+ /* Cold light-off: instrument air first (idf_cold_start.js): without air the start-up valve LICBR1001B and the dampers hold their
+    position (unit.js anAv), so the drum never fills. IA compressor A at its local panel (DITL-113 row 6), header PT-IA1706 > 5 kg/cm2 */
+ if (+process.env.LIGHTOFF_TO) { await field('DITL-113', 5, 'IA compressor A local start'); await H.run(240); console.log('IA ' + (await P.evaluate(() => (+AN.unit.iaPU).toFixed(2))) + ' kg/cm2'); }
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const fail = async w => { console.log('FAIL ' + w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | first out: ' + (await fo()) + ' | ' + (await H.g('PICFG108')) + ' | standing: ' + (await H.why()) + ' | ' + (await H.g('LICBR1001B')) + '\n  first out: ' + ((await H.outs('DITL-05')) + ' | ' + (await H.outs('DITL-06'))).split(' | ').filter(x => /=1$/.test(x)).join(' | ')); await H.browser.close(); process.exit(1); };
  await R(5); await say('start');
@@ -55,6 +64,9 @@
    await H.T('man', 'FICFA1055A', 25);
    await P.evaluate(() => { WORLD.live = true; const c = S.sheets.concat(WORLD.inst || []).find(x => /DITL-28C$/.test(x.name)); [1, 12].forEach(i => WORLD.dpress(c.name, i)); });
    await R(3); if (!(await runO('DITL-24'))) await H.T('motor', 'DITL-24', true); if (!(await runO('DITL-28A'))) await H.T('motor', 'DITL-28A', true); await R(30);
+   /* Cold light-off (LIGHTOFF_TO): the drum is empty, so the DRUM LEVEL L.L. interlock of the PAF is bypassed while the furnace is below
+      150 C (DITL-03E row 26 M.0550, as tests/regress/idf_cold_start.js); the drum is filled after the fans (start-up valve, below) */
+   if (+process.env.LIGHTOFF_TO) await P.evaluate(() => ((WORLD.live = true), WORLD.dpress(S.sheets.find(x => /DITL-03E$/.test(x.name)).name, 25)));
    await H.T('man', 'FICFA1071', 0); await R(20); const m = await miss('DITL-26A'); await H.T('motor', 'DITL-26A', true); await R(30);
    console.log('PAF', await runO('DITL-26A'), 'missing', m.join(', ') || 'none'); }
  H.idf = 1;
@@ -72,6 +84,11 @@
     shut until MSF > 60 T/H (OPERATOR_GUIDE 4.2). The Hot save holds LICBR1001A / FICFW1007 MAN 18.3 % from the 150 MW trip: at drum pressure it fed
     ~200 T/H against 60 ~ 80 T/H of steam, the operator drain stood open and stage 2 (drain reset) ran to DRUM LEVEL H.H. in 60 s */
  await H.T('man', 'LICBR1001A', 0); await R(5); await H.T('man', 'FICFW1007', 0) /* FICFW1007 MAN follows the LICBR1001A MV: both to 0 */;
+ /* Cold light-off: the drum fill (idf_cold_start.js): MV-FW1001 OPEN (DITL-38 #MV-FW1001), start-up valve MAN 30 % until DRUM LEVEL
+    L.L. clears (DITL-03A row 10), then AUTO SV 0 as below */
+ if (+process.env.LIGHTOFF_TO) { await P.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-38 #MV-FW1001', 'MV-FW1001'), LS_OP.dpress('DITL-38 #MV-FW1001', 4))); await R(60);
+   await H.T('man', 'LICBR1001B', 30); let fm = 0; while (fm < 150 && (await rows('DITL-03A', [10])) !== '0') { await R(60); fm++; if (fm % 20 === 1) console.log('  fill m' + fm, await H.g('LICBR1001B'), await H.g('FICFW1007'), await P.evaluate(() => 'fw ' + (+AN.unit.fwQp || 0).toFixed(1) + ' bfwp ' + LS_OP.runOut('DITL-23A') + ' mvfw ' + JSON.stringify(AN.ditlPos ? AN.ditlPos('DITL-38 #MV-FW1001', 0) : '?'))); }
+   console.log('drum fill ' + fm + ' min, level ' + (await lv()).toFixed(0) + ' mm, L.L. ' + (await rows('DITL-03A', [10]))); }
  await H.T('auto', 'LICBR1001B', 0); H.fw = 1;
  await say('fans');
  /* the SH pass flue gas bias damper to the SH side (DITL-01 row 19 M.0507 >= 60 %): its MAN station HICHR1002B (ABC-020, TCV-FG1117,
@@ -115,12 +132,21 @@
  await say('four burners');
  /* oil by the saturation rate (Fig 1, <= 100 C/h) with the drum held by the MS blow-off PICMS1002 (AUTO at its own SV); the bed rises
     to > 700 C and the coal permit (DITL-19 rows 15 / 16, furnace lower layer temperature) */
- let oilv = 25, tsP = await P.evaluate(() => AN.tsat(AN.unit.Pd));
- for (let m = 1; m <= 300; m++) {
+ /* the drum water temperature U.Tw (saturation once it boils; below the first boil the water heats at 0 kg/cm2 g, Fig 1 "0 to 10 psig
+    42 min") is the rate the operator holds; Warm / Hot start at pressure, where U.Tw = the saturation temperature as before.
+    LIGHTOFF_TO=<kg/cm2> (Cold light-off: LIGHTOFF_TO=22 node w1-warm-hot-light-off.cjs <html> cold <out.json>) stops at that drum pressure and prints the
+    largest 5 min rise of the drum SATURATION temperature (FHI Fig 1 / Sect 8 Tab 9 limit 110 C/h; below 0 kg/cm2 g it is 100 C, the water
+    warming at the atmosphere is printed as Tw) */
+ const tw = () => P.evaluate(() => (isFinite(AN.unit.Tw) ? AN.unit.Tw : AN.tsat(AN.unit.Pd)));
+ const loTo = +process.env.LIGHTOFF_TO || 0, t5 = []; H.lo = loTo > 0;
+ let oilv = 25, tsP = await tw();
+ for (let m = 1; m <= (loTo ? 600 : 300); m++) {
    await R(60); if (await mft()) await fail('oil m' + m);
-   const ts = await P.evaluate(() => AN.tsat(AN.unit.Pd)), r = (ts - tsP) * 60; tsP = ts;
+   const ts = await tw(), r = (ts - tsP) * 60; tsP = ts; t5.push(await P.evaluate(() => AN.tsat(AN.unit.Pd)));
+   if (loTo && m % 5 === 0) { const r5 = (t5[t5.length - 1] - t5[t5.length - 6 >= 0 ? t5.length - 6 : 0]) * 12; H.r5 = Math.max(H.r5 || 0, t5.length >= 6 ? r5 : 0); console.log('m' + m + ' Tw ' + ts.toFixed(1) + ' C, Tsat ' + t5[t5.length - 1].toFixed(1) + ' C, Pd ' + (await P.evaluate(() => AN.unit.Pd.toFixed(2))) + ', 5 min rise ' + r5.toFixed(0) + ' C/h, oil ' + oilv + ' %'); }
+   if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + m + ' min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
    if (r > 100) oilv = Math.max(10, oilv - 3); else if (r < 85) oilv = Math.min(60, oilv + 2);
    for (const x of 'ABCD') await H.T('man', 'FICDO1043' + x, oilv);
    if (m % 10 === 0) await say('m' + m + ' oil ' + oilv + ' % rate ' + r.toFixed(0) + ' C/h');
-   if ((await rows('DITL-19', [16, 17])) === '11' && (await P.evaluate(() => AN.unit.Tb)) > 700) { await say('coal permit m' + m); break; } }
+   if (!loTo && (await rows('DITL-19', [16, 17])) === '11' && (await P.evaluate(() => AN.unit.Tb)) > 700) { await say('coal permit m' + m); break; } }
  await H.save(out); console.log('SAVED ' + out, H.errs.slice(0, 2)); await H.browser.close(); })();

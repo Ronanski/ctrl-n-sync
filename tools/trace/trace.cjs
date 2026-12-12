@@ -656,6 +656,13 @@ const has = (txt, tag) => {
     if (sh && u.tag) uswKey.add(stnOfD(sh) + '|' + fNorm(u.tag));
   }
   const fbTag = new Map();
+  /* a copy of a drawing shared by two devices (DITL-32 / 33 #B: one drawing for SOV(1) and SOV(2), addresses printed "I.0010/90"):
+     the copy's valve model carries the feedback tags of the drawing text (ZSO-FW1111-1) and drives the same rows (row 21 OPENED,
+     row 23 CLOSED, where the drawing prints I.0010/90 and I.0011/91). The I/O tag of the copy's device (ZSO-FW1111-2, I.0090, I/O list
+     "(57)DITL-32 #B") is answered by that model: same type, same device, on that copy (YUI 2026-12-12, app sheet read) */
+  const fbCopy = new Set();
+  for (const sx of allD())
+    if (sx._inst && sx.nl) for (const v of sx.nl.mv || []) for (const f of v.fb || []) if (f.tag) fbCopy.add(sx.name + '|' + String(f.tag).replace(/-\d$/, ''));
   for (const sx of allD())
     if (sx.nl) {
       for (const v of sx.nl.mv || [])
@@ -792,7 +799,7 @@ const has = (txt, tag) => {
           !onLogic && (sheetTxt.has(tag) || devInst.has(dev) || devInst.has(dev.replace(/^([A-Z]+)(\d)/, '$1-$2')));
         const live = aOn.some(x => x.moving) || dOn.some(x => x.moving);
         const ex = EXCL.test(o.d || '') || EXCL.test(tag) || EXCL_IO.has(stn + '|' + key);
-        const byModel = fbTag.get(tag) || uswKey.has(stn + '|' + fNorm(tag));
+        const byModel = fbTag.get(tag) || uswKey.has(stn + '|' + fNorm(tag)) || (/-\d$/.test(tag) && dOn.some(x => fbCopy.has(x.sh + '|' + tag.replace(/-\d$/, ''))));
         const field = fKey.has(stn + '|' + String(key).toUpperCase()) || fTag.has(fNorm(tag));
         /* an AO whose device is the device of an ABC controller of the same station (SC-L1060A <- SICL1060A MAN, MOF-CL1061-A <-
            FICCL1061A): the controller output is that AO (KIRARA 2026-11-25, RULES.md) */

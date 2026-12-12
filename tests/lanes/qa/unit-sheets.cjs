@@ -68,6 +68,39 @@ const gsig = g =>
       if (JSON.stringify(x.nl.outs) !== outs) fail(x.name + ': output rows differ from the drawing');
     }
   }
+  /* YUI 2026-12-12 (user 2026-11-26 / 12-12: every unit sheet has its own tags and addresses): a tag of the I/O list shown on a unit
+     sheet (drawing text, row text, its valve model) whose address another unit of the drawing shows and this one does not is the tag of
+     the other unit (was 3: DITL-28A #B MOS-F1055A-1, DITL-32 / 33 #B ZSO / ZSC / XV-FW1111-1 / FW1121-1) */
+  const wrong = E.js(`(() => {
+    const W = WORLD, io = new Map(), TR = /\\b[A-Z]{1,6}\\d?-[A-Z]{1,3}\\d{3,4}[A-Z]?(?:-[A-Z0-9]{1,3})?\\b/g,
+      AR = /\\b(?:[IOM]\\.[0-9A-F]{4}|A[IO]\\d{4}|[DP][IO]\\d{4})\\b/g, out = [];
+    for (const r of window.WIRING || []) if (r[3]) (io.get(r[3]) || io.set(r[3], new Set()).get(r[3])).add(r[2]);
+    const seen = x => {
+      const t = [];
+      for (const c of Array.isArray(x.tx) ? x.tx : []) if (c && c.t) t.push(W.showText(x, c.t));
+      for (const k in x.cells || {}) for (const c of Array.isArray(x.cells[k]) ? x.cells[k] : []) if (c && c.t) t.push(W.showText(x, c.t));
+      for (const v of (x.nl && x.nl.mv) || []) {
+        for (const f of v.fb || []) if (f.tag) t.push(W.showText(x, f.tag));
+        for (const q of ['open', 'close']) if (v[q] && v[q].tag) t.push(W.showText(x, v[q].tag));
+      }
+      const adr = new Set(), tags = new Set();
+      for (const s of t) {
+        for (const a of s.match(AR) || []) adr.add(a);
+        for (const g of s.match(TR) || []) if (io.has(g)) tags.add(g);
+      }
+      return { x, adr, tags };
+    };
+    for (const [s, L] of W.instOf) {
+      if (L.length < 2) continue;
+      const u = L.map(seen);
+      for (const c of u.slice(1)) {
+        const bad = [...c.tags].filter(g => { const A = [...io.get(g)]; return !A.some(a => c.adr.has(a)) && u.some(o => o !== c && A.some(a => o.adr.has(a))); });
+        if (bad.length) out.push(c.x.name + ': ' + bad.join(', '));
+      }
+    }
+    return out;
+  })()`);
+  for (const w of await wrong) fail('the tag of another unit on ' + w);
   console.log('drawings with more than one unit ' + fam + ', unit sheets B ~ D / lances / valves ' + units + ' (' + part + ' of some rows only)');
   if (fam < 41 || units < 141) fail('unit sheets fell: ' + fam + ' drawings / ' + units + ' units (2026-11-26: 41 / 141)');
   console.log(bad ? 'FAIL unit-sheets: ' + bad : 'PASS unit-sheets: every unit runs the logic of its drawing; only addresses, text and state differ');
