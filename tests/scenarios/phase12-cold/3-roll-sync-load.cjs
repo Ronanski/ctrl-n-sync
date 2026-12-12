@@ -54,11 +54,7 @@
    /* the reheat steam has its own RUB CHECK window (A2 1.72: 395 ~ 425 C at a cold RH bowl, Fig. 3; Cold 2026-12-05 run 2: coal held at
       5 T/H gave RH 386 C and the ATS waited at A2 for 30 min): +1 T/H a minute while RH is under 395 C and MS under 420 C (the TCS panel
       values the ATS reads). One step each 3 min: +1 T/H a minute (5 -> 15 T/H in 10 min) swelled the drum to H.H MFT at minute 17 (run 3) */
-   /* Phase 14 (YUI 2026-12-12, Cold): the windows are step-in criteria of RUB CHECK (A2) and ACCELERATION (A3) only (tcs.js TCS_A / TCS_B);
-      once ACCELERATION is running (cur 3) they are no longer read. Before, the rule waited for step 3 COMPLETE, so through the heat soak at
-      3600 rpm (Cold 2026-12-12: 190 min) the coal stayed 5 ~ 8 T/H, the bed fell to 484 C, and after the sync the RH pressure fell to 1.2
-      (B5 hold) and the drum went L.L. at minute 498 */
-   const win = oil4 && (roll == null || Math.max(u.step ?? -1, u.cur ?? -1) < 3);
+   const win = oil4 && (roll == null || (u.step ?? -1) < 3);
    const rht = await H.page.evaluate(() => { const c = (AN.tcs() || {}).crit || {}; return c['1.72'] ? +c['1.72'].val : NaN; });
    /* Phase 14 (YUI 2026-12-12, Hot restart): the windows are the ones the ATS shows (tcs.js tcsCrit 1.71 / 1.72, Fig. 2 / 3 at the HP metal
       and RH bowl temperature), not the cold metal numbers 420 / 395 / 425: after a Hot trip the metal is hot, the window is higher, and
