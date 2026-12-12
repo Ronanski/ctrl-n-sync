@@ -433,7 +433,11 @@
      pump A / B (DITL-61A), ZSO-FW1031 / 1032 the suction valves of BFWP A / B (DITL-23A). The tag of the copy's own machine is the tag whose
      I/O list description is the same words with the other letter */
   const TAGN = /\b[A-Z]{1,5}\d{0,2}-[A-Z]{0,3}\d{4}\b(?![-/])/g;
-  const TAGK = /\b[A-Z]{1,5}\d{0,2}-[A-Z]{0,3}\d{3,4}(?:-?A[0-9UVW]{0,2})?\b(?!-)/g; /* a tag of either kind */
+  /* YUI 2026-12-12 (user 2026-11-26 / 12-12: every unit sheet carries its own tags): the device number at the end tells the units apart
+     (XV-FW1111-1 / -2 = SOV(1) / (2) of DITL-32 / 33, one drawing "I.0010/90"), or the machine letter before it (MOS-F1055A-1 / B-1,
+     DITL-28A FA blower A / B) */
+  const TAGD = /\b[A-Z]{1,5}\d{0,2}-[A-Z]{0,3}\d{3,4}A?-\d\b(?![-/])/g;
+  const TAGK = /\b[A-Z]{1,5}\d{0,2}-[A-Z]{0,3}\d{3,4}(?:-?A[0-9UVW]{0,2}|A?-\d)?\b(?!-)/g; /* a tag of any kind */
   let ioD = null; /* tag -> [station, description], and station + description -> tag */
   let ioT = null; /* tag -> address: the I/O list (window.WIRING), and the DCS descriptions (AI / PI tags) when they are in */
   W.ioPut = A => {
@@ -464,6 +468,15 @@
         L = LET.slice(0, I.n).map(x => q[1] + x + q[2]);
       if (L.length < 2 || L.slice(1).some(x => all.has(x)) || !L.every(x => ioTag(x))) continue;
       M.set(m[0], L[I.k]);
+    }
+    /* the same rule for TAGD: the I/O list has the tag of every unit and the drawing names none of the others */
+    const allD = new Set([...txtOf(b).matchAll(TAGD)].map(m => m[0]));
+    for (const t of allD) {
+      const r = /^(.*\d)A(-\d)$/.exec(t),
+        q = /^(.*-)1$/.exec(t),
+        L = r ? LET.slice(0, I.n).map(x => r[1] + x + r[2]) : q ? Array.from({ length: I.n }, (_, i) => q[1] + (i + 1)) : null;
+      if (!L || L.length < 2 || L.slice(1).some(x => allD.has(x)) || !L.every(x => ioTag(x))) continue;
+      M.set(t, L[I.k]);
     }
     if (!ioD) {
       ioD = { tag: new Map(), des: new Map() };
