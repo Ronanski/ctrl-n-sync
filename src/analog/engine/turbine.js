@@ -659,7 +659,7 @@ const AN_VLV = {
   /* the RH blow-off MV-HR1391: a motor valve with no valve sheet (Cv NOT IN DOCS, YUA 2026-11-27); its silencer Z-1006 is rated 200 T/H
      (Equipment List p2): kept as that flow x opening x hot reheat pressure / 150 MW reheat pressure, NO-SOURCE (was U.rhb 0.42 x m0) */
   rhbT: 200,
-  /* Phase 11 RIN 2026-11-29: Crh 400 (T/H) x s per kg/cm2 (NO-SOURCE, "piping about 200 m3") is deleted: the storage is tbCrh below,
+  /* Phase 11 RIN 2026-11-29: Crh 400 (T/H) x s per kg/cm2 (was NO-SOURCE, "piping about 200 m3") is deleted: the storage is tbCrh below,
      from the design volumes (AN_RHV) at the IF97 density of this scan */
 };
 /* Phase 11 RIN 2026-11-29: THE REHEAT STEAM VOLUMES (m3), HP exhaust to the IP inlet, from design geometry:
