@@ -100,6 +100,7 @@ function anTurbine0(cmd, arg) {
       const r = c.cur >= 0 ? '' : tcsStepIn(U, nx);
       if (r) return r;
       c.auto = true;
+      tcsShDcs(c, 3); /* TCT090 DO3 ATS AUTO -> TCA501 */
       c.autoTo = 3;
       return '';
     }
@@ -124,6 +125,7 @@ function anTurbine0(cmd, arg) {
       const r = c.cur >= 0 ? '' : tcsStepIn(U, 5);
       if (r) return r;
       c.auto = true;
+      tcsShDcs(c, 3); /* TCT090 DO3 ATS AUTO -> TCA501 */
       c.autoTo = 5;
       return '';
     }

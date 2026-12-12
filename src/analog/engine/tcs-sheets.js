@@ -92,7 +92,9 @@ function tcsShProg() {
   p.drv = p.plan.filter(q => TCS_SH.ids.includes(q.id));
   p.rest = p.plan.filter(q => !TCS_SH.ids.includes(q.id) && q.cyc > 0);
   p.tpc = tcsTpcPorts(p);
-  p.crt = p.ports.filter(n => /^CRT:/.test(n)).map(n => [p.idx.get(n), n]);
+  /* the push buttons the program reads: the CRT ones, and the DCS commands of the Turbine Modbus list into the sheets (CON:TCT090.n, TCT090
+     DO1 ~ DO13: 1 / 2 gland seal TCA636 / 638, 3 ATS AUTO / 4 ATS OFF TCA501, 5 ~ 13 STEP 0 ~ 8 push button TCA520 ~ TCA528) */
+  p.crt = p.ports.filter(n => /^CRT:|^CON:TCT090\.\d+$/.test(n)).map(n => [p.idx.get(n), n]);
   p.in = p.ports.filter(n => TCS_SH_IN[ch(n)]).map(n => [p.idx.get(n), TCS_SH_IN[ch(n)]]);
   /* the other PI/O inputs: the TCS I/O list. ERR = channel error: the app has no card fault (0) */
   p.io = io ? p.ports.filter(n => /^PIO:/.test(n) && ch(n) && !TCS_SH_IN[ch(n)]).map(n => [p.idx.get(n), ch(n)]) : [];
@@ -178,6 +180,10 @@ function tcsShPress(c, port, sec) {
   pb[port] = sec > 0 ? +sec : TCS_SH.hold;
   return '';
 }
+/* the DCS command n of the Turbine Modbus list (TCT090 DO n, see p.crt) into the sheets, held as the HMI_DO HOLD 3000 ms */
+const tcsShDcs = (c, n) => tcsShPress(c, 'CON:TCT090.' + n);
+/* the CRT push button `tag` of a TCS sheet with its CRT AVAILABLE (_IYS, the AND of every CRT select of TCE160 / TCE161 / TCE184 / TCA501) */
+const tcsShCrt = (c, sheet, tag) => tcsShPress(c, 'CRT:' + sheet + '.' + sheet + '_1_' + tag) || tcsShPress(c, 'CRT:' + sheet + '.' + sheet + '_1_IYS');
 /* START / STOP need MANUAL (MOTOR STANDARD, IBD 310SC90-794 sheet 14) */
 function tcsShOp(c, k, op) {
   const t = TCS_SH.mot[k],

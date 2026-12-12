@@ -522,6 +522,7 @@ function tcsCmd(U, cmd, arg) {
        state c.vb / c.ej follows the MOV positions (tcsStep). The old command pressed all three in one call with no TCS sheet behind it */
     case 'auto':
       c.auto = on;
+      tcsShDcs(c, on ? 3 : 4); /* TCT090 DO3 ATS AUTO / DO4 ATS OFF -> TCA501 */
       return '';
     /* LMYP OTS (TCS study 2026-11-19): the speed control of the TCS CRT with ATS AUTO OFF, Hitachi TCS soft logic 331DM09784:
        TCE161 / 162 TARGET SPEED: CLOSE VALVES / RUB CHECK 200 / LOW 1800 / MED 2700 / RATED 3600 rpm, one select at a time, CRT only while
@@ -540,6 +541,7 @@ function tcsCmd(U, cmd, arg) {
         c.ph = '';
       }
       c.spd = Object.assign(c.spd || { acc: 120 }, { sel: x });
+      tcsShCrt(c, 'TCE161', { 0: 'IMC', 200: 'IMN', 1800: 'IML', 2700: 'IMM', 3600: 'IMR' }[x]); /* TCE161 CLOSE VALVES / RUB CHECK / LOW / MED / RATED */
       return '';
     }
     /* 'accrate', not 'accel': 'accel' is the ATS step 3 ACCELERATION push button (step map below) */
@@ -548,6 +550,7 @@ function tcsCmd(U, cmd, arg) {
       const r = { slow: 120, med: 180, fast: 360 }[String(arg).toLowerCase()];
       if (!r) return 'Acceleration: slow (120), med (180) or fast (360 rpm/min) (TCE160)';
       c.spd = Object.assign(c.spd || { sel: null }, { acc: r });
+      tcsShCrt(c, 'TCE160', { 120: 'IMS', 180: 'IMM', 360: 'IMF' }[r]); /* TCE160 SLOW / MED / FAST */
       return '';
     }
     /* LMYP OTS overspeed test (TCE176 MAIN / TCE177 BK-UP, CRT PB ON / OFF): arg 1 = ON, 0 = OFF. tcsOstCmd below */
@@ -594,6 +597,7 @@ function tcsStepIn(U, k, arg) {
   c.cur = k;
   c.ph = 'in';
   c.tm = 0;
+  tcsShDcs(c, 5 + k); /* TCT090 DO5 ~ DO13 = STEP 0 ~ 8 push button -> TCA520 ~ TCA528 */
   if (k === 6) c.aim = isFinite(+arg) ? +arg : 45;
   return '';
 }
