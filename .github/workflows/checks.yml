@@ -73,6 +73,8 @@ jobs:
         run: node tools/check/u-const.cjs
       - name: No plant snapshot / trend / SOP value in the plant model, tests or judges, not even as a check (user 2026-11-28 5:18 AM PHT); count only goes down
         run: node tools/check/no-snapshot.cjs
+      - name: Open NO-SOURCE marks in src (ACCEPTANCE values with no design source); count only goes down
+        run: node tools/check/no-source.cjs
       - name: TRIP SCENARIOS (Phase 12) - from 150 MW the CRT emergency trip button, a turbine trip, a 52G generator breaker trip, a BFWP A field trip and the ID / PA / SA fan field trips, nothing forced; the trip chain inside 30 s (first out, MFT, turbine and 52G, standby BFWP start)
         timeout-minutes: 8
         run: |
