@@ -499,6 +499,20 @@ const has = (txt, tag) => {
           ri = i;
         }
       });
+      /* Phase 14 I/O row (2026-12-14): an address on the output side beside an output row of a drawing with uneven row spacing
+         (DITL-BA66: O.0203 at y 223 beside output 01 at 221, row 5 at 217 and row 4 at 230, both over 5): the nearest OUTPUT row
+         within 8 */
+      if (ri < 0 && x.x >= rs0) {
+        let bo = 8;
+        for (const o of (s.nl && s.nl.outs) || []) {
+          const r = b.rows[o.row],
+            d = r ? Math.abs(r.y - y) : Infinity;
+          if (d < bo) {
+            bo = d;
+            ri = o.row;
+          }
+        }
+      }
       if (only && !only.has(ri))
         continue; /* a row-unit copy holds only its rows; the drawing's own text belongs to the base */
       const k = ri + ':' + (x.x >= rs0 ? 'R' : 'L');

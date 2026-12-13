@@ -29,3 +29,9 @@
 - `tools/trace/trace.cjs`: ang input point na sinusulat ng plant model (unit.js T[tag]) ay may source kahit nakasulat ang tag sa sheet text. MIA-CL1061-A1 (AI0688) ay kapareho na ng B1 / C1. May comment sa unit.js na nagsasabi ng tatlong tag.
 - Trace: on drawing 1 -> 0, on sheet no source 4 -> 2, linked 1891 -> 1893. trace-gate, field-loader, field-state, field-contact: PASS.
 - Natitira 2: LT-BH1750 (DITL-BA60 row 20, AI sa digital row), O.0203 MOR-L1092 (DITL-BA66 output 01, hindi naikabit ng reader).
+
+## Output address sa drawing na hindi pantay ang agwat ng row (trace)
+
+- `tools/trace/trace.cjs`: ang address sa output side na walang row sa loob ng 5 ay kinakabit sa pinakamalapit na OUTPUT row sa loob ng 8. DITL-BA66: O.0203 MOR-L1092 (y 223) sa tabi ng output 01 (y 221), row 5 sa 217, row 4 sa 230. Isang punto lang ang nagbago (O.0203 -> LINKED).
+- Baseline: io.noSource 2 -> 1, io.linked 1893 -> 1894, io.value 2419 -> 2420. trace-gate PASS.
+- Natitira 1: LT-BH1750 AI0386 sa DITL-BA60 row 21: ANALOG INPUT na dinadaan sa digital row papunta sa output 21 (display); ang value ay galing sa model (field/alarm.js U.bhSilo).
