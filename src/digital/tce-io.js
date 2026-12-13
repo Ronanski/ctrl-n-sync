@@ -455,7 +455,11 @@
   M('TCA902-23', 'GEN VOLTAGE OK (GCP 84): generator voltage >= TCS_GEN.v84 (tcs-gen.js, v84)', (U, L) => L.v84);
   M('TCA902-24', '52L CLOSE (elec.js U.el.l52)', (U, L) => L.l52c);
   M('TCA902-25', '52L OPEN (elec.js U.el.l52 false)', (U, L) => L.l52o);
-  M('TCA902-26', 'ASD1 IN USE: the synchronizer ASD1 working on 52G (tcs-gen.js g.x25)', (U, L) => L.x25);
+  /* ASD1 IN USE (GCP -> TCS) is the selector state of SH-G-1B (310SD03-743 sheet 8, gate to "(ASD1 IN USE)" ATS): (52G "REMOTE" SELECTED
+     OR 52L "REMOTE" SELECTED) AND 43-25 "AUTO" SELECTED. The app has no local / remote switch of the breakers: the close order of the
+     model (tcs-gen.js) is the REMOTE one, so this is 43-25 AUTO. Phase 14 (2026-12-13): before, it read 25X1 ON (g.x25), which drops at
+     the 52G close, so CRI 1.46 (TCA561, watched while step 5 executes) went NOT OK and the sheet step 5 never finished (load held ~10 MW) */
+  M('TCA902-26', 'ASD1 IN USE: SH-G-1B (52G or 52L REMOTE) AND 43-25 AUTO; the breakers are in REMOTE in the app (tcs-gen.js)', (U, L) => L.synAuto);
   /* extraction / cold reheat non return valves, steam seal diverting valve, hood spray valve (AOV limit switches) */
   N('TCA900-17', 'ZSC-GS1017 steam seal diverting valve condenser side: the diverting valve is not in the gland model');
   N('TCA900-18', 'ZSO-GS1018 steam seal diverting valve heater side: as TCA900-17');
