@@ -452,6 +452,8 @@ const TCS_B = {
   6: TCS_A[6].filter(x => x !== '1.5' && x !== '1.6'),
   7: ['1.3', '1.4', '1.10', '1.11', '1.12', '1.14', '1.15', '1.16', '1.17', '1.18', '1.20', '1.21', '1.48']
 };
+/* STEP n IN CONDITION OK of the sheets (TCA511 outputs A1 .. A6 to TCA522 .. TCA527) */
+const TCS_STEP_IN = { 2: 'TCA511:a002', 3: 'TCA511:a005', 4: 'TCA511:a010', 5: 'TCA511:a011', 6: 'TCA511:a012', 7: 'TCA511:a013' };
 /* the missing criteria of a list ('' = all satisfied) */
 function tcsMiss(U, list) {
   const C = tcsCrit(U);
@@ -608,7 +610,10 @@ function tcsStepIn(U, k, arg) {
   if (c.step < need)
     return 'Finish step ' + need + ' ' + TCS.names[need] + ' (ATS page ' + [13, 14, 17, 19, 23, 24, 26, 28][need] + ')';
   if (c.step >= k) return 'Already done: ' + TCS.names[k];
-  const miss = k === 8 ? '' : tcsMiss(U, TCS_A[k]);
+  /* Phase 14 row 78: steps 2 ~ 7 go in on STEP n IN CONDITION OK of the sheets (TCA511); the model's list of the criteria is only the hint
+     of what is missing */
+  const shIn = TCS_STEP_IN[k] && typeof tcsShNet === 'function' ? +tcsShNet(TCS_STEP_IN[k]) : NaN,
+    miss = k === 8 ? '' : isFinite(shIn) ? (shIn > 0.5 ? '' : tcsMiss(U, TCS_A[k]) || 'see the TCS sheets TCA511 / TCA53x') : tcsMiss(U, TCS_A[k]);
   if (miss) return 'CRITERIA A' + k + ' (' + TCS.names[k] + ') missing: ' + miss;
   c.cur = k;
   c.ph = 'in';
@@ -795,7 +800,11 @@ function tcsStep(U, dt) {
   if (c.auto && c.cur < 0 && c.step < 7) {
     let nx = c.step + 1;
     if (nx === 0 && c.Thp > 150) nx = 1;
-    if (nx <= (c.autoTo == null ? 5 : c.autoTo) && !tcsMiss(U, TCS_A[nx])) tcsStepIn(U, nx);
+    /* Phase 14 row 78 (ATS move): from step 2 on, the step goes in on the STEP n IN CONDITION OK of the sheets (TCA511, 331DM09788 p.81:
+       the criteria of TCA53x / TCA54x with STEP IN CRITERIA OK); steps 0 / 1 are pressed as before (the sheet runs step 0 on the order of
+       step 1). Before, the model's own copy of the criteria A (TCS_A) decided */
+    const inOk = nx <= 1 ? !tcsMiss(U, TCS_A[nx]) : typeof tcsShNet === 'function' && +tcsShNet(TCS_STEP_IN[nx]) > 0.5;
+    if (nx <= (c.autoTo == null ? 5 : c.autoTo) && inOk) tcsStepIn(U, nx);
   }
   c.tm += dt;
   /* LMYP OTS: the CRT target speed (tcsCmd 'tspeed' / 'accel', TCE160 ~ 164) while no ATS step runs and the generator is off the line:
