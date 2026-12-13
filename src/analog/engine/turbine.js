@@ -809,14 +809,19 @@ function anTbNoLoad(U, tb) {
 }
 function anTbSpeed(U, tb, dt, on, Pm, Pe) {
   const hz = anGridHz(U, dt);
-  if (!(U.el && U.el.l52 === false) && !tb.rej) {
+  /* roll (52G open, Phase 14 row 78): the shaft is off the grid whatever the 52L is, so the swing equation below turns it */
+  if (!(U.el && U.el.l52 === false) && !tb.rej && !(tb.st === 'roll' && on)) {
     /* on the grid the shaft turns with the grid (2-pole, 60 Hz = 3600 rpm) */
     if (tb.st === 'sync' || tb.st === 'load') tb.rpm = hz * 60;
     return;
   }
   if (!on || !isFinite(Pe) || !(U.Hgen > 0)) return;
-  const w = Math.max(tb.st === 'roll' && !tb.rej ? 0.02 : 0.5, (tb.rpm || 3600) / 3600) /* roll: from turning gear speed */;
-  tb.rpm = Math.max(0, (w + (dt * (Pm - Pe)) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
+  /* roll: from the turning gear speed; the floor 0.02 (72 rpm) is only in the divisor (the energy form of the swing equation has w in it),
+     never the speed itself (it held 72 rpm with the valves shut, over the 50 rpm STEP 2 select permissive of TCA512 UCK A001) */
+  const roll = tb.st === 'roll' && !tb.rej,
+    w0 = roll ? Math.max(0, tb.rpm || 0) / 3600 : (tb.rpm || 3600) / 3600,
+    w = Math.max(roll ? 0.02 : 0.5, w0);
+  tb.rpm = Math.max(0, ((roll ? w0 : w) + (dt * (Pm - Pe)) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
 }
 /* 3.2.3 (SOHEE): the LP turbine bypass warming valve XV-HR1010-1 (DITL-83, I/O list STN102 O.0846 "LP turbine bypass steam pressure
    warming solenoid valve open command") and the LP bypass valve outlet temperature TT-HR1010 (STN102 AI0870, 0 ~ 600 C), which DITL-83

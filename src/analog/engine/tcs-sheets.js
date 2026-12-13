@@ -294,9 +294,28 @@ function tcsShSlow(p, R, U, h) {
     });
     p.fed = n;
   }
-  for (const q of p.rest) {
-    for (q.acc += d; q.acc >= q.cyc - 1e-9; q.acc -= q.cyc) R.scan(p, q, q.cyc);
+  /* Trigger_of_LOGIC_1 (system signal; TCE144 gives it from the L-timing of the speed pulse input card): TCE168 SPEED UP CONTROL scans on
+     it (page 118 "trigger Trigger-of_LOGIC_1, cycle 990 ms") and TCE169 A 008 takes the speed up control signal (a PIV increment) only on
+     it, so it is 1 for the one TCE169 scan after each TCE168 scan and 0 on the others (Phase 14, YUI 2026-12-13: never set, the port read
+     0 and the speed up signal never reached GOV.SET, so the turbine did not roll on the sheets) */
+  /* the scans in time order (a controller runs all its sheets each cycle, in sheet order), not sheet after sheet over the whole d: a one
+     scan signal (the trigger, a PIV increment) then reaches the next sheets in the same cycle */
+  const trg = p.idx.get('SYS:Trigger_of_LOGIC_1'),
+    ev = [];
+  p.rest.forEach((q, o) => {
+    const a0 = q.acc;
+    let k = 0;
+    for (q.acc += d; q.acc >= q.cyc - 1e-9; q.acc -= q.cyc) ev.push([++k * q.cyc - a0, o, q]);
+  });
+  ev.sort((x, y) => (Math.abs(x[0] - y[0]) > 1e-9 ? x[0] - y[0] : x[1] - y[1]));
+  let fire = 0;
+  for (const [, , q] of ev) {
+    if (trg !== undefined && q.id === 'TCE169') p.v[trg] = fire ? 1 : 0;
+    R.scan(p, q, q.cyc);
+    if (q.id === 'TCE168') fire = 1;
+    else if (q.id === 'TCE169') fire = 0;
   }
+  if (trg !== undefined) p.v[trg] = 0;
 }
 /* the keyframe (engine/state.js): the nets that left their start value by name and the block memories; the motors are in c.sm */
 function tcsShSave() {
