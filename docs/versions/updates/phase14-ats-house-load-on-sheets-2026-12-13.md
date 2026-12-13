@@ -36,3 +36,14 @@
 - **`phase12-trips.cjs`, kaso `gen`:** dati binabasa ng runback check ang `tb.gs` / `tb.hlT` ng model, na binura na.
   - Ngayon binabasa nito ang sheet: TCE182 FFR005 FASV OPERATED = 1, at TCE196 I005 GOV.SET = 4.2 % (value ng drawing).
   - Pareho pa rin ang inaasahang resulta.
+
+## Nakita sa house load (52L open sa 150 MW, probe)
+- Ang LOW DROOP SELECT ng TCE182 ay nag-o-on 8 s pagkatapos ng FASV OPERATED (drawing). Dahil dito, mas malaki ang bagsak ng speed sa house load kaysa sa lumang 6 % droop ng model:
+
+| | Pinakamababang speed sa unang 120 s |
+|---|---|
+| Lumang governor ng model | 3579 rpm |
+| Sheets | 3512 rpm (97.6 %) |
+
+- Walang trip. Ayon sa TG manual STIE-14752, ang operator ang nagtataas ng speed gamit ang speed / load changer (CRT ng TCE196).
+- Sinabi na ng lumang comment ng model na kulang ito sa model ("Not yet: the low droop").
