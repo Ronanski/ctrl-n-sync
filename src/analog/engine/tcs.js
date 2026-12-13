@@ -601,7 +601,10 @@ function tcsStepIn(U, k, arg) {
   /* LMYP OTS: with the speed brought to RATED 3600 rpm by the CRT target speed (ATS AUTO OFF, TCE161) the ACCELERATION step of the ATS is
      not used; EXCITATION then needs the turbine reset and its own criteria A4 (rated speed 2.4 > 3550 rpm, 310SC90-776) */
   const crt = k === 4 && c.spd && c.spd.sel === 3600 && c.step >= 1 && tb.rpm > 3550;
-  const need = crt ? 1 : k === 1 ? -1 : k === 3 && !(c.mode === 'amb' || c.mode === 'c1') ? 1 : k - 1;
+  /* Phase 14 (YUI 2026-12-13): no step 2 skip at Warm / Hot any more. The TCS sheets ask CRI 2.3 TURBINE RUBCHECK COMPLETE SPEED for the
+     step in of step 3 in every start mode (TCA563 block 3, K table IN3; its MODE pin is not wired) and bypass step 2 only in a halfway
+     start-up over 250 rpm (TCA512 A1 / A2); the sheet step program wins over the ATS manual page 14 reading (rub check only from cold) */
+  const need = crt ? 1 : k === 1 ? -1 : k - 1;
   if (c.step < need)
     return 'Finish step ' + need + ' ' + TCS.names[need] + ' (ATS page ' + [13, 14, 17, 19, 23, 24, 26, 28][need] + ')';
   if (c.step >= k) return 'Already done: ' + TCS.names[k];
@@ -771,9 +774,19 @@ function tcsStep(U, dt) {
   c.hold = noHold ? '' : why.join('; ');
   const run = !c.hold;
   const rate = TCS.rate[c.mode] || 120;
+  /* Phase 14 row 78 (ATS move, roll): the ATS gives the target speed and the acceleration on the CRT of TCE161 / TCE160 (once per
+     target) and holds the speed by TCE164 SPEED HOLD / RELEASE; the sheets' speed control drives the valves and the speed is the swing
+     equation (unit.js anTbSpeed). Before, this ramp wrote the speed itself (kinematic roll) */
   const ramp = aim => {
-    if (!run || tb.rpm >= aim) return;
-    tb.rpm = Math.min(aim, tb.rpm + (rate * dt) / 60);
+    if (c.tsel !== aim) {
+      c.tsel = aim;
+      tcsShCrt(c, 'TCE160', { 120: 'IMS', 180: 'IMM', 360: 'IMF' }[rate] || 'IMS');
+      tcsShCrt(c, 'TCE161', { 0: 'IMC', 200: 'IMN', 1800: 'IML', 2700: 'IMM', 3600: 'IMR' }[aim]);
+    }
+    if (!run !== !!c.shold) {
+      c.shold = !run;
+      tcsShCrt(c, 'TCE164', run ? 'IKR' : 'IKH');
+    }
   };
   /* 1.0.0-beta.366 (JENNIE, Rosé: Warm save read HOT at HP 403 C): the start-up mode is the metal band (page 14: taken at TURBINE PREPARATION,
      c.mode = tcsMode there). Before the preparation it follows the metal; before, it kept the band of the trip (tcsTrip) while the turbine cooled */
@@ -781,7 +794,6 @@ function tcsStep(U, dt) {
   /* ATS AUTO: the next step by itself (the lines H of the sequence) */
   if (c.auto && c.cur < 0 && c.step < 7) {
     let nx = c.step + 1;
-    if (nx === 2 && !(c.mode === 'amb' || c.mode === 'c1')) nx = 3;
     if (nx === 0 && c.Thp > 150) nx = 1;
     if (nx <= (c.autoTo == null ? 5 : c.autoTo) && !tcsMiss(U, TCS_A[nx])) tcsStepIn(U, nx);
   }
@@ -791,13 +803,10 @@ function tcsStep(U, dt) {
      CLOSE VALVES (0) closes the ICV and the turbine coasts down at the rate of the rub check (100 rpm/min, page 17) */
   tcsOstStep(U, dt);
   if (c.spd && c.spd.sel != null && c.cur < 0 && tb.st === 'roll' && !tb.rej && !tcsOstOn(c)) {
-    if (c.spd.sel > 0) {
-      tb.icv = Math.min(TCS_ICV, tb.icv + dt / 60);
-      if (run && tb.rpm < c.spd.sel) tb.rpm = Math.min(c.spd.sel, tb.rpm + (c.spd.acc * dt) / 60);
-      else if (tb.rpm > c.spd.sel) tb.rpm = Math.max(c.spd.sel, tb.rpm - (100 * dt) / 60);
-    } else {
-      tb.icv = 0;
-      tb.rpm = Math.max(0, tb.rpm - (100 * dt) / 60);
+    /* the CRT target speed / acceleration are in the sheets (tcsCmd 'tspeed' / 'accrate'); the hold of the ATS is TCE164 */
+    if (!run !== !!c.shold) {
+      c.shold = !run;
+      tcsShCrt(c, 'TCE164', run ? 'IKR' : 'IKH');
     }
   }
   switch (c.cur) {
@@ -828,25 +837,22 @@ function tcsStep(U, dt) {
     case 2 /* RUB CHECK (page 17 ~ 18): to 200 rpm, CV / ICV close, coast down below 100 rpm */:
       if (c.ph === 'in') c.ph = 'up';
       if (c.ph === 'up') {
-        tb.icv = Math.min(TCS_ICV, tb.icv + dt / 60);
         ramp(TCS.rub);
-        if (tb.rpm >= TCS.rub - 0.5) c.ph = 'coast';
+        if (tb.rpm >= TCS.rub - 15) c.ph = 'coast'; /* reached: TCE167 MR A003 +-15 rpm */
       } else if (c.ph === 'coast') {
-        tb.icv = 0;
-        tb.rpm = Math.max(0, tb.rpm - (100 * dt) / 60);
+        ramp(0) /* CLOSE VALVES: the turbine coasts down on its losses */;
         if (tb.rpm < 100) tcsDone(U, 2);
       }
       break;
     case 3 /* ACCELERATION (page 19 ~ 22): 1800 rpm heat soak (cold modes), questions HP metal > 170 C and shell expansion > 3 mm,
         3600 rpm heat soak */:
-      tb.icv = Math.min(TCS_ICV, tb.icv + dt / 60);
       if (c.ph === 'in') {
         c.soakT = Math.min(c.Thp, c.Trh);
         c.ph = TCS.soak1800[c.mode] > 0 ? 'to1800' : 'to3600';
       }
       if (c.ph === 'to1800') {
         ramp(1800);
-        if (tb.rpm >= 1800) {
+        if (tb.rpm >= 1800 - 15) {
           c.ph = 'soak1800';
           c.tm = 0;
           c.soakMin = TCS.soak1800[c.mode];
@@ -856,7 +862,6 @@ function tcsStep(U, dt) {
       } else if (c.ph === 'to3600') {
         ramp(3600);
         if (tb.rpm > 3550) {
-          tb.rpm = Math.min(3600, tb.rpm);
           c.ph = 'soak3600';
           c.tm = 0;
           c.soakMin = TCS.soak3600[c.mode];
@@ -1214,7 +1219,6 @@ function tcsOil(U, dt) {
   U.loVex = !!c.vex;
   U.loRst = rst ? 1 : 0;
 }
-const TCS_ICV = 0.13;
 function tcsGcb(U, on) {
   const l1 = U.di && U.di.gcbOn,
     l2 = U.di && U.di.gcbOff,

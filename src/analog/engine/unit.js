@@ -4320,8 +4320,11 @@ function anUnitStep0(dt) {
     U.gv = Math.max(0, U.gv - dt / AN_TBV.cv);
     U.tcsT = 0;
   } else if (tb.st === 'roll' && !tb.rej) {
-    U.gv = 0;
+    /* Phase 14 row 78 (ATS move, roll): off the grid the TCS sheets drive the valves too: the speed control (TCE169, target speed of
+       TCE161 / TCE164 at the acceleration of TCE160) gives GOV.SET -> FLOW DEMAND -> ICV / CV demands (anTbFlow); the speed is the swing
+       equation below. Before, tcs.js set the speed by a ramp and the ICV by hand (kinematic roll), and the CVs stayed shut */
     U.tcsT = 0;
+    U.gv = anTbFlow(U, tb, D, dt, dirt);
   } else if (!tb.xfer && !tb.rej) {
     /* IP start mode (TCE207): the one flow demand opens the ICV first; the CVs stay shut until it passes the CV OPENING BIAS (20 %) */
     U.gv = anTbFlow(U, tb, D, dt, dirt);
@@ -4685,7 +4688,8 @@ function anUnitStep0(dt) {
      Before, Pm fell with the valves at once and a load rejection from 150 MW peaked at 102.2 % (TG manual STIE-14752: about 106 % within
      about 1 s) */
   {
-    const sp = onGrid || !!tb.rej /* the steam drives the shaft: on the grid, or after a load rejection (52G open, not tripped) */,
+    const roll = tb.st === 'roll' && !tb.rej && !trip,
+      sp = onGrid || !!tb.rej || roll /* the steam drives the shaft: on the grid, after a load rejection (52G open, not tripped), or in the roll (Phase 14 row 78: the sheets open the valves) */,
       hp = sp ? Math.max(0, U.tbS.Whp) : 0,
       ip = sp ? Math.max(0, U.tbS.Wip) : 0,
       f = T => 1 - Math.exp(-dt / Math.max(0.01, T));
@@ -4693,7 +4697,8 @@ function anUnitStep0(dt) {
     tb.pI = isFinite(tb.pI) ? tb.pI + (ip - tb.pI) * f(AN_TB.tXo) : ip;
     /* Phase 11 (RIN / YUI): the shaft side of the swing equation = the blade work less the mechanical loss of the turbine (AN_TB.mech,
        turbine.js); the generator losses are on the electrical side (anGenW) */
-    U.Pm = sp ? tb.pH + tb.pI - AN_TB.mech : 0;
+    /* the roll: the bearing loss at its speed (AN_TB.mech x w^2, as anTbCoast) */
+    U.Pm = sp ? tb.pH + tb.pI - AN_TB.mech * (roll ? Math.pow(Math.max(0, tb.rpm || 0) / 3600, 2) : 1) : 0;
     /* Phase 11 RIN 2026-11-28: after a trip 52G opens on MAIN STOP VALVE FULL CLOSE (TA-6) with the steam behind the closed valves still
        expanding (tb.pH / tb.pI decaying at tSc / tXo): that work goes into the rotor (swing equation, the losses of the generator and the
        turbine against it) until it is spent; the coast-down after it is the existing one */
@@ -4715,9 +4720,9 @@ function anUnitStep0(dt) {
     U,
     tb,
     dt,
-    (onGrid && !trip && tb.xfer) || !!tb.rej,
+    (onGrid && !trip && tb.xfer) || !!tb.rej || (tb.st === 'roll' && !trip && !!U.tc),
     PmA,
-    tb.rej ? (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : 0) : D
+    tb.rej || tb.st === 'roll' ? anTbNoLoad(U, tb) : D
   );
   U.rpm = tb.rpm;
   U.icvp = 100 * tb.icv;

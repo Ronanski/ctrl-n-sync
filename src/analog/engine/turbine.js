@@ -800,16 +800,28 @@ function anTbFlow(U, tb, D, dt, dirt) {
    AN_GEN.S): Pm = the turbine steam power MWss (no tauMW lag: the CV / ICV cut the steam at once; U.MW = anGenW, the reheater lag is in
    the reheat steam of unit.js), Pe = the house load (elec.js). On the grid (52L1 closed) the grid holds 3600 rpm (the
    sync check relay 25 closes 52L1 at once in the model, elec.js) */
+/* Phase 14 row 78: the shaft load off the grid = the no-load losses of the generator (anGenTemp U.genT.L at 0 kA: field, exciter, core and
+   windage / friction, LM-GEE-2014-0822 R0 p31, at rated speed), as on a load rejection. During the roll (no field) the windage / friction
+   part goes with the cube of the speed (fan law, CALC); the rated-speed value is the one of the type test */
+function anTbNoLoad(U, tb) {
+  const L = U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : 0;
+  return tb.st === 'roll' && !tb.rej ? L * Math.pow(Math.max(0, tb.rpm || 0) / 3600, 3) : L;
+}
 function anTbSpeed(U, tb, dt, on, Pm, Pe) {
   const hz = anGridHz(U, dt);
-  if (!(U.el && U.el.l52 === false) && !tb.rej) {
+  /* roll (52G open, Phase 14 row 78): the shaft is off the grid whatever the 52L is, so the swing equation below turns it */
+  if (!(U.el && U.el.l52 === false) && !tb.rej && !(tb.st === 'roll' && on)) {
     /* on the grid the shaft turns with the grid (2-pole, 60 Hz = 3600 rpm) */
     if (tb.st === 'sync' || tb.st === 'load') tb.rpm = hz * 60;
     return;
   }
   if (!on || !isFinite(Pe) || !(U.Hgen > 0)) return;
-  const w = Math.max(0.5, (tb.rpm || 3600) / 3600);
-  tb.rpm = Math.max(0, (w + (dt * (Pm - Pe)) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
+  /* roll: from the turning gear speed; the floor 0.02 (72 rpm) is only in the divisor (the energy form of the swing equation has w in it),
+     never the speed itself (it held 72 rpm with the valves shut, over the 50 rpm STEP 2 select permissive of TCA512 UCK A001) */
+  const roll = tb.st === 'roll' && !tb.rej,
+    w0 = roll ? Math.max(0, tb.rpm || 0) / 3600 : (tb.rpm || 3600) / 3600,
+    w = Math.max(roll ? 0.02 : 0.5, w0);
+  tb.rpm = Math.max(0, ((roll ? w0 : w) + (dt * (Pm - Pe)) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
 }
 /* 3.2.3 (SOHEE): the LP turbine bypass warming valve XV-HR1010-1 (DITL-83, I/O list STN102 O.0846 "LP turbine bypass steam pressure
    warming solenoid valve open command") and the LP bypass valve outlet temperature TT-HR1010 (STN102 AI0870, 0 ~ 600 C), which DITL-83

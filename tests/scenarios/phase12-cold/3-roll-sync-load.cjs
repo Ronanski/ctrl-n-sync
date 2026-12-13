@@ -109,6 +109,14 @@
    if (lpOn) { const st = await H.page.evaluate(() => { const c = AN.tcs(); let a = ''; if (!c.auto) a += 'auto ' + JSON.stringify(AN.turbine('auto', 1)) + ' '; if (/press HOLD OFF/.test(c.hold || '')) a += 'holdoff ' + JSON.stringify(AN.turbine('holdoff')) + ' ';
        const nm = ['warm', 'prep', 'rub', 'accel', 'excite', 'sync', 'loadup']; if (c.cur < 0 && c.step < 6) { const k = nm[c.step + 1]; const r = AN.turbine(k, 45); a += k + ' ' + JSON.stringify(r); } return a; });
      if (st && (m % 10 === 0 || /holdoff|auto /.test(st))) console.log('m' + m + ' ATS:', st.slice(0, 200));
+     /* Phase 14 (YUI 2026-12-13, roll on the TCS sheets): before the roll the operator resets the TCS alarms (ANN RESET, CRT TCE050 IKR):
+        the AI / valve diagnostics latch an abnormal until it (AI DIAG.MD, VALVE DIAGNOSIS FFS), e.g. the MSV LVDT while the MSV opens.
+        The generator frequency AI (TCA321, 55 ~ 65 Hz) reads under its range at a low speed and keeps CRI 1.2 TCS NORMAL not OK, so the
+        operator takes CRI 1.2 out with its CRITERIA BYPASS push button (CRI MONT.MD on TCA550) */
+     if (roll == null && m >= 2) { const r = await H.page.evaluate(() => { const p = AN.tce(), g = k => +p.v[p.idx.get(k)] > 0.5; let a = '';
+         if (g('TCA822:or003') || g('TCA822:or004')) a += 'ANN RESET ' + AN.turbine('tce', { port: 'CRT:TCE050.TCE050_1_IKR', ms: 1500 }) + AN.turbine('tce', { port: 'CRT:TCE050.TCE050_1_IYS', ms: 1500 });
+         if (g('TCA550:m2.EX') || g('TCA550:m2.STPIN')) a += 'CRI 1.2 BYPASS ' + AN.turbine('tce', { port: 'CRT:TCA550.m2.BYPASS', ms: 1500 });
+         return a; }); if (r) console.log('m' + m + ' TCS panel:', r); }
      if (roll == null && u.rpm > 50) { roll = m; console.log('ROLLING at', m); }
      if (sync == null && u.MW > 0.5 && u.step >= 5) { sync = m; console.log('SYNC at', m, 'MW', u.MW.toFixed(1)); await H.T('rem', 'PICHR1003'); } }
    if (false) { const r = 0; if (!r) { load = m; console.log('LOADUP 45 at', m); } else if (m % 5 === 0) console.log('loadup refused', r); }
