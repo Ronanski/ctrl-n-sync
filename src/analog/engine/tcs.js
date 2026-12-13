@@ -601,7 +601,10 @@ function tcsStepIn(U, k, arg) {
   /* LMYP OTS: with the speed brought to RATED 3600 rpm by the CRT target speed (ATS AUTO OFF, TCE161) the ACCELERATION step of the ATS is
      not used; EXCITATION then needs the turbine reset and its own criteria A4 (rated speed 2.4 > 3550 rpm, 310SC90-776) */
   const crt = k === 4 && c.spd && c.spd.sel === 3600 && c.step >= 1 && tb.rpm > 3550;
-  const need = crt ? 1 : k === 1 ? -1 : k === 3 && !(c.mode === 'amb' || c.mode === 'c1') ? 1 : k - 1;
+  /* Phase 14 (YUI 2026-12-13): no step 2 skip at Warm / Hot any more. The TCS sheets ask CRI 2.3 TURBINE RUBCHECK COMPLETE SPEED for the
+     step in of step 3 in every start mode (TCA563 block 3, K table IN3; its MODE pin is not wired) and bypass step 2 only in a halfway
+     start-up over 250 rpm (TCA512 A1 / A2); the sheet step program wins over the ATS manual page 14 reading (rub check only from cold) */
+  const need = crt ? 1 : k === 1 ? -1 : k - 1;
   if (c.step < need)
     return 'Finish step ' + need + ' ' + TCS.names[need] + ' (ATS page ' + [13, 14, 17, 19, 23, 24, 26, 28][need] + ')';
   if (c.step >= k) return 'Already done: ' + TCS.names[k];
@@ -791,7 +794,6 @@ function tcsStep(U, dt) {
   /* ATS AUTO: the next step by itself (the lines H of the sequence) */
   if (c.auto && c.cur < 0 && c.step < 7) {
     let nx = c.step + 1;
-    if (nx === 2 && !(c.mode === 'amb' || c.mode === 'c1')) nx = 3;
     if (nx === 0 && c.Thp > 150) nx = 1;
     if (nx <= (c.autoTo == null ? 5 : c.autoTo) && !tcsMiss(U, TCS_A[nx])) tcsStepIn(U, nx);
   }

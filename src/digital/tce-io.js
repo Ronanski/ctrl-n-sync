@@ -690,13 +690,9 @@
       U && U.gen && isFinite(U.gen.V) ? U.gen.V * 13.8 : NaN
     )
   );
-  /* the frequency transducer (TCA321 AI box 55 ~ 65 Hz, 4 ~ 20 mA) gives its range ends off the range: the ATS step 1 needs CRI 1.2
-     TCS NORMAL at turning gear and roll speed (TCA550 / TCA532 / TCA822 <- TCA811 <- TCA321 ABN, H/L LL 54.5 Hz), so the reading of a
-     shaft under 55 Hz is not under LL in the plant (Phase 14, YUI 2026-12-13: the raw 11.9 Hz at 717 rpm held the step program) */
-  M('TCA931-21', 'GEN. FREQUENCY, Hz: the shaft frequency of the generator model (tcs-gen.js g.fg = rpm / 60), held to the transducer range 55 ~ 65 Hz', U => {
-    const f = num(U.gen && U.gen.fg);
-    return isFinite(f) ? Math.max(55, Math.min(65, f)) : f;
-  });
+  M('TCA931-21', 'GEN. FREQUENCY, Hz: the shaft frequency of the generator model (tcs-gen.js g.fg = rpm / 60)', U =>
+    num(U.gen && U.gen.fg)
+  );
   /* the two DCS AO that the TCS COMM AI TABLE(2) reads (card LYA000A, CH 1 / CH 2). The DCS retransmits its own transmitter: AO0404
      TCS-AS1004 is PT-AS1004 (STN102 AI0514, 0 ~ 15 kg/cm2, the TCS range of CH 1) and AO0471 TT-AS1017-1 is TT-AS1017 (STN102 AI0902,
      0 ~ 300 C, the TCS range of CH 2). Proof: DCS I/O list STN102 AO0404 / AO0471 (tag numbers of the transmitters); WIRING.xls AO0404
