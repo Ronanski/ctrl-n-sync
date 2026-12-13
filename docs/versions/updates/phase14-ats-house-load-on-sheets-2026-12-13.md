@@ -47,3 +47,8 @@
 
 - Walang trip. Ayon sa TG manual STIE-14752, ang operator ang nagtataas ng speed gamit ang speed / load changer (CRT ng TCE196).
 - Sinabi na ng lumang comment ng model na kulang ito sa model ("Not yet: the low droop").
+
+## Dagdag: DCS CONTROL MODE sa house load
+- Binura ang sariling pag-drop ng model sa DCS CONTROL MODE ON (I.0082) sa `elec.js`. May NO-SOURCE mark ito dati.
+- Ang TCE180 sheet ang may-ari ng I.0082. Sa house load (52L open sa 150 MW), ang sheet mismo ang nagbababa nito sa 0 sa loob ng 0.5 s (probe).
+- NO-SOURCE: 239 -> 238.

@@ -139,10 +139,9 @@ function anElecStep(U) {
   if (!e.l52 && g52) {
     const x = anElec(U);
     if (x) hT = x.aux /* the TCS target on house load: anUnitStep0 writes U.tcsT (one path) */;
-    /* the turbine is on speed control: the DCS control mode (TCS-DI I.0082 DCS CONTROL MODE ON) drops, so that the TCS does not take the
-       turbine master demand of the DCS when 52L1 closes again (NO-SOURCE: the TCS drawings read here do not show this release) */
-    const m = U.di && U.di.on;
-    if (m && m.S.rt.force[m.n] === undefined && m.S.ext.includes(m.n)) m.S.rt.ext[m.n] = 0;
+    /* (Phase 14 2026-12-13: the model's own drop of DCS CONTROL MODE ON I.0082 on house load is deleted: I.0082 is the TCE180 sheet,
+       written after this in the same scan (unit.js). On house load the sheet drops it itself through its reset group (52L open at 150 MW:
+       FFR011 0 within 0.5 s); the old write was overwritten in the same scan) */
   }
   return hT;
 }

@@ -2,7 +2,7 @@
  "src/analog/engine/boiler.js": 23,
  "src/analog/engine/cfb.js": 12,
  "src/analog/engine/compile-step.js": 1,
- "src/analog/engine/elec.js": 4,
+ "src/analog/engine/elec.js": 3,
  "src/analog/engine/fw.js": 6,
  "src/analog/engine/gen-panel.js": 1,
  "src/analog/engine/hx.js": 1,
