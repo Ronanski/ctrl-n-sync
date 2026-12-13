@@ -312,7 +312,9 @@ const has = (txt, tag) => {
        the same, so an address the app links is not counted unlinked. */
     const own = new Map(abc.filter(r => r.sh === sh.name).map(r => [r.n, r]));
     for (const q of S.tagN || []) {
-      if (!(q.d <= 4) || !/^(S\d\s*)?([MBIO]\.[0-9A-F]{4}|A[IO]\d{4})$/.test(String(q.t).trim())) continue;
+      /* Phase 14 I/O row (2026-12-14): the reader also binds the address printed at the input of an AO block to the wire into it
+         (S.tagN by 'AO', d 9 = the block, not a text gap: ABC-030 AO0581 / AO0614 = PCV-AS1020-1 / -2 from PICAS1005) */
+      if (!(q.d <= 4 || (q.by === 'AO' && /^AO\d{4}$/.test(String(q.t).trim()))) || !/^(S\d\s*)?([MBIO]\.[0-9A-F]{4}|A[IO]\d{4})$/.test(String(q.t).trim())) continue;
       const main = own.get(q.n),
         name = strip(q.t);
       if (!main || main.name === name) continue;

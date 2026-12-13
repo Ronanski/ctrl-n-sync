@@ -16,3 +16,9 @@
 - `src/world/field/ditl.js`: 25 field state ng SB panel (normal 0, kayang i-trip ng trainer) na sinusulat sa kanilang I/O point (I.056E ~ I.072E). Ang OR ng DITL-80Q sa app ay bumabasa pa rin ng tatlong nakaguhit na row.
 - Ang mga address ay nakasulat na sa src ng mga row ng lance (field-rows check).
 - Trace: io.onDrawing 30 -> 5, io.value 2388 -> 2413. trace-gate, field-rows, field-loader at field-state: PASS.
+
+## AO address sa input ng AO block (trace)
+
+- `tools/trace/trace.cjs`: ang address na binind ng reader sa input ng AO block (S.tagN "by AO") ay pangalan ng wire na iyon, kahit 9 ang layo (ang block mismo, hindi text gap). Eksaktong 4 na punto ang nagbago: INV-M1311 (ABC-005), SC-LO1756 (ABC-008), PCV-AS1020-1 / -2 (ABC-030, PICAS1005) -> LINKED.
+- Baseline: io.onDrawing 5 -> 1, io.linked 1887 -> 1891, io.value 2413 -> 2417. trace-gate PASS.
+- Natitira 1: MIA-CL1061-A1 (coal feeder A totalized pulse).
