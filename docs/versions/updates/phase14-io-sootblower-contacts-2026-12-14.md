@@ -22,3 +22,10 @@
 - `tools/trace/trace.cjs`: ang address na binind ng reader sa input ng AO block (S.tagN "by AO") ay pangalan ng wire na iyon, kahit 9 ang layo (ang block mismo, hindi text gap). Eksaktong 4 na punto ang nagbago: INV-M1311 (ABC-005), SC-LO1756 (ABC-008), PCV-AS1020-1 / -2 (ABC-030, PICAS1005) -> LINKED.
 - Baseline: io.onDrawing 5 -> 1, io.linked 1887 -> 1891, io.value 2413 -> 2417. trace-gate PASS.
 - Natitira 1: MIA-CL1061-A1 (coal feeder A totalized pulse).
+
+## Debris filter COMMON FAIL at coal feeder A totalizer
+
+- `src/world/field/ditl.js`: DIT-DF1001 (I.009A) at DIT-DF1002 (I.041A) COMMON FAIL ng debris filter panel ng DITL-39 = field state (normal 0, kayang i-fault ng trainer), tulad ng SB panel trips.
+- `tools/trace/trace.cjs`: ang input point na sinusulat ng plant model (unit.js T[tag]) ay may source kahit nakasulat ang tag sa sheet text. MIA-CL1061-A1 (AI0688) ay kapareho na ng B1 / C1. May comment sa unit.js na nagsasabi ng tatlong tag.
+- Trace: on drawing 1 -> 0, on sheet no source 4 -> 2, linked 1891 -> 1893. trace-gate, field-loader, field-state, field-contact: PASS.
+- Natitira 2: LT-BH1750 (DITL-BA60 row 20, AI sa digital row), O.0203 MOR-L1092 (DITL-BA66 output 01, hindi naikabit ng reader).

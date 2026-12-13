@@ -3,8 +3,8 @@
  "up": {
   "sheets.abc": 51,
   "sheets.ditlRunning": 245,
-  "io.linked": 1891,
-  "io.value": 2417,
+  "io.linked": 1893,
+  "io.value": 2419,
   "mem.onSheet": 3227,
   "alarms.withSetPoint": 96,
   "hmi.faceplateBound": 120,
@@ -14,8 +14,8 @@
  },
  "down": {
   "io.unlinked": 0,
-  "io.noSource": 4,
-  "io.onDrawing": 1,
+  "io.noSource": 2,
+  "io.onDrawing": 0,
   "io.copyClash": 0,
   "mem.noSource": 2,
   "breaks.B1_abcInputNoSource": 3,

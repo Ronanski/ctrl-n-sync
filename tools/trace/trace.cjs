@@ -833,8 +833,8 @@ const has = (txt, tag) => {
                   ? 'SOURCE CHAIN HAS NaN'
                   : 'ON SHEET, NO SOURCE'
               : /* Phase 14 I/O row (2026-12-14): a point on the drawing text but on no row, that a field signal row gives (src/world/field),
-                   has its source: MODEL / HMI ONLY below, not a gap */
-                txtOn && !field
+                   has its source: MODEL / HMI ONLY below, not a gap; so has an input point the plant model writes (unit.js T[tag]) */
+                txtOn && !field && !(input && model)
                 ? 'ON DRAWING, NOT ON A ROW'
                 : dAny.length
                   ? 'ON SHEET, STATION UNSURE'

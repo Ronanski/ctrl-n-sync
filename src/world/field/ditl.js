@@ -172,6 +172,14 @@ FIELD.add(lane, [
      air receiver of the limestone model (boiler.js AN_LM, U.lm.sw.tank = 1 below 4), the same contact as plantsw.js I.016A */
   R({ stn: 4, di: 1, tag: 'PS-PA1811', sheet: 'DITL-LS240', row: 16, v: U => (U.lm && U.lm.sw && isFinite(U.lm.sw.tank) ? U.lm.sw.tank : NaN),
     rel: 'air tank pressure below 4 kg/cm2 (U.lm.sw.tank)', src: 'DITL-LS240 row 16 I.016A; IO list stn 104 row 142 (YUA correction)' });
+  /* Phase 14 I/O row (2026-12-14): the COMMON FAIL contacts of the two debris filter panels (LCP) of DITL-39: a panel fault with no
+     physics in the model, a field state like the SB panel trips (normal 0 in service, the trainer can set it). The panels answer IN
+     OPERATION by the 03b-sim.js DITL-39 rule */
+  [['DIT-DF1001', 'I.009A', 'DF1001.fail', 'Seawater pump outlet debris filter system 1 common fail'],
+    ['DIT-DF1002', 'I.041A', 'DF1002.fail', 'Seawater booster pump outlet debris filter system 1 common fail']].forEach(([tag, a, id, t]) => {
+    S(id, tag, 0, t, 'Cooling and utilities', 'IO list stn 103 ' + a + ' ' + tag + '; DITL-39 (debris filter panel)');
+    R({ stn: 3, di: 1, tag, adr: a, sheet: 'DITL-39', v: (U, X) => X.state(id), rel: 'debris filter panel common fail contact', src: 'DITL-39 ' + a + ' ' + tag });
+  });
   /* 4e. DITL-80Q row 39 AIR PREHEATER SOOTBLOWER TRIP (LOCAL/MCC) = the contact of DITL-80K row 10 I.073D (section 3, the same field state) */
   R({ stn: 2, di: 1, tag: 'I.073D', io: 'MIT-SB-APH01', sheet: 'DITL-80Q', row: 39, v: (U, X) => X.state('SB-APH.trip'), rel: 'air preheater sootblower trip contact', src: 'DITL-80Q row 39 = DITL-80K row 10 I.073D' });
   FIELD.state(lane, st);
