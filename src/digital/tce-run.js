@@ -1293,7 +1293,11 @@
       const sel = st.sel ? 1 : 0,
         ex = st.ex ? 1 : 0,
         done = st.done ? 1 : 0;
-      const inOrd = sel || (ord && !ex && !done) ? 1 : 0;
+      /* STEP IN n ORDER only once STEP n-1 is COMPLETED (TMG, criteria Dn-1), as the EXECUTED set gate reads it: sheet 10 checks the A
+         criteria of the step that is next. Read before 2026-12-13 without TMG: with the ATS AUTO every step up to the target was in order
+         at once, so STEP IN 3 ORDER asked CRI 2.3 RUBCHECK COMPLETE SPEED (TCA563) before step 2 had rolled the turbine and STEP IN
+         CRITERIA OK (TCA517) held step 2 out for ever (Phase 14, YUI, roll from the hot pre-roll save point). */
+      const inOrd = (sel || ord) && b01(I.TMG) && !ex && !done ? 1 : 0;
       return {
         SEL: sel,
 
