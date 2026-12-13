@@ -318,23 +318,14 @@ const AN_UNIT = {
        (plant.js feeder model), the steam made decays with tauF, the pressure falls to MAIN STEAM PRESSURE LOW LOW (M.310D, 72.9).
      The DITL consequences (fan trip -> MFT, drum level L.L. -> MFT, MFT -> turbine trip) are the DITL's: with the one world OFF the
      operator forces them (CLAUDE.md 7, user 2026-10-16) */
-  /* 3.2.3 house load speed (SAKURA): TCE 331DM09784 p.140 TCE206 FLOW CONTROL: rated 3600.0 rpm, droop 6.0 %, flow span 87.3 (read:
-     6 % speed = 87.3 % flow demand); the FG*1 table of the same sheet gives 0.0 % at -7.2 / 0.0 / 7.2 rpm: dead band +-7.2 rpm (the
-     table points beyond it not read: linear outside the band). Hgen = inertia constant of the whole machine (turbine + generator +
+  /* Hgen = inertia constant of the whole machine (turbine + generator +
      exciter): GAE-2013-0136 R2 GENERATOR DATA SHEET (as built) p.2 "Inertia constant @ rated kVA, H (kW sec/kVA) 4.01" (GD2 turbine /
      generator + exciter 23,700 / 16,200 kgm2: CALC J = 39,900 / 4 = 9,975 kgm2, 0.5 J (377 rad/s)^2 = 709 MJ / 176.5 MVA = 4.0 s).
      Check: full load rejection "about 106 percent in about one second" (TG operator manual tg-2-1-1 p.137, STIE-14788); the EOS
      110.5 % (IBD SC90794 sheet 35) is the IBD logic of the app (tcs-ibd-data.js) */
-  droop: 0.06,
-  flowSpan: 0.873,
   /* (tSc / tXo, the textbook steam chest / crossover times, moved to turbine.js AN_TB.tSc / tXo 2026-11-28, derived there from the
      steam volumes of this turbine) */
   Hgen: 4.01,
-  dbRpm: 7.2,
-  /* GOVERNOR RUNBACK (TCE p.128 TCE182: TW 60 s of HOUSE LOAD OPERATION, or PLU OPERATED): GOV.SET = the runback position (TCE p.136
-     TCE196: HP START 24.3 %, IP START 4.2 %; the model has the IP start only, TCE p.27 default) */
-  rbIP: 0.042,
-  rbT: 60,
   /* 2.2.0-beta.14 (M4 step 1, PR-OPE-5002 / boiler manual SECT_7 Fig 1 / 2): COLD START. "Start cold" (hmi-op.js anPlantCold) keeps
      the anchors of "Start at 150 MW" (the gains of every loop model) and puts the plant cold: drum 0 kg/cm2, water and bed at the
      ambient, no coal, turbine valves shut (U.turb false until the turbine is rolled, M4 step 4). The physics added here:
@@ -409,7 +400,7 @@ const AN_RHPIPE = {
   UA: (111.651 * 570 + 25.405 * 475 + 27.392 * 436) / (538 - 35) / 1000 /* kW/K */
 };
 
-const AN_UNIT_K = ['tcs', 'cvBias', 'fdRate', 'vRate', 'tauT', 'tauO2', 'mcr', 'droop', 'flowSpan', 'Hgen', 'dbRpm', 'rbIP', 'rbT', 'Tamb', 'ao', 'Tburn0', 'Tburn1', 'kcool', 'kamb', 'tauB', 'Tb0', 'vacUp', 'vacDn'];
+const AN_UNIT_K = ['tcs', 'cvBias', 'fdRate', 'vRate', 'tauT', 'tauO2', 'mcr', 'Hgen', 'Tamb', 'ao', 'Tburn0', 'Tburn1', 'kcool', 'kamb', 'tauB', 'Tb0', 'vacUp', 'vacDn'];
 /* the AI blocks of one address on every sheet (station | address, like "Start at 150 MW") */
 function anUnitAIs(key) {
   const out = [];
@@ -4351,53 +4342,17 @@ function anUnitStep0(dt) {
           ' MW load'
       );
     tb.plu = plu;
-    if (plu || hl) tb.fd = NaN;
     if (plu) {
+      tb.fd = NaN;
       U.gv = Math.max(0.02, U.gv - dt / AN_TBV.cvOpc);
       tb.icv = Math.max(0, tb.icv - dt / AN_TBV.icvOpc);
-      tb.gs = U.rbIP;
-      tb.hlT = (tb.hlT || 0) + dt;
-    } else if (hl) {
-      /* 3.2.3 house load: the speed governor (TCE p.140 TCE206): flow demand = GOV.SET - flow span x (rpm - 3600) / (droop x 3600), the
-         HP CV opening U.gv taken as the flow demand (1 = the anchor flow). GOV.SET (tb.gs) starts at the CV opening after the PLU and is
-         trimmed by the TCS load loop toward the house load (elec.js, as before). The CV moves at its servo rate (AN_TBV.cvServo, turbine.js).
-         Not yet: the GOVERNOR RUNBACK (TCE p.128 / 136: GOV.SET 24.3 % HP / 4.2 % IP start for 60 s), the low droop 16 % */
-      /* GOVERNOR RUNBACK (rbIP, rbT above): GOV.SET held at the runback position (integral I005 SW = 0, Y = Z) for the 60 s pulse of the
-         house load, then the integral goes on from there (TCE p.136), trimmed by the TCS load loop toward the house load (NO-SOURCE:
-         the input of I005 after the runback is not printed on the sheets read) */
-      tb.hlT = (tb.hlT || 0) + dt;
-      /* 3.2.4-beta.12 (live beta.11: the speed stayed at 3585 rpm, 59.75 Hz, and no operator action moved it): the speed / load changer.
-         TG manual STIE-14752 (plant study 05): after a load rejection the machine "stays at no-load speed until changed by the speed /
-         load changer". The changer is the TCS load target of the panel (LOAD UP, tb.aim, ramped as tb.tgt at the load rate): during the
-         runback pulse the target follows GOV.SET (the runback position as MW), after it GOV.SET moves toward the target (as a share of
-         the rating) at the flow demand rate (TCE207 A007 RI / RD, U.fdRate). With 6 % droop a higher target is a higher speed. Before,
-         GOV.SET was trimmed by the house load minus the generator MW, which is 0 on house load (the generator gives what the load takes) */
-      if (tb.hlT <= U.rbT || !isFinite(tb.gs)) {
-        tb.gs = U.rbIP;
-        tb.aim = tb.tgt = U.rbIP * U.MW0;
-      } else {
-        const r = (U.fdRate || 0.01) * dt,
-          g = Math.max(0, Math.min(1.4, (isFinite(tb.tgt) ? tb.tgt : U.rbIP * U.MW0) / U.MW0));
-        tb.gs = Math.max(0, Math.min(1.4, tb.gs + Math.max(-r, Math.min(r, g - tb.gs))));
-      }
-      const dem = Math.max(
-          0,
-          Math.min(1.4, tb.gs - (U.flowSpan * anDb((tb.rpm || 3600) - 3600, U.dbRpm || 0)) / ((U.droop || 0.06) * 3600))
-        ),
-        r = dt / AN_TBV.cvServo,
-        B = U.cvBias || 0.2,
-        cvD = Math.max(0, Math.min(1.4, (dem - B) / (1 - B))),
-        icvD = Math.max(0, Math.min(1, dem / B)),
-        i0 = tb.icv == null ? 1 : tb.icv;
-      /* 3.2.4-beta.11: the CV and ICV demands from the one flow demand as on the grid (TCE p.141 TCE207, anTbFlow): ICV = demand / CV
-         OPENING BIAS, CV = (demand - bias) / (1 - bias). Before, both took the demand itself: at the house load demand (under the 20 % bias)
-         the CVs stayed open and the ICVs nearly shut. Now the CVs stay shut and the ICVs pass the no-load flow from the reheater, which the
-         HP bypass feeds (TG manual STIE-14752: "at about 102 % speed the ICVs open to pass no-load flow") */
-      U.gv += Math.max(-r, Math.min(r, cvD - U.gv));
-      tb.icv = Math.max(0, Math.min(1, i0 + Math.max(-r, Math.min(r, icvD - i0))));
     } else {
-      tb.gs = NaN;
-      tb.hlT = 0;
+      /* Phase 14 row 78 (ATS move, house load / load rejection): after the PLU the TCS sheets govern the speed, as on the grid and in
+         the roll: TCE182 DROOP CONTROL (GOVERNOR RUNBACK = PLU OPERATED TCE043 or the 60 s HOUSE LOAD OPERATION of TCE250; FASV OPERATED;
+         LOW DROOP SELECT 8 s after), TCE196 GOV.SET at the runback position (IP START 4.2 %), TCE206 FLOW CONTROL (speed droop, dead band
+         FG*1) -> TCE207 / TCE214 / TCE212 valve demands (anTbFlow). The speed / load changer is the CRT of the sheets (TCE196 SV-C).
+         Before, the model had its own copy of this governor here (tb.gs runback 60 s, droop 6 %, flow span 87.3 %, dead band 7.2 rpm,
+         the CV / ICV split at the servo rate): deleted, one path */
       U.gv = anTbFlow(U, tb, D, dt, dirt);
     }
   }

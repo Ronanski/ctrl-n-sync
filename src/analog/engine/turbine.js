@@ -455,7 +455,8 @@ AN_TB.mech = 1.55;
    FAST ACTING (OPC on PLU / the valve test): the actuator NG6 4WE6D (110 V AC, switching 15 ~ 40 ms ISO 6403, TEQ p723) vents the
      control chamber straight to tank (Y port, no orifice, TEQ p511): t = 0.04 + dump: CV 0.15 s, ICV 0.21 s.
    SERVO (house-load governing): the servo valve 4WS2EM10-5X/60 (60 L/min at 70 bar valve drop, TEQ p511) at the 160 bar supply:
-     60 sqrt(160 / 70) = 91 L/min; CV B 1.36 L -> 0.90 s for a full stroke. */
+     60 sqrt(160 / 70) = 91 L/min; CV B 1.36 L -> 0.90 s for a full stroke. (Phase 14 2026-12-13: no longer a constant: on house
+     load the valves follow the sheet demands at the signal generator rate of TCE212 / TCE214, U.vRate 10 %/s, anTbFlow) */
 /* Phase 11 RIN 2026-11-28: THE STEAM LEFT IN THE TURBINE after the valves close, as the time constant of each part, T = M / m: the steam
    mass held between the valves and the blading over the steam flow through it at HB case 1 (an ideal-gas volume that empties through a
    Stodola section, m ~ p, empties with T = V rho / m). Volumes from the cross section 310PK03-994 and the outline 310PK02-353 (YUA
@@ -468,7 +469,7 @@ AN_TB.mech = 1.55;
    (The CRH / reheater / HRH steam, 60 m3, sits behind the ICVs and does not reach the blades once they close.) */
 AN_TB.tSc = 0.073;
 AN_TB.tXo = 0.198;
-const AN_TBV = { msv: 0.38, rsv: 0.44, cv: 0.41, icv: 0.47, cvOpc: 0.15, icvOpc: 0.21, cvServo: 0.9 };
+const AN_TBV = { msv: 0.38, rsv: 0.44, cv: 0.41, icv: 0.47, cvOpc: 0.15, icvOpc: 0.21 };
 /* Phase 11 RIN 2026-11-28: THE MAIN STEAM FLOW = THE TWO HP CONTROL VALVES IN SERIES WITH THE HP BLADING, solved each scan (tbMsFlow).
    It replaces m = Kt x gv x MSP with Kt = m0 / P0 read off the save-point snapshot (a fitted constant), under which the blading never
    limited the flow: at 121.7 ata in front of the turbine the app passed 459.8 T/H through blades that pass 448 T/H there (Stodola, K of
