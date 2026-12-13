@@ -77,7 +77,6 @@ const TCS = {
     ]
   },
   rub: 200 /* rpm, the rub check target 200 r/min at 120 r/min/min, go on when the coast is below 100 r/min: MHPS Operation Manual STIE-14747 Rev 0 6/12 item 3 (TG 2-1-1 p.40); the ATS sheets 310SC90-775 p.17 / 776 p.18 leave the number blank */,
-  crit: [1372, 1723] /* rpm, critical speed zone, no hold: TCS logic TCE164 TARGET SPEED HOLD MR A023 / A025 1372 ~ 1723 rpm (331DM09784 p.115) */,
   /* 1.0.0-beta.238 CALC from the TCS thermal stress logic (TCA752 / TCA753 HP, TCA756 / TCA757 IP, 331DM09788 pages 182 ~ 183 and
      186 ~ 187): the vendor's rotor model is five rings, surface ring 1 to centre ring 5, DISTRIBUTION blocks LMA627 with the heat
      capacities HA1 ~ HA5 (HP 638.306 / 496.208 / 354.435 / 212.667 / 70.8869 = 70.887 x 9 / 7 / 5 / 3 / 1, the ring areas of a
@@ -442,16 +441,6 @@ const TCS_A = {
   6: ['1.3', '1.4', '1.8', '1.10', '1.11', '1.12', '1.14', '1.15', '1.16', '1.17', '1.18', '1.20', '1.21', '1.48'],
   7: ['1.3', '1.4', '1.10', '1.11', '1.12', '1.14', '1.15', '1.16', '1.17', '1.18', '1.20', '1.21', '1.48', '2.6']
 };
-const TCS_B = {
-  0: ['1.10', '1.11', '1.15', '1.16', '1.18'],
-  1: ['1.3', '1.4', '1.5', '1.6', '1.8', '1.10', '1.11', '1.12', '1.14', '1.15', '1.16', '1.17', '1.18'],
-  2: TCS_A[3].filter(x => x !== '1.71' && x !== '1.72'),
-  3: TCS_A[3].filter(x => x !== '1.71' && x !== '1.72'),
-  4: TCS_A[4].filter(x => x !== '2.4'),
-  5: TCS_A[5].filter(x => x !== '2.4'),
-  6: TCS_A[6].filter(x => x !== '1.5' && x !== '1.6'),
-  7: ['1.3', '1.4', '1.10', '1.11', '1.12', '1.14', '1.15', '1.16', '1.17', '1.18', '1.20', '1.21', '1.48']
-};
 /* STEP n IN CONDITION OK of the sheets (TCA511 outputs A1 .. A6 to TCA522 .. TCA527) */
 const TCS_STEP_IN = { 2: 'TCA511:a002', 3: 'TCA511:a005', 4: 'TCA511:a010', 5: 'TCA511:a011', 6: 'TCA511:a012', 7: 'TCA511:a013' };
 /* the missing criteria of a list ('' = all satisfied) */
@@ -576,8 +565,6 @@ function tcsCmd(U, cmd, arg) {
       c.opHold = on;
       return '';
     case 'holdoff':
-      if (c.hold && !/press HOLD OFF/.test(c.hold)) return 'The hold condition stands: ' + c.hold;
-      c.holdL = false;
       c.opHold = false;
       return '';
   }
@@ -759,25 +746,16 @@ function tcsStep(U, dt) {
   const c = U.tc;
   if (!c) return;
   const tb = U.tb;
-  /* holds (ATS sequence 310SC90-775 page 19 *1): vacuum low, exhaust hood temp. high, bearing oil press. low, thermal stress
-     high (the steam outside Fig. 2 / 3); not inside the critical speed zone (TCE164) */
-  const C = tcsCrit(U);
+  /* Phase 14 row 78 (ATS move, holds): the ATS holds are the sheets' own: TCA768 SPEED LOAD HOLD (331DM09788 p.195: CRI 1.28 diff.
+     expansion, 1.12 LP exhaust hood temp., 1.11 condenser vacuum, 1.15 bearing oil press., 1.24 vibration or the thermal stress, in ATS
+     AUTO) -> TCE164 TARGET SPEED HOLD (FFR006, not inside the critical speed zones) and the LOAD HOLD COMMAND to TCE194. The model shows it
+     and presses the CRT HOLD only for the operator's HOLD ON (c.opHold). Before, the model held on its own copy of the criteria (1.11 /
+     1.12 / 1.15 and the criteria B of the step, TCS_B) and latched it until HOLD OFF */
   const why = [];
-  if (!C['1.11'].ok) why.push('CONDENSER VACUUM LOW');
-  if (!C['1.12'].ok) why.push('EXHAUST HOOD TEMP. HIGH');
-  if (!C['1.15'].ok) why.push('BEARING OIL PRESS. LOW');
-  const inCrit = tb.rpm > TCS.crit[0] && tb.rpm < TCS.crit[1],
-    noHold = inCrit || (c.cur === 6 && !tb.xfer),
-    cond = why.length > 0;
-  if (cond && !noHold) c.holdL = true;
-  if (!cond && c.holdL) why.push('Hold cleared: press HOLD OFF');
-  if (c.cur >= 0 && TCS_B[c.cur]) {
-    const mb = tcsMiss(U, TCS_B[c.cur]);
-    if (mb) why.push('CRITERIA B' + c.cur + ': ' + mb);
-  }
+  if (typeof tcsShNet === 'function' && +tcsShNet('TCE164:ffr006') > 0.5) why.push('SPEED HOLD (TCS sheets TCE164 / TCA768)');
   if (c.opHold) why.push('HOLD ON (operator)');
-  c.hold = noHold ? '' : why.join('; ');
-  const run = !c.hold;
+  c.hold = why.join('; ');
+  const run = !c.opHold;
   const rate = TCS.rate[c.mode] || 120;
   /* Phase 14 row 78 (ATS move, roll): the ATS gives the target speed and the acceleration on the CRT of TCE161 / TCE160 (once per
      target) and holds the speed by TCE164 SPEED HOLD / RELEASE; the sheets' speed control drives the valves and the speed is the swing
