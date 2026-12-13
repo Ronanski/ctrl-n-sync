@@ -1,4 +1,4 @@
-# I/O: sootblower lance contacts at bypass valve positions (2026-12-14)
+# I/O: sootblower lance contacts and bypass valve positions (2026-12-14)
 
 **Ano ang binago**
 - `src/world/field/boiler.js`: ang field signal ng bawat sootblower lance N-1011 ~ N-1038 (STN102 I/O list): ZSE = nasa dulo ang lance (full stroke), MIF = umaandar pasulong, MIR = pabalik. Galing sa lance travel ng DITL-80G copy (world.js sbLance), parehong rule ng MIF-N1011 at ng DITL-80L limit rows (plantsw.js sbZs). Walang logic row na bumabasa nito (CRT / HMI).
