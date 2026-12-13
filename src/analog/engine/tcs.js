@@ -801,7 +801,7 @@ function tcsStep(U, dt) {
      only acts the plant side of the step below (warming, reset, the CRT presses, the field, the synchronizer). Before, the model ended
      each step by its own copy of the conditions (coast under 100 rpm, the heat soak times, voltage OK, the initial load
      hold timer and the LP hood 52 C) and ran ahead of the sheets by 3 to 11 min (Hot pre-roll save point, 2026-12-13) */
-  if (c.cur >= 1 && c.cur <= 5 && typeof tcsShNet === 'function' && +tcsShNet('TCA52' + c.cur + ':md.FINISH') > 0.5) tcsDone(U, c.cur);
+  if (c.cur >= 1 && c.cur <= 6 && typeof tcsShNet === 'function' && +tcsShNet('TCA52' + c.cur + ':md.FINISH') > 0.5) tcsDone(U, c.cur);
   switch (c.cur) {
     case 0 /* HP TURBINE WARMING (page 13): metal <= 150 C -> warming with steam through CV (B), until above 150 C (IBD 310SC90-794
         TE-1 page 90: TE-STn001-1 HP TURBINE FIRST STAGE comparator ON >= 150 C, OFF <= 145 C = HP TURBINE WARMING COMPLETE) */:
@@ -929,7 +929,8 @@ function tcsStep(U, dt) {
       {
         const goal = isFinite(c.aim) ? c.aim : 45;
         tb.aim = !run && isFinite(tb.tgt) ? Math.min(goal, tb.tgt) : goal;
-        if (tb.xfer && run && U.MW >= Math.min(44, goal - 1)) tcsDone(U, 6);
+        /* step 6 done = sheet TCA526 FINISH (above): OUT CR TCA511 a024 = STEP CRITERIA OK AND TCE184 FFR028 (ICV -> CV transfer
+           done, page 26 ~ 27); the load goes on to the TARGET LOAD of TCE194 after it. Before: model end, transfer and load >= 44 MW */
       }
       break;
     case 7:
