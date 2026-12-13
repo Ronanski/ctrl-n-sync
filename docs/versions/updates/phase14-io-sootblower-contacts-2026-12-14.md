@@ -9,3 +9,10 @@
 **Sinubok:** `tests/lanes/qa/trace-gate.cjs` (150 MW start, 2 min): PASS, 26 counts held. Guards one-path / no-source / no-fit PASS.
 
 **Natitira (30):** 25 sootblower MIT trip (walang motor fault ng lance sa model), MIA-CL1061-A1, INV-M1311, SC-LO1756, PCV-AS1020-1 / 2.
+
+## Sootblower trip contacts MIT-N1013 ~ N1037 (team decision A)
+
+- DITL-80Q ay gumuhit ng TRIP row ng N-1011, N-1012 at N-1038 lang, at ang OR output nito ay "N-1011~38, AIR PREHEATER S/B NOT TRIP". Ibig sabihin, implied ang mga row ng N-1013 ~ N-1037. Kumpleto ang 28 MIT sa I/O list.
+- `src/world/field/ditl.js`: 25 field state ng SB panel (normal 0, kayang i-trip ng trainer) na sinusulat sa kanilang I/O point (I.056E ~ I.072E). Ang OR ng DITL-80Q sa app ay bumabasa pa rin ng tatlong nakaguhit na row.
+- Ang mga address ay nakasulat na sa src ng mga row ng lance (field-rows check).
+- Trace: io.onDrawing 30 -> 5, io.value 2388 -> 2413. trace-gate, field-rows, field-loader at field-state: PASS.
