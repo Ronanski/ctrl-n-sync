@@ -809,9 +809,17 @@ function tcsStep(U, dt) {
       tcsShCrt(c, 'TCE164', run ? 'IKR' : 'IKH');
     }
   }
+  /* Phase 14 row 78 (ATS move, step program): a step of 1 ~ 5 is done when the TCS sheets finish it: STEP CONTROL MD FINISH of TCA521 ~
+     TCA525 (331DM09788 p.89 ~ 94; the OUT condition of TCA511 with STEP CRITERIA OK TCA518, the hold timers of the sheets). The model
+     only acts the plant side of the step below (warming, reset, the CRT presses, the field, the synchronizer). Before, the model ended
+     each step by its own copy of the conditions (coast under 100 rpm, the heat soak times, voltage OK, the initial load
+     hold timer and the LP hood 52 C) and ran ahead of the sheets by 3 to 11 min (Hot pre-roll save point, 2026-12-13) */
+  if (c.cur >= 1 && c.cur <= 5 && typeof tcsShNet === 'function' && +tcsShNet('TCA52' + c.cur + ':md.FINISH') > 0.5) tcsDone(U, c.cur);
   switch (c.cur) {
     case 0 /* HP TURBINE WARMING (page 13): metal <= 150 C -> warming with steam through CV (B), until above 150 C (IBD 310SC90-794
         TE-1 page 90: TE-STn001-1 HP TURBINE FIRST STAGE comparator ON >= 150 C, OFF <= 145 C = HP TURBINE WARMING COMPLETE) */:
+      /* step 0 stays the model's (the plant side, the metal): the sheet runs its step 0 only on the step-in order of the next step (TCA520
+         TMG / ORDER, step 0 IN condition = TURBINE TRIP), so it finishes it when step 1 is pressed */
       if (c.Thp > 150) tcsDone(U, 0);
       else c.ph = 'warm';
       break;
@@ -831,7 +839,6 @@ function tcsStep(U, dt) {
         c.rst = true;
         tb.st = 'roll';
         tb.rpm = Math.max(tb.rpm, 0);
-        tcsDone(U, 1);
       }
       break;
     case 2 /* RUB CHECK (page 17 ~ 18): to 200 rpm, CV / ICV close, coast down below 100 rpm */:
@@ -841,7 +848,6 @@ function tcsStep(U, dt) {
         if (tb.rpm >= TCS.rub - 15) c.ph = 'coast'; /* reached: TCE167 MR A003 +-15 rpm */
       } else if (c.ph === 'coast') {
         ramp(0) /* CLOSE VALVES: the turbine coasts down on its losses */;
-        if (tb.rpm < 100) tcsDone(U, 2);
       }
       break;
     case 3 /* ACCELERATION (page 19 ~ 22): 1800 rpm heat soak (cold modes), questions HP metal > 170 C and shell expansion > 3 mm,
@@ -868,7 +874,6 @@ function tcsStep(U, dt) {
         }
       } else if (c.ph === 'soak3600') {
         ramp(3600);
-        if (c.tm >= c.soakMin * 60) tcsDone(U, 3);
       }
       break;
     case 4 /* EXCITATION (page 23): AVR start, generator voltage OK */:
@@ -877,7 +882,7 @@ function tcsStep(U, dt) {
         g.ex = true;
         c.exc = g.f41;
         /* beta.236: the voltage comes from the field physics (tcs-gen.js): GENERATOR VOLTAGE OK = inside the ASD window, 2 % */
-        if (g.f41 && Math.abs(g.V - 1) <= TCS_GEN.dV) tcsDone(U, 4);
+
       }
       break;
     case 5 /* SYNCH. & INITIAL LOAD (page 24 ~ 25): ASD closes 52G, initial load, hold timer (Fig. 3) */:
@@ -894,16 +899,6 @@ function tcsStep(U, dt) {
         c.tm = 0;
         c.holdMin = TCS.hold(c.mode);
         tcsGcb(U, true);
-      } else if (c.ph === 'init' && U.MW >= 0.9 * tb.aim && c.tm >= c.holdMin * 60) {
-        /* plan c3: the initial load is held also until the LP exhaust hood is below 52 C: "Maintain the initial load until the LP turbine
-           exhaust hood cools down below 52 C", MHPS Operation Manual STIE-14747 / 14748 / 14749 (TG 2-1-1 p.45 / 52 / 59); 80 C before
-           synchronizing (p.43, criterion 1.12) */
-        if (isFinite(c.Tx) && c.Tx >= 52)
-          c.hold = 'Waiting: LP exhaust hood ' + c.Tx.toFixed(0) + ' C, below 52 C before load up';
-        else {
-          if (/LP exhaust hood/.test(c.hold || '')) c.hold = '';
-          tcsDone(U, 5);
-        }
       }
       break;
     case 8 /* SHUT-DOWN (775 page 29, 776 page 14 criteria 2.11): generator load < 20 %, 52G open command, 41 open, turbine trip */:
