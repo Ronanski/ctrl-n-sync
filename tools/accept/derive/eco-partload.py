@@ -1,5 +1,5 @@
 # Phase 14 (YUI 2026-12-12): part-load economizer outlet water target from design (FHI Tab 3 MCR point, HB feedwater, Howden L20 gas in,
-# DCS logic air, rule 6). Counterflow bank, UA from the MCR LMTD, gas film ~ Re^0.6. Needs: pip install iapws. Run: python3 tools/accept/derive/eco-partload.py
+# DCS logic air, rule 6; 2026-12-14: 90 MW total air 488 T/H of the DCS, was the FHI 371). Counterflow bank, UA from the MCR LMTD, gas film ~ Re^0.6. Needs: pip install iapws. Run: python3 tools/accept/derive/eco-partload.py
 from iapws import IAPWS97 as W
 import math
 cpg=lambda T:1.08+0.000213*T            # hx.js gas cp, FHI Tab 2 fuel at 20 % EA
@@ -14,7 +14,7 @@ Q0=mw0/3.6*(hw(P0,Tw2_0)-hw(P0,Tw1_0))           # kW
 Tg1_0=Tg_of(hg(Tg2_0)+Q0/(mg0/3.6))
 d1,d2=Tg1_0-Tw2_0,Tg2_0-Tw1_0; LM=(d1-d2)/math.log(d1/d2); UA0=Q0/LM
 print('MCR Q %.0f kW gas in %.1f LMTD %.1f UA %.1f kW/K'%(Q0,Tg1_0,LM,UA0))
-for name,mw,Tw1,Tg2,air,coal,Psh,ms in (('45 MW',150.3,188.6,265,446,32.3,100.0,149.95),('90 MW',273.7,218.0,285,371,56.0,126.5,273.36)):
+for name,mw,Tw1,Tg2,air,coal,Psh,ms in (('45 MW',150.3,188.6,265,446,32.3,100.0,149.95),('90 MW',273.7,218.0,285,488,56.0,126.5,273.36)):
     mg=gasflow(air,coal); UA=UA0*(mg/mg0)**0.6; P=Psh+16*(ms/458.33)**2+5
     # counterflow, cold end known: march from the cold end, solve Tw2 by bisection on the NTU relation (segments)
     def run(Tw2):

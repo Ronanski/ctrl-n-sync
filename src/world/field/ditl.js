@@ -61,6 +61,8 @@ FIELD.add(
   FIELD.add(lane, rw);
 }
 
+/* I/O list STN102 MIT-N1013 ~ N1037 (the implied rows of DITL-80Q below) */
+const SB_MIT = '056E,0574,0579,057E,0604,0609,060E,0614,0619,061E,0644,0649,064E,0654,0659,065E,0684,0689,068E,0694,0699,069E,0724,0729,072E'.split(',');
 /* 3. The sootblower trips and the air preheater sootblower LOCAL selector (DITL-80K row 10, DITL-80M row 2, DITL-80Q rows 11 / 12 / 38 / 39;
    FROM SB PANEL / LOCAL/MCC). Field contacts of the sootblower panel with no physics in the model: field states with the value of the
    normal service state. TRIP: not tripped, normal 0. LOCAL SELECTED (I.073E): the sootblowing program runs from the DCS (DITL-80M REMOTE
@@ -69,6 +71,12 @@ FIELD.add(
 FIELD.state(lane, [
   ...['1011', '1012', '1038'].map(n => ({ id: 'SB-N' + n + '.trip', tag: 'MIT-N' + n, normal: 0, t: 'Sootblower N-' + n + ' trip',
     g: 'Boiler', src: 'DITL-80Q row ' + { 1011: 11, 1012: 12, 1038: 38 }[n] + ' N-' + n + ' SOOTBLOWER TRIP from the SB panel' })),
+  /* Phase 14 I/O row (2026-12-14, team decision A): DITL-80Q draws the TRIP rows of N-1011, N-1012 and N-1038 only, with the OR output
+     "N-1011~38, AIR PREHEATER S/B NOT TRIP": the rows of N-1013 ~ N-1037 are implied by the drawing ("N-1011~38"), and the I/O list has
+     the 28 trip contacts MIT-N1011 ~ N1038 (STN102). The implied ones are field states of the same SB panel (normal 0, the trainer can
+     trip them) written to their I/O point; the app sheet has no drawn row for them, so the OR of DITL-80Q reads the three drawn rows */
+  ...Array.from({ length: 25 }, (_, i) => String(1013 + i)).map(n => ({ id: 'SB-N' + n + '.trip', tag: 'MIT-N' + n, normal: 0,
+    t: 'Sootblower N-' + n + ' trip', g: 'Boiler', src: 'DITL-80Q "N-1011~38" (implied row between N-1012 and N-1038); I/O list STN102 MIT-N' + n })),
   { id: 'SB-APH.trip', tag: 'MIT-SB-APH01', normal: 0, t: 'Air preheater sootblower trip', g: 'Boiler',
     src: 'DITL-80K row 10 I.073D (SB-PANEL), DITL-80Q row 39 (LOCAL/MCC) AIR PREHEATER SOOTBLOWER TRIP' },
   { id: 'SB-APH.local', tag: 'MIL-SB-APH01', normal: 0, t: 'Air preheater sootblower system in local',
@@ -79,6 +87,8 @@ FIELD.state(lane, [
 FIELD.add(lane, [
   ...['1011', '1012', '1038'].map(n => ({ stn: 2, di: 1, tag: 'N-' + n, io: 'MIT-N' + n, sheet: 'DITL-80Q', v: (U, X) => X.state('SB-N' + n + '.trip'),
     rel: 'sootblower N-' + n + ' trip contact of the SB panel', src: 'DITL-80Q row ' + { 1011: 11, 1012: 12, 1038: 38 }[n] + ' (SB PANEL)' })),
+  ...Array.from({ length: 25 }, (_, i) => String(1013 + i)).map(n => ({ stn: 2, di: 1, tag: 'MIT-N' + n, v: (U, X) => X.state('SB-N' + n + '.trip'),
+    rel: 'sootblower N-' + n + ' trip contact of the SB panel (implied row of DITL-80Q, see above)', src: 'I/O list STN102 I.' + SB_MIT[n - 1013] + ' MIT-N' + n + '; DITL-80Q "N-1011~38"' })),
   { stn: 2, di: 1, tag: 'I.073D', io: 'MIT-SB-APH01', sheet: 'DITL-80K', v: (U, X) => X.state('SB-APH.trip'), rel: 'air preheater sootblower trip contact',
     src: 'DITL-80K row 10 I.073D' },
   { stn: 2, di: 1, tag: 'I.073E', io: 'MIL-SB-APH01', sheet: 'DITL-80M', v: (U, X) => X.state('SB-APH.local'),
@@ -162,6 +172,14 @@ FIELD.add(lane, [
      air receiver of the limestone model (boiler.js AN_LM, U.lm.sw.tank = 1 below 4), the same contact as plantsw.js I.016A */
   R({ stn: 4, di: 1, tag: 'PS-PA1811', sheet: 'DITL-LS240', row: 16, v: U => (U.lm && U.lm.sw && isFinite(U.lm.sw.tank) ? U.lm.sw.tank : NaN),
     rel: 'air tank pressure below 4 kg/cm2 (U.lm.sw.tank)', src: 'DITL-LS240 row 16 I.016A; IO list stn 104 row 142 (YUA correction)' });
+  /* Phase 14 I/O row (2026-12-14): the COMMON FAIL contacts of the two debris filter panels (LCP) of DITL-39: a panel fault with no
+     physics in the model, a field state like the SB panel trips (normal 0 in service, the trainer can set it). The panels answer IN
+     OPERATION by the 03b-sim.js DITL-39 rule */
+  [['DIT-DF1001', 'I.009A', 'DF1001.fail', 'Seawater pump outlet debris filter system 1 common fail'],
+    ['DIT-DF1002', 'I.041A', 'DF1002.fail', 'Seawater booster pump outlet debris filter system 1 common fail']].forEach(([tag, a, id, t]) => {
+    S(id, tag, 0, t, 'Cooling and utilities', 'IO list stn 103 ' + a + ' ' + tag + '; DITL-39 (debris filter panel)');
+    R({ stn: 3, di: 1, tag, adr: a, sheet: 'DITL-39', v: (U, X) => X.state(id), rel: 'debris filter panel common fail contact', src: 'DITL-39 ' + a + ' ' + tag });
+  });
   /* 4e. DITL-80Q row 39 AIR PREHEATER SOOTBLOWER TRIP (LOCAL/MCC) = the contact of DITL-80K row 10 I.073D (section 3, the same field state) */
   R({ stn: 2, di: 1, tag: 'I.073D', io: 'MIT-SB-APH01', sheet: 'DITL-80Q', row: 39, v: (U, X) => X.state('SB-APH.trip'), rel: 'air preheater sootblower trip contact', src: 'DITL-80Q row 39 = DITL-80K row 10 I.073D' });
   FIELD.state(lane, st);

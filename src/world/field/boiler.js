@@ -7,6 +7,8 @@ const num = v => (v == null || !isFinite(+v) ? NaN : +v);
 const closed = v => (isFinite(v) ? v <= 0 : NaN);
 const opened = v => (isFinite(v) ? v >= 100 : NaN);
 const rows = [];
+const SB_ZSE = '0560,0565,056A,0570,0575,057A,0600,0605,060A,0610,0615,061A,0640,0645,064A,0650,0655,065A,0680,0685,068A,0690,0695,069A,0720,0725,072A,0730'.split(','); /* I/O list STN102: ZSE-N1011 ~ N1038; MIF / MIR / MIT of each lance at + 2 / + 3 / + 4 */
+const sbIo = (n, d) => 'I.' + (parseInt(SB_ZSE[n - 1011], 16) + d).toString(16).toUpperCase().padStart(4, '0');
 
 /* 1. Sootblower steam supply motor valve MV-SB1001 (DITL-80S, STN102). DITL-80S rows 6 / 22 read the full open contact ZSO I.024A from
    the valve; the full closed contact and the position transmitter are on no logic row (HMI only) and are the same valve state. */
@@ -25,6 +27,27 @@ rows.push(
       return L && L._lance.dir > 0 ? 1 : 0;
     },
     src: 'IO list STN102 I.0562 MIF-N1011; DITL-80G EXTEND COMMAND net 14 / RETRACT net 0; lance travel world.js sbLance' },
+  /* Phase 14 I/O row (2026-12-14): the lance contacts of the copies N-1012 ~ N-1038 of DITL-80G ("(AS ABOVE BLOCK)", DITL-80H / 80I / 80J
+     "(AS SHEET DITL80G BLOCK)"), by the same lance travel as MIF-N1011 above: ZSE = the front end limit (x at full stroke, the rule of
+     the DITL-80L rows in plantsw.js sbZs), MIF = the motor running forward (lance going out), MIR = running reverse (lance coming back).
+     The I/O list has them for every lance (STN102 I.0560 ~ I.0733); no logic row reads them (the copies use ZSR only): CRT / HMI */
+  ...(() => {
+    const lance = n => (typeof WORLD !== 'undefined' && WORLD.sbLances ? WORLD.sbLances().find(x => x._lance.n === n) : null);
+    const out = [];
+    for (let n = 1011; n <= 1038; n++) {
+      out.push({ stn: 2, di: 1, tag: 'ZSE-N' + n, rel: 'sootblower N-' + n + ' lance at its front end (full stroke)',
+        v: () => { const L = lance(n); return L && L._lance.x >= L._lance.len ? 1 : 0; },
+        src: 'IO list STN102 ' + sbIo(n, 0) + ' ZSE-N' + n + '; DITL-80G lance (world.js sbLance); limit rule plantsw.js sbZs' });
+      if (n < 1013) continue;
+      out.push({ stn: 2, di: 1, tag: 'MIF-N' + n, rel: 'sootblower N-' + n + ' lance moving out (forward)',
+        v: () => { const L = lance(n); return L && L._lance.dir > 0 ? 1 : 0; },
+        src: 'IO list STN102 ' + sbIo(n, 2) + ' MIF-N' + n + '; DITL-80G copy #N-' + n + ' EXTEND COMMAND; lance travel world.js sbLance' });
+      out.push({ stn: 2, di: 1, tag: 'MIR-N' + n, rel: 'sootblower N-' + n + ' lance moving back (reverse)',
+        v: () => { const L = lance(n); return L && L._lance.dir < 0 ? 1 : 0; },
+        src: 'IO list STN102 ' + sbIo(n, 3) + ' MIR-N' + n + '; DITL-80G copy #N-' + n + ' RETRACT COMMAND / front end; lance travel world.js sbLance' });
+    }
+    return out;
+  })(),
   /* Phase 6 DCS (2026-11-26): the motor forward / reverse contacts of the air heater blowers (Clyde Bergemann Mk VX-AB, local panel of
      contract 110460). MOF = the motor runs the lance in (forward, one continuous run of about 68 s), MOR = the motor runs it back
      (reverse: 20 steps of 38 mm, the motor stops for each 55 s dwell, so MOR is made only while a step moves). The travel is unit.js

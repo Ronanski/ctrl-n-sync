@@ -114,6 +114,8 @@ for (const [stn, ai, tag, sh] of [
   [1, 'AI0177', 'ZT-BD1001', 'DITL-38'],
   [1, 'AI0178', 'ZT-BD1002', 'DITL-38 #MV-BD1002'],
   [2, 'AI0768', 'ZT-FW1001', 'DITL-38 #MV-FW1001'],
+  [2, 'AI0769', 'ZT-FW1391', 'DITL-38 #MV-FW1391'] /* Phase 14 I/O row 2026-12-14: the bypass valves have their DITL-38 copy too */,
+  [2, 'AI0548', 'ZT-MS1392', 'DITL-38 #MV-MS1392'],
   [2, 'AI0784', 'ZT-FW1002', 'DITL-38 #MV-FW1002'],
   [2, 'AI0785', 'ZT-FW1392', 'DITL-38 #MV-FW1392'],
   [2, 'AI0736', 'ZT-MS1391', 'DITL-38 #MV-MS1391']

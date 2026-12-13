@@ -2050,6 +2050,7 @@ function anHxTagStep(U, dt) {
     if (U.sbA && U.sbA.ph) i += 1.55;
     T['IT-SB01'] = Math.round(i * 10) / 10;
   }
+  /* the totalizers MIA-CL1061-A1 / MIA-CL1061-B1 / MIA-CL1061-C1 (AI0688 / 0690 / 0692) */
   (U.fuel || []).forEach((l, i) => {
     const k = 'MIA-CL1061-' + 'ABC'[i] + '1',
       q = Math.max(0, anUnitVal(l) || 0);

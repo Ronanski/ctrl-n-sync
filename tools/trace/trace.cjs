@@ -312,7 +312,9 @@ const has = (txt, tag) => {
        the same, so an address the app links is not counted unlinked. */
     const own = new Map(abc.filter(r => r.sh === sh.name).map(r => [r.n, r]));
     for (const q of S.tagN || []) {
-      if (!(q.d <= 4) || !/^(S\d\s*)?([MBIO]\.[0-9A-F]{4}|A[IO]\d{4})$/.test(String(q.t).trim())) continue;
+      /* Phase 14 I/O row (2026-12-14): the reader also binds the address printed at the input of an AO block to the wire into it
+         (S.tagN by 'AO', d 9 = the block, not a text gap: ABC-030 AO0581 / AO0614 = PCV-AS1020-1 / -2 from PICAS1005) */
+      if (!(q.d <= 4 || (q.by === 'AO' && /^AO\d{4}$/.test(String(q.t).trim()))) || !/^(S\d\s*)?([MBIO]\.[0-9A-F]{4}|A[IO]\d{4})$/.test(String(q.t).trim())) continue;
       const main = own.get(q.n),
         name = strip(q.t);
       if (!main || main.name === name) continue;
@@ -497,6 +499,20 @@ const has = (txt, tag) => {
           ri = i;
         }
       });
+      /* Phase 14 I/O row (2026-12-14): an address on the output side beside an output row of a drawing with uneven row spacing
+         (DITL-BA66: O.0203 at y 223 beside output 01 at 221, row 5 at 217 and row 4 at 230, both over 5): the nearest OUTPUT row
+         within 8 */
+      if (ri < 0 && x.x >= rs0) {
+        let bo = 8;
+        for (const o of (s.nl && s.nl.outs) || []) {
+          const r = b.rows[o.row],
+            d = r ? Math.abs(r.y - y) : Infinity;
+          if (d < bo) {
+            bo = d;
+            ri = o.row;
+          }
+        }
+      }
       if (only && !only.has(ri))
         continue; /* a row-unit copy holds only its rows; the drawing's own text belongs to the base */
       const k = ri + ':' + (x.x >= rs0 ? 'R' : 'L');
@@ -830,7 +846,9 @@ const has = (txt, tag) => {
                 : aNaN
                   ? 'SOURCE CHAIN HAS NaN'
                   : 'ON SHEET, NO SOURCE'
-              : txtOn
+              : /* Phase 14 I/O row (2026-12-14): a point on the drawing text but on no row, that a field signal row gives (src/world/field),
+                   has its source: MODEL / HMI ONLY below, not a gap; so has an input point the plant model writes (unit.js T[tag]) */
+                txtOn && !field && !(input && model)
                 ? 'ON DRAWING, NOT ON A ROW'
                 : dAny.length
                   ? 'ON SHEET, STATION UNSURE'
