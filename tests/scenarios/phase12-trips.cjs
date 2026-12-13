@@ -28,11 +28,12 @@ const HELP = `globalThis.H = {
   ctl: (k, t) => { const S = AN.sheets.find(s => s.name === k).S, c = AN.hmiCtrls(S).find(c => c.tag === t);
     return { pv: +S.rt.v[c.q.pv], sv: c.q.sv != null ? +S.rt.v[c.q.sv] : NaN, mv: +S.rt.v[c.out], m: c.amt ? S.rt.st[c.amt.id].pk : '-' }; },
   fo: () => ['DITL-05', 'DITL-06'].flatMap(n => { const s = H.sh(n); return (DUI.outs(s) || []).filter(o => DUI.outVal(s, o.row) === 1 && !/NO TRIP PRESENT|BOILER TRIP SIGNAL PRESENT/.test(o.name)).map(o => String(o.name).replace(/^Output row \\d+ · /, '').replace(/ · .*/, '')); }),
+  net: k => { const p = AN.tce(), i = p.idx.get(k); return i === undefined ? NaN : +p.v[i]; },
   st: () => { const U = AN.unit, L = H.ctl('ABC-010', 'LICBR1001'), F = H.ctl('ABC-010', 'FICFW1007'), P = H.ctl('ABC-008', 'PICFG108');
     return { MW: U.MW, tb: U.tb.st, rpm: U.tb.rpm, Pd: U.Pd, Fc: U.Fc, lvl: L.pv, fw: F.pv, fp: P.pv, fpM: P.m,
       mft: H.out('DITL-03A', 'MASTER FUEL TRIP'), g52: H.out('DITL-89', 'GCB 52G1 ON'), g52o: H.row('DITL-03E', 3),
       idf: H.out('DITL-25A', 'IDF RUNNING'), paf: H.out('DITL-26A', 'PAF RUNNING'), saf: H.out('DITL-27A', 'SAF RUNNING'),
-      bfa: H.out('DITL-23A', 'BFWP A RUNNING'), bfb: H.out('DITL-23A #B', 'RUNNING'), hpb: H.ctl('ABC-050', 'PICMS1006').mv, gs: U.tb.gs, hlT: U.tb.hlT || 0, rbIP: U.rbIP, rbT: U.rbT }; }
+      bfa: H.out('DITL-23A', 'BFWP A RUNNING'), bfb: H.out('DITL-23A #B', 'RUNNING'), hpb: H.ctl('ABC-050', 'PICMS1006').mv, gs: H.net('TCE196:i005'), rb: H.net('TCE182:ffr005') }; }
 }; 0`;
 
 function scenario(sc) {
@@ -80,9 +81,11 @@ function scenario(sc) {
       C('LOGIC', s5.g52 === 0 && s5.g52o === 1, '52G1 open: GCB 52G1 ON (DITL-89) 0, 52G1 OPEN (DITL-03E row 3) 1');
       C('LOGIC', s5.tb !== 'off' && s5.rpm > 3500 && s5.rpm < 3780, 'turbine NOT tripped: it holds its own speed (house load), ' + s5.tb + ' ' + s5.rpm.toFixed(0) + ' rpm');
       C('LOGIC', s30.mft === 0, 'no MFT at 30 s (the 52G trip alone is no MFT cause on DITL-03A)');
-      /* the only runback drawn: GOVERNOR RUNBACK (TCE p.128 TCE182, 60 s pulse of HOUSE LOAD OPERATION; TCE p.136 TCE196 runback position,
-         IP start 4.2 %); the DCS RUNBACK COMMAND to the TCS (TCE195) is drawn '-' and no DITL / ABC sheet has a boiler runback */
-      C('LOGIC', Math.abs(s30.gs - s30.rbIP) < 1e-6 && s30.hlT > 0 && s30.hlT <= s30.rbT, 'governor runback: GOV.SET at the runback position ' + (100 * s30.rbIP).toFixed(1) + ' % during the ' + s30.rbT + ' s house load pulse: GOV.SET ' + (100 * s30.gs).toFixed(1) + ' % at ' + s30.hlT.toFixed(0) + ' s');
+      /* the only runback drawn: GOVERNOR RUNBACK (TCE p.128 TCE182: PLU OPERATED, or the 60 s HOUSE LOAD OPERATION) sets FASV OPERATED
+         (FFR005) and puts GOV.SET (TCE p.136 TCE196 I005) at the runback position, IP START 4.2 % as drawn; the DCS RUNBACK COMMAND to
+         the TCS (TCE195) is drawn '-' and no DITL / ABC sheet has a boiler runback. Phase 14 (2026-12-13): read on the sheets, which
+         govern the house load now (the model's own copy, tb.gs / hlT, is deleted) */
+      C('LOGIC', Math.abs(s30.gs - 4.2) < 0.05 && s30.rb === 1, 'governor runback: FASV OPERATED ' + s30.rb + ', GOV.SET at the runback position 4.2 %: ' + s30.gs.toFixed(2) + ' % at 30 s (TCE182 / TCE196)');
       C('LOGIC', s30.Fc < s0.Fc - 30 && s30.Fc > 1, 'boiler runs back: coal ' + s0.Fc.toFixed(0) + ' -> ' + s30.Fc.toFixed(0) + ' T/H, fire kept');
     }
     if (sc === 'bfp') {
