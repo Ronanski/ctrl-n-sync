@@ -2,7 +2,7 @@
    LMYP-1 #1-MODBUS Communication list between DCS and fly ash / ESP / CTCS). Each package runs here as its own small program and puts its
    words on the link; the DCS reads them by the Modbus address (AN.pkgRead). Source of the logic: the PC read of the package manuals
    (project file phase8-package-plc-2026-11-26.md, YUA): CTCS control philosophy GI 3862 106 09 014 Rev 0 (CT-CP), fly ash O&M L5-1
-   section 4, ESP O&M L19-1. No program backup of a package was opened; a step the documents do not give is NO-SOURCE and not made up.
+   section 4, ESP O&M L19-1. No program backup of a package was opened; a step the documents do not give is marked "NO-SOURCE" and not made up.
    THE ADDRESS: the lists write the Modbus address as a number, so 40001.1 is bit 10 and 40001.01 bit 1 (Excel drops the zero). The CTCS
    list numbers its points 1 ~ 18 instead: 16 bits a word, point n = word (n - 1) >> 4, bit (n - 1) & 15 (SI5800 bit 0 ~ 15, SI5801 bit 0).
    THE WATCHDOG (list sheet "Detection of correct communication"): the PLC returns the bit it received, the DCS sends it back inverted, so

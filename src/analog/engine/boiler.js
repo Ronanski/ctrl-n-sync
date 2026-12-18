@@ -1,6 +1,6 @@
 /* 3.2.1 (SEULGI : PLANT MODEL HELPER, boiler side; user 2026-11-04 "Cge payag" to the split with IRENE: IRENE = turbine side,
    SEULGI = boiler side). One file for the boiler-side systems of the plant model; called by unit.js (anUnitStart / anUnitCold /
-   anUnitStep: one line each). Every number has its source here and in docs/versions/v3.2.1/DIESEL_OIL_PLANT_MODEL.md; NO-SOURCE =
+   anUnitStep: one line each). Every number has its source here and in docs/versions/v3.2.1/DIESEL_OIL_PLANT_MODEL.md; "NO-SOURCE" =
    not found in the documents, the value used is written down.
 
    ===== DIESEL OIL SYSTEM (006 DIESEL OIL SYSTEM) =====
@@ -692,7 +692,7 @@ function anFanStart(U) {
    draft loss; the APH is blown every 4 - 8 h (T9 p11) and washed when plugged. The gas side loss of the APH at MCR is not readable
    (APH s18 table scrambled): dp 113 mmH2O (beta.310, was 110 NO-SOURCE: the air heater gas DP transmitter DPT-FG1052-5,
    DPIFG10525 STN AI0768, reads 113.0 mmH2O at 150 MW on the HMI snapshot, hmi-op.js; the same value the gas path page draws), inside the -442 / -450 mmH2O ID fan suction of the fan manual (AN_FN.ga.Pi).
-   The plugging adds to that loss: +1 x dp every 30 min (NO-SOURCE trainer rate), up to +3 x. The same gas then needs a deeper ID
+   The plugging adds to that loss: +1 x dp every 30 min (TRAINER SETTING: the instructor's rate, so the loss grows within one training session; real plugging takes weeks), up to +3 x. The same gas then needs a deeper ID
    fan suction (U.fnGi, the fan current follows), and the fan at the same opening moves less gas: the share of the fan command that
    reaches the furnace pressure is the square root of the old over the new system loss (fan law at one speed, unit.js pr.uf).
    U.aphPl = the added loss in units of dp; clearing the fault (water wash) puts it back to 0 */
@@ -700,7 +700,7 @@ const AN_APL = { dp: 110 /* D2-003 rotary air heater gas loss at MCR */, t: 1800
 /* 3.2.4 (JENNIE, list item: air heater leak): the radial / axial seals of the tri-sector air heater wear and pass more air to the gas side
    (trainer fault aph.leak, world.js). L20 Howden APH OMM sheet 17 (Technical Data 2.0), duty 1 (performance coal): PA to gas 33,993 kg/h, SA to gas 19,036
    kg/h, total air to gas 7.82 % of the gas inlet. Check of the mixing rule: the same sheet gives the gas out 132.8 C undiluted and
-   126.2 C diluted with the air in at 46 C: (132.8 + 0.0782 x 46) / 1.0782 = 126.5 C (CALC). The fault adds +1 x the design leak every 30 min (NO-SOURCE trainer
+   126.2 C diluted with the air in at 46 C: (132.8 + 0.0782 x 46) / 1.0782 = 126.5 C (CALC). The fault adds +1 x the design leak every 30 min (TRAINER SETTING, as the plugging
    rate) up to +2 x. The air flow transmitters are at the fan inlets (FT-FA1071 / FA1081, alarm list FT sheet), so they read the leak
    too: the furnace gets less air than they read, the O2 at the air heater gas inlet falls, the O2 trim raises the fans, the ID fan
    takes the leak on top of the furnace gas and the gas leaving the air heater is cooled by the cold air (anAphStep).

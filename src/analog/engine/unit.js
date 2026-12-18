@@ -1098,7 +1098,7 @@ function anUnitStart() {
   AN_SRC.lhdPct = 0;
   U.cwPrime = 1;
   AN_SRC.field.esp = true;
-  /* 3.2.3 SOHEE: the dosing pumps A in service, B standby, agitator stopped (one pump each, NO-SOURCE: the duty count); the chemistry at its target */
+  /* 3.2.3 SOHEE: the dosing pumps A in service, B standby, agitator stopped (one pump each, TEAM LINE-UP 2026-12-18: identical pumps, A duty); the chemistry at its target */
   Object.assign(AN_SRC.field, {
     tspA: true,
     tspB: false,
@@ -1282,7 +1282,7 @@ function anDitlRun(addr, last) {
    closed cooling, make-up and air systems (field valves, no DCS signal; opening in %, normal line-up at 150 MW):
      closed cooling (PD-021 Rev D, hmi-cw.js): ACWP suction V-CW1002 / 1004, discharge V-CW1007 / 1009 (SOP: 5 % at start, then open to
        PG-CW1108 7 kg/cm2), CCWHE H-1107A / B / C inlet V-CW1010 / 1011 / 1012, outlet V-CW1013 / 1014 / 1015 (2 of 3 in service, MB-021:
-       2 x 750 T/H; C standby = closed, NO-SOURCE which one stands by);
+       2 x 750 T/H; C standby = closed, TEAM LINE-UP 2026-12-18: identical exchangers, either stands by);
      make-up (PD-024 Rev D): demi tank outlets V-MU0001 / 0002, MWP suction V-MU0003 / 4 / 5, discharge V-MU0007 / 9 / 11, recirculation
        V-MU0013 / 15 / 17 (SOP: OPEN);
      air (PD-023 Rev C): unit 1 header isolation V-IA1101 (IA) / V-PA1087 (PA), cross-tie PA -> IA tanks V-PA0013 (normally closed). */
@@ -2471,8 +2471,8 @@ function anAuxStep(U, dt) {
     U.gsP = Math.max(Pc - 1.0332, Pg + ((wGf + wWu + wHp - wSeal - wGu) / 3600) * (h / (K.Vg * dRg)));
     /* condenser air */
     /* 3.2.4 (JENNIE): trainer fault cd.air "Condenser air in-leakage (grows)": a crack at a flange or an expansion joint under
-       vacuum. The in-leakage orifice (25.5 kg/h design, ED 066 p6) opens: x2 every 10 min (NO-SOURCE trainer rate) up to x64
-       (about 1,600 kg/h, NO-SOURCE). The ejectors take more air only at a higher condenser pressure (their curves), so the back
+       vacuum. The in-leakage orifice (25.5 kg/h design, ED 066 p6) opens: x2 every 10 min (TRAINER SETTING: a doubling leak, the vacuum falls within one session) up to x64
+       (about 1,600 kg/h, TRAINER SETTING: the cap of the fault). The ejectors take more air only at a higher condenser pressure (their curves), so the back
        pressure rises until the leak and the ejectors meet; the turbine logic acts on the vacuum. Clear = back to the design orifice */
     {
       const W = typeof window !== 'undefined' ? window.WORLD : null,
@@ -2911,7 +2911,7 @@ const AN_AIR = {
    tube leak), world.js WORLD.ftrip. FHI manual (plant-study 03, T9 p29): a tube leak is heard or shows as rising make-up; it erodes the
    tubes next to it and its water plugs the hoppers and the air heater. The DCS has no leak detector (no tag in the IO list); the
    operator sees it as feedwater (FT-FW1007) above main steam (FT-MS1031) plus blowdown, the drum level and make-up, the furnace draft.
-   The hole: one opening of 10 mm (NO-SOURCE, a trainer setting: a small leak, about 11 T/H at 150 MW, that the plant can run with).
+   The hole: one opening of 10 mm (TRAINER SETTING: a small leak, about 11 T/H at 150 MW, that the plant can run with).
    Flow: the drum water through a sharp hole to the furnace, liquid to its saturation pressure, then the choked flashing flow (plant.js
    anFlashG, the IF97 HEM table of the blowdowns). Water wall: the drum pressure and water. Economizer: the feedwater at the economizer
    inlet (HP heater outlet U.hpT2) at the drum pressure plus the economizer drop 3.5 kg/cm2 at MCR (FHI T3) with the square of the flow.
@@ -2919,10 +2919,10 @@ const AN_AIR = {
    water wall leak boils in the bed (the bed balance takes it from saturated water to steam at the bed temperature, IF97) and the steam
    joins the flue gas (U.mG, the ID fan sees it as gas volume, 28.9 / 18 per kg against air). The economizer leak flashes in the
    backpass and cools the gas ahead of the No.1 economizer (hx.js, I.mL). U.tlW / U.tlE T/H */
-const AN_TL = { d: 0.01 /* m, NO-SOURCE */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */, mcr: 460, t2: 600 /* s, NO-SOURCE */, tw: 0.006 /* m, NO-SOURCE */, odW: 0.0635, odE: 0.0572 };
+const AN_TL = { d: 0.01 /* m, TRAINER SETTING (above) */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */, mcr: 460, t2: 600 /* s, TRAINER SETTING (below) */, tw: 0.006 /* m, NO-SOURCE */, odW: 0.0635, odE: 0.0572 };
 /* 3.2.4-beta.16 (JENNIE, tube leak grows): FHI T9 p29 (plant-study 03): the leak erodes the tubes next to it. The jet of steam and water
    cuts the next tube, which leaks too, so the open area grows with itself: the area of the hole doubles each t2 = 10 min of plant time
-   (NO-SOURCE, a trainer setting: headless 150 MW, the leak 11 T/H, 22 after 10 min, 44 after 20 min, 78 at 28 min when the feedwater, 627 T/H against a transmitter span of 550, overfills the drum to +270 mm and the logic trips the boiler).
+   (TRAINER SETTING: headless 150 MW, the leak 11 T/H, 22 after 10 min, 44 after 20 min, 78 at 28 min when the feedwater, 627 T/H against a transmitter span of 550, overfills the drum to +270 mm and the logic trips the boiler).
    It stops at a rupture: one tube cut through, both ends open. Tubes: water wall 63.5 mm OD (FHI P2S5 p2-5-2, plant-study 03 C-4 / C-9 /
    C-12), economizer 57.2 mm OD (Eco 2, E-7 / E-10); wall thickness 6 mm (NO-SOURCE): water wall bore 51.5 mm, 2 ends = 53 x the 10 mm
    hole. At a rupture the feedwater cannot keep up, the drum level falls and the logic trips the boiler. Clearing the fault (the tube
@@ -2931,7 +2931,7 @@ const AN_TL = { d: 0.01 /* m, NO-SOURCE */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */
    Tab 2 / Tab 3: H 2.75 %, water 33.96 %, HHV 4,008 / LHV 3,662 kcal/kg. The two heating values differ by the heat of the water that leaves
    as vapour, 9 H + water = 0.5871 kg per kg of coal: 346 / 0.5871 = 589.3 kcal per kg of water (CALC from Tab 2, the textbook latent
    heat 2,442 kJ/kg = 583 is the check). With the moisture m the dry share of each kg is r = (1 - m) / (1 - 0.3396): HHV r x 4,008, water
-   9 H r + m, LHV = HHV - 589.3 x water. At 40 % (NO-SOURCE, a trainer setting: at 42 % the 150 MW coal is 100 T/H, the feeder MV high limit 83.3 % of ABC-004A, and the logic puts the masters to MANUAL): r 0.909, LHV 3,274 kcal/kg (89 % of the design). The
+   9 H r + m, LHV = HHV - 589.3 x water. At 40 % (TRAINER SETTING: at 42 % the 150 MW coal is 100 T/H, the feeder MV high limit 83.3 % of ABC-004A, and the logic puts the masters to MANUAL): r 0.909, LHV 3,274 kcal/kg (89 % of the design). The
    combustibles, ash and sulphur of each kg go with r: the stoichiometric air (AN_GAS.afs), the ash of the fuel gas, the Ca / S ratio.
    coalR is r, coalK is LHV / 3,662 (anCoalWet) */
 /* beta.304 (JENNIE, user 2026-11-22 "sa totoong planta, hnd static mga values kht na attain mo ang target mw"): the coal is not the same
@@ -2950,7 +2950,7 @@ const AN_TL = { d: 0.01 /* m, NO-SOURCE */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */
      follow anCoalWet (below). The fuel line gives the change to the bed at the burnt coal, the CCS answers through the pressure.
    The lots come from a fixed sequence (a linear congruential generator, state U.clS saved with the plant), so a run is the same on
    every PC and SAVE / LOAD gives the same plant; a lot only moves on while coal is fed (a stopped feeder keeps its lot).
-   The spreads (Phase 11 AOI 2026-11-28, Rule 0): both 0, NO-SOURCE (the old values had no design source and are
+   The spreads (Phase 11 AOI 2026-11-28, Rule 0): both 0 = no spread is added (TEAM DECISION 2026-12-18: 0 is no guess; the old values had no design source and are
    deleted). No design document gives the lot-to-lot spread of belt load or moisture: the Yamato accuracy (+/- 0.5 % of the totalized coal,
    CFC-201) is a long-term total, not a spread, and its page is not in the repo. FHI P2S7 Tab 2 gives the design coal, not a spread.
    The lot law stays (a spread can come in from a design source later), and with 0 the coal stream is the feeder demand. The lot sizes
@@ -3294,7 +3294,7 @@ function anDb(x, b) {
   return x > b ? x - b : x < -b ? x + b : 0;
 }
 /* 3.2.4 (JENNIE, priority list: grid events): the grid frequency the generator is locked to on the grid. Trainer fault 'grid.lo' (world.js):
-   59.5 Hz, reached at 0.1 Hz/s (a unit lost elsewhere; NO-SOURCE trainer setting, the Philippine Grid Code normal band is 59.7 ~ 60.3 Hz),
+   59.5 Hz, reached at 0.1 Hz/s (a unit lost elsewhere; TRAINER SETTING: under the Philippine Grid Code normal band 59.7 ~ 60.3 Hz and above the 81U first step 57.40 Hz of the generator relay, elec.js),
    back to 60.0 at 0.02 Hz/s when cleared. Not modelled: the motors of the plant slow with the frequency (about 0.8 % at 59.5 Hz) */
 const AN_GRID = { lo: 59.5, down: 0.1, up: 0.02 };
 function anGridHz(U, dt) {
