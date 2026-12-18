@@ -19,7 +19,7 @@
    "sys": "turbine",
    "type": "m",
    "owner": "Phase 11 (plant model)",
-   "why": "TSI / metal temperature of the turbine: the turbine model has no casing metal temperature, differential expansion, rotor axial position or eccentricity (tce-io.js \"needs\"). The Modbus end and address are linked; the value needs the model",
+   "why": "TSI / metal temperature of the turbine: the turbine model has no casing metal temperature, differential expansion or eccentricity (rotor axial position has its model since 2026-12-18, tcs.js loRp) (tce-io.js \"needs\"). The Modbus end and address are linked; the value needs the model",
    "rows": [
     "30044",
     "30045",
@@ -32,9 +32,6 @@
     "30065",
     "30086",
     "30087",
-    "30088",
-    "30089",
-    "30090",
     "30091"
    ],
    "names": [
@@ -49,9 +46,6 @@
     "TE-ST1903-B2 MSV (B) Outer Wall Metal Temp.",
     "ZE-ST1002-1 HP Turbine Diff. Expansion (A)",
     "ZE-ST1002-2 HP Turbine Diff. Expansion (B)",
-    "ZE-ST1003-1 Turbine Rotor Position (A)",
-    "ZE-ST1003-2 Turbine Rotor Position (B)",
-    "ZE-ST1003-3 Turbine Rotor Position (C)",
     "ZE-ST1004 Low Speed Eccentricity Detector"
    ]
   },
