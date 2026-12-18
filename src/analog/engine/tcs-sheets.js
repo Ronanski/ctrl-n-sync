@@ -167,21 +167,11 @@ function tcsShBind(p, U, c) {
       const k = key.replace(':', '.').replace(/\.[A-Z]+$/, '');
       x.st = sm.mot[k] || (sm.mot[k] = {});
     }
-  /* a new memory: the nets take the run states before any command goes to a motor (no time passes). Phase 14 row 78: also a memory
-     from before the ATS move (a save of a plant on load whose sheets never took a target speed, tcsGovStale): its governor memories
-     are set from the plant (tcsGovSeed) and settle the same way */
-  const stale = own && tcsGovStale(p, U);
-  if (stale) for (let i = 0; i < 48; i++) {
-      tcsGovSeed(p, U);
-      tcsShSlow(p, window.TCE_RUN, U, TCS_SH.slow);
-    }
+  /* a new memory: the nets take the run states before any command goes to a motor (no time passes) */
   if (!own) {
     tcsHwSeed(p, c); /* the start-up mode the plant holds (tcs-dcs.js) */
     /* the controllers are in service already: INITIAL (TCE050 tp002 / TCA100 tpA001, 10 s) is over */
-    for (let i = 0; i < 48; i++) {
-      tcsGovSeed(p, U); /* a plant on load: the governor memories (tcs-dcs.js) */
-      tcsShSlow(p, window.TCE_RUN, U, TCS_SH.slow);
-    }
+    for (let i = 0; i < 48; i++) tcsShSlow(p, window.TCE_RUN, U, TCS_SH.slow);
     tcsShFeed(p, U, c);
     for (let i = 0; i < 2; i++) for (const q of p.drv) window.TCE_RUN.scan(p, q, 0);
   }
@@ -241,15 +231,7 @@ function tcsSheets(U, c, dt) {
   const R = window.TCE_RUN,
     sm = tcsShBind(p, U, c),
     v = p.v,
-    stale = tcsGovStale(p, U),
     s = n => v[p.idx.get(n)] > 0.5;
-  /* Phase 14 row 78: the 52G closed on a sheet memory that never took the governor (tcsGovStale): its memories are set from the plant
-     and settle as at a bind (tcsShBind) */
-  if (stale)
-    for (let i = 0; i < 48; i++) {
-      tcsGovSeed(p, U);
-      tcsShSlow(p, R, U, TCS_SH.slow);
-    }
   /* the local panel started or stopped the purifier since the last step */
   if (tcsPur() !== !!sm.pur) tcsShMot(c, 'pur').on = tcsPur() ? 1 : 0;
   for (let n = Math.max(1, Math.ceil(dt / TCS_SH.slice - 1e-9)), h = dt / n; n > 0; n--) {

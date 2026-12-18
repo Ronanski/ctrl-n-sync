@@ -1,0 +1,6 @@
+# Phase 14: tinanggal ang seed ng lumang saves (YUI 2026-12-18)
+
+- tcs-dcs.js: tinanggal ang `tcsGovSeed` at `tcsGovStale` (isinusulat ng model ang governor memory ng sheets: TCE162 FFR 018, TCE053 TD 054, TCE184 FFR 028, TCE205 I A007, TCE196 I 005, TCE180 FFR 011, TCE185 AM 007). tcs-sheets.js: tinanggal ang tatlong tawag (tcsShBind stale / bagong memory, tcsSheets stale). Isang path na lang: ang sheets ang may hawak ng sariling memory.
+- src/data/st150.txt: ang 150 MW na simula ay may lumang sheet memory (TCE162 FFR 018 = 0, gawa bago ang ATS move), kaya umaasa sa seed (48 beses sa bawat load). Inayos: `node tools/steady150/settle.cjs 10` (10 min mula sa st150 mismo): ngayon TCE162 FFR 018 = 1, TCE053 TD 054 t 0 ang naka-save.
+- Sinubok nang walang seed (save point bawat isa): 150 MW headless 10 min (151 MW, gv 0.953, walang trip); phase14/cold-45mw-2026-12-13 at m45c/m271 5 min (45 MW, walang trip); phase14/cold-sync-2026-12-13 (pumasok sa load, 16 MW sa m4); phase12/cold-stage2-out-hwguard-2026-12-05 (Cold bago warming: TCA634 OR 003 = 0, metal 30 C) at phase12/cold-stage3-1800rpm-hold-2026-12-05 (pagkatapos ng warming: OR 003 = 1, metal 464 C). Hot pre-sync hanggang load: tingnan ang ulat.
+- Hindi sinubok: ang buong Cold HP warming (mga 5 h plant time; kailangan ng salita ng user). Ang S1 ~ S107 ay nasa browser ng user, hindi sa repo.
