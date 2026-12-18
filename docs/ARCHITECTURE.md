@@ -86,7 +86,7 @@ Limitasyon: ang spec ay hiling ng bumibili (blangko ang sagot ng vendor sa kopya
   "tcsDriveSheets": 14,
   "tcsCycles": { "COMM+MD 100": 195, "COMM+MD 30": 1, "EHG+MD 30": 159, "EHG+MD 10": 5, "EHG+MD 100": 1 },
   "tcsDcsRows": 69,
-  "tcsHwOutputs": 25,
+  "tcsHwOutputs": 27,
   "modbusRows": 252
 }
 ```
