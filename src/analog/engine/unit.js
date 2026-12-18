@@ -4302,6 +4302,8 @@ function anUnitStep0(dt) {
      plant and in every save point after it (0.82 at S68, 3600 rpm no load): at the 52G close the CVs went to 77 % in seconds, the main
      steam flow 187 -> 418 T/H at 0 MW and the turbine tripped on HP TURBINE INLET / EXHAUST DIFF. PRESS. VERY HIGH (IBD TA-21) */
   if (!onGrid) tb.fd = tb.fy = tb.e0 = NaN;
+  /* the valves under the sheets this step (anTbFlow sets it): then the sheets run the servo between their scans (anTbSub) */
+  tb.sub = false;
   if (U.turb === false) {
     /* 2.2.0-beta.14: cold start, the turbine is not rolled yet: the stop valves are shut (M4 step 4 opens them) */
     U.gv = 0;
@@ -4357,6 +4359,7 @@ function anUnitStep0(dt) {
       U.gv = anTbFlow(U, tb, D, dt, dirt);
     }
   }
+  if (!tb.sub) tb.svT = tb.cv = NaN /* the servo of the sheets starts again from U.gv */;
   /* steam flow through the valves: the two CVs in series with the HP blading (turbine.js tbMsFlow, AN_CV), MSP = drum - kdp x m^2 */
   /* 3.2.0 P1 #3: the steam reaches the turbine through the main steam stop MOV MV-MS1391 (or its warming bypass, anUnitStepX) */
   /* LMYP OTS valve tests (tcs.js tcsVtStep / tcsVtSide, TCE220 / 222): the two CV groups in series with their MSV, each its own lift */
@@ -4376,8 +4379,7 @@ function anUnitStep0(dt) {
      AN_TBV): on a trip the steam is cut by the MSVs in series with the CVs, so the shaft power falls while 52G is still closed and 52G opens
      on MAIN STOP VALVE FULL CLOSE (TA-6 -> SH-G-9 -> I.0400). Before, the flow ignored the stop valves and the steam work stopped at the
      52G opening instead. The MSV taken as an area in series proportional to its opening (its bore is not read: the closing lasts 0.38 s) */
-  const vpS = U.tc || U.tco ? tcsVp(U, U.tc || U.tco) : 1,
-    Av = tbCvAs(tbCvLift(U, 'A', tcsVtSide(U, 'A')), tbCvLift(U, 'B', tcsVtSide(U, 'B'))) * (U.msG == null ? 1 : U.msG) * vpS;
+  const Av = anTbAv(U);
   /* the turbine inlet temperature: the SH outlet steam after the line drop and the line heat loss (anMsT), on the flow of the last scan */
   U.Tt = anMsT(U, U.hxO && U.hxO.ms, U.ms, U.mhp, Math.max(0, (+U.Pms || 0) - anMsDrop(U, U.ms, U.mhp).msv) + 1.0332, 'msv');
   U.ms = Math.max(0, tbMsFlow(U, Av, U.Tt, mo));
@@ -5128,4 +5130,26 @@ function anLmH(tc) {
   const T = Math.max(273.15, (isFinite(tc) ? tc : 25) + 273.15),
     F = x => 19.68 * x + (0.01189 * x * x) / 2 + 307600 / x;
   return ((F(T) - F(273.15)) * 4.184) / 100.087;
+}
+
+/* the CV effective area (tbCvAs, TCE500 FG A011) at the TCS lifts of each side (tbCvLift, tcsVtSide: the valve test) x the main steam stop
+   MOV share (U.msG) x the stop valve opening of the trip oil (tcsVp): the area the steam flow solves on (tbMsFlow) */
+function anTbAv(U, g) {
+  const vpS = U.tc || U.tco ? tcsVp(U, U.tc || U.tco) : 1;
+  return tbCvAs(tbCvLift(U, 'A', tcsVtSide(U, 'A', g)), tbCvLift(U, 'B', tcsVtSide(U, 'B', g))) * (U.msG == null ? 1 : U.msG) * vpS;
+}
+/* Phase 14 (YUI 2026-12-18): the valve loop between the scans of the EHG sheets (tcs-sheets.js tcsShSlow, 30 ms): the servo moves for t s
+   (turbine.js tbServo, tb.cv) and the first stage pressure PT-ST1001 (U.pist, in line with the steam flow as at the step, line 'U.pist') follows
+   the flow of the new CV area at the inlet state of the step (tbMsFlow: the same law the step solves). The steam flow U.ms itself, the
+   power and the pressures stay the step's: only the transmitter the TCS reads moves with its valve. Only while the sheets drive the
+   valves (tb.sub, set by anTbFlow) */
+function anTbSub(U, t) {
+  const tb = U.tb;
+  if (!tb || !tb.sub || !(t > 0) || !U.pist || !(U.m0 > 0)) return false;
+  if (!tbServo(U, tb, t)) return false;
+  tb.svT = (+tb.svT || 0) + t;
+  const m = tbMsFlow(U, anTbAv(U, tb.cv), U.Tt, isFinite(U.mso) ? Math.max(0, U.mso) : 0);
+  if (!isFinite(m)) return true;
+  for (const L of U.pist) anUnitWrite(L, i => L.a0[i] * Math.max(1e-3, m / U.m0));
+  return true;
 }

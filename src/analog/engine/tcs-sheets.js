@@ -308,14 +308,27 @@ function tcsShSlow(p, R, U, h) {
     for (q.acc += d; q.acc >= q.cyc - 1e-9; q.acc -= q.cyc) ev.push([++k * q.cyc - a0, o, q]);
   });
   ev.sort((x, y) => (Math.abs(x[0] - y[0]) > 1e-9 ? x[0] - y[0] : x[1] - y[1]));
-  let fire = 0;
-  for (const [, , q] of ev) {
+  let fire = 0,
+    tv = -(+p.vtc || 0);
+  /* Phase 14 (YUI 2026-12-18): the valve loop at the EHG cycle: before each scan of TCE064 (the first stage pressure input of TCE206 PRESS
+     COMPENSATE) the CV / ICV servos move for the time since the last one and PT-ST1001 follows them (unit.js anTbSub) */
+  const sub = typeof anTbSub === 'function',
+    fst = p.fst || (p.fst = [70, 72, 74].flatMap(s => [1, 2, 3].map(n => p.idx.get('CON:TCP' + (1000 * n + s) + '.D5'))).filter(i => i !== undefined));
+  for (const [t, , q] of ev) {
+    if (sub && q.id === 'TCE064') {
+      if (anTbSub(U, t - tv)) {
+        const x = tcsFst(U);
+        if (isFinite(x)) for (const i of fst) p.v[i] = x;
+      }
+      tv = t;
+    }
     if (trg !== undefined && q.id === 'TCE169') p.v[trg] = fire ? 1 : 0;
     R.scan(p, q, q.cyc);
     if (q.id === 'TCE168') fire = 1;
     else if (q.id === 'TCE169') fire = 0;
   }
   if (trg !== undefined) p.v[trg] = 0;
+  p.vtc = sub && U.tb && U.tb.sub ? d - tv : 0;
 }
 /* the keyframe (engine/state.js): the nets that left their start value by name and the block memories; the motors are in c.sm */
 function tcsShSave() {
