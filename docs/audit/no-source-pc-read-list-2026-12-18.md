@@ -261,3 +261,12 @@ Document(s) to read: none
 - `src/analog/engine/model/cooling.js:7` : Every number has its source; the ones with none are NO-SOURCE (docs/versions/v3.2.1/CW_PLANT_MODEL.md lists them).
 - `src/analog/engine/source.js:14` : Numbers marked NO-SOURCE are not in the documents searched (user 2026-11-11: no ASSUMED). */
 - `src/analog/engine/pkg.js:5` : section 4, ESP O&M L19-1. No program backup of a package was opened; a step the documents do not give is NO-SOURCE and not made up.
+
+## Physics check (YUI 2026-12-19, team ask: derive what first principles can)
+
+Each open mark of groups A, B and E was checked against the three physics routes the team named. None can be closed without a number that is not in the repo or the project files:
+
+- **Valve Cv from design flow and dP (group A, 28):** a Cv needs the design flow, the dP across the valve at that flow AND the opening at that point (or the valve size and type for the Crane TP-410 K of a fully open valve, the method of cooling.js 90 / 199 / 614). The open marks lack the size or the type (e.g. MV-AS1391 "6-inch gate" and V-PA0013 6" have no P&ID read of size and type in the repo), or they are stroke times and characteristic curves, which are vendor data, not physics.
+- **Pipe dP from geometry and flow (group B, 21):** Darcy with the Moody f is already used where a line is drawn (plant.js 647, cooling.js 90). The open marks lack the line length, size or elevation (isometrics and the line list are on the PC).
+- **Pump / motor power from flow x head / efficiency (group E, 24):** the shaft power is already rho g Q H / eta from the pump curves where the curve is in the repo (cooling.js SWP / SWBP, fw.js BFWP). The open marks are running temperatures, thermal time constants, low-flow power floors and current limits: they need the machine's thermal mass, its curve below the minimum flow, or a setting, none of which follows from a balance.
+- Done by physics on 2026-12-19: the LP heater water surface (shell chord, D1-037) and the cyclone lining gas film (convection + WSGG radiation, the law of the upper furnace).
