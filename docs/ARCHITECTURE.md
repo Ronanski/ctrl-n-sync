@@ -57,7 +57,7 @@ Limitasyon: ang spec ay hiling ng bumibili (blangko ang sagot ng vendor sa kopya
 
 ## 4. DCS-TCS link
 
-- Hardwired: `src/data/tcs-dcs.json` rows = 69 DCS I/O point (TCS I/O list 310SC90-773 rev 2). Ang DCS address ay kumukuha ng output ng TCE / TCA sheet na gumuguhit nito (`src/analog/engine/tcs-dcs.js`, 25 PI/O output sa `TCS_HW`).
+- Hardwired: `src/data/tcs-dcs.json` rows = 69 DCS I/O point (TCS I/O list 310SC90-773 rev 2). Ang DCS address ay kumukuha ng output ng TCE / TCA sheet na gumuguhit nito (`src/analog/engine/tcs-dcs.js`, 27 PI/O output sa `TCS_HW`, kasama ang TCE970-1 / -2 TARGET MW at MAX LOAD UP RATE).
 - Modbus: `src/data/tcs-dcs.json` modbus = 252 row (227 PLC papuntang DCS, 25 DCS papuntang PLC; 15 blank / spare sa listahan). Test: `tests/lanes/tcs-io/io.cjs`.
 - Hiwalay na sistema ang TCS at DCS; ang link lang ay ang tunay na common signals (project instructions 3).
 
