@@ -1971,7 +1971,9 @@ function anLphStep(U, dt) {
                   Physics, the pressure balance of the loop: the solids at the foot of the down leg stand against the furnace at the
                   return port, so the lower tap reads the furnace pressure at the top (tap 1) + the weight of the suspension above
                   the return port = U.dpUp (the Fig 9 suspension share of the bed balance, below). The return port is taken at the top of
-                  the dense bed, the loop seal chamber head is left out: both NO-SOURCE (no seal pot elevations in the documents).
+                  the dense bed, the loop seal chamber head is left out: both NO-SOURCE (K1AU3-C-0-002 T-301 p3, AOI read in project file
+                  aoi-doc-reads.md G, gives the seal pot box FL +15820 ~ +20450 and the return leg foot FL +14797, but not the heights
+                  of the PT-FG1009 taps nor the distributor level, so the head between them is not known).
      LT-CL1008-A ~ C  coal bunker level: the bunkers stand (simulator scope 2026-11-07, the coal yard is outside the model, like the
                   ash silos; coal unlimited, user 2026-11-24): a boundary value, one level for all three silos, the middle of the
                   alarm band of the same transmitter (alarm list 20160912 sheet LT, PD-061: LOW 2.0 m, HIGH 7.0 m), (2.0 + 7.0) / 2

@@ -557,9 +557,8 @@ function anHphStep(U, dt) {
      out          primary + alternate valve: the HP heaters by their valve sheets (AN_HDV, anHdW, Phase 11 NANA 2026-11-27); the LP
                   heaters (MEI) capacity at 100 % x MV / 100 x sqrt(main steam / 458.684); an empty shell (below -300 mm) passes no
                   more than it gets;
-     level        d(level) / dt = (in - out) / (water density x surface), surface = diameter x length x 0.7 (NO-SOURCE: the tube bundle
-                  and the heads take the rest); the water density of the design drain temperature (steam table).
-   NO-SOURCE: 0.7 (the LP heaters; the HP heaters use the shell chord at the level, AN_HD.wl, 2026-11-28). */
+     level        d(level) / dt = (in - out) / (water density x surface), surface = the chord of the shell at the level x length (the
+                  normal water level AN_HD.wl below the shell CL); the water density of the design drain temperature (steam table). */
 const AN_HD = {
   /* key, ABC sheet, level AIs, primary / alternate controller, design extraction t/h, heater before (cascade), H.H. mm, shell ID m,
      length m, water kg/m3, primary capacity t/h at 100 % (150 MW), extraction MOV (DITL) */
@@ -641,11 +640,14 @@ const AN_HD = {
     ]
   ],
   F0: 458.684,
-  fA: 0.7 /* the LP heaters (MEI): NO-SOURCE, see the head of this block */,
   /* the HP heaters (Phase 11 NANA 2026-11-28): the water surface is the chord of the shell at the level, the normal water level
      0.480 (No.2) / 0.455 (No.1) m below the shell CL, K1AU3-D1-0-036 p6 / p3 (YUA PC read 2026-11-28); the tubes through the surface
      are not taken off (NO-SOURCE: the tube layout was not read) */
-  wl: { H6: 0.48, H5: 0.455 },
+  wl: { H6: 0.48, H5: 0.455, H1: 0.435, H2: 0.415, H3: 0.4 },
+  /* the LP heaters (YUI 2026-12-19; was a surface of 0.7 x diameter, NO-SOURCE): W.L. below the shell CL, K1AU3-D1-037 R0 LP heater
+     assembly drawings (YUA PC read, project file mei-lph-flash-reads-2026-11-28.md): LP1 No.6 (H1) p3 section C-C 435 mm and LP2
+     No.5 (H2) p7 section D-D 415 mm as printed; LP3 No.4 (H3) p10 about 400 mm, DERIVED (the printed value is under the revision
+     cloud: scaled off the drawing at 0.414 px/mm) */
   /* the LP alternates from their valve sheets, E2-0-123 (team-files/plant-study/12-assumptions.md); the HP drains: AN_HDV */
   alt: { H3: 27.0, H2: 37.5, H1: 57.3 }
 };
@@ -773,7 +775,7 @@ function anHpShellW(U) {
     E = 0;
   for (const h of U.hd || []) {
     const d = AN_HD.h.find(x => x[0] === h.k),
-      wl = AN_HD.wl[h.k];
+      wl = h.k === 'H6' || h.k === 'H5' ? AN_HD.wl[h.k] : null /* the HP heaters (the LP drain water is not in this balance) */;
     if (!d || wl == null || !isFinite(h.y)) continue;
     const R = d[8] / 2,
       dd = R + Math.max(-R, Math.min(R, h.y / 1000 - wl)),
@@ -885,8 +887,8 @@ function anHdStep(U, dt) {
     }
     /* 3.2.1 the drain valves have an airlock (AN_AV): below 3.5 kg/cm2 of instrument air they stay where they are */
     let [w1, w2] = wv(anAv(h.c1, h.fx && h.fx.p ? fxv(h.fx.p, mv(h.v1)) : mv(h.v1)), anAv(h.c2, mv(h.v2)));
-    const yc = K.wl[k] != null ? h.y / 1000 - K.wl[k] : null /* m from the shell CL */,
-      wS = yc != null ? 2 * Math.sqrt(Math.max(0.0001, (D / 2) * (D / 2) - yc * yc)) : D * K.fA /* surface width m */,
+    const yc = h.y / 1000 - K.wl[k] /* m from the shell CL */,
+      wS = 2 * Math.sqrt(Math.max(0.0001, (D / 2) * (D / 2) - yc * yc)) /* surface width m */,
       M = (rho * wS * Ls) / 1000; /* kg per mm */
     if (h.y <= -300 && w1 + w2 > win) {
       const f = w1 + w2 > 0 ? win / (w1 + w2) : 0;
