@@ -1051,8 +1051,8 @@ function anAphStep(U, dt) {
                   OUT3 = enabled AND I.0169) at 30 % of the dispensing vessel: NO-SOURCE (the probe heights are not in the O&M).
                   3.2.3-beta.58 (user: no ASSUMED): silo to lock vessel 30 s = the SHORT FILL TIMER (O&M L5-3 2.3.2 / 2.3.3 / 2.8, PLC
                   limestone_logic.xls sheet 40 "30s"; the filling ends at the timer or at LSH-LM1812 covered, whichever first), lock to
-                  dispensing vessel 30 s = the DISPENSING VESSEL DOME VALVE OPEN TIMER (O&M 2.3.4 / 2.3.6 / 2.8, xls sheet 60 "30s"); was
-                  20 / 20 NO-SOURCE. Conflict noted: the VENT TIMER is 3 s in the O&M 2.8 and 6 s in the as-built PLC (xls sheet 30); the
+                  dispensing vessel 30 s = the DISPENSING VESSEL DOME VALVE OPEN TIMER (O&M 2.3.4 / 2.3.6 / 2.8, xls sheet 60 "30s");
+                  was 20 / 20 NO-SOURCE. Conflict noted: the VENT TIMER is 3 s in the O&M 2.8 and 6 s in the as-built PLC (xls sheet 30); the
                   DITL-LS logic of the app keeps the PLC 6 s.
      feeder       L-1311 Rotofeed (O.024C start -> I.0170 MIR-M1311 running): volumetric, 0 ~ 14 T/H (O&M section 1 maximum
                   14,000 kg/h; DITL-LS240 OUT3 "ACTURE ROTOFEEDER SPEED 0~14T/H") = the SOx control output (ABC-005 AICFG10571,

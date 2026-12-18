@@ -1370,8 +1370,8 @@ const AN_SW_V0 = {
                   design point of the cooler itself (O&M L2 TG 2-3): 1,300 kW with the oil 63.0 -> 46 C, so the oil flow is 1,300 / 17 =
                   76.5 kW/K (2,670 L/min of ISO VG 32 at 0.86 kg/L x 2.0 kJ/kg K = the 2,660 L/min maximum of the sheet); the bearing
                   heat 1,300 kW at 3600 rpm x (speed / 3600)^2 while the lube oil flows (bearing oil pressure above 1.05 kg/cm2, tcs.js):
-                  the friction of a journal bearing at a fixed oil viscosity (Petroff: torque ~ speed, power ~ speed^2, DERIVED; was
-                  linear in speed, NO-SOURCE). MB-021 items 12 / 13 (170 T/H 34 -> 41 C = 1,384 kW) is
+                  the friction of a journal bearing at a fixed oil viscosity (Petroff: torque ~ speed, power ~ speed^2, DERIVED;
+                  was linear in speed, NO-SOURCE). MB-021 items 12 / 13 (170 T/H 34 -> 41 C = 1,384 kW) is
                   the water side sizing of the same cooler, 6 % above the vendor duty;
      oil tank     one temperature node (the return oil): main oil tank T-n920 13,200 L normal (21,500 L max; YUA PC read, project file
                   suzu-leftovers-doc-reads.md) x 0.86 kg/L x 2.0 kJ/kg K = 22,704 kJ/K (was 25,800, NO-SOURCE);
@@ -5008,8 +5008,8 @@ function anUnitStepX(dt, mso) {
         );
       if (isFinite(t1022)) spB.pr.hx = Math.max(U.Tamb, t1022);
     }
-    /* Phase 11 Rule 0 (2026-11-29): THE LP BYPASS OUTLET TT-HR1012 (ABC-052 TICHR1012) IS AN ENERGY BALANCE, as TT-MS1022 above (was
-       the generic loop line with a range-rule gain, NO-SOURCE). The LP bypass steam PCV-HR1010 (U.qlp, its vendor Cv law) at the hot
+    /* Phase 11 Rule 0 (2026-11-29): THE LP BYPASS OUTLET TT-HR1012 (ABC-052 TICHR1012) IS AN ENERGY BALANCE, as TT-MS1022 above
+       (was a generic loop line, range-rule gain, NO-SOURCE). The LP bypass steam PCV-HR1010 (U.qlp, its vendor Cv law) at the hot
        reheat enthalpy (U.Prh, the reheater outlet U.hxO.rh) is mixed with the spray water of TCV-CD1115 (U.lpbW, anLpbSpray: its vendor
        Cv, the CEP discharge water at the hotwell temperature U.cdT) at the valve body outlet U.Pvlo (ata, PCV-HR1010 sheet). Check, the
        PCV-HR1010 sheet COND 1 (K1AU3-D1-0-043 A PDF p9): 171,756 kg/h at 35.7 ata 538 C + 45,346 kg/h of 40 C water at 4.0 ata gives

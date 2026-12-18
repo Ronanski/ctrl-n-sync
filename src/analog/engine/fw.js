@@ -684,8 +684,8 @@ const AN_HD = {
    LCV-HD1105-1 lifts its drain to the deaerator on the roof frame (H-1104 CL GL.+35600, E2-0-102 p37 / A3-0-002 Section A-A, YUA
    2026-11-28, nana-da-elevation-2026-11-28.md): at COND 1 its outlet 7.62 is above the saturation of the 166.3 C drain (7.41), so the
    riser is liquid: outlet static z2 = 35.6 - 27.85 = 7.75 m (0.698 kg/cm2 at 901 kg/m3), its loss 1.537 - 0.698 = 0.839. The
-   others flash at the outlet (two-phase): z2 0, all in the loss, which goes with W^2 v_m / v_m0 (Phase 11 NANA 2026-11-28, was W^2 at
-   one density, the mixture density NO-SOURCE then): v_m the homogeneous mixture after an isenthalpic flash of the drain (saturated
+   others flash at the outlet (two-phase): z2 0, all in the loss, which goes with W^2 v_m / v_m0 (Phase 11 NANA 2026-11-28,
+   was W^2 at one density, mixture density NO-SOURCE): v_m the homogeneous mixture after an isenthalpic flash of the drain (saturated
    water at its temperature) to the place pressure, v_m0 the same at the sheet COND 1 (T0 drain C, pp0 place ata).
    (W0 = the COND 1 flow: 45.147 / 69.347 t/h; place: No.1 HPH 14.12 ata, deaerator 6.083 ata K2MC2F-001, condenser 0.07 ata HB.)
    Water density: IF97 saturated water (plant.js anWaterRho). */
