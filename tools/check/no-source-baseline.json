@@ -12,7 +12,7 @@
  "src/analog/engine/source.js": 4,
  "src/analog/engine/tcs-gen.js": 7,
  "src/analog/engine/tcs-sheets.js": 1,
- "src/analog/engine/tcs.js": 11,
+ "src/analog/engine/tcs.js": 6,
  "src/analog/engine/turbine.js": 4,
  "src/analog/engine/unit.js": 81,
  "src/digital/parts/03b-sim.js": 1,

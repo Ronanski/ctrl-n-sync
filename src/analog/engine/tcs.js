@@ -958,8 +958,15 @@ function tcsStep(U, dt) {
                        the LUBE OIL PRESSURE CONTROL VALVE V-LOn004 (valve list), so a set value; no pump curve in the docs (the pump
                        datasheet is a scan). IBD TB-1 / TB-2 resets the LOW of the running pump only ABOVE 6.1 (CMP 5.6 / 6.1);
      bearing oil       1.84 kg/cm2g = 0.18 MPa(g), the design BEARING OIL of the same drawing 310SD14-354, with a
-                       MOP; 1.6 with the EOP only (NO-SOURCE, above its 1.05 start); else 0;
-     EOP discharge     1.6 while running (NO-SOURCE);
+                       MOP; 0.90 with the EOP only, DERIVED (Phase 14 YUI 2026-12-18): the bearings are orifices, P ~ Q^2. The bearing
+                       oil flow with a MOP is the lube oil cooler duty (oil rise below): m cp = 76.5 kW/K, turbine oil ISO VG32 at 55 C
+                       cp 2.02 kJ/kg K and 838 kg/m3 (Cragoe, NBS Misc. Pub. 97), so 37.9 kg/s = 2,713 L/min, the MOP rating 2,700
+                       L/min (Operation Manual p.31 / lube oil unit, tcs-design-values-2026-11-28.md 5b): the whole MOP flow goes to the
+                       bearings. The EOP gives 1,900 L/min (same source), so 1.84 x (1900 / 2713)^2 = 0.90: above the VERY LOW trip
+                       0.7 (IBD TA-13), under the 1.05 reset and the EOP start, so the bearing oil LOW stays in and the turbine
+                       cannot be reset on the EOP alone; else 0;
+     EOP discharge     2.5 while running = the EOP rated point, 1,900 L/min at 2.5 kg/cm2, 22 kW DC125 (same source); the 1.6 between
+                       it and the bearing header is its line (cooler, filter, pipe);
      COP discharge     163 kg/cm2g while running (310PB64-455 specification of equipments: 163 kg/cm2, 60 L/min x 2; master trip valve
                        block rated 163 kgf/cm2, maintenance manual p.861); control oil header = discharge - 0.5 (the clean control oil
                        filter S-n933: DERIVED, not in the docs; vendor practice of a clean high pressure element about 0.5 bar, its
@@ -976,8 +983,8 @@ function tcsStep(U, dt) {
 const TCS_OIL = {
   mop: 6.63,
   brg: 1.84 /* kg/cm2g, design bearing oil 0.18 MPa(g), 310SD14-354 */,
-  brgEop: 1.6 /* kg/cm2, NO-SOURCE inside sourced bounds: above the EOP LOW OFF 1.33 and below the 5.0 design (V-LOn005) */,
-  eop: 1.6 /* same bounds */,
+  brgEop: 0.9 /* kg/cm2g, DERIVED: 1.84 x (EOP 1900 / bearing flow 2713 L/min)^2 (above) */,
+  eop: 2.5 /* kg/cm2g, EOP rated point 1900 L/min at 2.5 (Operation Manual p.31 / lube oil unit) */,
   cop: 163 /* kg/cm2g, 310PB64-455 */,
   filt: 0.5 /* kg/cm2, DERIVED (clean filter, above) */,
   mopLo: 5.6 /* TCE300 CPL A030 LL */,
@@ -1020,7 +1027,8 @@ function tcsOilCmd(c, a) {
      DO  _IKA AUTO, _IKH MANUAL, _IYS CRT AVAILABLE, _JYP STOP, _JYS START, _IKR RESET (HOLD 3000 ms: 1 for 3 s after the command);
      AI  1PTLO1931A_PV / B_PV COP (A) / (B) DISCHARGE OIL PRESS. (FOR COP (B) / (A) AUTO START);
      alarm 1PTLO1931AA_XA "COP (B) DISCHARGE OIL PRESS. (FOR COP (A) AUTO START) LOW" / 1PTLO1931BA_XA = the other pump's discharge at or
-         below the auto start of TCE305 CPL A005 (<= 133 kg/cm2g) while that pump runs (NO-SOURCE: which contact drives the auto start is not in the docs; the LOW contact is taken).
+         below the auto start of TCE305 CPL A005 (<= 133 kg/cm2g) while that pump runs: the I/O list name itself says it is the pressure
+         "FOR COP (A) AUTO START", so its LOW is the auto start contact (CPL A005 LL 133 / HL 138).
    ABN / IEP / IES / IET are the faults of the MOTOR STANDARD of the pump's sheet (tcs-sheets.js), YEE its dead MCC; IYP / IYS (CRT operation
    permitted / available) 1. */
 function tcsIO(U) {
@@ -1178,11 +1186,20 @@ function tcsOil(U, dt) {
      number (user rule 2026-11-28): journal bearing metal = the oil drain + 25 C x (speed / 3600) (the babbitt to drain difference of a
      tilting pad journal at full speed, vendor practice 20 ~ 30 C), thrust bearing = the oil drain + 10 C; shaft vibration X / Y = 0.04 mm
      x (speed / 3600)^2 on every bearing (half the zone A / B boundary 4800 / sqrt(n) um p-p = 80 um at 3600 r/min of ISO 7919-2 /
-     20816-2, a good machine) plus a bump of 0.03 mm (NO-SOURCE height) at the calculated first critical speeds 1510 / 1550 r/min
-     (generator / turbine rotor, Operation Manual STIE-14747 8/12, p.42), bell 250 r/min. Without oil + 60 C (NO-SOURCE) x speed / 3600 (no
+     20816-2, a good machine), with the rise through the calculated first critical speeds 1550 r/min (turbine rotor, bearings 1 / 2)
+     and 1510 r/min (generator rotor, bearings 3 / 4; Operation Manual STIE-14747 8/12, p.42) DERIVED (Phase 14 YUI 2026-12-18) as the
+     unbalance response of one mode: X = e r^2 / sqrt((1 - r^2)^2 + (2 z r)^2), r = n / n critical. The damping z from the amplification
+     factor AF = 1 / (2 z) = 2.5, the API 612 / API 684 bound of a critically damped mode (the vendor puts the criticals at 42 ~ 43 % of the
+     rated speed, no separation margin asked); e so that X = 0.04 mm at 3600 r/min. Peak e AF = 0.08 mm at the critical, under the HIGH
+     0.125 (IBD TA-18). (Was a bell of 0.03 mm x 250 r/min.) Without oil + 60 C (NO-SOURCE) x speed / 3600 (no
      film); a lag of 20 s. */
   const rpm = U.tb ? U.tb.rpm : 0,
-    crit = 0.03 * Math.exp(-(((rpm - 1530) / 250) ** 2)),
+    /* one-mode unbalance response, normalised to 1 at 3600 r/min (AF 2.5, above) */
+    unb = nc => {
+      const z = 1 / (2 * 2.5),
+        f = r => (r * r) / Math.sqrt((1 - r * r) ** 2 + (2 * z * r) ** 2);
+      return f(rpm / nc) / f(3600 / nc);
+    },
     lagS = (k, x) => (U[k] = isFinite(U[k]) ? U[k] + ((x - U[k]) * Math.min(dt, 20)) / 20 : x);
   [1, 2, 3, 4].forEach(i => lagS('loM' + i, out + (flow ? rise + 25 * sp : 60 * sp)));
   /* Phase 14 row 79 (YUI 2026-12-18): the turbine rotor position ZE-STn003-1 / -2 / -3 (TSI, IBD TA-12 THRUST BEARING FAILURE TRIP: 2 / 3 of
@@ -1203,8 +1220,9 @@ function tcsOil(U, dt) {
   const VX = [0.04, 0.04, 0.04, 0.04],
     VY = [0.04, 0.04, 0.04, 0.04];
   VX.forEach((v, i) => {
-    U['loVx' + (i + 1)] = v * sp * sp + (rpm > 4 ? crit : 0);
-    U['loVy' + (i + 1)] = VY[i] * sp * sp + (rpm > 4 ? 0.8 * crit : 0);
+    const g = rpm > 4 ? unb(i < 2 ? 1550 : 1510) : 0;
+    U['loVx' + (i + 1)] = v * g;
+    U['loVy' + (i + 1)] = VY[i] * g;
   });
   /* page 13 ATS criteria 1.24 "vibration high": the highest turbine shaft vibration (VIST1001x / 1002x) */
   U.loVt = Math.max(U.loVx1, U.loVy1, U.loVx2, U.loVy2);
