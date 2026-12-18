@@ -2,6 +2,8 @@
 
 The 193 open NO-SOURCE marks of src (tools/check/no-source.cjs on 2026-12-18 after batch 6; the 21 HMI page notes are counted apart as NOT SHOWN), grouped by the document that would give the value, so YUA can read them in one go when the PC is on. Line numbers are of branch claude/project-thread-a5852b commit c9bf9f1 and move with edits: search the quoted text. Groups J, K and M are not document reads.
 
+Update (batch 8, 2026-12-19): the LP heater normal water level was in the project files (D1-037, mei-lph-flash-reads): group C 7 -> 4, open values 166. The seal pot (B, unit.js:1974) has its box elevations in C-0-002 but not the tap heights: still open. Every other group was searched in the project-file reads (tcs-backup, tcs-design-values, KANA / AOI / SUZU / RIN / NANA / MEI / YUI / YUA): they say NOT IN DOCS, so A ~ I need the PC.
+
 Update (batch 7, same day): groups J (line-up), K (trainer settings) and M (definitions) are decided by the team and no longer counted; open values 169. The doc-read groups A ~ I are unchanged.
 
 
@@ -64,13 +66,10 @@ Document(s) to read: Piping isometrics K1AU3-MM-23xx, line list, P&ID line sizes
 - `src/analog/engine/boiler.js:539` : velocity pressure at the damper at the MCR gas qd = 17.5 mmH2O (NO-SOURCE: 20 m/s duct at 0.86 kg/m3; damper and duct size not
 - `src/analog/engine/unit.js:2560` : (the spray only with the feed valve open: TICAS1017); no steam: the line cools to the room (300 s, NO-SOURCE) */
 
-## C. Heater and exchanger data sheets (tube layout, normal water level, plate gap, strainer) (7)
+## C. Heater and exchanger data sheets (tube layout, normal water level, plate gap, strainer) (4)
 
 Document(s) to read: LP heater data sheets (MEI; the normal water level below the shell CL, as K1AU3-D1-0-036 gives for the HP heaters), plate heat exchanger sheet, strainer sheet, FHI heater O&M L15
 
-- `src/analog/engine/fw.js:560` : level        d(level) / dt = (in - out) / (water density x surface), surface = diameter x length x 0.7 (NO-SOURCE: the tube bundle
-- `src/analog/engine/fw.js:562` : NO-SOURCE: 0.7 (the LP heaters; the HP heaters use the shell chord at the level, AN_HD.wl, 2026-11-28). */
-- `src/analog/engine/fw.js:644` : fA: 0.7 /* the LP heaters (MEI): NO-SOURCE, see the head of this block */,
 - `src/analog/engine/fw.js:647` : are not taken off (NO-SOURCE: the tube layout was not read) */
 - `src/analog/engine/unit.js:1380` : stainless -> 0.088 m3 x 7,900 kg/m3 x 0.5 kJ/kg K = 348 kJ/K; gap and plate thickness NO-SOURCE, the usual values of a
 - `src/analog/engine/unit.js:1444` : area   screen open area / pipe area 3 (NO-SOURCE: the usual minimum of a basket / Y strainer), so on the pipe velocity
