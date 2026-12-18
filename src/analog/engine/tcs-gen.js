@@ -29,8 +29,8 @@
      0.2 s every 2.0 s, speed pulse 0.5 s; check synchronizing relay 25 CSY-96-S2 (p.26): dV 5 %, dF 0.15 Hz, dTheta 10 deg; 52G closes
      only while 25 is operated (Generator Logic.pdf p.4); GCB closing time 85 ~ 100 ms (Alstom FKG1N manual p.175), 0.1 s here.
      The ASD 15R / 15L pulses go to the TCS speed set, 60R / 60L to the AVR (GEE-2015-0141 p.8, Generator Logic.pdf p.11).
-     NO-SOURCE: the grid frequency drift (tcsGridHz, about +-0.04 Hz), the grid voltage 1.0 pu, the speed set rate during a pulse (nrr),
-     the speed loop lag (tn), the speed pulse interval (2.0 s as the voltage pulse), the 84 generator voltage relay level (95 %). */
+     The grid: rated 60 Hz and the 230 kV bus at 1.0 pu (nominal, GAE-2013-0136 R2 / TR 2310 K1AU3E1-0003). NO-SOURCE: the speed pulse
+     interval (2.0 s as the voltage pulse). The 84 level: TCS_GEN.v84 below. */
 const TCS_GEN = {
   x3: 3 /* G-1B */,
   to: 300 /* G-1B 5 min */,
@@ -51,9 +51,8 @@ const TCS_GEN = {
   fpw: 0.5,
   r25: { dV: 0.05, dF: 0.15, dTh: 10 },
   tcb: 0.1,
-  nrr: 3.6 /* rpm/s while a speed pulse is on, NO-SOURCE */,
-  tn: 1.0 /* s, NO-SOURCE */,
-  v84: 0.95 /* NO-SOURCE */,
+  v84: 0.95 /* 84GI / 84R voltage established (SH-G-1B): DERIVED (YUI 2026-12-18), the 84 relay is the permissive of the synchronizing, so it
+     picks up where the check synchronizing relay 25 (CSY-96-S2, GEE-2015-0141 p.26) can accept the voltage: within its dV 5 % of the 1.0 pu bus */,
   /* the generator control panel (GEE-2015-0141 PDF p.7 manual sync: SYN 7-90R voltage RAISE / LOWER to the AVR, 7-65 speed RAISE / LOWER
      to the TCS): the switches act on the same AVR 90R and TCS 65 inputs as the ASD pulses 60R / 15R (GEE-2015-0141 p.8 / p.20), so one
      press is one pulse of the ASD's own width: the voltage pulse vpw (0.2 s) and the speed pulse fpw (0.5 s); the change per press then
@@ -113,9 +112,11 @@ function tcsGenEqFor(v, P) {
   return (lo + hi) / 2;
 }
 const tcsGenP = U => Math.max(0, isFinite(U.MW) ? U.MW : 0) / TCS_GEN.sb;
-/* the grid frequency, Hz (NO-SOURCE: a slow drift, so the slip and the phase angle move as on a real grid) */
+/* the grid frequency, Hz: the rated 60 Hz of the machine and the 230 kV system (GAE-2013-0136 R2; the Philippine Grid Code nominal).
+   YUI 2026-12-18: was a NO-SOURCE drift of about +-0.04 Hz; the slip of the synchronizing is now the turbine's own (the sheet governor
+   and the ASD 15R / 15L pulses), the grid stays at its nominal unless the trainer fault grid.lo (unit.js anGridHz) */
 function tcsGridHz(t) {
-  return 60 + 0.03 * Math.sin((2 * Math.PI * t) / 420) + 0.012 * Math.sin((2 * Math.PI * t) / 97 + 1);
+  return 60;
 }
 function tcsWrap(a) {
   return ((((a + 180) % 360) + 360) % 360) - 180;
@@ -170,13 +171,10 @@ function tcsGenStep(U, dt) {
   g.t = (g.t || 0) + dt;
   /* the grid frequency of the model (unit.js anGridHz: this drift plus a grid fault), the one the shaft turns with on the line */
   const fgr = isFinite(U.gridHz) ? U.gridHz : tcsGridHz(isFinite(U.t) ? U.t : g.t);
-  /* turbine speed before 52G (ATS step 4 / 5 at rated speed): the TCS speed control holds the speed set; the ASD 15R / 15L pulses move it */
-  /* Phase 11 RIN 2026-11-28: not after a load rejection (tb.rej, unit.js): there the speed is the swing equation under the speed governor */
-  if (!g52 && c && c.step >= 3 && c.cur !== 3 && tb.rpm > 3500 && !c.trip && !tb.rej) {
-    if (!isFinite(g.nref)) g.nref = 3600;
-    g.nref += K.nrr * dt * ((g.pR > 0 ? 1 : 0) - (g.pL > 0 ? 1 : 0));
-    tb.rpm += (g.nref - tb.rpm) * Math.min(1, dt / K.tn);
-  } else g.nref = NaN;
+  /* turbine speed before 52G: the swing equation of unit.js under the sheet governor (PR 855). The ASD 15R / 15L pulses reach the governor
+     on the drawn path only: TCE900 ch 22 / 23 (tce-io.js, SPEED RAISE / LOWER) -> TCE041 -> TCE178 GOV.RAISE / LOWER (in governing mode
+     with the auto synchronizer started) -> TCE196 GOV.SET. YUI 2026-12-18: the second path here (a speed set nref moved at nrr 3.6 rpm/s
+     and the rpm pulled to it with a lag tn 1.0 s, both NO-SOURCE) is deleted */
   const rpm = tb.rpm || 0,
     n = Math.max(0, Math.min(1.2, rpm / 3600));
   /* TURBINE RATED SPEED: ON >= 3550, OFF <= 3540 (IBD TD-1) */

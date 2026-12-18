@@ -76,7 +76,7 @@
     "alarm:reheat": {"rev":2,"sha":"de5fda4dd69d6311","change":"20261127-0758-phase10-switch-rows"},
     "alarm:sampling": {"rev":1,"sha":"5c192f854f8ca5c5","change":"20261127-0700-baseline"},
     "alarm:sand": {"rev":1,"sha":"c7fc9a9f69669bab","change":"20261127-0700-baseline"},
-    "alarm:sea-water": {"rev":1,"sha":"42bd920748dc2128","change":"20261127-0700-baseline"},
+    "alarm:sea-water": {"rev":2,"sha":"7551573a3ac331e0","change":"20261218-1143-sw1110-typo"},
     "alarm:sootblow": {"rev":1,"sha":"908213160aeab041","change":"20261127-0700-baseline"},
     "ditl:(1)DITL-0A": {"rev":1,"sha":"0c14ac2275c03b51","change":"20261127-0700-baseline"},
     "ditl:(10)DITL-03C": {"rev":1,"sha":"6826290efe923db9","change":"20261127-0700-baseline"},

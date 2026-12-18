@@ -1,0 +1,13 @@
+{
+  "id": "20261218-1143-sw1110-typo",
+  "date": "2026-12-18 11:43 PHT",
+  "what": "Alarm PT-SW1110-B1 LOW 3.0 -> 0.3 (decimal typo of the alarm list; sister points A1 / A2 / B2 are 0.3; inlet runs ~1.5 kg/cm2 G)",
+  "source": "Alarm List _20160912 sheet PT rows PT-SW1110-A1/A2/B1/B2, PD-020",
+  "by": "YUI",
+  "items": [
+    {
+      "k": "alarm:sea-water",
+      "op": "change"
+    }
+  ]
+}

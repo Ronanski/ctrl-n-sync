@@ -323,6 +323,38 @@
   "T-1009B": [
    "furnace-gas|id=spb",
    "seal pot B (PD-054 sh3/3 D/E-5), drawn behind seal pot A"
+  ],
+  "STR-CD1011": [
+   "condensate|id=ssa",
+   "condensate pump suction strainer of pump A: PD-016 draws the two pump suction strainers (prints STR-CD1001 / 1002); the equipment list K1AU3-L1-0-002 R0 (docs/SCOPE.md 4.5) lists the pair as STR-CD1002 and STR-CD1011 (SCOPE 12.2 \"kapares ay STR-CD1002\"), so the unlabelled pump A strainer is STR-CD1011 (YUI 2026-12-18)"
+  ],
+  "T-0761": [
+   "sea-water|id=hu",
+   "NaOCl storage tank, equipment list K1AU3-L1-0-002 R0 (docs/SCOPE.md 4.5): not drawn on PD-043 (only the solution tank Z-0701 and the pumps); it holds the hypochlorite the unloading pumps P-0761A / B bring in and the dosing pumps P-0762A / B take, so it is shown by the unloading pump element (one element for both tanks T-0761 / T-0762; YUI 2026-12-18)"
+  ],
+  "T-0762": [
+   "sea-water|id=hu",
+   "NaOCl storage tank, the second of T-0761 / T-0762, same reading (YUI 2026-12-18)"
+  ],
+  "T-1065A": [
+   "coal|id=f0",
+   "air buffer tank of coal feeder A, equipment list K1AU3-L1-0-002 R0 (docs/SCOPE.md 4.5): PD-061 D-2 draws its instrument air line to the feeder gate cylinder but not the tank, so it is shown by the feeder it serves (YUI 2026-12-18)"
+  ],
+  "T-1065B": [
+   "coal|id=f1",
+   "air buffer tank of coal feeder B, PD-061 D-4, same reading (YUI 2026-12-18)"
+  ],
+  "T-1065C": [
+   "coal|id=f2",
+   "air buffer tank of coal feeder C, PD-061 D-7, same reading (YUI 2026-12-18)"
+  ],
+  "OR-CD1002": [
+   "condensate|id=fs2",
+   "flash chamber spray orifice, equipment list K1AU3-L1-0-002 R0 (docs/SCOPE.md 4.5): PD-016 G-9 / PD-027 D-4 draw the spray line (STR-CD1004, XV-CD1005) with no orifice symbol; shown by the valve element of its line (YUI 2026-12-18)"
+  ],
+  "S-1960": [
+   "aux-steam|id=hs",
+   "LP exhaust hood spray strainer on the hood spray line (tie-in PD-016 D-5, the strainer itself on Hitachi drawing 310PB61-986, not in the doc set); shown by the hood spray valve element of its line (YUI 2026-12-18)"
   ]
  },
  "approved": {
@@ -360,14 +392,5 @@
   "turbine": "user 2026-11-27 10:08 AM PHT \"Approve lahat\" (all 33 pages, approval page https://claude.ai/artifact/YCAQwvCn7cVwfzVYNjX5Wn, screenshots of main 8ce52b4 at 150 MW)",
   "wall-dampers": "user 2026-11-27 10:08 AM PHT \"Approve lahat\" (all 33 pages, approval page https://claude.ai/artifact/YCAQwvCn7cVwfzVYNjX5Wn, screenshots of main 8ce52b4 at 150 MW)"
  },
- "nodoc": {
-  "STR-CD1011": "not on PD-016 (only STR-CD1001 / 1002 at the condensate pumps); RB PD-016 not read yet. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either.",
-  "T-0761": "NaOCl storage tank: PD-043 shows only the hypo solution tank (printed Z-0701) and the dosing pumps. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either.",
-  "T-0762": "NaOCl storage tank: PD-043 shows only the hypo solution tank (printed Z-0701) and the dosing pumps. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either.",
-  "T-1065A": "air buffer tank of coal feeder A: PD-061 D-2 draws its instrument air line (filter, solenoid, gate cylinder) but not the tank. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either.",
-  "T-1065B": "air buffer tank of coal feeder B: PD-061 D-4 draws its instrument air line (filter, solenoid, gate cylinder) but not the tank. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either.",
-  "T-1065C": "air buffer tank of coal feeder C: PD-061 D-7 draws its instrument air line (filter, solenoid, gate cylinder) but not the tank. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either.",
-  "OR-CD1002": "PD-016 G-9 / PD-027 D-4 draw the flash chamber spray line (STR-CD1004, XV-CD1005) but no orifice on it. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either.",
-  "S-1960": "LP hood spray strainer: only the tie-in is on PD-016 D-5 (\"to turbine exhaust hood spray (Hitachi)\"); the strainer is on Hitachi drawing 310PB61-986, not in the doc set. YUA P&ID read 2026-11-27 (/mnt/project-files/phase9-pid-positions-2026-11-27.md), flow diagram set K1AU3-A1-0-001 Rev A Part 2 (RB rev D sheets and vendor documents, 2026-11-27 7:35 AM) did not find it either."
- }
+ "nodoc": {}
 }

@@ -1,7 +1,7 @@
 [
 {"tag": "PT-SW1110-A1", "lv": "LOW", "p": 3, "sp": 0.3, "d": "#1 CONDENSER INLET (A) PATH SEAWATER PRESSURE TRANSMITTER", "stn": 102, "addr": "AI0448", "src": "Alarm List _20160912 sheet PT, PD-020"},
 {"tag": "PT-SW1110-A2", "lv": "LOW", "p": 3, "sp": 0.3, "d": "#1 CONDENSER OUTLET (A) PATH SEAWATER PRESSURE TRANSMITTER", "stn": 102, "addr": "AI0449", "src": "Alarm List _20160912 sheet PT, PD-020"},
-{"tag": "PT-SW1110-B1", "lv": "LOW", "p": 3, "sp": 3.0, "d": "#1 CONDENSER INLET (B) PATH SEAWATER PRESSURE TRANSMITTER", "stn": 102, "addr": "AI0800", "src": "Alarm List _20160912 sheet PT, PD-020"},
+{"tag": "PT-SW1110-B1", "lv": "LOW", "p": 3, "sp": 0.3, "d": "#1 CONDENSER INLET (B) PATH SEAWATER PRESSURE TRANSMITTER", "stn": 102, "addr": "AI0800", "src": "Alarm List _20160912 sheet PT, PD-020; the list prints 3.0, a decimal typo (team 2026-12-18): the three sister points of the same sheet (A1 inlet, A2 / B2 outlets) are 0.3, and the inlet runs at ~1.5 kg/cm2 G at 150 MW, so a LOW of 3.0 would stand at every load"},
 {"tag": "PT-SW1110-B2", "lv": "LOW", "p": 3, "sp": 0.3, "d": "#1 CONDENSER OUTLET (B) PATH SEAWATER PRESSURE TRANSMITTER", "stn": 102, "addr": "AI0801", "src": "Alarm List _20160912 sheet PT, PD-020"},
 {"tag": "LT-SW1501", "lv": "HIGH", "p": 3, "sp": -6.0, "d": "#1 SEAWATER PUMP INLET LEVEL TRANSMITTER", "stn": 103, "addr": "AI0390", "src": "Alarm List _20160912 sheet LT, PD-020"},
 {"tag": "LT-SW1501", "lv": "LOW", "p": 3, "sp": -9.6, "d": "#1 SEAWATER PUMP INLET LEVEL TRANSMITTER", "stn": 103, "addr": "AI0390", "src": "Alarm List _20160912 sheet LT, PD-020"},
