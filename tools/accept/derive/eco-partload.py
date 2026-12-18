@@ -14,7 +14,11 @@ Q0=mw0/3.6*(hw(P0,Tw2_0)-hw(P0,Tw1_0))           # kW
 Tg1_0=Tg_of(hg(Tg2_0)+Q0/(mg0/3.6))
 d1,d2=Tg1_0-Tw2_0,Tg2_0-Tw1_0; LM=(d1-d2)/math.log(d1/d2); UA0=Q0/LM
 print('MCR Q %.0f kW gas in %.1f LMTD %.1f UA %.1f kW/K'%(Q0,Tg1_0,LM,UA0))
-for name,mw,Tw1,Tg2,air,coal,Psh,ms in (('45 MW',150.3,188.6,265,446,32.3,100.0,149.95),('90 MW',273.7,218.0,285,488,56.0,126.5,273.36)):
+# 2026-12-18 (YUI): the water through the economizer at part load = the HB final feedwater + the continuous blowdown 15 T/H
+# (MB-019, user 2026-12-11 "Ibalik ang 15 T/H"): the CBD water is fed through the economizer to the drum and leaves at the drum, so the
+# economizer heats it too (before: HB feedwater only, 150.3 / 273.7). The MCR UA stays from the FHI Tab 3 design point as printed
+CBD=15.0
+for name,mw,Tw1,Tg2,air,coal,Psh,ms in (('45 MW',150.3+CBD,188.6,265,446,32.3,98.08,149.95),('90 MW',273.7+CBD,218.0,285,488,56.0,126.5,273.36)):
     mg=gasflow(air,coal); UA=UA0*(mg/mg0)**0.6; P=Psh+16*(ms/458.33)**2+5
     # counterflow, cold end known: march from the cold end, solve Tw2 by bisection on the NTU relation (segments)
     def run(Tw2):
