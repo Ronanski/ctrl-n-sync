@@ -442,7 +442,8 @@ const TCS_A = {
   7: ['1.3', '1.4', '1.10', '1.11', '1.12', '1.14', '1.15', '1.16', '1.17', '1.18', '1.20', '1.21', '1.48', '2.6']
 };
 /* STEP n IN CONDITION OK of the sheets (TCA511 outputs A1 .. A6 to TCA522 .. TCA527) */
-const TCS_STEP_IN = { 2: 'TCA511:a002', 3: 'TCA511:a005', 4: 'TCA511:a010', 5: 'TCA511:a011', 6: 'TCA511:a012', 7: 'TCA511:a013' };
+const TCS_STEP_IN = { 2: 'TCA511:a002', 3: 'TCA511:a005', 4: 'TCA511:a010', 5: 'TCA511:a011', 6: 'TCA511:a012', 7: 'TCA511:a013',
+  /* step 8: TCA528 connector A = TCA517 NOT 002 STEP IN CRITERIA OK (331DM09788 p.86 / p.97) */ 8: 'TCA517:not002' };
 /* the missing criteria of a list ('' = all satisfied) */
 function tcsMiss(U, list) {
   const C = tcsCrit(U);
@@ -570,7 +571,14 @@ function tcsCmd(U, cmd, arg) {
   }
   const k = { warm: 0, prep: 1, rub: 2, accel: 3, excite: 4, sync: 5, loadup: 6, normal: 7, shutdown: 8 }[cmd];
   if (k == null) return null;
-  return tcsStepIn(U, k, arg);
+  const r = tcsStepIn(U, k, arg);
+  /* SHUT-DOWN = the ATS automatic shutdown: TCA587 gives its commands in ATS AUTO only (331DM09788 p.146), so the button puts the ATS in
+     AUTO (TCT090 DO3) as ROLL and SYNC do */
+  if (k === 8 && !r) {
+    c.auto = true;
+    tcsShDcs(c, 3);
+  }
+  return r;
 }
 /* a step push button (or ATS AUTO): the program actuation of the step (page 13 ~ 28): the step before finished (or skipped where the
    drawing allows it), the step-in condition A of the step */
@@ -600,7 +608,7 @@ function tcsStepIn(U, k, arg) {
   /* Phase 14 row 78: steps 2 ~ 7 go in on STEP n IN CONDITION OK of the sheets (TCA511); the model's list of the criteria is only the hint
      of what is missing */
   const shIn = TCS_STEP_IN[k] && typeof tcsShNet === 'function' ? +tcsShNet(TCS_STEP_IN[k]) : NaN,
-    miss = k === 8 ? '' : isFinite(shIn) ? (shIn > 0.5 ? '' : tcsMiss(U, TCS_A[k]) || 'see the TCS sheets TCA511 / TCA53x') : tcsMiss(U, TCS_A[k]);
+    miss = isFinite(shIn) ? (shIn > 0.5 ? '' : tcsMiss(U, TCS_A[k]) || 'see the TCS sheets TCA511 / TCA53x') : tcsMiss(U, TCS_A[k]);
   if (miss) return 'CRITERIA A' + k + ' (' + TCS.names[k] + ') missing: ' + miss;
   c.cur = k;
   c.ph = 'in';
@@ -888,32 +896,28 @@ function tcsStep(U, dt) {
         tcsGcb(U, true);
       }
       break;
-    case 8 /* SHUT-DOWN (775 page 29, 776 page 14 criteria 2.11): generator load < 20 %, 52G open command, 41 open, turbine trip */:
-      if (c.ph === 'in') {
-        c.hold = U.MW < 0.2 * 150 ? '' : 'Waiting: generator load must be below 20 % to shut down';
-        if (U.MW < 0.2 * 150) c.ph = '52g';
-      } else if (c.ph === '52g') {
-        /* TCS soft logic TCA 331DM09788 p.146 (TCA587, read 2026-11-12): GEN.CB OPEN, then on GCB OPENED the FIELD SWITCH OPEN, then
-           on FIELD SW OPENED the TURBINE SHUT-DOWN COMMAND, each a pulse of TW 3.0 s: the next command comes 3 s after the one before */
-        c.sd52 = true;
-        tcsGcb(U, false);
-        Object.assign(tb, { st: 'roll', xfer: false, tgt: 0, aim: 0 });
-        c.ph = '41';
-        c.sdT = 0;
-      } else if (c.ph === '41') {
-        c.sdT = (c.sdT || 0) + dt;
-        if (c.sdT < 3) break;
-        c.sd52 = false;
-        Object.assign(tcsGen(U), { f41: false, V: 0 });
-        c.exc = false;
-        c.ph = 'trip';
-        c.sdT = 0;
-      } else if (c.ph === 'trip') {
-        c.sdT = (c.sdT || 0) + dt;
-        if (c.sdT < 3) break;
-        /* Mina beta.146: the first out read MANUAL TRIP. The ATS trips the turbine by its TURBINE SHUTDOWN COMMAND, IBD TA-9 input 18 */
-        c.sdDone = true;
-        tcsTripShutdown(U);
+    case 8 /* SHUT-DOWN (775 page 29, 776 page 14 criteria 2.11) */:
+      /* Phase 14 row 78 (ATS move, YUI 2026-12-18): the commands are the TCS sheet TCA587 SHUT DOWN (331DM09788 p.146): with STEP 8
+         EXECUTING (TCA528) in ATS AUTO and the shutdown load (TCA535), GEN.CB OPEN (TW A003 3 s, to TCE250 / the 52G open command from the
+         ATS), on GCB OPENED the FIELD SWITCH OPEN (TW A007 3 s, to TCA831), on FIELD SW OPENED the TURBINE SHUT-DOWN COMMAND (TW A011 3 s,
+         to TCE114 / IBD TA-9). The model acts the plant side of each command. Before: the model's own copy (load < 20 %, 3 s timers) */
+      {
+        const on = n => typeof tcsShNet === 'function' && +tcsShNet('TCA587:' + n) > 0.5,
+          g = tcsGen(U);
+        c.sd52 = on('twA003');
+        if (c.sd52 && tb.st !== 'roll') {
+          tcsGcb(U, false);
+          Object.assign(tb, { st: 'roll', xfer: false, tgt: 0, aim: 0 });
+        }
+        if (on('twA007') && g.f41) {
+          Object.assign(g, { f41: false, V: 0 });
+          c.exc = false;
+        }
+        if (on('twA011') && !c.sdDone) {
+          /* Mina beta.146: the ATS trips the turbine by its TURBINE SHUTDOWN COMMAND, IBD TA-9 input 18 (first out not MANUAL TRIP) */
+          c.sdDone = true;
+          tcsTripShutdown(U);
+        }
       }
       break;
     case 6 /* LOAD UP (page 26 ~ 27): ICV -> CV transfer, load up rate 5 %/min (in the TCS, unit.js) */:
