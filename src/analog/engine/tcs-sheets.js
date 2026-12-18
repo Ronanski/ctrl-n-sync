@@ -152,6 +152,7 @@ function tcsShPut(p, o) {
   if (o) for (const n in o.v) if (p.idx.has(n)) p.v[p.idx.get(n)] = o.v[n];
   for (const q of p.plan) q.acc = (o && +o.acc[q.id]) || 0;
   p.tt = (o && +o.tt) || 0;
+  p.vtc = (o && +o.vtc) || 0 /* the valve loop time carried to the next scan window (tcsShSlow) */;
 }
 function tcsShBind(p, U, c) {
   const sm = tcsSm(c);
@@ -334,7 +335,7 @@ function tcsShSlow(p, R, U, h) {
 function tcsShSave() {
   const p = tcsShP;
   if (!p || AN_TCE.n < 0) return null;
-  const o = { n: AN_TCE.n, tt: p.tt, v: {}, st: {}, acc: {} };
+  const o = { n: AN_TCE.n, tt: p.tt, vtc: p.vtc || 0, v: {}, st: {}, acc: {} };
   for (let i = 0; i < p.names.length; i++) if (!Object.is(p.v[i], p.v0[i])) o.v[p.names[i]] = p.v[i];
   for (const [key, x] of p.keyed) if (!tcsShIsMot(x) && Object.keys(x.st).length) o.st[key] = x.st;
   for (const q of p.plan) if (q.acc) o.acc[q.id] = q.acc;
@@ -367,7 +368,7 @@ function tcsShMemPut(L) {
 }
 const tcsShTime = () => {
   const p = tcsShProg();
-  return p && AN_TCE.n >= 0 ? { n: AN_TCE.n, tt: p.tt, t: p.t, fed: p.fed, a: p.plan.map(q => q.acc || 0) } : null;
+  return p && AN_TCE.n >= 0 ? { n: AN_TCE.n, tt: p.tt, vtc: p.vtc || 0, t: p.t, fed: p.fed, a: p.plan.map(q => q.acc || 0) } : null;
 };
 function tcsShTimePut(d) {
   const p = tcsShProg();
@@ -376,6 +377,7 @@ function tcsShTimePut(d) {
   AN_TCE.n = d.n;
   AN_TCE.sm = null;
   p.tt = d.tt;
+  p.vtc = d.vtc || 0;
   p.t = d.t;
   p.fed = d.fed;
   p.plan.forEach((q, i) => (q.acc = d.a[i] || 0));
