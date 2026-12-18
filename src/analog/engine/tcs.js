@@ -1185,8 +1185,21 @@ function tcsOil(U, dt) {
     crit = 0.03 * Math.exp(-(((rpm - 1530) / 250) ** 2)),
     lagS = (k, x) => (U[k] = isFinite(U[k]) ? U[k] + ((x - U[k]) * Math.min(dt, 20)) / 20 : x);
   [1, 2, 3, 4].forEach(i => lagS('loM' + i, out + (flow ? rise + 25 * sp : 60 * sp)));
-  lagS('loThF', out + (flow ? rise + 10 * sp : 60 * sp));
-  lagS('loThR', out + (flow ? rise + 10 * sp : 60 * sp));
+  /* Phase 14 row 79 (YUI 2026-12-18): the turbine rotor position ZE-STn003-1 / -2 / -3 (TSI, IBD TA-12 THRUST BEARING FAILURE TRIP: 2 / 3 of
+     >= +0.8 mm or <= -1.18 mm, alarms +0.6 / -0.98 mm). The TSI zero is set with the rotor on its active thrust face (API 670 axial position
+     practice); in service it moves only by the oil film of the thrust pads (a hydrodynamic thrust bearing film is 0.01 ~ 0.05 mm, Khonsari &
+     Booser, Applied Tribology, ch. 9), far under the alarm, so it reads 0. It leaves 0 only when the thrust pads wear: the trainer faults
+     'tb.thrF' / 'tb.thrR' (world.js) wipe the babbitt of the front / rear pads and move the rotor 0.02 mm/s (a trainer scenario
+     rate, not plant data: alarm in 30 s, trip in 40 s), and the wiped pads run hot (the metal temperature of that bearing + 60 C x speed / 3600 x wear / 1 mm, the no-film rise of the
+     bearing metal above). Clearing the fault (pads replaced) sets the rotor back on the face. */
+  {
+    const W = typeof window !== 'undefined' ? window.WORLD : null,
+      ft = k => !!(W && W.ft && W.ft.has(k)),
+      r = 0.02 * dt * (rpm > 4 ? 1 : 0);
+    U.loRp = ft('tb.thrF') ? (+U.loRp > 0 ? +U.loRp : 0) + r : ft('tb.thrR') ? (+U.loRp < 0 ? +U.loRp : 0) - r : 0;
+  }
+  lagS('loThF', out + (flow ? rise + 10 * sp : 60 * sp) + 60 * sp * Math.min(1, Math.max(0, U.loRp)));
+  lagS('loThR', out + (flow ? rise + 10 * sp : 60 * sp) + 60 * sp * Math.min(1, Math.max(0, -U.loRp)));
   const VX = [0.04, 0.04, 0.04, 0.04],
     VY = [0.04, 0.04, 0.04, 0.04];
   VX.forEach((v, i) => {

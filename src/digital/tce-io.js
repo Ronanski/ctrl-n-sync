@@ -1062,10 +1062,9 @@
   [1, 2, 3].forEach(n =>
     mb(
       30087 + n,
-      'needs',
-      'ZE-ST1003-' +
-        n +
-        ' turbine rotor position (TSI, IBD TA-12 thrust bearing failure trip): the axial rotor position is not in the turbine model'
+      'model',
+      'ZE-ST1003-' + n + ' turbine rotor position (TSI, IBD TA-12 thrust bearing failure trip): tcs.js U.loRp, mm',
+      U => (U && isFinite(U.loRp) ? U.loRp : 0)
     )
   );
   ['No.1 turbine', 'No.2 turbine', 'No.3 generator', 'No.4 generator'].forEach((s, i) =>

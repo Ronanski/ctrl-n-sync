@@ -188,9 +188,26 @@ const first = U => U.tc && U.tc.ib && U.tc.ib.first;
     ok(rpm > 3900 && rpm < 3930, 'backup-overspeed: trips at ' + rpm.toFixed(0) + ' rpm (4023 - 108 = 3915) after ' + t + ' s');
     ok(first(U) === 'TURBINE SPEED (TURBINE BACK-UP OVERSPEED) TRIP', 'backup-overspeed: first out ' + first(U));
   }
+  /* THRUST BEARING FAILURE (TA-12, Phase 14 row 79): the trainer fault wipes the pads and moves the rotor (tcs.js loRp); 2 / 3 of the
+     rotor position CMPs past their ON trip, with the first out of that side */
+  for (const [nm, ft, k] of [
+    ['thrust-plus', 'tb.thrF', 1],
+    ['thrust-minus', 'tb.thrR', 2]
+  ]) {
+    if (want.length && !want.includes(nm)) continue;
+    const E = await fresh(),
+      U = E.AN.unit,
+      c = cmpOf(E.AN, 'TA-12', k);
+    E.step(20);
+    ok(!(U.tc && U.tc.trip) && U.loRp === 0, nm + ': rotor position ' + U.loRp + ' mm in service, no trip for 10 s');
+    E.js("WORLD.ftrip('" + ft + "',true)");
+    const t = tripAt(E, 2 * 120);
+    const [dir, on] = c[3];
+    ok(t > 0 && (dir ? U.loRp >= on : U.loRp <= on), nm + ': ' + ft + ' trips at ' + t + ' s, rotor ' + (+U.loRp).toFixed(3) + ' mm (TA-12 ON ' + (dir ? '>= ' : '<= ') + on + ')');
+    ok(/THRUST BEARING FAILURE/.test(first(U) || ''), nm + ': first out ' + first(U));
+  }
   console.log(
-    'NOT DRIVEN (no model value): THRUST BEARING FAILURE FRONT / REAR (TA-12 rotor position ZE-STn003: no model, Phase 9 NO-SOURCE). ' +
-      'Covered elsewhere: NO.1 vibration and vacuum (tests/lanes/model/turbine-scenarios.cjs), BOILER MFT 1 / 2 (tests/scenarios/phase12-trips.cjs mft)'
+    'Covered elsewhere: NO.1 vibration and vacuum (tests/lanes/model/turbine-scenarios.cjs), BOILER MFT 1 / 2 (tests/scenarios/phase12-trips.cjs mft)'
   );
   console.log((bad ? 'FAIL' : 'PASS') + ' phase14-ibd-trips: ' + bad + ' failed');
   process.exit(bad ? 1 : 0);
