@@ -206,6 +206,8 @@ const judge = (v, tg, tol, kind) => {
         const t = await tgt(), d = t - aim;
         if (!isFinite(t) || Math.abs(d) < 0.5) return t;
         const lab = d >= 5 ? '▼▼' : d > 0 ? '▼' : '▲';
+        /* a leg from a save point (FROM): the save load re-draws the page and the faceplates opened above are gone, so open them again */
+        if (!(await page.evaluate(() => !![...document.querySelectorAll('#opp .fpman')].find(x => x.dataset.tag === 'HIC-ULD')))) { await fpOpen('ABC-001A'); await page.waitForTimeout(400); }
         await page.evaluate(lab => {
           const f = [...document.querySelectorAll('#opp .fpman')].find(x => x.dataset.tag === 'HIC-ULD');
           const b = [...f.querySelectorAll('button')].find(e => e.textContent === lab);
@@ -329,7 +331,9 @@ const judge = (v, tg, tol, kind) => {
     const FROM = process.env.FROM ? JSON.parse(fs.readFileSync(process.env.FROM, 'utf8')) : null, STOP = +process.env.STOP_GM || 0;
     if (FROM && !(FROM.leg && isFinite(FROM.leg.gm))) throw new Error(process.env.FROM + ': a save point without the plant minute (made before 2026-11-29); remake it with sweep-legs.cjs make');
     const ORDER = ['win150', 'settle90', 'win90', 'press45', 'ramp45', 'slide45', 'settle45', 'win45'];
-    let stage = FROM ? FROM.leg.stage : 'win150', done = FROM ? FROM.leg.done : 0;
+    /* START=<stage> (no FROM): from the 150 MW start of the build go straight to that stage (START=press45 = the 150 -> 45 MW load-down and
+       the 45 MW settle only, for a 45 MW judge without the 150 / 90 MW windows) */
+    let stage = FROM ? FROM.leg.stage : ORDER.includes(process.env.START) ? process.env.START : 'win150', done = FROM ? FROM.leg.done : 0;
     if (FROM) gm = FROM.leg.gm;
     const LEGEND = {}, EVERY = +process.env.SAVE_EVERY || 6, T0 = Date.now(), IDX = [];
     let nextSave = EVERY;
