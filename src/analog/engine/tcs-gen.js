@@ -66,7 +66,7 @@ const TCS_GEN = {
      TSUBASA; checked against the V curves 310SD23-270 R1 within 1.5 %, no fitting). Xd = Xq 1.92 pu: the AVR setting (GEE-2015-0152 R1 p6);
      Xd' 0.21 (GAE-2013-0136 R2); TR 2310 180 MVA Z 14 % -> Xt = 0.14 x 176.5 / 180 (K1AU3E1-0003 rev 2); base 176.5 MVA, 7384 A
      (GAE-2013-0136 R2); exciter field 4.5 A at 1 pu field (no load, GEE-2015-0152 p6), its resistance 6.14 ohm at 100 C (GAE-2015-0004 R1).
-     NO-SOURCE: the bus voltage 1.0 pu (as before) */
+     The bus voltage 1.0 pu: the nominal 230 kV of the bus (GAE-2013-0136 R2 / TR 2310 K1AU3E1-0003, as tcsGridHz above) */
   xd: 1.92,
   xdp: 0.21,
   xt: (0.14 * 176.5) / 180,
@@ -174,7 +174,7 @@ function tcsGenStep(U, dt) {
   /* turbine speed before 52G: the swing equation of unit.js under the sheet governor (PR 855). The ASD 15R / 15L pulses reach the governor
      on the drawn path only: TCE900 ch 22 / 23 (tce-io.js, SPEED RAISE / LOWER) -> TCE041 -> TCE178 GOV.RAISE / LOWER (in governing mode
      with the auto synchronizer started) -> TCE196 GOV.SET. YUI 2026-12-18: the second path here (a speed set nref moved at nrr 3.6 rpm/s
-     and the rpm pulled to it with a lag tn 1.0 s, both NO-SOURCE) is deleted */
+     and the rpm pulled to it with a lag tn 1.0 s, both were NO-SOURCE) is deleted */
   const rpm = tb.rpm || 0,
     n = Math.max(0, Math.min(1.2, rpm / 3600));
   /* TURBINE RATED SPEED: ON >= 3550, OFF <= 3540 (IBD TD-1) */
@@ -229,8 +229,8 @@ function tcsGenStep(U, dt) {
       if (!Number.isFinite(g.zl)) g.zl = zf(g.efd);
       const y = K.kr * (a * e + (1 - a) * g.zl),
         u = man ? Math.max(0, Math.min(K.ceil, g.fr)) : Math.max(0, Math.min(K.ceil, y));
-      /* at a limit the state follows the limited output (anti-windup: the report does not draw it, the usual form of a digital regulator,
-         NO-SOURCE form); else the lag */
+      /* at a limit the state follows the limited output: the non-windup limit form of a lead-lag block with limits, IEEE Std 421.5
+         Annex E (the standard of the excitation system models of the ABB report); else the lag */
       g.zl = man || u !== y ? zf(u) : g.zl + ((e - g.zl) * h) / K.tb;
       g.efd += ((u - g.efd) * h) / K.te;
       g.eq += ((g.efd - g.eq) * h) / td;

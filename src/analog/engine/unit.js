@@ -4260,7 +4260,7 @@ function anUnitStep0(dt) {
   if (U.tc) {
     /* the ATS sets the speed and the ICV (tcs.js); a stopped machine coasts down to the turning gear */
     if (!U.turb && tb.rpm > 4) anTbCoast(U, tb, dt);
-    /* Phase 11 RIN 2026-11-28: the kinematic roll without the ATS (rpm at rollRate 120 rpm/min, ICV at icvRoll 0.13, NO-SOURCE) is
+    /* Phase 11 RIN 2026-11-28: the kinematic roll without the ATS (rpm at rollRate 120 rpm/min, ICV at icvRoll 0.13, were NO-SOURCE) is
        deleted: the roll comes only from the ATS (tcs.js TURBINE PREPARATION sets 'roll' with U.tc, and the ATS sets the speed and the
        ICV); without U.tc (U.tco, the oil-only state) 'roll' is reached only by a load rejection, where the swing equation drives it */
   } else if (!U.turb) anTbCoast(U, tb, dt);
@@ -4506,13 +4506,15 @@ function anUnitStep0(dt) {
        - calcination CaCO3 -> CaO + CO2 takes 179.2 kJ/mol = 1790 kJ/kg CaCO3 (93.66 % CaCO3, FHI P2S7 Tab 3 page 2);
        - sulphation CaO + SO2 + 1/2 O2 -> CaSO4 gives 502.8 kJ/mol = 15,680 kJ/kg of S captured; the S of the coal that burns
          (1.49 %, Tab 2) times the capture 1 - U.soxF (anSoxStep). The coal heating value counts S to SO2 only;
-       - the stone heated from the room to the bed: cp 1.0 kJ/kg K, NO-SOURCE (mean of calcite 25 - 850 C, NIST-JANAF ~ 0.9 - 1.1).
+       - the stone heated from the room to the bed: the sensible enthalpy of calcite, Perry's Chemical Engineers' Handbook Table 2-151
+         (heat capacities of the elements and inorganic compounds): CaCO3 cp = 19.68 + 0.01189 T - 307,600 / T^2 cal / mol K, 273 ~ 1033 K,
+         +-3 %, M 100.087 g/mol; h(T) = the integral (anLmH). Mean 25 -> 850 C: 1.14 kJ/kg K (YUI 2026-12-18, was a flat 1.0).
        At MCR (12 T/H, 89 T/H coal, 200 ppm) that is 5.6 MW + 2.8 MW taken, 5.1 MW given: ~ 3.3 MW net out of the bed, 0.9 % of the fuel
        heat. Before: no limestone term. */
     const qLm = (() => {
       const m = Math.max(0, U.lmQ || 0) / 3.6,
         cap = isFinite(U.soxF) ? Math.max(0, 1 - U.soxF) : 0;
-      return m * 0.9366 * 1790 + m * 1.0 * Math.max(0, U.Tb - U.Tamb) - ((Fb * 0.0149) / 3.6) * cap * 15680;
+      return m * 0.9366 * 1790 + m * Math.max(0, anLmH(U.Tb) - anLmH(U.Tamb)) - ((Fb * 0.0149) / 3.6) * cap * 15680;
     })();
     U.qLm = qLm;
     /* the water wall leak boils in the bed: saturated water at the drum (anHxHw) to steam at the bed (IF97, near the furnace pressure) */
@@ -5120,4 +5122,10 @@ function anUnitStepX(dt, mso) {
     const ps = z.v.map(n => anDitlPos(n, 0));
     z.pr.uf = ps.some(x => x == null) ? undefined : ps.reduce((a, x) => a + x, 0) / (100 * ps.length);
   }
+}
+/* the sensible enthalpy of calcite above 0 C, kJ/kg (Perry's Table 2-151: cp = 19.68 + 0.01189 T - 307,600 / T^2 cal / mol K, T in K) */
+function anLmH(tc) {
+  const T = Math.max(273.15, (isFinite(tc) ? tc : 25) + 273.15),
+    F = x => 19.68 * x + (0.01189 * x * x) / 2 + 307600 / x;
+  return ((F(T) - F(273.15)) * 4.184) / 100.087;
 }

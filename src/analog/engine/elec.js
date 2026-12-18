@@ -21,8 +21,8 @@
    not modelled here.
    Before 52G1 closes the house load comes back from the 230 kV grid through the main transformer and TR-1A1 (back-feed, 52L1 closed).
    House load operation (52L1 open while 52G1 is closed, the ABC-050 input I.0937 "52L1 OPEN FOR HOUSE OPERATION"): the turbine
-   carries the house load only (the TCS speed control keeps 3600 rpm; the load swing itself is NO-SOURCE, the model goes to the house
-   load at the TCS valve rate; the 106 % speed peak of a load rejection (SU) is not modelled). The relays 78 / 81 open 52L1 in the plant
+   carries the house load only: the sheet governor (TCE182 / 196 / 206, PR 856) moves the valves and the swing equation of the shaft
+   (unit.js) gives the speed through the load swing. The relays 78 / 81 open 52L1 in the plant
    (generator protection relay settings, plant study 05); here the instructor opens it. 52L1 closes again from the instructor command:
    the plant synchronizes it with ASD2 (sync check relay 25), the model closes it at once; then the operator raises the load again.
    3.2.4: the unit black-out (BUS 1AM lost, DG1 and EMP-11) is at the end of this file. Not modelled: the 6.6 kV bus transfer HBT12. */

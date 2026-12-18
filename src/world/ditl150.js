@@ -11,7 +11,7 @@
 (function () {
   /* equipment at full load (run = running, auto = standby selected in AUTO for the auto start of the DITL) */
   const EQ = [
-    [/\bBFWP\s*A\b(?!\s*AUX)/, 1, 0, 'BFWP-A duty, R M (NO-SOURCE: the duty count of the BFWP)'],
+    [/\bBFWP\s*A\b(?!\s*AUX)/, 1, 0, 'BFWP-A duty, R M (one duty pump: the KSB HGC 5/1+6 rated 491.04 T/H, fw.js, covers the 150 MW feedwater, HB case 1 main steam 458.7 + CBD 15 = 473.7 T/H; B is the standby of the DITL-22 / 23A auto start on M.3210)'],
     /* 3.2.1 (IRENE: HEATER LEVELS): MVTS1001 ~ 1005 in AUTO, REMOTE: the heater level HI-HI (ABC-036 M.0203) closes MV-TS1001 only in
        AUTO (the drawing); the heaters are in service at full load (HB PPE-14-0725 case 1, every extraction flowing) */
     [/EXTRACTION STM NO\.?\s*\d\b.*SHUT-?OFF\s*MOV/, 1, 1, 'MVTS1001 ~ 1005 open (HB case 1 extractions), A R'],
