@@ -580,6 +580,8 @@ function tcsCmd(U, cmd, arg) {
   }
   return r;
 }
+/* HP TURBINE WARMING COMPLETE of the TCS sheet TCA634 (OR 003, 331DM09788 p.159): ends step 0, and step 0 is skipped with it (page 13 *1) */
+const tcsHpWarm = () => typeof tcsShNet === 'function' && +tcsShNet('TCA634:or003') > 0.5;
 /* a step push button (or ATS AUTO): the program actuation of the step (page 13 ~ 28): the step before finished (or skipped where the
    drawing allows it), the step-in condition A of the step */
 function tcsStepIn(U, k, arg) {
@@ -785,7 +787,7 @@ function tcsStep(U, dt) {
   /* ATS AUTO: the next step by itself (the lines H of the sequence) */
   if (c.auto && c.cur < 0 && c.step < 7) {
     let nx = c.step + 1;
-    if (nx === 0 && c.Thp > 150) nx = 1;
+    if (nx === 0 && tcsHpWarm()) nx = 1;
     /* Phase 14 row 78 (ATS move): from step 2 on, the step goes in on the STEP n IN CONDITION OK of the sheets (TCA511, 331DM09788 p.81:
        the criteria of TCA53x / TCA54x with STEP IN CRITERIA OK); steps 0 / 1 are pressed as before (the sheet runs step 0 on the order of
        step 1). Before, the model's own copy of the criteria A (TCS_A) decided */
@@ -813,9 +815,11 @@ function tcsStep(U, dt) {
   switch (c.cur) {
     case 0 /* HP TURBINE WARMING (page 13): metal <= 150 C -> warming with steam through CV (B), until above 150 C (IBD 310SC90-794
         TE-1 page 90: TE-STn001-1 HP TURBINE FIRST STAGE comparator ON >= 150 C, OFF <= 145 C = HP TURBINE WARMING COMPLETE) */:
-      /* step 0 stays the model's (the plant side, the metal): the sheet runs its step 0 only on the step-in order of the next step (TCA520
-         TMG / ORDER, step 0 IN condition = TURBINE TRIP), so it finishes it when step 1 is pressed */
-      if (c.Thp > 150) tcsDone(U, 0);
+      /* the sheet runs its step 0 only on the step-in order of the next step (TCA520 TMG / ORDER, step 0 IN condition = TURBINE TRIP), so
+         the model holds the step while the HP turbine warms (the plant side). Phase 14 (YUI 2026-12-18): it ends on the sheet's own HP TURBINE
+         WARMING COMPLETE, TCA634 OR 003 (331DM09788 p.159: TE-STn001-1 CMP A001 HL 150 / LL 145 C with its holding time, the signal TCA511
+         reads for the STEP0 OUT CONDITION); before, the model's own metal > 150 C */
+      if (tcsHpWarm()) tcsDone(U, 0);
       else c.ph = 'warm';
       break;
     case 1 /* TURBINE PREPARATION (page 14 ~ 16): CV chest warming when the chest inner or outer wall is <= 150 C, 60 min or (diff < 50 C

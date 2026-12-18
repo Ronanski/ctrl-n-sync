@@ -13,8 +13,6 @@ const WAIT = {
   'TCE960-32': GOV,
   'TCE961-5': GOV,
   'TCE960-20': GOV,
-  'TCE970-1': GOV,
-  'TCE970-2': GOV,
   'TCE960-27': GOV,
   'TCE960-28': GOV,
   'TCA981-9': AUX,

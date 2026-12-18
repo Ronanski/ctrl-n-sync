@@ -95,7 +95,7 @@ function anTurbine0(cmd, arg) {
       if (tb.st === 'sync' || tb.st === 'load') return 'Already synchronised';
       if (c.step >= 3) return 'The turbine is already at 3600 rpm';
       let nx = c.cur >= 0 ? c.cur : c.step + 1;
-      if (nx === 0 && c.Thp > 150) nx = 1;
+      if (nx === 0 && tcsHpWarm()) nx = 1;
       if (nx === 2 && !(c.mode === 'amb' || c.mode === 'c1')) nx = 3;
       const r = c.cur >= 0 ? '' : tcsStepIn(U, nx);
       if (r) return r;
