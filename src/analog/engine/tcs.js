@@ -1501,6 +1501,17 @@ function tcsVtSh(s) {
     ? { pos: Math.max(0, Math.min(1, d / 100)), test: t > 0.5, cv: Math.max(0, Math.min(1.05, cd / 100)), cvTest: ct > 0.5 }
     : null;
 }
+/* 2026-12-18 (3): the CRV TEST on the sheets (TCE226 LME250 TEST, TCE227 / TCE228 ICV TEST SIGNAL, TCE214 VALVE CONTROL): while it runs the
+   ICV of the side follows its own POSITION DEMAND TCE214 MT 003 (A) / MT 013 (B) at the servo rate (10 %/s, SG C016 / C018), dumped shut
+   at the fast-acting rate by ICV FAST ACTING (TEST) (TCE227 / TCE228 A006); its RSV closes on the TEST command of the macro (the RSV test
+   solenoid, fast-acting rate, LME250 TP 5 s: it moves at once) and reopens at the reset speed (10 s, tcs-trip.js) when the TEST goes off
+   (RSV FULL CLOSE = REST.C). vt.iA / iB stay the share of the common ICV opening tb.icv */
+const TCS_VT_CRV = { A: ['TCE226:vtA.TEST', 'TCE214:mt003.DEMAND', 'TCE214:mt003.D.TEST', 'TCE227:a006'], B: ['TCE226:vtB.TEST', 'TCE214:mt013.DEMAND', 'TCE214:mt013.D.TEST', 'TCE228:a006'] };
+function tcsVtShCrv(s) {
+  if (typeof tcsShNet !== 'function') return null;
+  const [t, d, dt, f] = TCS_VT_CRV[s].map(k => +tcsShNet(k));
+  return isFinite(t) && isFinite(d) ? { test: t > 0.5, icv: Math.max(0, Math.min(1, d / 100)), icvTest: dt > 0.5, fast: f > 0.5 } : null;
+}
 /* the CV lift of a side: the sheet test lift (vt.lA / lB) while it holds, else the lift of the common demand (tcsVtSide); capped by its MSV */
 function tcsCvLift(U, s, gv) {
   const vt = U.tb && U.tb.vt,
@@ -1540,7 +1551,7 @@ function tcsVtCmd(U, arg) {
     vt = tcsVt(U);
   if (!TCS_VT_ON[v]) return 'Unknown valve: ' + v;
   if (vt.ph === 'sheet' && vt.sel === v && (op === 'open' || op === 'cancel')) {
-    tcsShCrt0(U, TCS_VT_SH[v.slice(-1)][v.startsWith('cv') ? 5 : 2], 'CANCEL');
+    tcsShCrt0(U, v.startsWith('crv') ? 'TCE226.vt' + v.slice(-1) : TCS_VT_SH[v.slice(-1)][v.startsWith('cv') ? 5 : 2], 'CANCEL');
     tcsVtLog(TCS_VT_ON[v] + ' TEST CANCEL');
     return '';
   }
@@ -1556,6 +1567,13 @@ function tcsVtCmd(U, arg) {
   if (op !== 'partial' && op !== 'close') return 'Unknown test: ' + op;
   const r = tcsVtPerm(U, v, op);
   if (r) return r;
+  if (v.startsWith('crv') && tcsVtShCrv(v.slice(-1))) {
+    /* the CRT of the TCS: CRV TEST with CRT AVAILABLE (TCE226 LME250) */
+    tcsShCrt0(U, 'TCE226.vt' + v.slice(-1), 'TEST');
+    Object.assign(vt, { sel: v, op, t: 0, cv0: null, ph: 'sheet', go: false });
+    tcsVtLog(TCS_VT_ON[v] + ' TEST start');
+    return '';
+  }
   if (!v.startsWith('crv') && !(v.startsWith('cv') && op === 'close') && tcsVtSh(v.slice(-1))) {
     /* the CRT of the TCS with CRT AVAILABLE: MSV PARTIAL / FULL TEST (TCE220 LME252), CV PARTIAL TEST (TCE222 LME253) */
     const sh = TCS_VT_SH[v.slice(-1)];
@@ -1684,6 +1702,26 @@ function tcsVtCrv(U, vt, dt) {
     r = 'r' + s,
     fast = dt / AN_TBV.icvOpc;
   vt.t += dt;
+  if (vt.ph === 'sheet') {
+    const sh = tcsVtShCrv(s),
+      c = Math.max(1e-3, +U.tb.icv || 0);
+    if (!sh) return void Object.assign(vt, { ph: 'rsvo', t: 0 });
+    if (sh.test || sh.icvTest) vt.go = true;
+    /* the ICV of the side (its opening = tb.icv x vt.iA): toward its own demand, or dumped by the fast acting solenoid */
+    const a0 = c * vt[i],
+      a = sh.fast ? Math.max(0, a0 - fast) : a0 + Math.max(-(U.vRate || 0.1) * dt, Math.min((U.vRate || 0.1) * dt, sh.icv - a0));
+    vt[i] = Math.max(0, Math.min(1, a / c));
+    if (!sh.icvTest && !sh.fast && Math.abs(vt[i] - 1) < 0.002) vt[i] = 1;
+    vt[r] = sh.test ? Math.max(0, vt[r] - fast) : Math.min(1, vt[r] + dt / 10);
+    if (!vt.go && vt.t > 10) {
+      tcsVtLog(TCS_VT_ON[v] + ' test not taken by the TCS (TCE226 permissive)');
+      Object.assign(vt, { sel: null, op: null, ph: null, t: 0 });
+    } else if (vt.go && !sh.test && !sh.icvTest && vt[i] >= 1 && vt[r] >= 1) {
+      tcsVtLog(TCS_VT_ON[v] + ' full open, test complete');
+      Object.assign(vt, { sel: null, op: null, ph: null, t: 0 });
+    }
+    return;
+  }
   if ((vt.ph === 'icv' || vt.ph === 'icvw' || vt.ph === 'rsv') && vt.t > 60) {
     Object.assign(vt, { ph: 'rsvo', t: 0 });
     tcsVtLog(TCS_VT_ON[v] + ' test cancelled: RSV not closed in 60 s');

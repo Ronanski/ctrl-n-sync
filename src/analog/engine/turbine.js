@@ -778,10 +778,13 @@ function anTbFlow(U, tb, D, dt, dirt) {
     },
     f = n('TCE206:add010'),
     ia = n('TCE214:mt003.DEMAND'),
-    ib = n('TCE214:mt013.DEMAND');
+    ib = n('TCE214:mt013.DEMAND'),
+    /* an ICV in the CRV test (its D.TEST) follows its own demand (tcs.js tcsVtCrv, vt.iA / iB): the common ICV opening is the other one */
+    ta = n('TCE214:mt003.D.TEST') > 0.5,
+    tbb = n('TCE214:mt013.D.TEST') > 0.5;
   if (!isFinite(f) || !isFinite(ia) || !isFinite(ib)) return +U.gv || 0;
   const fdT = L(f / 100, 0, 1.4),
-    icvD = L((ia + ib) / 200, 0, 1),
+    icvD = L(ta && !tbb ? ib / 100 : tbb && !ta ? ia / 100 : (ia + ib) / 200, 0, 1),
     cvD = L((fdT - B) / (1 - B), 0, 1.4),
     /* the servo time this step that the valve loop of the sheets has not run yet (tbServo from tcs-sheets.js tcsShSlow at the EHG cycle) */
     r = Math.max(0, dt - (+tb.svT || 0));
@@ -815,9 +818,11 @@ function tbServo(U, tb, t, icvD, cvD) {
       f = n('TCE206:add010'),
       ia = n('TCE214:mt003.DEMAND'),
       ib = n('TCE214:mt013.DEMAND'),
+      ta = n('TCE214:mt003.D.TEST') > 0.5,
+      tbb = n('TCE214:mt013.D.TEST') > 0.5,
       B = U.cvBias || 0.2;
     if (!isFinite(f) || !isFinite(ia) || !isFinite(ib)) return false;
-    icvD = L((ia + ib) / 200, 0, 1);
+    icvD = L(ta && !tbb ? ib / 100 : tbb && !ta ? ia / 100 : (ia + ib) / 200, 0, 1);
     cvD = L((L(f / 100, 0, 1.4) - B) / (1 - B), 0, 1.4);
   }
   const i0 = tb.icv == null ? icvD : tb.icv,
