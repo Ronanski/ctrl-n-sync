@@ -3300,8 +3300,8 @@ const AN_GRID = { lo: 59.5, down: 0.1, up: 0.02 };
 function anGridHz(U, dt) {
   const W = typeof window !== 'undefined' ? window.WORLD : null,
     /* one grid for the whole model (Rosé, manual sync from S68: on the line the panel read 60.00 for the machine and 60.02 for the grid):
-       the slow drift of the synchronizing (tcs-gen.js tcsGridHz) is this frequency too, so the shaft turns with the grid the ASD and the 25
-       relay see */
+       the grid of the synchronizing (tcs-gen.js tcsGridHz, the rated 60 Hz since 2026-12-18, was a NO-SOURCE drift) is this frequency
+       too, so the shaft turns with the grid the ASD and the 25 relay see */
     drift = typeof tcsGridHz === 'function' ? tcsGridHz(isFinite(U.t) ? U.t : 0) - 60 : 0,
     aim = (W && W.ft && W.ft.has('grid.lo') ? AN_GRID.lo : 60) + drift,
     f = isFinite(U.gridHz) ? U.gridHz : 60;
