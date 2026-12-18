@@ -69,12 +69,25 @@ function anCharTau(T, o2, ur) {
    at 5e-7 m2/s), and the gas only touches the hot face through its film. Two layers:
    - lining area A 1,200 m2: two cyclones ID 7.89 m x about 24.5 m high (03-boiler, P2S4 p2-4-10: cylinder, cone and roof about 520 m2
      each, CALC) + outlet ducts (about 160 m2, ASSUMED: duct size not in the docs).
-   - gas film h 0.1 kW/m2 K (NO-SOURCE, textbook dusty gas at 800 C, convection + radiation 50 ~ 200 W/m2 K): hA 120 kW/K.
+   - gas film (YUI 2026-12-19, was a fixed h 0.1 kW/m2 K, hA 120 kW/K, NO-SOURCE): convection + radiation of the gas to the hot face,
+     the same law as the upper furnace walls (anBbUag, AN_BB hcUp / fwUp): h = hcUp + fwUp x eps(tg, lCy) x sigma x (Tg^4 - Tf^4) /
+     (tg - tf), eps = the WSGG emissivity of the CO2 + H2O gas (hx.js anHxEps) at the beam length of a cyclone lCy = 3.6 V / A =
+     0.9 x 7.89 m = 7.1 m (refractory ID 7,890, P2S4). With no radiation term (cold gas) h = hcUp. anFgHA below.
    - hot face layer 50 mm (the depth that follows the gas within about an hour): 1,200 m2 x 0.05 m x 2.3 t/m3 x 1.0 kJ/kg K = 138 MJ/K;
      the back of the lining = the rest of the 780 MJ/K (642 MJ/K).
    - face to back: fireclay k 1.2 W/m K (textbook) over 0.15 m between the layer centres: 1.2 x 1,200 / 0.15 = 9.6 kW/K.
    Lining fully soaked: the gas leaves at the furnace exit temperature (no loss term: 75 mm calcium silicate behind, P4S1) */
-const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, hA: 120, mF: 138e3, mB: 642e3, kAB: 9.6 };
+const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, aCy: 1200 /* m2, lining area (above) */, lCy: 7.1 /* m, beam length (above) */, mF: 138e3, mB: 642e3, kAB: 9.6 };
+/* gas film conductance kW/K of the cyclone lining: gas tg to the hot face tf (C) */
+function anFgHA(tg, tf) {
+  const K = AN_FG,
+    B = AN_BB,
+    K1 = tg + 273.15,
+    K2 = tf + 273.15;
+  if (!(tg > 200) || !isFinite(tf) || typeof anHxEps !== 'function') return K.aCy * B.hcUp;
+  const r = Math.abs(tg - tf) > 1 ? (K1 ** 4 - K2 ** 4) / (tg - tf) : 4 * ((K1 + K2) / 2) ** 3;
+  return K.aCy * (B.hcUp + B.fwUp * anHxEps(tg, K.lCy) * 5.67e-11 * r);
+}
 /* live Cold start 2026-11-14 (user: "WALANG DAYAIN", no curve fits): THE BED HEAT BALANCE of the Cold path. Before, the bed went first NO-FIT-OK: history, the old law is deleted
    order to a law fitted on the plant trend (start-up exponent kBedSU 0.168 and the AN_BED table; NO-FIT-OK: history, deleted), and the water walls took
    min(firing line, uaW x (bed - water)): a patch. Now one lump of the lower furnace (bed solids + the refractory of the lower furnace)

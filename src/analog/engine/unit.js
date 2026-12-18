@@ -3969,7 +3969,7 @@ function anHxRun(U, dt, tsat) {
   const tgF = isFinite(U.tgF) ? U.tgF : U.Tb /* the bed balance of anUnitStep0 writes U.tgF; a state loaded without it reads the bed */;
   if (!isFinite(U.Tcy)) U.Tcy = tgF;
   if (!isFinite(U.TcyB)) U.TcyB = U.Tcy;
-  const eCy = gcp > 0.01 ? 1 - Math.exp(-K.hA / gcp) : 1,
+  const eCy = gcp > 0.01 ? 1 - Math.exp(-anFgHA(tgF, U.Tcy) / gcp) : 1,
     qCy = gcp * eCy * (tgF - U.Tcy) /* kW, gas to the hot face */,
     qCyB = K.kAB * (U.Tcy - U.TcyB); /* kW, hot face to the back */
   U.Tcy += ((qCy - qCyB) * dt) / K.mF;
