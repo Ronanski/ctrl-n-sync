@@ -382,7 +382,10 @@ const judge = (v, tg, tol, kind) => {
       const slide = async aim => {
         const s = await st(), y = SJ0.at(PMS, Math.max(PMS[0][0], ((aim == null ? s.MW : aim) / 150) * 100));
         if (y == null || !isFinite(s.sv)) return true;
-        const goal = y - 1.0332, sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
+        /* rule 9 (2026-12-07, 45 MW too 2026-12-18): the SV that PIC-COBM holds at the SH outlet = the HB pressure at the MSVs + the main
+           steam line drop of this minute (unit.js anMsDrop, msv), as at 150 MW (126.58); before 2026-12-18 the SV was the HB pressure alone */
+        const drop = await page.evaluate(() => (typeof anMsDrop === 'function' ? anMsDrop(AN.unit, AN.unit.ms, AN.unit.mhp).msv : (+AN.unit.kln || 0) * AN.unit.ms * AN.unit.ms));
+        const goal = y - 1.0332 + (isFinite(drop) ? drop : 0), sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
         if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
         return sv <= goal + 1e-6;
       };
