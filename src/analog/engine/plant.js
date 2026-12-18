@@ -459,7 +459,8 @@ AN_CYC.flows = anCycFlows;
 /* one water inventory: kg of water per mm of level of each vessel, so the three levels add up to one balance.
    Deaerator storage tank T-1104: K2MC2G-001, ID 3.30 m x shell 13.14 m at its centre line, water at 158.4 C (density 909 kg/m3).
    Drum: K1AU3D-101 Rev 4, R824.2 inside, shell 12.481 m, water density at the saturation temperature of the drum pressure.
-   Hotwell: its plan area is not printed on K2MC3A-100, NO-SOURCE, the old rate is kept. */
+   Hotwell: the plan area is not printed on K2MC3A-100; it is the capacity over the height, 61.9 m3 (condenser O&M P1 Sect 1 p8) / 0.9 m
+   (HHL above the bottom, K2MC3A-100) = 68.8 m2, kgmm.hw below. */
 /* Phase 11 (KANA 2026-11-27): saturated water density at T C from IF97 region 1 at the saturation pressure (steam.js steamR1 /
    steamPsat), in place of the 7-point table AN_WATER_RHO (one water property source). Region 1 holds to 350 C (IF97 Table 1),
    above it the 350 C value (the drum at 170 kg/cm2 is 352 C) */

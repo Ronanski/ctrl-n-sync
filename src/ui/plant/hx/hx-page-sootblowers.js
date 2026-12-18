@@ -20,7 +20,7 @@
    THE STATES are read from the logic: a blower is red while its "SOOTBLOWER OPERATING" output is on (DITL-80A ~ 80E, air
    heater blowers DITL-80F) or its lance is out of the retract limit (DITL-80G row 12, a start by hand), permissives and sequence DITL-80A, steam supply valve DITL-80S, drain valves DITL-80R, alarms
    DITL-80S / 80Q.
-   NO-SOURCE in the app: number of blowers blowing, forward / reverse and warm-up timers, MV-SB1001 position in %. */
+   NOT SHOWN (no signal) in the app: number of blowers blowing, forward / reverse and warm-up timers, MV-SB1001 position in %. */
 (function () {
   const { V, E, C, L, page } = HX;
   const B = HX.B;

@@ -163,8 +163,8 @@ function anElecL52(U, on) {
 }
 /* 3.2.4: the unit black-out (world.js WORLD.ftrip 'el.1am'). 6.6 kV BUS 1AM dead; the 460 V emergency panel EMP-11 comes back on the
    diesel generator DG1 (750 kW, 460 V) through ATS-11 (K1AU3E1-0040: N-BUS from 1B2-M, E-BUS from DG1). The time from the loss to EMP-11
-   live again = the sum of the start sequence (Phase 11 YUI 2026-11-27, read by YUA, /mnt/project-files/yui-reads-2.md 3; was 10 s, the
-   NFPA 110 Type 10 class, NO-SOURCE):
+   live again = the sum of the start sequence (Phase 11 YUI 2026-11-27, read by YUA, /mnt/project-files/yui-reads-2.md 3;
+   was 10 s, the NFPA 110 Type 10 class, NO-SOURCE):
      ATS-11 (ASCO 7000 closed transition, Group 5 controller) feature 1C "override momentary Normal source outage" 1 s and 2B "transfer to
        Emergency" 0 s: ASCO 381333-126 p7, the FACTORY DEFAULTS (the ATS-11 settings are not in the docs);
      DG1 controller DSE7320 (LIMAY parameter table, 2016-07-05): Remote Start On Load 5 s, Delay Crank 0.5 s, Warming Up 1 s, Load Delay

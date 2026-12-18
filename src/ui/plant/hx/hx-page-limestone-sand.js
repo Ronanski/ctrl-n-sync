@@ -26,7 +26,7 @@
    The SOx controller AICFG10571 (ABC-005) that sets the feeder speed has its faceplate next to the feeder (F-AM 2026-11-18).
    beta.556 (EIMI): the remote selectors, running lamps, purge starts, vent fan and fluidizing / bypass air signals of the I/O list are
    monitor rows of the silos, fans and vessels (DITL-771 ~ 776, DITL-LS10, LS212, LS214).
-   NO-SOURCE in the app: the speed of the limestone feeder (ST-M1311 has no signal in hx-registry.js). */
+   NOT SHOWN (no signal) in the app: the speed of the limestone feeder (ST-M1311 has no signal in hx-registry.js). */
 (function () {
   const { V, D, E, M, C, L, page } = HX;
   const B = HX.B;

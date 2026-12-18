@@ -4,7 +4,7 @@
    brought it there:
    1. the input rows that come from the field / CRT / local panels (not from another sheet) take the state of the plant:
       the duty machines running and the spare on standby in AUTO, REMOTE selected, no trip / fault / alarm / limit, push buttons
-      released (a duty without a design document says NO-SOURCE; the line-up only makes the start state, src/data/st150.txt keeps it);
+      released (which of identical machines is the duty is a TEAM LINE-UP, 2026-12-18: the logic starts the spare in AUTO whichever runs, so the choice changes no value; the line-up only makes the start state, src/data/st150.txt keeps it);
    2. the operator sequence runs fast on the real DITL logic (one world scans): purge, MFT reset, START of the equipment that
       runs, so the latches, timers and motors of the drawing reach their running state by themselves.
    The logic of the sheets is not changed. Reset / Simulate OFF -> cold again. */
@@ -19,8 +19,8 @@
     [/\bAUX\.?\s*LOP\b/, 0, 1, 'not on a screen: the main pump runs, the auxiliary lube oil pump is on standby'],
     [/COAL FEEDER\s*[ABC]\b|ALL COAL FEEDER/, 1, 0, 'feeders A / B / C running (FHI Fig 13 full load coal on the three feeders)'],
     [/\bIDF\b|INDUCED DRAFT FAN/, 1, 0, 'F-1056 IDF running'],
-    [/\bPAF\s*LUB\.?\s*OIL PUMP\s*A\b|\bLOP-?A\b.*PAF/, 0, 1, 'LOP-A (PAF) spare on standby, R A (NO-SOURCE: which pump is the duty)'],
-    [/\bPAF\s*LUB\.?\s*OIL PUMP\s*B\b|\bLOP-?B\b.*PAF/, 1, 0, 'LOP-B (PAF) running, R M (NO-SOURCE: which pump is the duty)'],
+    [/\bPAF\s*LUB\.?\s*OIL PUMP\s*A\b|\bLOP-?A\b.*PAF/, 0, 1, 'LOP-A (PAF) spare on standby, R A (TEAM LINE-UP: identical pumps)'],
+    [/\bPAF\s*LUB\.?\s*OIL PUMP\s*B\b|\bLOP-?B\b.*PAF/, 1, 0, 'LOP-B (PAF) running, R M (TEAM LINE-UP: identical pumps)'],
     [/\bPAF\b|PRIMARY AIR FAN/, 1, 0, 'F-1053 PAF running'],
     [/\bSAF\b|SECONDARY AIR FAN/, 1, 0, 'F-1054 SAF running'],
     [/\bFAB\s*A\b|FA BLOWER\s*-?A\b|ANY FAB/, 1, 0, 'F-1055A FA BLOWER-A duty, R M'],
@@ -40,7 +40,7 @@
        needs its flow at load) */
     [/\bA-AUX\.?\s*CW PUMP\b|AUX\.?\s*COOLING WATER PUMP\s*[-(]?\s*A\b|\bACWP\s*-?A\b/, 1, 0, 'ACWP-A (P-1108A) duty, R M'],
     [/\bB-AUX\.?\s*CW PUMP\b|AUX\.?\s*COOLING WATER PUMP\s*[-(]?\s*B\b|\bACWP\s*-?B\b/, 0, 1, 'ACWP-B (P-1108B) spare on standby, R A'],
-    [/\bMWP\s*[AC]\b/, 1, 0, 'MWP-A / C running (NO-SOURCE: the duty of the make-up pumps)'],
+    [/\bMWP\s*[AC]\b/, 1, 0, 'MWP-A / C running (TEAM LINE-UP: identical pumps; two give the make-up header of the cooling model)'],
     [/\bMWP\s*B\b/, 0, 0, 'MWP-B stopped, R M'],
     [/NOT\s+EMERGENCY\s+STOP/, 1, 0, 'local emergency stop released (N.C. contact), DITL-21A row 18'],
     /* 3.2.3-beta.265 (SOHEE, Jennie): the coolers stand in their AUTO SEQUENCE (DITL-21B row 2 AUTO SELECTED, DITL-21C row 8 AUTO SEQUENCE MODE):
@@ -58,9 +58,9 @@
     [/AIR PREHEATER|\bAPH\b/, 1, 0, 'APH MAIN DRIVE MOTOR running'],
     [/LIMESTONE FEEDER|ROTO FEEDER/, 1, 0, 'L-1311 ROTO FEEDER running'],
     /* 3.2.0-beta.68 (INSTRUMENT & PLANT AIR HMI): air in service at load (IA set pressure 0.700 MPa, unit.js AN_AIR_SP); compressor A
-       and dryer A in service, B and C standby (NO-SOURCE: the duty count of the compressors and dryers) */
-    [/(INSTRUMENT|PLANT) AIR COMPRESSOR\s*-?\s*A\b/, 1, 0, 'compressor A running (NO-SOURCE: duty)'],
-    [/(INSTRUMENT|PLANT) AIR DRYER\s*-?\s*A\b/, 1, 0, 'dryer A running (NO-SOURCE: duty)'],
+       and dryer A in service, B and C standby (TEAM LINE-UP 2026-12-18: identical units, one meets the use of the air model) */
+    [/(INSTRUMENT|PLANT) AIR COMPRESSOR\s*-?\s*A\b/, 1, 0, 'compressor A running (TEAM LINE-UP)'],
+    [/(INSTRUMENT|PLANT) AIR DRYER\s*-?\s*A\b/, 1, 0, 'dryer A running (TEAM LINE-UP)'],
     [/IGNITER/, 0, 0, 'oil burners out of service at load (the fuel at load is coal, FHI Fig 13 solid fuel), no igniter'],
     [/\bBURNER\s*[A-D]\b|ALL BURNER|ANY BURNER/, 0, 0, 'oil burners out of service at load (the fuel at load is coal, FHI Fig 13 solid fuel)']
   ];
@@ -89,7 +89,7 @@
     [/EXTRACTION STM NO\.?\s*\d\s*SHUT-?OFF/, 1, 'unit on load, the heaters are in service (HB case 1: extraction steam open)'],
     [/MAIN STM TO AUX|AUX STEAM HEADER|GLAND/, 1, 'unit on load: steam to the auxiliary and gland headers'],
     [/BYPASS.*(VALVE|VLV)/, 0, 'HP / LP bypass shut on load (HB case 1)'],
-    [/POLISHER.*(INLET|OUTLET).*MOV/, 0, 'MVCD1007 / MVCD1008 shut: condensate polisher bypassed (FCVCD1121 open) (NO-SOURCE: polisher in or out at load)'],
+    [/POLISHER.*(INLET|OUTLET).*MOV/, 0, 'MVCD1007 / MVCD1008 shut: condensate polisher bypassed (FCVCD1121 open) (TEAM LINE-UP: the start state has clean condensate; the polisher is put in when the chemistry needs it)'],
     [/MAKE-UP WTR TO COND.*SHUT-?OFF/, 0, 'MVMU1001 make-up to condenser shut (HB case 1 make-up 0)']
   ];
   /* analog inputs of the DITL comparators at full load (transmitter tag in the row text -> design value). A linked row reads its

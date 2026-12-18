@@ -1643,7 +1643,7 @@
     return on ? t : 'cleared: ' + t + (id === 'aph.plug' ? ' (washed)' : id === 'aph.leak' ? ' (seals set)' : id === 'cd.air' ? ' (sealed)' : id === 'grid.lo' ? ' (grid back to 60 Hz)' : id === 'gen.86t' ? ' (transformer protection reset: reset 86T and 86G on the panel)' : id === 'gen.52g' ? ' (52G can be closed again: synchronize)' : /^tb\.thr/.test(id) ? ' (thrust pads replaced)' : ' (tube repaired)');
   };
   /* 3.2.4-beta.13 (JENNIE, priority list item: coal quality): wet coal, a trainer fault (unit.js anCoalWet: the coal moisture 33.96 % of the
-     performance coal, FHI P2S7 Tab 2, rises to 40 %, NO-SOURCE trainer setting: rain on the coal yard). No DITL contact: the DCS has no
+     performance coal, FHI P2S7 Tab 2, rises to 40 %, TRAINER SETTING: rain on the coal yard). No DITL contact: the DCS has no
      coal analyser; the operator sees more coal per MW (FIC-CM), the O2 and the bed temperature */
   /* Jennie live shutdown 2026-11-19 (F-au): the IRP bypass of an MFT input, a field action of the I&C (a jumper on the interlock relay
      panel), not a DCS control: DITL-03A rows 2 ~ 19 come from the IRP / ARP and have no bypass push button on any drawing. PR-OPE-5003

@@ -12,7 +12,7 @@
      MIT-GEN;
    - power = GCP-AI1001 / 1002; kV, kA, Hz, MVar, power factor, field, energy, cooling air, stator coil = the generator
      model; bearings No. 3 / No. 4 = the turbine oil model.
-   NO-SOURCE in the app (as on page 17): generator lockout 86G-A / 86G-B, water and oil leakage. The three phase voltages and
+   NOT SHOWN (no signal) in the app (as on page 17): generator lockout 86G-A / 86G-B, water and oil leakage. The three phase voltages and
    currents of page 17 are one value each (the model has one). The page has no push button: the generator is synchronized
    by the turbine control system (Turbine start page).
    Shapes of the switchgear and the transformers are a picture only (no outline drawing in document-references); their

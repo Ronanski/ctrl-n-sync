@@ -100,8 +100,8 @@ const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, hA: 120, mF: 138e3, mB: 642e
    - wall heat through the refractory of the lower furnace: 25 mm refractory over the tubes (13-thermal-masses), k 1.5 W/m K
      (textbook castable) = 60 W/m2 K, in series with a dense bed film 300 W/m2 K (textbook) = 50 W/m2 K, over the lower walls 46.38 m
      perimeter x 7.75 m = 359 m2 (T2, P2S4) = 18 kW/K.
-   - upper furnace, gas alone: the gas leaves the bed at Tb and gives heat to the bare upper walls with uag = 27 W/m2 K (textbook gas
-     radiation about 17 + convection about 10, NO-SOURCE) x 1,199 m2 (upper walls 46.38 x 25.85 m) = 32 kW/K; the gas cools
+   - upper furnace, gas alone: the gas leaves the bed at Tb and gives heat to the bare upper walls (1,199 m2, 46.38 x 25.85 m) with
+     uag = WSGG gas radiation + convection 10 W/m2 K (anBbUag, AN_BB; was 27 W/m2 K fixed = 32 kW/K, NO-SOURCE); the gas cools
      exponentially along the walls: q = gas x cp x (Tb - water) x (1 - e^(-uag / (gas x cp))). The circulating solids hold the gas at
      the bed temperature in the share phi (capped 1).
    Steady check at the anchor (coal 87.5 T/H, air 593 T/H, hot air about 285 C, drum 145 kg/cm2): bed about 820 C, steam about
@@ -184,8 +184,8 @@ const AN_BB = {
      no longer the fixed 32 kW/K (was NO-SOURCE). Radiation: WSGG emissivity of the CO2 + H2O gas (hx.js anHxEps, the same model as the
      backpass) at the beam length 3.6 V / A of the upper furnace (T2: 15.507 x 7.684 m grate, 25.85 m upper walls) = 7.7 m, gray wall
      factor (1 + 0.8) / 2 = 0.9 (Hottel, oxidised steel 0.8, textbook), area 46.38 x 25.85 = 1,199 m2 (T2), convection 10 W/m2 K
-     (textbook). At bed 830 C, drum 322 C: eps 0.51, h 70 + 10 W/m2 K = 96 kW/K. uag stays the fallback for a cold gas */
-  uag: 32 /* kW/K, fallback below 200 C gas */,
+     (textbook). At bed 830 C, drum 322 C: eps 0.51, h 70 + 10 W/m2 K = 96 kW/K. Phase 14 (YUI 2026-12-18): the cold gas too (was the fixed
+     uag 32 kW/K below 200 C, from the 27 W/m2 K of the head): anBbUag below */
   aUp: 1199 /* m2, upper furnace walls (T2) */,
   lUp: 7.7 /* m, beam length 3.6 V / A */,
   fwUp: 0.9 /* gray wall factor */,
@@ -288,9 +288,16 @@ function anBedH(T) {
 /* gas radiation (WSGG) + convection of the upper furnace gas at tg to the walls at tw, kW/K (AN_BB above) */
 function anBbUag(tg, tw) {
   const B = AN_BB;
-  if (!(tg > 200) || !(tg - tw > 1) || typeof anHxEps !== 'function') return B.uag;
   const K1 = tg + 273.15, K2 = tw + 273.15;
-  return B.aUp * (B.hcUp + (B.fwUp * anHxEps(tg, B.lUp) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tw));
+  if (!isFinite(K1) || !isFinite(K2)) return B.aUp * B.hcUp;
+  if (tg > 200 && tg - tw > 1 && typeof anHxEps === 'function')
+    return B.aUp * (B.hcUp + (B.fwUp * anHxEps(tg, B.lUp) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tw));
+  /* cold gas (200 C and below: the WSGG at its 200 C value, the lowest temperature this model takes it at) or a gas no hotter than the
+     walls (purge of a hot furnace): the same radiation + convection, the radiation (T1^4 - T2^4) / (T1 - T2) taken as 4 Tm^3 when the
+     two are within 1 C; no gas emissivity function = convection only */
+  const e = typeof anHxEps === 'function' ? anHxEps(Math.max(200, tg), B.lUp) : 0,
+    r = Math.abs(tg - tw) > 1 ? (K1 ** 4 - K2 ** 4) / (tg - tw) : 4 * ((K1 + K2) / 2) ** 3;
+  return B.aUp * (B.hcUp + B.fwUp * e * 5.67e-11 * r);
 }
 /* THE EQUILIBRIUM BED BY SIZE (Phase 11 2026-11-29, phase thread; coordinator: "mass balance per size class -> equilibrium PSD -> J&L
    per class"). Kunii & Levenspiel (Fluidization Engineering 2nd ed., ch. 17) population balance at steady state, 160 log classes
