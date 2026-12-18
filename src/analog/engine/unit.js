@@ -4729,7 +4729,10 @@ function anUnitStep0(dt) {
   /* 1.0.0-beta.370 (JENNIE, Rosé: Warm / Hot saves, EIC-TM PV 151 MW at 0 MW): the generator MW transmitters GCPAI1001 / 1002 at 0 MW are a live
      4 mA signal, written a hair above 0 as the turbine inlet pressure above; exactly 0 made the AVERAGE SELECT of ABC-001C hold the 151 MW of the trip */
   for (const l of U.mw) anUnitWrite(l, Math.max(1e-3, U.MW));
-  anUnitWrite(U.tgt, U.tcsT);
+  /* Phase 14 (YUI 2026-12-18): AI0420 TARGET MW SET POINT FEED BACK = the TCS output TCE970-1 (EHG AO TABLE(1) CH 0, the TARGET LOAD of
+     TCE194 on the sheets); before the program runs, the model target. Before: always the model's own target ramp U.tcsT. (TCE970-2, the
+     MAX TURBINE LOAD UP RATE to STN101 AI0421, has no AI block on a sheet of station 1: the program gives it, no DCS reader yet) */
+  anUnitWrite(U.tgt, tcsHw(U, 'TCE970-1') ?? U.tcsT);
   /* main steam flow: the RAW transmitter, so that the compensation of the drawing (SQRT(LN31(p) x LN32(T) x raw)) gives U.ms: the
      compensated flow is proportional to the raw value at a given pressure and temperature (SQRT block: out = in, in units of
      flow), so raw = U.ms x raw / compensated of the last scan */
