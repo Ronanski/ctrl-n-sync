@@ -2,6 +2,8 @@
 
 The 193 open NO-SOURCE marks of src (tools/check/no-source.cjs on 2026-12-18 after batch 6; the 21 HMI page notes are counted apart as NOT SHOWN), grouped by the document that would give the value, so YUA can read them in one go when the PC is on. Line numbers are of branch claude/project-thread-a5852b commit c9bf9f1 and move with edits: search the quoted text. Groups J, K and M are not document reads.
 
+Update (batch 8, 2026-12-19): the LP heater normal water level was in the project files (D1-037, mei-lph-flash-reads): group C 7 -> 4, open values 166. The seal pot (B, unit.js:1974) has its box elevations in C-0-002 but not the tap heights: still open. Every other group was searched in the project-file reads (tcs-backup, tcs-design-values, KANA / AOI / SUZU / RIN / NANA / MEI / YUI / YUA): they say NOT IN DOCS, so A ~ I need the PC.
+
 Update (batch 7, same day): groups J (line-up), K (trainer settings) and M (definitions) are decided by the team and no longer counted; open values 169. The doc-read groups A ~ I are unchanged.
 
 
@@ -64,13 +66,10 @@ Document(s) to read: Piping isometrics K1AU3-MM-23xx, line list, P&ID line sizes
 - `src/analog/engine/boiler.js:539` : velocity pressure at the damper at the MCR gas qd = 17.5 mmH2O (NO-SOURCE: 20 m/s duct at 0.86 kg/m3; damper and duct size not
 - `src/analog/engine/unit.js:2560` : (the spray only with the feed valve open: TICAS1017); no steam: the line cools to the room (300 s, NO-SOURCE) */
 
-## C. Heater and exchanger data sheets (tube layout, normal water level, plate gap, strainer) (7)
+## C. Heater and exchanger data sheets (tube layout, normal water level, plate gap, strainer) (4)
 
 Document(s) to read: LP heater data sheets (MEI; the normal water level below the shell CL, as K1AU3-D1-0-036 gives for the HP heaters), plate heat exchanger sheet, strainer sheet, FHI heater O&M L15
 
-- `src/analog/engine/fw.js:560` : level        d(level) / dt = (in - out) / (water density x surface), surface = diameter x length x 0.7 (NO-SOURCE: the tube bundle
-- `src/analog/engine/fw.js:562` : NO-SOURCE: 0.7 (the LP heaters; the HP heaters use the shell chord at the level, AN_HD.wl, 2026-11-28). */
-- `src/analog/engine/fw.js:644` : fA: 0.7 /* the LP heaters (MEI): NO-SOURCE, see the head of this block */,
 - `src/analog/engine/fw.js:647` : are not taken off (NO-SOURCE: the tube layout was not read) */
 - `src/analog/engine/unit.js:1380` : stainless -> 0.088 m3 x 7,900 kg/m3 x 0.5 kJ/kg K = 348 kJ/K; gap and plate thickness NO-SOURCE, the usual values of a
 - `src/analog/engine/unit.js:1444` : area   screen open area / pipe area 3 (NO-SOURCE: the usual minimum of a basket / Y strainer), so on the pipe velocity
@@ -262,3 +261,12 @@ Document(s) to read: none
 - `src/analog/engine/model/cooling.js:7` : Every number has its source; the ones with none are NO-SOURCE (docs/versions/v3.2.1/CW_PLANT_MODEL.md lists them).
 - `src/analog/engine/source.js:14` : Numbers marked NO-SOURCE are not in the documents searched (user 2026-11-11: no ASSUMED). */
 - `src/analog/engine/pkg.js:5` : section 4, ESP O&M L19-1. No program backup of a package was opened; a step the documents do not give is NO-SOURCE and not made up.
+
+## Physics check (YUI 2026-12-19, team ask: derive what first principles can)
+
+Each open mark of groups A, B and E was checked against the three physics routes the team named. None can be closed without a number that is not in the repo or the project files:
+
+- **Valve Cv from design flow and dP (group A, 28):** a Cv needs the design flow, the dP across the valve at that flow AND the opening at that point (or the valve size and type for the Crane TP-410 K of a fully open valve, the method of cooling.js 90 / 199 / 614). The open marks lack the size or the type (e.g. MV-AS1391 "6-inch gate" and V-PA0013 6" have no P&ID read of size and type in the repo), or they are stroke times and characteristic curves, which are vendor data, not physics.
+- **Pipe dP from geometry and flow (group B, 21):** Darcy with the Moody f is already used where a line is drawn (plant.js 647, cooling.js 90). The open marks lack the line length, size or elevation (isometrics and the line list are on the PC).
+- **Pump / motor power from flow x head / efficiency (group E, 24):** the shaft power is already rho g Q H / eta from the pump curves where the curve is in the repo (cooling.js SWP / SWBP, fw.js BFWP). The open marks are running temperatures, thermal time constants, low-flow power floors and current limits: they need the machine's thermal mass, its curve below the minimum flow, or a setting, none of which follows from a balance.
+- Done by physics on 2026-12-19: the LP heater water surface (shell chord, D1-037) and the cyclone lining gas film (convection + WSGG radiation, the law of the upper furnace).
