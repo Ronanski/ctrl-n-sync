@@ -2,6 +2,8 @@
 
 The 193 open NO-SOURCE marks of src (tools/check/no-source.cjs on 2026-12-18 after batch 6; the 21 HMI page notes are counted apart as NOT SHOWN), grouped by the document that would give the value, so YUA can read them in one go when the PC is on. Line numbers are of branch claude/project-thread-a5852b commit c9bf9f1 and move with edits: search the quoted text. Groups J, K and M are not document reads.
 
+Update (batch 7, same day): groups J (line-up), K (trainer settings) and M (definitions) are decided by the team and no longer counted; open values 169. The doc-read groups A ~ I are unchanged.
+
 
 ## A. Valve data sheets and MOV / actuator sheets (Cv, characteristic curve, stroke time, limit switches) (28)
 
