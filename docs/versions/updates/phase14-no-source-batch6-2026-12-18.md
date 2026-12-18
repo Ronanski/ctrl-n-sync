@@ -6,3 +6,7 @@
 - plant.js: ang lumang tala na "walang source ang hotwell area" ay luma na: 61.9 m3 (condenser O&M P1 Sect 1 p8) / 0.9 m (HHL sa ibabaw ng ilalim, K2MC3A-100) = 68.8 m2, nasa AN_CYC.kgmm.hw na.
 
 Sinubok: phase12-trips mft --plant, bago at pagkatapos: parehong ALL PASS (furnace pressure -115 .. -78 mmH2O, fans tuloy sa post purge, walang NaN). Mula sa 150 MW start ng test. Static checks PASS.
+
+## HMI notes, hiwalay na bilang (team 2026-12-18)
+
+Ang 21 tala sa HMI page files (src/ui) na nagsasabing "hindi ipinapakita ng page ang signal / drawing na ito" ay hindi value (audit 3 #5: "UI note, not a value"). Ang marka nila ay "NOT SHOWN (no signal)" / "NOT SHOWN (no drawing)" na, at binibilang ng `tools/check/no-source.cjs` sa sariling bilang: "HMI notes NOT SHOWN (not values) 21". Values na walang source: 215 -> 194 (walang binago sa model; ang 21 ay nasa hiwalay na bilang, hindi nawala).

@@ -15,7 +15,7 @@
      Sect 3 Fig. 1 (reheater in the front pass, inlet header R-2 below, outlet header R-7 on top, steam upward), the names of the
      banks = I/O list TT-FG1100 ~ 1113 and the app page Air & flue gas. Dampers TCV-FG1116A-D / 1117A-D: four each (their tags).
    - Turbine: K1AU3-PD-011 / -012 name the two casings HP TURBINE and ILP TURBINE on one shaft. The NUMBER of blade rows, the
-     shape of the casings, the condenser inside and the foundation are a picture only (NO-SOURCE: no turbine section drawing in
+     shape of the casings, the condenser inside and the foundation are a picture only (NOT SHOWN (no drawing): no turbine section drawing in
      document-references). They show what kind of machine it is, not its dimensions. */
 (function () {
   const n = x => String(Math.round(x * 10) / 10);

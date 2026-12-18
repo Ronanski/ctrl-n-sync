@@ -4,6 +4,9 @@
    RATCHET: it fails when a file has MORE open marks than its baseline (tools/check/no-source-baseline.json) or a new file has any. The
    baseline only goes down: a part that finds the source (design data, or a physics derivation written beside the value) removes the
    mark and runs --update.
+   HMI notes (team 2026-12-18, audit 3 #5 "UI note, not a value"): a page comment that names a signal or drawing the page does not show
+   is marked "NOT SHOWN (no signal)" / "NOT SHOWN (no drawing)" in src/ui, not NO-SOURCE; they are counted on their own line below so
+   the total stays visible (values + HMI notes).
    Usage: node tools/check/no-source.cjs [--update] [--list] */
 const fs = require('fs'),
   path = require('path');
@@ -19,11 +22,13 @@ const MARK = /NO-SOURCE/,
 const files = walk('src').filter(f => /\.(c?js)$/.test(f)).sort();
 const cnt = {},
   hits = {};
-let hist = 0;
+let hist = 0,
+  ui = 0;
 for (const f of files)
   fs.readFileSync(path.join(root, f), 'utf8')
     .split('\n')
     .forEach((l, i) => {
+      if (/NOT SHOWN \(no (signal|drawing)\)/.test(l) && f.startsWith('src' + path.sep + 'ui')) ui++;
       if (!MARK.test(l)) return;
       if (PAST.test(l) && l.split('NO-SOURCE').length === 2) return void hist++;
       (hits[f] = hits[f] || []).push(i + 1);
@@ -47,6 +52,6 @@ if (process.argv.includes('--update')) {
 const over = Object.keys(cnt).filter(f => cnt[f] > (base[f] || 0));
 for (const f of over) console.log('FAIL ' + f + ': ' + cnt[f] + ' open NO-SOURCE marks, baseline ' + (base[f] || 0) + ' (lines ' + hits[f].join(',') + ')');
 console.log(
-  (over.length ? 'FAIL' : 'PASS') + ' no-source: ' + total + ' open NO-SOURCE marks in ' + Object.keys(cnt).length + ' files (baseline ' + btotal + '); history lines not counted ' + hist
+  (over.length ? 'FAIL' : 'PASS') + ' no-source: ' + total + ' open NO-SOURCE marks in ' + Object.keys(cnt).length + ' files (baseline ' + btotal + '); history lines not counted ' + hist + '; HMI notes NOT SHOWN (not values) ' + ui
 );
 process.exit(over.length ? 1 : 0);

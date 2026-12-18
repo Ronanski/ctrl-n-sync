@@ -17,7 +17,7 @@
      check list of page 13): the running step is lit and shows its live value; step 9 shut-down = tcs.st9;
    - push buttons SHUT-DOWN, HOLD OFF, TURBINE TRIP, TURBINE RESET = the same presses (RUN mode only);
    - TRIPPED / RESET and the first out = tcs-trip.js; the 23 trip inputs of TA-9, red = the one that came first.
-   NO-SOURCE in the app, as on page 13 (not shown): disconnecting switch, differential expansion, rotor position, thermal
+   NOT SHOWN (no signal) in the app, as on page 13 (not shown): disconnecting switch, differential expansion, rotor position, thermal
    stress. The warming limits of PR-OPE-5002 that page 13 lists as text are in the procedure, not on this page. */
 (function () {
   const { V, E, L, C, page } = HX;

@@ -7,7 +7,7 @@
    ON / OFF = DITL-89 input 15 / DITL-03H input 18; earth / disconnect switch, remote, ready to synchronize, generator trip = digital
    inputs of the I/O list (MIG-52G1-3 ~ 6, MIL-52G1, RY-52G, RY-52L, MIT-GEN); generator MW = GCP-AI1001 / 1002; bearings No. 3 / 4 =
    the turbine oil model (tcs.js tcsOil, ASSUMED there). generator kV / Hz / MVar / power factor / kA / field / energy and the field breaker = the generator model
-   (unit.js anGenEl: data sheet GAE-2013-0136 R2 + snapshot 37.PNG). NO-SOURCE: the TCS-only values, cooling air, stator coil, 86G-A / B,
+   (unit.js anGenEl: data sheet GAE-2013-0136 R2 + snapshot 37.PNG). NOT SHOWN (no signal): the TCS-only values, cooling air, stator coil, 86G-A / B,
    leakage. */
 (function () {
   if (!window.LS_MOCK) return;

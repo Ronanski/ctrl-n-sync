@@ -9,7 +9,7 @@
                     "SHEET|ADDRESS" = that address of the sheet (page 00: ABC-001C|SI0230 = the compensated main steam flow);
    - [data-do="DITL-xx|row|on text|off text|run|alarm"] a DITL output row (DUI.outVal): its text and colour;
    - def.udi[TAG]   a [data-di] input that no sheet reads: the value of the plant model UNIT.key (3.2.3 sampling alarms);
-   - [data-ns]      NO-SOURCE in the app (no signal and no plant model): '-----' grey, never a snapshot number;
+   - [data-ns]      NOT SHOWN (no signal) in the app (no signal and no plant model): '-----' grey, never a snapshot number;
    - [data-ynr / data-ynt=ID] the permissive Y / N square (LS_FPOP.yn: Y red = complete, N green = not);
    - [data-hit=ID]  click = the CONTROL faceplate (fp-pop.js), [data-yn=ID] click = PERMISSIVE · TREND · MONITOR;
    - <g><title>V-xx... the field valves of the plant model: the FIELD faceplate of fp-pop.js (its own document click handler);
@@ -131,7 +131,7 @@
         qa = s => pg.querySelectorAll(s);
       const M = def.mach || {};
       const info = tag => call(() => window.lsInfo && window.lsInfo(tag));
-      /* NO-SOURCE */
+      /* NOT SHOWN (no signal) */
       qa('[data-ns]').forEach(e => (setTx(e, '-----'), setAt(e, 'fill', C.none)));
       /* values: the logic first, the plant model when no logic sheet has the transmitter */
       const LOG = {},

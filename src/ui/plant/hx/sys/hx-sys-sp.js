@@ -8,7 +8,7 @@
    I.012A), agitator MIR-Z1101A (I.012C), tank level switches LSH / LSL / LSLL-CH1101 / 1103 / 1105 (I.0130 ~ I.0138): each hooked by its
    tag (click = its I/O list line). No ABC / DITL sheet reads them: the plant model gives them (3.2.3 SOHEE, unit.js AN_CHEM). The
    dosing pumps and the agitator are field equipment (no DCS command in the I/O list): click = the FIELD faceplate. Still '-----'
-   (NO-SOURCE): make-up conductivity / silica, saturated steam conductivity, the silica analyzers, the tank level switches. */
+   (NOT SHOWN (no signal)): make-up conductivity / silica, saturated steam conductivity, the silica analyzers, the tank level switches. */
 (function () {
   if (!window.LS_MOCK) return;
   const W =

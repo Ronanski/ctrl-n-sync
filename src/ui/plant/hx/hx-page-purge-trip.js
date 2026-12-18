@@ -16,7 +16,7 @@
    coal bunker and feeder stand for A / B / C, one burner for A / B / C / D, one blower for A / B, one cyclone for A / B; the
    air heater, the precipitator and the limestone feed are not drawn.
    beta.556 (HMI gap list 2026-11-25): the interlock relay panel with its signals from and to the DCS, read from DITL-03A ~ 03H, 02, 40, 42.
-   NO-SOURCE in the app (as on page 10): the purge time (the 300 s on-delay of DITL-02 has no readout).
+   NOT SHOWN (no signal) in the app (as on page 10): the purge time (the 300 s on-delay of DITL-02 has no readout).
    The furnace purge start push button is pressed on its drawing (DITL-02, M.0500), as on page 10. */
 (function () {
   const { V, D, E, M, C, L, page } = HX;
