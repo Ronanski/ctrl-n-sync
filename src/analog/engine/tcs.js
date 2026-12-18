@@ -1475,6 +1475,7 @@ function tcsVtSide(U, s, gv) {
 /* the CV lift of a side (the T/G Modbus CV position, 0 ~ 1.05): the TCS position demand FG 003 / 036 of its flow demand (turbine.js tbCvLift) */
 function tcsVtCv(U, s) {
   const vt = U.tb && U.tb.vt;
+  if (vt && Number.isFinite(vt['l' + s])) return vt['l' + s];
   return tbCvLift(U, s, Math.max(0, (+U.gv || 0) - (vt ? vt['d' + s] : 0)));
 }
 /* the MSV opening of a side as the test leaves it, 0 ~ 1 (the trip oil position tcsVp of tcs-trip.js multiplies it) */
@@ -1486,12 +1487,25 @@ function tcsVtMsv(U, s) {
    with CRT AVAILABLE) -> PTEST -> TCE210 / TCE211 VALVE CONTROL MT1 A003 TEST: the MSV(A) / (B) POSITION DEMAND strokes at the partial test
    speed 0.56 %/s (SG A030 / A033) until MSV(A) POSITION CPL C012 85 % (the position fed back from the valve), then back. The valve follows
    that demand while the sheet test runs (D.TEST); null = no sheet test */
-const TCS_VT_SH = { A: ['TCE210:mt003.DEMAND', 'TCE210:mt003.D.TEST', 'TCE220.vtA'], B: ['TCE211:mt003.DEMAND', 'TCE211:mt003.D.TEST', 'TCE220.vtB'] };
+/* 2026-12-18 (2): the MSV FULL CLOSE TEST (TCE220 FULL TEST: the CV of the side to full close at 0.56 %/s, then its MSV) and the CV PARTIAL
+   TEST (TCE222 PARTIAL TEST) run on the sheets too: the CV of the side follows its own position demand TCE212 MT 004 (A) / MT 012 (B) while
+   that demand is in test (D.TEST) and until it meets the lift of the common CV demand again (vt.lA / lB, at the servo rate U.vRate) */
+const TCS_VT_SH = {
+  A: ['TCE210:mt003.DEMAND', 'TCE210:mt003.D.TEST', 'TCE220.vtA', 'TCE212:mt004.DEMAND', 'TCE212:mt004.D.TEST', 'TCE222.vtA'],
+  B: ['TCE211:mt003.DEMAND', 'TCE211:mt003.D.TEST', 'TCE220.vtB', 'TCE212:mt012.DEMAND', 'TCE212:mt012.D.TEST', 'TCE222.vtB']
+};
 function tcsVtSh(s) {
   if (typeof tcsShNet !== 'function') return null;
-  const d = +tcsShNet(TCS_VT_SH[s][0]),
-    t = +tcsShNet(TCS_VT_SH[s][1]);
-  return isFinite(d) ? { pos: Math.max(0, Math.min(1, d / 100)), test: t > 0.5 } : null;
+  const [d, t, cd, ct] = [0, 1, 3, 4].map(k => +tcsShNet(TCS_VT_SH[s][k]));
+  return isFinite(d) && isFinite(cd)
+    ? { pos: Math.max(0, Math.min(1, d / 100)), test: t > 0.5, cv: Math.max(0, Math.min(1.05, cd / 100)), cvTest: ct > 0.5 }
+    : null;
+}
+/* the CV lift of a side: the sheet test lift (vt.lA / lB) while it holds, else the lift of the common demand (tcsVtSide); capped by its MSV */
+function tcsCvLift(U, s, gv) {
+  const vt = U.tb && U.tb.vt,
+    l = vt && vt['l' + s];
+  return Number.isFinite(l) ? Math.min(l, tbCvLift(U, s, 1.4 * vt['m' + s])) : tbCvLift(U, s, tcsVtSide(U, s, gv));
 }
 function tcsVtLog(t) {
   try {
@@ -1511,7 +1525,10 @@ function tcsVtPerm(U, v, op) {
   if (vt.sel === v) return TCS_VT_ON[v] + ' test is already on';
   if (vt.dA || vt.dB || vt.mA < 1 || vt.mB < 1 || vt.iA < 1 || vt.iB < 1 || vt.rA < 1 || vt.rB < 1) return 'a valve is still closed: press its FULL OPEN first';
   if (v.startsWith('crv')) return vt['r' + o] < 0.98 ? 'RSV(' + o + ') is not full open' : op === 'close' ? '' : 'the CRV test has one PB (TEST)';
-  if (((v.startsWith('msv') && op === 'close') || v.startsWith('cv')) && !vt.lo) return 'GENERATOR LOAD is over 75 MW';
+  /* the MSV tests and the CV PARTIAL TEST are on the sheets: their load permissives are the sheets' own (TCE220 A004 = CPL C003 76 / 75 MW:
+     MSV FULL TEST at <= 75 MW; TCE220 NOT011 of CPL C010: MSV PARTIAL; TCE222 A003 = NOT008 of CPL C007 76 / 75 MW: the CV PARTIAL TEST
+     only ABOVE 76 MW, 331DM09784 page 149; the model before read it as <= 75 MW). A test the sheet does not take ends in tcsVtStep */
+  if (v.startsWith('cv') && op === 'close' && !vt.lo) return 'GENERATOR LOAD is over 75 MW';
   if (v.startsWith('msv') && op === 'partial' && vt['m' + o] < 1) return 'MSV(' + o + ') is not full open';
   return '';
 }
@@ -1523,7 +1540,7 @@ function tcsVtCmd(U, arg) {
     vt = tcsVt(U);
   if (!TCS_VT_ON[v]) return 'Unknown valve: ' + v;
   if (vt.ph === 'sheet' && vt.sel === v && (op === 'open' || op === 'cancel')) {
-    tcsShCrt0(U, TCS_VT_SH[v.slice(-1)][2], 'CANCEL');
+    tcsShCrt0(U, TCS_VT_SH[v.slice(-1)][v.startsWith('cv') ? 5 : 2], 'CANCEL');
     tcsVtLog(TCS_VT_ON[v] + ' TEST CANCEL');
     return '';
   }
@@ -1539,11 +1556,12 @@ function tcsVtCmd(U, arg) {
   if (op !== 'partial' && op !== 'close') return 'Unknown test: ' + op;
   const r = tcsVtPerm(U, v, op);
   if (r) return r;
-  if (v.startsWith('msv') && op === 'partial' && tcsVtSh(v.slice(-1))) {
-    /* the CRT of the TCS: PARTIAL TEST with CRT AVAILABLE (LME252 PB) */
-    tcsShCrt0(U, TCS_VT_SH[v.slice(-1)][2], 'PARTIAL TEST');
-    Object.assign(vt, { sel: v, op, t: 0, cv0: null, ph: 'sheet' });
-    tcsVtLog(TCS_VT_ON[v] + ' PARTIAL CLOSE TEST start');
+  if (!v.startsWith('crv') && !(v.startsWith('cv') && op === 'close') && tcsVtSh(v.slice(-1))) {
+    /* the CRT of the TCS with CRT AVAILABLE: MSV PARTIAL / FULL TEST (TCE220 LME252), CV PARTIAL TEST (TCE222 LME253) */
+    const sh = TCS_VT_SH[v.slice(-1)];
+    tcsShCrt0(U, v.startsWith('cv') ? sh[5] : sh[2], op === 'partial' ? 'PARTIAL TEST' : 'FULL TEST');
+    Object.assign(vt, { sel: v, op, t: 0, cv0: null, ph: 'sheet', go: false });
+    tcsVtLog(TCS_VT_ON[v] + (op === 'partial' ? ' PARTIAL CLOSE TEST' : ' FULL CLOSE TEST') + ' start');
     return '';
   }
   Object.assign(vt, { sel: v, op, t: 0, cv0: null, ph: v.startsWith('crv') ? 'icv' : v.startsWith('msv') && op === 'partial' ? 'msv' : 'cv' });
@@ -1567,7 +1585,7 @@ function tcsVtStep(U, dt) {
   if (tb.st !== 'load' || tcsOilState(U).trip) {
     if (vt.sel || vt.dA || vt.dB || vt.mA < 1 || vt.mB < 1 || vt.iA < 1 || vt.iB < 1 || vt.rA < 1 || vt.rB < 1) {
       if (vt.sel) tcsVtLog(TCS_VT_ON[vt.sel] + ' test ended by the turbine trip / 52G open');
-      Object.assign(vt, { sel: null, op: null, ph: null, t: 0, mA: 1, mB: 1, dA: 0, dB: 0, cv0: null, iA: 1, iB: 1, rA: 1, rB: 1 });
+      Object.assign(vt, { sel: null, op: null, ph: null, t: 0, mA: 1, mB: 1, dA: 0, dB: 0, lA: NaN, lB: NaN, cv0: null, iA: 1, iB: 1, rA: 1, rB: 1 });
     }
     return;
   }
@@ -1583,11 +1601,22 @@ function tcsVtStep(U, dt) {
   vt.t += dt;
   if (vt.ph === 'sheet') {
     /* the valve follows the sheet demand (TCE210 / TCE211); the test is over when the sheet test is off and the MSV is full open again */
-    const sh = tcsVtSh(s);
-    if (!sh) Object.assign(vt, { ph: 'reopen', t: 0 });
+    const sh = tcsVtSh(s),
+      l = 'l' + s;
+    if (!sh) Object.assign(vt, { ph: 'reopen', t: 0, [l]: NaN });
     else {
       vt[m] = sh.pos;
-      if (!sh.test && vt.t > 2 && sh.pos >= 1) {
+      if (sh.cvTest || Number.isFinite(vt[l])) {
+        const l0 = Number.isFinite(vt[l]) ? vt[l] : tbCvLift(U, s, tcsVtSide(U, s)),
+          r = (U.vRate || 0.1) * dt;
+        vt[l] = l0 + Math.max(-r, Math.min(r, sh.cv - l0));
+        if (!sh.cvTest && Math.abs(vt[l] - tbCvLift(U, s, tcsVtSide(U, s))) < 0.002) vt[l] = NaN;
+      }
+      if (sh.test || sh.cvTest) vt.go = true;
+      if (!vt.go && vt.t > 10) {
+        tcsVtLog(TCS_VT_ON[v] + ' test not taken by the TCS (' + (v.startsWith('cv') ? 'TCE222' : 'TCE220') + ' permissive)');
+        Object.assign(vt, { sel: null, op: null, ph: null, t: 0, cv0: null });
+      } else if (vt.go && !sh.test && !sh.cvTest && !Number.isFinite(vt[l]) && sh.pos >= 1) {
         tcsVtLog(TCS_VT_ON[v] + ' full open, test complete');
         Object.assign(vt, { sel: null, op: null, ph: null, t: 0, cv0: null });
       }

@@ -99,14 +99,24 @@ const fresh = async () => {
     ok(pk < 3600 * 1.105 && !(U.tc && U.tc.trip), 'peak ' + ((100 * pk) / 3600).toFixed(1) + ' %, under the overspeed trip 110.5 % (IBD TA-15 2/3), no trip');
   }
   /* 5. valve tests at 150 MW (tcs.js TCE220 / 222 / 224 / 226): the MSV(A) partial stroke to 85 % takes no MW (the MSV area at full stroke =
-     the CV group at 140 %, 0.85 x 1.4 > the CV lift 0.95) and comes back full open; a CV partial test is refused above 75 MW (CPL C007 HL 78);
+     the CV group at 140 %, 0.85 x 1.4 > the CV lift 0.95) and comes back full open; the CV(A) partial test (sheets, above 76 MW) closes CV(A) 10 % and back;
      the CRV(A) test shuts ICV(A) then RSV(A) and reopens them, the other side passes the IP steam (one side shut = 94 % flow, TCS_VT_K) */
   {
     const E = await fresh(),
       U = E.AN.unit,
       mw0 = U.MW,
       vt = () => U.tb.vt || {};
-    ok(E.AN.turbine('vtest', { v: 'cvA', op: 'partial' }) !== '', 'CV(A) partial test refused at ' + mw0.toFixed(0) + ' MW (only <= 75 MW)');
+    /* 2026-12-18: the CV PARTIAL TEST runs on the sheets; its load permissive is TCE222 A003 = NOT008 of CPL C007 76 / 75 MW (331DM09784
+       page 149): only ABOVE 76 MW (the old model refused it above 75 MW, a misread). CV(A) closes 10 % of its lift and comes back */
+    ok(E.AN.turbine('vtest', { v: 'cvA', op: 'partial' }) === '', 'CV(A) partial test accepted at ' + mw0.toFixed(0) + ' MW (TCE222: above 76 MW)');
+    let lc = 9, lo0 = 1e9;
+    for (let i = 1; i <= 2 * 200 && vt().sel; i++) {
+      E.step(1);
+      lo0 = Math.min(lo0, U.MW);
+      if (Number.isFinite(vt().lA)) lc = Math.min(lc, vt().lA);
+    }
+    ok(!vt().sel && !(U.tc && U.tc.trip) && lc < 0.7 && lc > 0.55, 'CV(A) partial test done: CV(A) lift lowest ' + (100 * lc).toFixed(1) + ' %, no trip');
+    ok(lo0 > mw0 - 1.5, 'MW held during the CV test: lowest ' + lo0.toFixed(1) + ' MW from ' + mw0.toFixed(1));
     ok(E.AN.turbine('vtest', { v: 'msvA', op: 'partial' }) === '', 'MSV(A) partial test accepted at 150 MW');
     let lo = 1e9, mMin = 1;
     for (let i = 1; i <= 2 * 420 && vt().sel; i++) {

@@ -5132,11 +5132,11 @@ function anLmH(tc) {
   return ((F(T) - F(273.15)) * 4.184) / 100.087;
 }
 
-/* the CV effective area (tbCvAs, TCE500 FG A011) at the TCS lifts of each side (tbCvLift, tcsVtSide: the valve test) x the main steam stop
+/* the CV effective area (tbCvAs, TCE500 FG A011) at the TCS lifts of each side (tcs.js tcsCvLift: tbCvLift of the common demand, or the sheet valve test) x the main steam stop
    MOV share (U.msG) x the stop valve opening of the trip oil (tcsVp): the area the steam flow solves on (tbMsFlow) */
 function anTbAv(U, g) {
   const vpS = U.tc || U.tco ? tcsVp(U, U.tc || U.tco) : 1;
-  return tbCvAs(tbCvLift(U, 'A', tcsVtSide(U, 'A', g)), tbCvLift(U, 'B', tcsVtSide(U, 'B', g))) * (U.msG == null ? 1 : U.msG) * vpS;
+  return tbCvAs(tcsCvLift(U, 'A', g), tcsCvLift(U, 'B', g)) * (U.msG == null ? 1 : U.msG) * vpS;
 }
 /* Phase 14 (YUI 2026-12-18): the valve loop between the scans of the EHG sheets (tcs-sheets.js tcsShSlow, 30 ms): the servo moves for t s
    (turbine.js tbServo, tb.cv) and the first stage pressure PT-ST1001 (U.pist, in line with the steam flow as at the step, line 'U.pist') follows
