@@ -32,6 +32,6 @@
   {"key": "PA", "row": "Total air", "label": "PA T/H", "t": [245, 236, 354], "tol": 3, "kind": "p", "src": "FHI Fig 12"},
   {"key": "SA", "row": "Total air", "label": "SA T/H", "t": [96, 111, 218], "tol": 3, "kind": "p", "src": "FHI Fig 12"},
   {"key": "O2", "row": "O2, %", "label": "O2 %", "t": [12.7, 3.6, 3.6], "tol": 0.5, "kind": "a", "src": "FHI Fig 7; 45 MW kinuwenta at logic air 446 T/H"},
-  {"key": "eff", "row": "Boiler efficiency", "label": "Boiler efficiency LHV %", "t": [88.5, 91, 90.9], "tol": 1, "kind": "a", "src": "FHI Tab 3; 45 / 90 MW kinuwenta"}
+  {"key": "eff", "row": "Boiler efficiency", "label": "Boiler efficiency LHV %", "t": [89.0, 91, 90.9], "tol": 1, "kind": "a", "src": "FHI Tab 3; 45 / 90 MW kinuwenta; 45 MW 2026-12-18 tools/accept/derive/eff-partload.py: loss method from Tab 3 (stack 5.76 %, other 3.34 % at MCR), DCS air 446 and APH gas out 107 C, DCS limestone 2.95 T/H (rule 6): 88.8 ~ 89.3, middle 89.0 (was 88.5, its file lost); judged on the steady efficiency (part1.cjs win: steam / (fuel + stored heat released))"}
  ]
 }

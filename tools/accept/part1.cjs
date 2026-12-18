@@ -187,6 +187,15 @@ const judge = (v, tg, tol, kind) => {
         o[k] = v.length ? { m: v.reduce((a, b) => a + b, 0) / v.length, lo: Math.min(...v), hi: Math.max(...v) } : { m: NaN, lo: NaN, hi: NaN };
       }
       o.trip = S.some(x => x.trip);
+      /* YUI 2026-12-18: the efficiency of a steady plant. After a load step the lining and metal keep giving back stored heat for hours
+         (cfb.js AN_SP: lining back 8.4 h), which reaches the steam as if it were fuel: at 45 MW after a 3 h settle the stored heat
+         (anStoredE, the sweep judge's ramp term) still falls 1.76 MW. The judged efficiency = steam / (fuel + the stored heat released
+         over the window); the raw ratio stays as effRaw */
+      const n = S.length, rel = n > 1 && isFinite(S[0].sE) && isFinite(S[n - 1].sE) ? -(S[n - 1].sE - S[0].sE) / ((n - 1) * 60) / 1000 : 0 /* MW */;
+      const fuelMW = isFinite(o.coal.m) ? o.coal.m * 3662 * 4.1868 / 3600 : NaN;
+      o.effRaw = o.eff;
+      if (isFinite(fuelMW) && fuelMW > 0 && isFinite(rel)) o.eff = { m: (o.eff.m * fuelMW) / (fuelMW + rel), lo: (o.eff.lo * fuelMW) / (fuelMW + rel), hi: (o.eff.hi * fuelMW) / (fuelMW + rel) };
+      o.relMW = { m: rel, lo: rel, hi: rel };
       return o;
     };
     await page.evaluate(() => {
