@@ -1466,8 +1466,8 @@ function tcsVt(U) {
   return tb.vt;
 }
 /* the flow area of one side: the smaller of its CV group lift and its MSV opening (MSV full open = the CV area at 140 % lift) */
-function tcsVtSide(U, s) {
-  const g = +U.gv || 0,
+function tcsVtSide(U, s, gv) {
+  const g = isFinite(gv) ? gv : +U.gv || 0 /* gv: the servo between two steps (unit.js anTbSub) */,
     vt = U.tb && U.tb.vt;
   if (!vt) return g;
   return Math.max(0, Math.min(g - vt['d' + s], 1.4 * vt['m' + s]));
@@ -1481,6 +1481,17 @@ function tcsVtCv(U, s) {
 function tcsVtMsv(U, s) {
   const vt = U.tb && U.tb.vt;
   return vt ? vt['m' + s] : 1;
+}
+/* Phase 14 row 78 (ATS move, YUI 2026-12-18): the MSV PARTIAL CLOSE TEST runs on the TCS sheets: TCE220 VALVE TEST LME252 (CRT PARTIAL TEST,
+   with CRT AVAILABLE) -> PTEST -> TCE210 / TCE211 VALVE CONTROL MT1 A003 TEST: the MSV(A) / (B) POSITION DEMAND strokes at the partial test
+   speed 0.56 %/s (SG A030 / A033) until MSV(A) POSITION CPL C012 85 % (the position fed back from the valve), then back. The valve follows
+   that demand while the sheet test runs (D.TEST); null = no sheet test */
+const TCS_VT_SH = { A: ['TCE210:mt003.DEMAND', 'TCE210:mt003.D.TEST', 'TCE220.vtA'], B: ['TCE211:mt003.DEMAND', 'TCE211:mt003.D.TEST', 'TCE220.vtB'] };
+function tcsVtSh(s) {
+  if (typeof tcsShNet !== 'function') return null;
+  const d = +tcsShNet(TCS_VT_SH[s][0]),
+    t = +tcsShNet(TCS_VT_SH[s][1]);
+  return isFinite(d) ? { pos: Math.max(0, Math.min(1, d / 100)), test: t > 0.5 } : null;
 }
 function tcsVtLog(t) {
   try {
@@ -1511,6 +1522,11 @@ function tcsVtCmd(U, arg) {
     op = a.op,
     vt = tcsVt(U);
   if (!TCS_VT_ON[v]) return 'Unknown valve: ' + v;
+  if (vt.ph === 'sheet' && vt.sel === v && (op === 'open' || op === 'cancel')) {
+    tcsShCrt0(U, TCS_VT_SH[v.slice(-1)][2], 'CANCEL');
+    tcsVtLog(TCS_VT_ON[v] + ' TEST CANCEL');
+    return '';
+  }
   if (op === 'open' || op === 'cancel') {
     const s = v.slice(-1),
       shut = v.startsWith('crv') ? vt['i' + s] < 1 || vt['r' + s] < 1 : vt['d' + s] > 0 || vt['m' + s] < 1;
@@ -1523,9 +1539,22 @@ function tcsVtCmd(U, arg) {
   if (op !== 'partial' && op !== 'close') return 'Unknown test: ' + op;
   const r = tcsVtPerm(U, v, op);
   if (r) return r;
+  if (v.startsWith('msv') && op === 'partial' && tcsVtSh(v.slice(-1))) {
+    /* the CRT of the TCS: PARTIAL TEST with CRT AVAILABLE (LME252 PB) */
+    tcsShCrt0(U, TCS_VT_SH[v.slice(-1)][2], 'PARTIAL TEST');
+    Object.assign(vt, { sel: v, op, t: 0, cv0: null, ph: 'sheet' });
+    tcsVtLog(TCS_VT_ON[v] + ' PARTIAL CLOSE TEST start');
+    return '';
+  }
   Object.assign(vt, { sel: v, op, t: 0, cv0: null, ph: v.startsWith('crv') ? 'icv' : v.startsWith('msv') && op === 'partial' ? 'msv' : 'cv' });
   tcsVtLog(TCS_VT_ON[v] + (op === 'partial' ? ' PARTIAL CLOSE TEST' : ' FULL CLOSE TEST') + ' start');
   return '';
+}
+/* a CRT push button of a TCS valve test macro, pressed with CRT AVAILABLE (the operator station permission of the macro) */
+function tcsShCrt0(U, mac, pb) {
+  const c = tcsOilState(U);
+  tcsShPress(c, 'CRT:' + mac + '.CRT AVAILABLE', 3);
+  return tcsShPress(c, 'CRT:' + mac + '.' + pb, 1.5);
 }
 /* one scan of the valve tests (unit.js anUnitStep, every model step) */
 function tcsVtStep(U, dt) {
@@ -1552,6 +1581,19 @@ function tcsVtStep(U, dt) {
     rm = (vt.op === 'partial' ? TCS_VT_SLOW : TCS_VT_FAST) * dt,
     msv = v.startsWith('msv');
   vt.t += dt;
+  if (vt.ph === 'sheet') {
+    /* the valve follows the sheet demand (TCE210 / TCE211); the test is over when the sheet test is off and the MSV is full open again */
+    const sh = tcsVtSh(s);
+    if (!sh) Object.assign(vt, { ph: 'reopen', t: 0 });
+    else {
+      vt[m] = sh.pos;
+      if (!sh.test && vt.t > 2 && sh.pos >= 1) {
+        tcsVtLog(TCS_VT_ON[v] + ' full open, test complete');
+        Object.assign(vt, { sel: null, op: null, ph: null, t: 0, cv0: null });
+      }
+    }
+    return;
+  }
   /* the load rose to 78 MW during a full close or CV test: the permissive of LME252 / 253 is lost, TEST CANCEL */
   if (vt.ph !== 'reopen' && (vt.op === 'close' || !msv) && !vt.lo) {
     Object.assign(vt, { ph: 'reopen', t: 0 });

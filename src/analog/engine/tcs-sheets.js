@@ -152,6 +152,7 @@ function tcsShPut(p, o) {
   if (o) for (const n in o.v) if (p.idx.has(n)) p.v[p.idx.get(n)] = o.v[n];
   for (const q of p.plan) q.acc = (o && +o.acc[q.id]) || 0;
   p.tt = (o && +o.tt) || 0;
+  p.vtc = (o && +o.vtc) || 0 /* the valve loop time carried to the next scan window (tcsShSlow) */;
 }
 function tcsShBind(p, U, c) {
   const sm = tcsSm(c);
@@ -308,20 +309,33 @@ function tcsShSlow(p, R, U, h) {
     for (q.acc += d; q.acc >= q.cyc - 1e-9; q.acc -= q.cyc) ev.push([++k * q.cyc - a0, o, q]);
   });
   ev.sort((x, y) => (Math.abs(x[0] - y[0]) > 1e-9 ? x[0] - y[0] : x[1] - y[1]));
-  let fire = 0;
-  for (const [, , q] of ev) {
+  let fire = 0,
+    tv = -(+p.vtc || 0);
+  /* Phase 14 (YUI 2026-12-18): the valve loop at the EHG cycle: before each scan of TCE064 (the first stage pressure input of TCE206 PRESS
+     COMPENSATE) the CV / ICV servos move for the time since the last one and PT-ST1001 follows them (unit.js anTbSub) */
+  const sub = typeof anTbSub === 'function',
+    fst = p.fst || (p.fst = [70, 72, 74].flatMap(s => [1, 2, 3].map(n => p.idx.get('CON:TCP' + (1000 * n + s) + '.D5'))).filter(i => i !== undefined));
+  for (const [t, , q] of ev) {
+    if (sub && q.id === 'TCE064') {
+      if (anTbSub(U, t - tv)) {
+        const x = tcsFst(U);
+        if (isFinite(x)) for (const i of fst) p.v[i] = x;
+      }
+      tv = t;
+    }
     if (trg !== undefined && q.id === 'TCE169') p.v[trg] = fire ? 1 : 0;
     R.scan(p, q, q.cyc);
     if (q.id === 'TCE168') fire = 1;
     else if (q.id === 'TCE169') fire = 0;
   }
   if (trg !== undefined) p.v[trg] = 0;
+  p.vtc = sub && U.tb && U.tb.sub ? d - tv : 0;
 }
 /* the keyframe (engine/state.js): the nets that left their start value by name and the block memories; the motors are in c.sm */
 function tcsShSave() {
   const p = tcsShP;
   if (!p || AN_TCE.n < 0) return null;
-  const o = { n: AN_TCE.n, tt: p.tt, v: {}, st: {}, acc: {} };
+  const o = { n: AN_TCE.n, tt: p.tt, vtc: p.vtc || 0, v: {}, st: {}, acc: {} };
   for (let i = 0; i < p.names.length; i++) if (!Object.is(p.v[i], p.v0[i])) o.v[p.names[i]] = p.v[i];
   for (const [key, x] of p.keyed) if (!tcsShIsMot(x) && Object.keys(x.st).length) o.st[key] = x.st;
   for (const q of p.plan) if (q.acc) o.acc[q.id] = q.acc;
@@ -354,7 +368,7 @@ function tcsShMemPut(L) {
 }
 const tcsShTime = () => {
   const p = tcsShProg();
-  return p && AN_TCE.n >= 0 ? { n: AN_TCE.n, tt: p.tt, t: p.t, fed: p.fed, a: p.plan.map(q => q.acc || 0) } : null;
+  return p && AN_TCE.n >= 0 ? { n: AN_TCE.n, tt: p.tt, vtc: p.vtc || 0, t: p.t, fed: p.fed, a: p.plan.map(q => q.acc || 0) } : null;
 };
 function tcsShTimePut(d) {
   const p = tcsShProg();
@@ -363,6 +377,7 @@ function tcsShTimePut(d) {
   AN_TCE.n = d.n;
   AN_TCE.sm = null;
   p.tt = d.tt;
+  p.vtc = d.vtc || 0;
   p.t = d.t;
   p.fed = d.fed;
   p.plan.forEach((q, i) => (q.acc = d.a[i] || 0));

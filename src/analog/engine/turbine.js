@@ -783,19 +783,48 @@ function anTbFlow(U, tb, D, dt, dirt) {
   const fdT = L(f / 100, 0, 1.4),
     icvD = L((ia + ib) / 200, 0, 1),
     cvD = L((fdT - B) / (1 - B), 0, 1.4),
-    s = (U.vRate || 0.1) * dt,
-    i0 = tb.icv == null ? icvD : tb.icv;
+    /* the servo time this step that the valve loop of the sheets has not run yet (tbServo from tcs-sheets.js tcsShSlow at the EHG cycle) */
+    r = Math.max(0, dt - (+tb.svT || 0));
+  tb.svT = Math.max(0, (+tb.svT || 0) - dt);
+  tb.sub = true;
   tb.fd = fdT;
   tb.fy = n('TCE196:i005') / 100;
   tb.llm = n('TCE205:iA007') / 100;
   tb.lim = n('TCE206:a044') > 0.5;
-  tb.icv = L(i0 + L(icvD - i0, -s, s), 0, 1);
-  const gv = L((+U.gv || 0) + L(cvD - (+U.gv || 0), -s, s), 0, 1.4) /* the HP CV opening: anUnitStep0 writes it (one path) */;
+  tbServo(U, tb, r, icvD, cvD);
+  const gv = tb.cv /* the HP CV opening: anUnitStep0 writes it (one path) */;
   if (!tb.xfer && n('TCE207:cmpC004') > 0.5) {
     tb.xfer = true;
     dirt(U.di.xfer, 1);
   }
   return gv;
+}
+/* the ICV / CV servos: toward the sheet demands (icvD, cvD per unit; read from the sheets when not given) at their rate U.vRate (TCE214
+   SG C007 / TCE212 SG A035, 10 %/s) for the time t. Phase 14 (YUI 2026-12-18, valve tests on the sheets): the sheets of the flow loop scan at
+   the EHG cycle (30 ms, TCE064 ~ TCE214) and the servo runs between their scans (tcs-sheets.js tcsShSlow -> unit.js anTbSub), so TCE206
+   PRESS COMPENSATE sees the first stage pressure of the valve it moved; at the 0.5 s step of the plant it moved the CVs 5 % per sample
+   and the loop chattered (flow demand 89 <-> 122 %, 146 <-> 151 MW each second) */
+function tbServo(U, tb, t, icvD, cvD) {
+  const L = (x, lo, hi) => Math.max(lo, Math.min(hi, x)),
+    s = (U.vRate || 0.1) * Math.max(0, t);
+  if (icvD === undefined) {
+    const n = k => {
+        const x = typeof tcsShNet === 'function' ? tcsShNet(k) : undefined;
+        return typeof x === 'number' && isFinite(x) ? x : NaN;
+      },
+      f = n('TCE206:add010'),
+      ia = n('TCE214:mt003.DEMAND'),
+      ib = n('TCE214:mt013.DEMAND'),
+      B = U.cvBias || 0.2;
+    if (!isFinite(f) || !isFinite(ia) || !isFinite(ib)) return false;
+    icvD = L((ia + ib) / 200, 0, 1);
+    cvD = L((L(f / 100, 0, 1.4) - B) / (1 - B), 0, 1.4);
+  }
+  const i0 = tb.icv == null ? icvD : tb.icv,
+    g0 = isFinite(tb.cv) ? tb.cv : +U.gv || 0;
+  tb.icv = L(i0 + L(icvD - i0, -s, s), 0, 1);
+  tb.cv = L(g0 + L(cvD - g0, -s, s), 0, 1.4) /* the CV servo; anUnitStep0 writes U.gv from it (one path) */;
+  return true;
 }
 /* 3.2.3 house load (52L1 open, 52G1 closed): the turbine generator speed from the swing equation 2 H w dw/dt = Pm - Pe (per unit on
    AN_GEN.S): Pm = the turbine steam power MWss (no tauMW lag: the CV / ICV cut the steam at once; U.MW = anGenW, the reheater lag is in
