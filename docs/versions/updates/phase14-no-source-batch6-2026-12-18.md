@@ -9,4 +9,4 @@ Sinubok: phase12-trips mft --plant, bago at pagkatapos: parehong ALL PASS (furna
 
 ## HMI notes, hiwalay na bilang (team 2026-12-18)
 
-Ang 21 tala sa HMI page files (src/ui) na nagsasabing "hindi ipinapakita ng page ang signal / drawing na ito" ay hindi value (audit 3 #5: "UI note, not a value"). Ang marka nila ay "NOT SHOWN (no signal)" / "NOT SHOWN (no drawing)" na, at binibilang ng `tools/check/no-source.cjs` sa sariling bilang: "HMI notes NOT SHOWN (not values) 21". Values na walang source: 215 -> 194 (walang binago sa model; ang 21 ay nasa hiwalay na bilang, hindi nawala).
+Ang 21 tala sa HMI page files (src/ui) na nagsasabing "hindi ipinapakita ng page ang signal / drawing na ito" ay hindi value (audit 3 #5: "UI note, not a value"). Ang marka nila ay "NOT SHOWN (no signal)" / "NOT SHOWN (no drawing)" na, at binibilang ng `tools/check/no-source.cjs` sa sariling bilang: "HMI notes NOT SHOWN (not values) 21". Values na walang source: 215 -> 194 (walang binago sa model; ang 21 ay nasa hiwalay na bilang, hindi nawala). Dagdag: unit.js tala na "uag stays 32 kW/K" ay luma na (naayos sa batch 6), kasaysayan na: 194 -> 193.

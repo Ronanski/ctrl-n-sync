@@ -4466,7 +4466,7 @@ function anUnitStep0(dt) {
          about 15 MW at 150 MW. Now the suspension pays it: the circulating solids the share phi (the bed loses it), the gas alone the
          share 1 - phi; the solids add the rest of the design wall conductance ua0w. Result (headless, scenario 1 of the plant DCS
          trend): coal at 150 MW 85.9 -> 89.0 T/H (plant 89.7), 105 MW 64.6 (64.3), 90 MW 57.7 (55.4); 75 MW 2 h: no trip.
-         Open (not in this Beta): uag stays 32 kW/K (27 W/m2 K, NO-SOURCE). The WSGG gas radiation of hx.js at the upper furnace beam
+         Open then (done since: cfb.js anBbUag, WSGG at every gas temperature; was 32 kW/K, NO-SOURCE). The WSGG gas radiation of hx.js at the upper furnace beam
          length 3.6 V / A = 7.7 m (T2 15.507 x 7.684 m grate, 25.85 m upper walls) gives ~111 kW/K at 850 C and matches the plant
          cyclone out TIFG1095 (scenario 2: 867 C at ~140 MW, 726 C at 90 MW; model 869 / 742) and FHI Fig 10 spray 0 at 60 %, but the
          75 MW hold then swings into an MFT at ~107 min (also with 111 fixed): another low load lag of the model is missing first */
