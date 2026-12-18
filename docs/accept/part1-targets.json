@@ -5,7 +5,7 @@
   {"key": "MSF", "row": "Main steam flow", "label": "Main steam flow T/H", "t": [149.95, 273.36, 458.33], "tol": 3, "kind": "p", "src": "HB PPE-14-0725 cases 7 / 4 / 1"},
   {"key": "Pms", "row": "Main steam sa turbine", "label": "Main steam pressure at the turbine ata (HB)", "t": [98.9, 126.0, 126], "tol": 1.5, "kind": "a", "src": "HB PPE-14-0725"},
   {"key": "MSTt", "row": "Main steam sa turbine", "label": "Main steam temperature at the turbine C (HB)", "t": [505, 538, 538], "tol": 5, "kind": "a", "src": "HB PPE-14-0725"},
-  {"key": "Psh", "row": "SH outlet pressure", "label": "SH outlet pressure kg/cm2g", "t": [100.0, 126.5, 126.58], "tol": 1.5, "kind": "a", "src": "FHI Fig 11, Tab 3; 150 MW: HB 126 ata at the MSV + the main steam line drop (ACCEPTANCE rule 9, user 2026-12-07; FHI Fig 11 129 logged)"},
+  {"key": "Psh", "row": "SH outlet pressure", "label": "SH outlet pressure kg/cm2g", "t": [98.08, 126.5, 126.58], "tol": 1.5, "kind": "a", "src": "FHI Fig 11, Tab 3; 45 MW: HB case 7 98.9 ata at the MSV + the main steam line drop 0.21 at 149.95 T/H (unit.js AN_MSLN law, density at 97.87 kg/cm2g 505 C; ACCEPTANCE rule 9 applied at 45 MW, team 2026-12-18; FHI Fig 11 100.0 logged); 150 MW: HB 126 ata at the MSV + the main steam line drop (ACCEPTANCE rule 9, user 2026-12-07; FHI Fig 11 129 logged)"},
   {"key": "MST", "row": "SH outlet temperature", "label": "SH outlet temperature C", "t": [507, 541, 541], "tol": 5, "kind": "a", "src": "FHI Fig 6; 45 MW Fig 2 cold start table"},
   {"key": "CRHf", "row": "Cold reheat", "label": "Cold reheat flow T/H", "t": [145.0, 265.4, 446.1], "tol": 3, "kind": "p", "src": "HB PPE-14-0725"},
   {"key": "Pcr", "row": "Cold reheat", "label": "Cold reheat pressure ata", "t": [12.79, 23.48, 38.64], "tol": 1, "kind": "a", "src": "HB PPE-14-0725"},
@@ -14,7 +14,7 @@
   {"key": "Prh", "row": "Hot reheat", "label": "Hot reheat pressure ata", "t": [11.51, 21.13, 34.77], "tol": 1, "kind": "a", "src": "HB PPE-14-0725"},
   {"key": "Thr", "row": "Hot reheat", "label": "Hot reheat temperature at the turbine C", "t": [505, 538, 538], "tol": 5, "kind": "a", "src": "HB PPE-14-0725"},
   {"key": "RHT", "row": "RH outlet temperature", "label": "RH outlet temperature C", "t": [488, 541, 541], "tol": 5, "kind": "a", "src": "FHI Fig 6, Tab 3; 45 MW logic SV ABC-020 S2-LN6"},
-  {"key": "tEco", "row": "Economizer outlet water", "label": "Economizer outlet water C", "t": [null, null, 303], "tol": 3, "kind": "a", "src": "FHI Tab 3"},
+  {"key": "tEco", "row": "Economizer outlet water", "label": "Economizer outlet water C", "t": [295, 288, 303], "tol": 3, "kind": "a", "src": "FHI Tab 3; 45 / 90 MW kinuwenta tools/accept/derive/eco-partload.py (HB feedwater + CBD 15 T/H MB-019, 2026-12-18)"},
   {"key": "Tfw", "row": "Final feedwater", "label": "Final feedwater C", "t": [188.6, 218.0, 245.4], "tol": 3, "kind": "a", "src": "HB PPE-14-0725, FHI Tab 3"},
   {"key": "FWf", "row": "Final feedwater", "label": "Final feedwater T/H", "t": [150.3, 273.7, 458.7], "tol": 3, "kind": "p", "src": "HB PPE-14-0725, FHI Tab 3"},
   {"key": "sp", "row": "SH spray", "label": "SH spray T/H", "t": [0, 0, 12.4], "tol": 3, "kind": "a", "src": "FHI Fig 10"},
@@ -32,6 +32,6 @@
   {"key": "PA", "row": "Total air", "label": "PA T/H", "t": [245, 236, 354], "tol": 3, "kind": "p", "src": "FHI Fig 12"},
   {"key": "SA", "row": "Total air", "label": "SA T/H", "t": [96, 111, 218], "tol": 3, "kind": "p", "src": "FHI Fig 12"},
   {"key": "O2", "row": "O2, %", "label": "O2 %", "t": [12.7, 3.6, 3.6], "tol": 0.5, "kind": "a", "src": "FHI Fig 7; 45 MW kinuwenta at logic air 446 T/H"},
-  {"key": "eff", "row": "Boiler efficiency", "label": "Boiler efficiency LHV %", "t": [88.5, 91, 90.9], "tol": 1, "kind": "a", "src": "FHI Tab 3; 45 / 90 MW kinuwenta"}
+  {"key": "eff", "row": "Boiler efficiency", "label": "Boiler efficiency LHV %", "t": [89.0, 91, 90.9], "tol": 1, "kind": "a", "src": "FHI Tab 3; 45 / 90 MW kinuwenta; 45 MW 2026-12-18 tools/accept/derive/eff-partload.py: loss method from Tab 3 (stack 5.76 %, other 3.34 % at MCR), DCS air 446 and APH gas out 107 C, DCS limestone 2.95 T/H (rule 6): 88.8 ~ 89.3, middle 89.0 (was 88.5, its file lost); judged on the steady efficiency (part1.cjs win: steam / (fuel + stored heat released))"}
  ]
 }

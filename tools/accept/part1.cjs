@@ -187,6 +187,15 @@ const judge = (v, tg, tol, kind) => {
         o[k] = v.length ? { m: v.reduce((a, b) => a + b, 0) / v.length, lo: Math.min(...v), hi: Math.max(...v) } : { m: NaN, lo: NaN, hi: NaN };
       }
       o.trip = S.some(x => x.trip);
+      /* YUI 2026-12-18: the efficiency of a steady plant. After a load step the lining and metal keep giving back stored heat for hours
+         (cfb.js AN_SP: lining back 8.4 h), which reaches the steam as if it were fuel: at 45 MW after a 3 h settle the stored heat
+         (anStoredE, the sweep judge's ramp term) still falls 1.76 MW. The judged efficiency = steam / (fuel + the stored heat released
+         over the window); the raw ratio stays as effRaw */
+      const n = S.length, rel = n > 1 && isFinite(S[0].sE) && isFinite(S[n - 1].sE) ? -(S[n - 1].sE - S[0].sE) / ((n - 1) * 60) / 1000 : 0 /* MW */;
+      const fuelMW = isFinite(o.coal.m) ? o.coal.m * 3662 * 4.1868 / 3600 : NaN;
+      o.effRaw = o.eff;
+      if (isFinite(fuelMW) && fuelMW > 0 && isFinite(rel)) o.eff = { m: (o.eff.m * fuelMW) / (fuelMW + rel), lo: (o.eff.lo * fuelMW) / (fuelMW + rel), hi: (o.eff.hi * fuelMW) / (fuelMW + rel) };
+      o.relMW = { m: rel, lo: rel, hi: rel };
       return o;
     };
     await page.evaluate(() => {
@@ -206,6 +215,8 @@ const judge = (v, tg, tol, kind) => {
         const t = await tgt(), d = t - aim;
         if (!isFinite(t) || Math.abs(d) < 0.5) return t;
         const lab = d >= 5 ? '▼▼' : d > 0 ? '▼' : '▲';
+        /* a leg from a save point (FROM): the save load re-draws the page and the faceplates opened above are gone, so open them again */
+        if (!(await page.evaluate(() => !![...document.querySelectorAll('#opp .fpman')].find(x => x.dataset.tag === 'HIC-ULD')))) { await fpOpen('ABC-001A'); await page.waitForTimeout(400); }
         await page.evaluate(lab => {
           const f = [...document.querySelectorAll('#opp .fpman')].find(x => x.dataset.tag === 'HIC-ULD');
           const b = [...f.querySelectorAll('button')].find(e => e.textContent === lab);
@@ -329,7 +340,9 @@ const judge = (v, tg, tol, kind) => {
     const FROM = process.env.FROM ? JSON.parse(fs.readFileSync(process.env.FROM, 'utf8')) : null, STOP = +process.env.STOP_GM || 0;
     if (FROM && !(FROM.leg && isFinite(FROM.leg.gm))) throw new Error(process.env.FROM + ': a save point without the plant minute (made before 2026-11-29); remake it with sweep-legs.cjs make');
     const ORDER = ['win150', 'settle90', 'win90', 'press45', 'ramp45', 'slide45', 'settle45', 'win45'];
-    let stage = FROM ? FROM.leg.stage : 'win150', done = FROM ? FROM.leg.done : 0;
+    /* START=<stage> (no FROM): from the 150 MW start of the build go straight to that stage (START=press45 = the 150 -> 45 MW load-down and
+       the 45 MW settle only, for a 45 MW judge without the 150 / 90 MW windows) */
+    let stage = FROM ? FROM.leg.stage : ORDER.includes(process.env.START) ? process.env.START : 'win150', done = FROM ? FROM.leg.done : 0;
     if (FROM) gm = FROM.leg.gm;
     const LEGEND = {}, EVERY = +process.env.SAVE_EVERY || 6, T0 = Date.now(), IDX = [];
     let nextSave = EVERY;
@@ -378,7 +391,10 @@ const judge = (v, tg, tol, kind) => {
       const slide = async aim => {
         const s = await st(), y = SJ0.at(PMS, Math.max(PMS[0][0], ((aim == null ? s.MW : aim) / 150) * 100));
         if (y == null || !isFinite(s.sv)) return true;
-        const goal = y - 1.0332, sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
+        /* rule 9 (2026-12-07, 45 MW too 2026-12-18): the SV that PIC-COBM holds at the SH outlet = the HB pressure at the MSVs + the main
+           steam line drop of this minute (unit.js anMsDrop, msv), as at 150 MW (126.58); before 2026-12-18 the SV was the HB pressure alone */
+        const drop = await page.evaluate(() => (typeof anMsDrop === 'function' ? anMsDrop(AN.unit, AN.unit.ms, AN.unit.mhp).msv : (+AN.unit.kln || 0) * AN.unit.ms * AN.unit.ms));
+        const goal = y - 1.0332 + (isFinite(drop) ? drop : 0), sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
         if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
         return sv <= goal + 1e-6;
       };
