@@ -331,8 +331,8 @@ const AN_UNIT = {
      ambient, no coal, turbine valves shut (U.turb false until the turbine is rolled, M4 step 4). The physics added here:
      - FIRING = coal + oil of the four start-up burners (ABC-003A ~ D FICDO1043A ~ D, PV SI0070 / 0380 / 0460 / 0480 = AI0515 / 0546 /
        0517 / 0548 0 ~ 3.5 T/H after the gate of the SUPPLY OIL VALVE CLOSE M.3410 / 3411 / 3416 / 3417). One T/H of oil makes ao
-       times the steam of one T/H of coal (ao = the diesel LHV over the coal LHV, the two heats of cfb.js AN_BB: 42.7 MJ/kg over FHI
-       Tab 3 3,662 kcal/kg = 2.78, DERIVED); the offset of the firing line (m0 - a x F0) fades out below
+       times the steam of one T/H of coal (ao = the diesel LHV over the coal LHV, the two heats of cfb.js AN_BB: 10,221 kcal/kg (burner
+       O&M Vol. A) over FHI Tab 3 3,662 kcal/kg = 2.79, DERIVED); the offset of the firing line (m0 - a x F0) fades out below
        30 % of the anchor coal so that a small fire makes a small steam flow and the anchored behaviour above stays the same.
      - WATER HEAT-UP: below the saturation temperature of the drum pressure the firing heats the water (no steam): Cw (T/H) x s of
        steam-equivalent per C of the boiler water (ASSUMED 200 t of water: 200 t x 4.19 MJ/t/C / 2000 MJ/t x 3600 = 1508); at
@@ -347,7 +347,7 @@ const AN_UNIT = {
   Tamb: 30,
   /* Phase 11 KANA: the SH / RH tube metal (shM / rhM) and the old lumped gas UAs (shUA / rhUA) are deleted: the scan uses the hx.js banks
      (AN_HX [metal kJ/K] per bank, GA p6 K1AU3A-201: SH 353.26 t, RH 243.1 t x 0.5 kJ/kg K) */
-  ao: 42700 / (3662 * 4.1868) /* = 2.78, DERIVED: diesel LHV 42.7 MJ/kg (textbook, cfb.js AN_BB.lhvO) / coal LHV 3,662 kcal/kg (FHI Tab 3, AN_BB.lhvC) */,
+  ao: 10221 / 3662 /* = 2.79, DERIVED: diesel LHV 10,221 kcal/kg (burner O&M 1612 13-4-099 Vol. A, A 1.3; cfb.js AN_BB.lhvO) / coal LHV 3,662 kcal/kg (FHI Tab 3, AN_BB.lhvC) */,
   /* 2.2.0-beta.15 (M4 step 2, coal transfer): the coal burns only in a hot bed: burnt share 0 at 350 C, 1 at 600 C; the rest leaves
      unburnt. 3.2.3-beta.91 sources: Tburn1 600 = PR-OPE-5002 continuous feeding above 600 C. Tburn0 is bounded, not given: below 400 C,
      because PR-OPE-5002 (start-up 6.x b / c) batch-fires at 400 ~ 450 C and checks the CO, SOx and lower furnace temperature rise of

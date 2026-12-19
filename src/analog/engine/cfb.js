@@ -93,8 +93,9 @@ function anFgHA(tg, tf) {
    min(firing line, uaW x (bed - water)): a patch. Now one lump of the lower furnace (bed solids + the refractory of the lower furnace)
    takes the fuel heat and gives it to the gas that crosses it and to the water walls:
      Cb dTb/dt = fuel heat - air x cp x (Tb - air in) - fuel gas x cp x (Tb - ambient) - wall heat (solids + lower refractory walls)
-   - fuel heat: coal burnt x LHV 3,662 kcal/kg (T3) + oil x the diesel LHV 42.7 MJ/kg (textbook; the design data Tab_1 heating values
-     are an image without text). Check: 42.7 / 15.33 = 2.79 t of coal per t of oil, against the plant figure 2.55 (PR-OPE-5002).
+   - fuel heat: coal burnt x LHV 3,662 kcal/kg (T3) + oil x the diesel LHV 10,221 kcal/kg = 42.79 MJ/kg (burner O&M
+     1612 13-4-099 Vol. A, A 1.3 Fuel: light diesel oil; YUI PC read 2026-12-19; was 42.7 textbook). Check: 42.79 / 15.33 = 2.79 t of
+     coal per t of oil, against the plant figure 2.55 (PR-OPE-5002).
    - air in: PA / SA at the hot air temperatures of the air heater model (boiler.js anAphStep), FA at the ambient; air cp 1.005
      kJ/kg K (textbook). All the air crosses the bed zone (PA grate, SA nozzles of the lower furnace, FA through the seal pots; P2S4).
    - Cb: bed solids (U.bedI, t, the bed inventory model) x cp of quartz at the bed temperature (anBedCp below; was 0.84 kJ/kg K, the
@@ -167,7 +168,7 @@ const AN_BB = {
      94.1 %, so these losses are 3.2 % of the LHV (CALC, the split between them is not in the documents). Coal per MW was 4 % under
      the plant (snapshot FIC-CM 87.0 T/H at 150 MW, model 83.5) */
   fUC: 0.032,
-  lhvO: 42700 / 3.6,
+  lhvO: (10221 * 4.1868) / 3.6 /* burner O&M Vol. A, A 1.3 */,
   cpA: 1.005,
   cpS: 0.84 /* the room value of sand / ash, kJ/kg K: now only the base of the solids anchor cSol below (a duty CALC); the bed
                heat capacity of the balance is anBedCp(T) (Phase 11 AOI 2026-11-29) */,

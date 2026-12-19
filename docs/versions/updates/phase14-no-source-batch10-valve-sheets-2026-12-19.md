@@ -66,3 +66,11 @@ Binasa rin, walang kapal ng tube (wall thickness, unit.js AN_TL.tw 6 mm NO-SOURC
 | Init ng langis + plates sa loob ng cooler (Ch) | 730 kJ/K (3 mm gap, 0.6 mm plate: hula) | 637 kJ/K: langis 185 kg x 2.0 = 370; plates 560 kg x 0.477 = 267 | Hisaka outline QC75-665 R4 (O&M L2 TG 2-3 p28): empty 2,800 / operating 3,200 kg, 239 plates, 146.94 m2, pack MIN 812 mm -> gap 2.92 mm, plate 0.48 mm |
 
 Tala: ang parehong drawing ay 63.4 -> 46.0 C ang langis (ang model ay 63.0 -> 46 sa Co); hindi binago ang Co (ang 63.0 ay galing sa ibang basa ng O&M; maliit ang agwat, 2.3 %).
+
+## Batch 16 (150, walang bawas): diesel heating value
+
+| Value | Dati | Ngayon | Source |
+|---|---|---|---|
+| LHV ng diesel (burner oil) | 42.7 MJ/kg (textbook) | 10,221 kcal/kg = 42.79 MJ/kg (+0.2 %) | Burner O&M 1612 13-4-099 Vol. A, A 1.3 Fuel: light diesel oil, viscosity 1.6 ~ 2.68 cSt sa 37.8 C, 10 kg/cm2 g sa battery limit |
+
+Ang C / H analysis ng diesel ay wala pa rin sa Vol. A (LHV at viscosity lang): NO-SOURCE pa rin ang C 86.5 / H 13.5. Hindi sinubok sa takbo: walang langis sa 150 MW save point, at 0.2 % lang ang agwat.
