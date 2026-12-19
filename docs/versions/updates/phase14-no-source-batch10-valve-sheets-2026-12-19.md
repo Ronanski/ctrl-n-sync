@@ -75,10 +75,3 @@ Tala: ang parehong drawing ay 63.4 -> 46.0 C ang langis (ang model ay 63.0 -> 46
 
 Ang C / H analysis ng diesel ay wala pa rin sa Vol. A (LHV at viscosity lang): NO-SOURCE pa rin ang C 86.5 / H 13.5. Hindi sinubok sa takbo: walang langis sa 150 MW save point, at 0.2 % lang ang agwat.
 
-## Batch 17 (150, walang bawas): haba ng riser
-
-| Value | Dati | Ngayon | Source |
-|---|---|---|---|
-| Haba ng riser pipe (loss ng circulation) | 12 m (hindi mabasa ang parts list) | 9.4 m = 20.84 t / (52 x 42.67 kg/m) | K1AU3-B-0-001 AS BUILT p6 weight table: RISER 20.84 t; 52 risers 168.3 x 11 mm (ID 146.3, SCH80). Check: DOWNCOMER 46.62 t laban sa 49.3 t ng 48 / 26 m (5 %) |
-
-Nasubok: st150 headless 5 min, drum level 13.0 -> -9.5 mm (lumang code 13.3 -> -9.3 mm, parehong drift ng save point), MW 151.0, Pms 126.56.
