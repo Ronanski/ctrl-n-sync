@@ -2298,7 +2298,7 @@ const AN_AS = {
      PCV-AS1010 throttles the main steam at constant enthalpy, the spray TCV-CD1124 (MV of TICAS1001) mixes condensate into it
      (TT-AS1001, IO list S2 AI0641 "main steam desuperheater downstream"); the header TT-AS1003 (S2 AI0642) mixes that steam with
      the cold reheat through PCV-AS1020-1 / -2; TT-AS1017 (S2 AI0902 "gland steam turbine side") is fed by PV-GS1031 from the
-     header and the gland desuperheater spray (MV of TICAS1017). The TCV-CD1124 spray capacity is NO-SOURCE (no valve data in the repo).
+     header and the gland desuperheater spray (MV of TICAS1017). The TCV-CD1124 spray capacity: sprA below (D1-0-043 valve sheet).
      Phase 14 (YUI 2026-12-12): the gland desuperheater spray TCV-CD1126 full open = its design flow, condensate MB-016 item 18, 8 T/H
      (SUZU read 2026-11-27, suzu-gland-2026-11-27.md; the same basis as MV-MU1001 = MB-016 item 20, cooling.js). TT-AS1001 (Mc1 / UA1)
      sits on AS-1-002 12" S40 (isometric K1AU3-MM-2304 p11: 8.222 m, TE-AS2001 on it; suzu-aux-steam-2026-11-28.md): ASME B36.10 12" S40
@@ -2315,7 +2315,11 @@ const AN_AS = {
      sits against PV-GS1031 and the header. YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
      GS-n-021 8" 1.2 m to the header GS-n-001 8" 10.1 m, one drain GS-n-004 2" / orifice 5 mm at the tie-in, no vent; the TT-AS1017
      location is NOT IN DOCS (IO list only: 0 ~ 300 C, JB1T-T210, to TCS). The value is left as it was until a design source is found */
-  sprA: 1000 /* kg/h TCV-CD1124 full open, NO-SOURCE */,
+  /* TCV-CD1124 full open (Phase 14 YUI 2026-12-19, PC read K1AU3-D1-0-043 R0 Engineering Data of Severe Control Valve PDF p13, Copes-Vulcan
+     "Main Steam to Aux Steam Water Control Valve" 2" CL300 SD globe, CASCADE trim, MODIFIED LINEAR, max Cv 2.2 at 1"): COND 3 4,436 kg/h
+     water 19.48 -> 11.4 kg/cm2 a at Cv 1.83 (80 % travel), so 4,436 x 2.2 / 1.83 = 5,333 kg/h at the sheet pressures (CALC);
+     the 1000 kg/h before was NO-SOURCE */
+  sprA: 5333,
   sprG: 8000 /* kg/h gland desuperheater spray TCV-CD1126 full open, DERIVED MB-016 item 18 (see above) */,
   cps: 2.2 /* kJ/kg K steam */,
   Mc1: 321 /* kJ/K, DERIVED AS-1-002 12" S40 8.222 m, 655 kg x 0.49 (see above) */,
@@ -4783,10 +4787,11 @@ function anUnitStep0(dt) {
       /* Phase 11 rank 9: the LP bypass PCV-HR1010 by the valve law of its vendor Cv (turbine.js anVlvW): hot reheat (this pressure,
          the reheater outlet temperature) to the condenser; the RH blow-off MV-HR1391 at its silencer rating (AN_VLV.rhbT) */
       qlp = anVlvW(AN_VLV.lpb, olp, U.rr * Prh0 + 1.0332, U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : steamTsat(U.rr * Prh0), isFinite(U.cdP) ? U.cdP : 1.0332),
-      qout = qlp + (AN_VLV.rhbT * U.rr * orb) / 100 + qip + (U.msvR = anSvFlow(U, AN_SV.r, U.rr * Prh0)); /* 3.2.4-beta.1 RH safety valves */
+      qrb = (AN_VLV.rhbT * orb * (U.rr * Prh0 + 1.0332)) / (100 * (AN_VLV.rhbP + 1.0332)),
+      qout = qlp + qrb + qip + (U.msvR = anSvFlow(U, AN_SV.r, U.rr * Prh0)); /* 3.2.4-beta.1 RH safety valves */
     U.qlp = qlp;
     /* port rh.vent (RIN, Phase 11 ports YUI 2026-12-05): the RH blow-off MV-HR1391 + the RH safety valves, at the hot reheat steam */
-    anPortSet(U, 'rh.vent', { m: (AN_VLV.rhbT * U.rr * orb) / 100 + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
+    anPortSet(U, 'rh.vent', { m: qrb + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
     /* in: the HP exhaust to the reheater (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands and the No.6 extraction) + the
        HP bypass; before: the whole main steam U.ms + U.mhp */
     U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
