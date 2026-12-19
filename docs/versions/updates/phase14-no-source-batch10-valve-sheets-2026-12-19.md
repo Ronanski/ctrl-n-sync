@@ -56,3 +56,5 @@ Walang tubig: 1800 s pa rin (NO-SOURCE: wala sa docs ang labas na film ng casing
 Hindi rin nakita (binasa): tunay na stroke time ng PCV-MS1020 / PCV-HR1010 (IOM 384 / 391 pahina, sheet limit "< 2 s / < 5 s" lang, walang test record); FA blower TECOFI valves (Kv, spring: generic na catalogue); dome valve stroke (L5-3: 5 s fault timer lang); XV-BH1060 inlet valve (wala sa Raumaster scope).
 
 Nasubok: st150 headless 2 min: cooler na nakatigil na may tubig, inlet thermocouple 715 -> 447 C (dati 720 -> 676 sa 1800 s), Pms 126.6 steady.
+
+Binasa rin, walang kapal ng tube (wall thickness, unit.js AN_TL.tw 6 mm NO-SOURCE): K1AU3-B-0-005 economizer arrangement (E-001 parts list: OD at material SA210 Gr.C lang, design pressure 157 kg/cm2) at K1AU3-B-0-002 panel erection (material list K1AU3B-902 = attachments lang, erector notes). Ang tube detail drawings (E-102 / E-122 / E-124, panel tube sheets) ay wala sa set na ito.
