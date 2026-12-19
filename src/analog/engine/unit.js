@@ -1375,10 +1375,13 @@ const AN_SW_V0 = {
                   the water side sizing of the same cooler, 6 % above the vendor duty;
      oil tank     one temperature node (the return oil): main oil tank T-n920 13,200 L normal (21,500 L max; YUA PC read, project file
                   suzu-leftovers-doc-reads.md) x 0.86 kg/L x 2.0 kJ/kg K = 22,704 kJ/K (was 25,800, NO-SOURCE);
-     cooler node  3.2.5 (JENNIE): the oil and the plates inside the cooler are a second node, Ch = 730 kJ/K (CALC from the vendor area
-                  146.94 m2: oil channels = half of a 3 mm plate gap -> 0.22 m3 x 0.86 kg/L x 2.0 kJ/kg K = 379 kJ/K; plates 0.6 mm
-                  stainless -> 0.088 m3 x 7,900 kg/m3 x 0.5 kJ/kg K = 348 kJ/K; gap and plate thickness NO-SOURCE, the usual values of a
-                  plate cooler): Ch dTo/dt = Co (Treturn - To) - q, the tank takes back Co (Treturn - To) - its bearing heat. Before, the
+     cooler node  3.2.5 (JENNIE): the oil and the plates inside the cooler are a second node, Ch = 637 kJ/K. Hisaka outline QC75-665
+                  R4 (O&M L2 TG 2-3 p28, rev 0 For Final; YUI PC read 2026-12-19): 239 plates SA-240-304, area 146.94 m2, weight empty
+                  2,800 / operating 3,200 kg, plate pack MIN. 812 mm. Liquid 400 kg in 238 channels, oil and water alternate (119
+                  each): 0.86 V + 1.0 V = 400 -> V = 215 L each, oil 185 kg x 2.0 kJ/kg K = 370 kJ/K. Gap = 0.430 m3 / (238 x 146.94
+                  / 237 m2) = 2.92 mm; plate = 812 / 239 - 2.92 = 0.48 mm -> 146.94 x 0.00048 x 7,900 = 560 kg x 0.477 kJ/kg K
+                  (Incropera Table A.1, AISI 304 at 300 K) = 267 kJ/K. (Was 730 from a 3 mm gap and 0.6 mm plates, history.) The same
+                  drawing gives the oil 63.4 -> 46.0 C and the water 37.0 -> 43.6 C. Ch dTo/dt = Co (Treturn - To) - q, the tank takes back Co (Treturn - To) - its bearing heat. Before, the
                   outlet was the return - q / Co at once: a valve move reached TE-LO1002 in the same scan, and TICLO1002 in AUTO swung
                   the outlet 44.5 <-> 49.8 C on every scan (headless S68 3600 rpm soak, 2026-11-20), which the ATS 1.16 then read;
                   the steady outlet stays the return - heat removed / oil flow. TE-LO1002-1 / -2 = the outlet: the PV of TICLO1002, so
@@ -2609,7 +2612,7 @@ function anAuxStep(U, dt) {
   if (U.gsAI) anUnitWrite(U.gsAI, U.gsV31);
 }
 /* Phase 11 (NANA, 2026-11-27): moved to engine/fw.js (feedwater part of the plant model) */
-const AN_LO = { UA: 95.8, Co: 1300 / (63.0 - 46), Qb: 1300, Wmax: 170, M: 13.2 * 860 * 2.0, Ch: 730, Tamb: 30 } /* DESIGN-SRC: O&M L2 TG 2-3; M: main oil tank T-n920 13,200 L normal (YUA read suzu-leftovers-doc-reads.md) */;
+const AN_LO = { UA: 95.8, Co: 1300 / (63.0 - 46), Qb: 1300, Wmax: 170, M: 13.2 * 860 * 2.0, Ch: 637, Tamb: 30 } /* DESIGN-SRC: O&M L2 TG 2-3; M: main oil tank T-n920 13,200 L normal (YUA read suzu-leftovers-doc-reads.md) */;
 function anLubeCoolStep(U, dt) {
   const K = AN_LO,
     sp = Math.max(0, Math.min(1, (U.tb ? U.tb.rpm : 0) / 3600)),

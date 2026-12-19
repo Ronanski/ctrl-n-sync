@@ -58,3 +58,11 @@ Hindi rin nakita (binasa): tunay na stroke time ng PCV-MS1020 / PCV-HR1010 (IOM 
 Nasubok: st150 headless 2 min: cooler na nakatigil na may tubig, inlet thermocouple 715 -> 447 C (dati 720 -> 676 sa 1800 s), Pms 126.6 steady.
 
 Binasa rin, walang kapal ng tube (wall thickness, unit.js AN_TL.tw 6 mm NO-SOURCE): K1AU3-B-0-005 economizer arrangement (E-001 parts list: OD at material SA210 Gr.C lang, design pressure 157 kg/cm2) at K1AU3-B-0-002 panel erection (material list K1AU3B-902 = attachments lang, erector notes). Ang tube detail drawings (E-102 / E-122 / E-124, panel tube sheets) ay wala sa set na ito.
+
+## Batch 15 (151 -> 150): TG lube oil cooler node
+
+| Value | Dati | Ngayon | Source |
+|---|---|---|---|
+| Init ng langis + plates sa loob ng cooler (Ch) | 730 kJ/K (3 mm gap, 0.6 mm plate: hula) | 637 kJ/K: langis 185 kg x 2.0 = 370; plates 560 kg x 0.477 = 267 | Hisaka outline QC75-665 R4 (O&M L2 TG 2-3 p28): empty 2,800 / operating 3,200 kg, 239 plates, 146.94 m2, pack MIN 812 mm -> gap 2.92 mm, plate 0.48 mm |
+
+Tala: ang parehong drawing ay 63.4 -> 46.0 C ang langis (ang model ay 63.0 -> 46 sa Co); hindi binago ang Co (ang 63.0 ay galing sa ibang basa ng O&M; maliit ang agwat, 2.3 %).
