@@ -74,3 +74,4 @@ Tala: ang parehong drawing ay 63.4 -> 46.0 C ang langis (ang model ay 63.0 -> 46
 | LHV ng diesel (burner oil) | 42.7 MJ/kg (textbook) | 10,221 kcal/kg = 42.79 MJ/kg (+0.2 %) | Burner O&M 1612 13-4-099 Vol. A, A 1.3 Fuel: light diesel oil, viscosity 1.6 ~ 2.68 cSt sa 37.8 C, 10 kg/cm2 g sa battery limit |
 
 Ang C / H analysis ng diesel ay wala pa rin sa Vol. A (LHV at viscosity lang): NO-SOURCE pa rin ang C 86.5 / H 13.5. Hindi sinubok sa takbo: walang langis sa 150 MW save point, at 0.2 % lang ang agwat.
+

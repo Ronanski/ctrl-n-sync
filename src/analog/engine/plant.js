@@ -644,8 +644,10 @@ if (typeof window !== 'undefined') (window.AN_THERM = AN_THERM), (window.anWater
    + 6 evaporator downcomers C21 8" SCH100 (ID 182.6), 52 risers C6 / C14 / C25 168.3 OD (ID 146.3, SCH80), drum centre line FL+45,262
    to the lower inlet headers FL+5,008 (H 40.25 m); two-phase volume = furnace 74.5 m3 + evaporator 14.0 m3 (P2S8 Tab 2, water weight
    at 15.5 C) less the downcomers (4 x 0.076 m2 x 48 m, 6 x 0.0262 m2 x 26 m): 69.3 m3. Loss coefficients: smooth steel pipe friction
-   0.0125 / 0.0135 (Moody chart at Re about 1e6), entrance 0.5 and bends 1.2 of the downcomers (Crane TP-410). NO-SOURCE: the riser
-   pipe length (12 m, the pipe parts list is not legible), the drum cyclone separator loss (2.0) and the lower headers (left in the
+   0.0125 / 0.0135 (Moody chart at Re about 1e6), entrance 0.5 and bends 1.2 of the downcomers (Crane TP-410). The riser pipe length,
+   DERIVED from the as-built weight (YUI 2026-12-19): RISER 20.84 t (K1AU3-B-0-001 AS BUILT p6) / (52 x 42.67 kg/m, 168.3 x 11 mm
+   steel 7,850 kg/m3) = 9.4 m mean (was 12 m, history); the same method on DOWNCOMER 46.62 t gives 49.3 t for the 48 / 26 m above (5 %
+   check). NO-SOURCE: the drum cyclone separator loss (2.0) and the lower headers (left in the
    volume): they move the circulation, which the mean void barely follows (CR about 13 at 150 MW: void 0.23). CALC at 150 MW:
    circulation 5,900 T/H, x 0.078, void 0.23, 16 m3 of steam in the risers; 90 MW 12.7 m3, 45 MW 9.6 m3 (the level controller makes up
    the difference, about 160 mm from 150 to 90 MW). Units: m3, kg/s, m. Those were the one-pressure values; with the head of the
@@ -672,7 +674,7 @@ const AN_RISER = {
   adc: 4 * ((Math.PI * 0.311 * 0.311) / 4) + 6 * ((Math.PI * 0.1826 * 0.1826) / 4),
   ar: 52 * ((Math.PI * 0.1463 * 0.1463) / 4),
   kdc: (0.0125 * 48) / 0.311 + 0.5 + 1.2,
-  kr: (0.0135 * 12) / 0.1463 + 2.0,
+  kr: (0.0135 * 9.4) / 0.1463 + 2.0,
   mSt: (367.5 * 1675.6) / (1675.6 + 1130) + 20.84 + 23.06 + 3.0 + 3.72 /* t, riser walls (unit.js AN_CW rows) */,
   nz: 12
 };
