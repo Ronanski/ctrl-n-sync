@@ -44,3 +44,15 @@ Nasubok: st150 headless 6 min: PA 8.2 kg/cm2, current 42.0 A (nasa blow-off floo
 | SWBP power sa mababang daloy | 40 % x 50.87 kW = 20.3 kW | 45 kW (P(kW) curve sa 0 m3/h; halos patag, mga 51.5 kW sa 1,330 m3/h) | K1AU3-D1-0-034 R0 p8 (PACO CL12151) |
 
 Hindi nakita sa BFWP data (K1AU3-D1-0-031, 63 pahina) ang running temperature ng bearing / winding at ang hati ng cooling water: limit lang ang nasa vendor docs.
+
+## Batch 14 (151, walang bawas sa bilang): bottom ash screw cooler metal
+
+| Value | Dati | Ngayon | Source |
+|---|---|---|---|
+| Bilis ng temperatura ng cooler habang may tubig | 120 s (hula) | 6220 kg x 0.487 kJ/kg K / (3 kg/s x 4.18) = 242 s | Raumaster drawing P1128517 parts list item 8 "Cooling screw" 6220 kg (buong cooler 6550 kg); cp Incropera Table A.1 AISI 1010 |
+
+Walang tubig: 1800 s pa rin (NO-SOURCE: wala sa docs ang labas na film ng casing). Ang hati ng tubig shell / shaft: wala rin sa spec o drawing.
+
+Hindi rin nakita (binasa): tunay na stroke time ng PCV-MS1020 / PCV-HR1010 (IOM 384 / 391 pahina, sheet limit "< 2 s / < 5 s" lang, walang test record); FA blower TECOFI valves (Kv, spring: generic na catalogue); dome valve stroke (L5-3: 5 s fault timer lang); XV-BH1060 inlet valve (wala sa Raumaster scope).
+
+Nasubok: st150 headless 2 min: cooler na nakatigil na may tubig, inlet thermocouple 715 -> 447 C (dati 720 -> 676 sa 1800 s), Pms 126.6 steady.
