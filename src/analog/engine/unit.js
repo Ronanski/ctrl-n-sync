@@ -2218,7 +2218,9 @@ function anAsTagStep(U, dt) {
      condenser air    the evacuated volume 338 m3 (ED 066 p15) at the condenser temperature; in: the air in-leakage, an orifice that passes
                       the design 25.5 kg/h (ED 066 p6) at the design 0.055 kg/cm2 A, the LP glands while their steam is below the
                       atmosphere (orifice CdA 0.00072 m2, NO-SOURCE: 610 kg/h into full vacuum, the gland clearances are not in the docs),
-                      the vacuum breaker MV-AV1391 (DITL-56, CdA 0.0195 m2 = an 8-inch valve, NO-SOURCE size); out: the ejectors as
+                      the vacuum breaker MV-AV1391 (DITL-56; K1AU3-E2-0-122 RA item 29: Nihon Koso 2" 800# SW globe with bellows,
+                      bore d 44 mm, drawing page 27 PDF p36; Crane TP-410 globe K = 340 fT, 2" fT 0.019 = 6.46, CdA = (pi/4 d^2) /
+                      sqrt(K) = 0.001521 / 2.542 = 0.000598 m2, CALC; was 0.0195 m2 of an 8-inch valve, NO-SOURCE size); out: the ejectors as
                       volume pumps, S(P) m3/h from their curves (start-up ejector ED 066 p16 air kg/h / air density; steam jet air
                       ejector p14 total kg/h / mixture density of the design point 25.5 air + 61.3 steam), the air taken = S x the air
                       density at its partial pressure; the capacity goes with the motive steam (choked nozzle: P / 12.03 abs); the steam
@@ -2265,7 +2267,7 @@ const AN_AS = {
   Vc: 338,
   cdaLeak: 25.5 / 3600 / 235 /* m2, the orifice that passes 25.5 kg/h into the design vacuum */,
   cdaGl: 0.00072,
-  cdaVb: 0.0195,
+  cdaVb: 0.000598,
   /* P abs kg/cm2 -> S m3/h (see the head) */
   sStart: [
     [0.1, 0],
@@ -2435,10 +2437,11 @@ function anAuxStep(U, dt) {
     const Pa = U.asP,
       Pg = U.gsP,
       fm = Math.max(0, Math.min(1, (Pa + 1.0332) / K.ej.Pm)),
-      /* MV-AS1391 in series with PCV-AS1010: the MOV is a shut-off, its stroke opens the gate area (1 / Cv^2 in series, gate Cv
-         1500 for a 6-inch gate, NO-SOURCE: it only matters near its closed seat) */
+      /* MV-AS1391 in series with PCV-AS1010: the MOV is a shut-off, its stroke opens the gate area (1 / Cv^2 in series). Gate Cv
+         1338 (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-122 RA: Nihon Koso 6" 2500SPL BW gate, bore d 100 mm, drawing page 13
+         PDF p22; Crane TP-410 gate K = 8 fT, 4" bore fT 0.017 -> K 0.136, Cv = 29.9 x 3.937^2 / sqrt(0.136) = 1338, CALC) */
       cvA =
-        m1391 > 0 && o1004 > 0 ? 1 / Math.sqrt(1 / Math.pow(K.cv1010 * o1004, 2) + 1 / Math.pow(1500 * m1391, 2)) : 0,
+        m1391 > 0 && o1004 > 0 ? 1 / Math.sqrt(1 / Math.pow(K.cv1010 * o1004, 2) + 1 / Math.pow(1338 * m1391, 2)) : 0,
       w1010 = anStmW(cvA, Pms, Pa, Tms),
       w1020 = anStmW(K.cv1020[0] * o1020[0] + K.cv1020[1] * o1020[1], Pcr, Pa, Tcr),
       w1030 = anStmW(K.cv1030 * anAsTab(K.ch1030, 100 * o1030), Pa, Pdea, K.Ta),
@@ -3447,7 +3450,7 @@ function anGenTemp(U, G, dt) {
      (U.Pm above, turbine.js AN_TB.mech); L = the losses of the generator (anGenTemp U.genT.L: the segregated loss test LM-GEE-2014-0822 R0 p31,
      2,032 kW at the rating; the air coolers get it less the bearing friction, port q.ccw.YUI), of the last step.
      With the steam cut (turbine trip, 52G still closed) P goes below 0: the machine motors on the grid, the 32 reverse power relay sees it.
-     Before: the turbine side lumped all the losses (AN_TB lo + kq, the HB loss) and tripped P lagged 10 s behind it (tauMW, NO-SOURCE).
+     Before: the turbine side lumped all the losses (AN_TB lo + kq, the HB loss) and tripped P lagged 10 s behind it (tauMW, was NO-SOURCE).
    - house load (52L1 open, the transfer done): the generator gives what the house load takes (D = the TCS target = the house load,
      elec.js), at once (3.2.4-beta.11).
    - 52G open: 0. */
@@ -3589,9 +3592,15 @@ const AN_CHEM = {
    flow through the nozzles, proportional to the absolute pressure before them (CALC). The steam leaves the boiler between the drum and
    the main steam flow transmitter FT-MS1031 (boiler outlet), so FT-MS1031 does not see it: the drum (pressure and level) loses it and
    the cycle needs it back as make-up (plant.js AN_CYC.dl). U.msb (T/H), U.sbN (blowers blowing). No blower moves unless the operator
-   starts it (the lances start retracted). NO-SOURCE: the header pressure drop under the flow (PCV-SB1053 has no Cv in the docs);
-   the air heater blowers N-1040 / 1042 (no data in the table) */
+   starts it (the lances start retracted). The header pressure under the flow (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-123 R1 item 9
+   PDF p47 and K1AU3-E2-0-122 RA): PCV-SB1053 Copes-Vulcan 3" CL2500 SD globe, CASCADE trim, max Cv 8.2 at 25 mm (COND 1 8000 kg/h
+   136.2 -> 15.9 kg/cm2 g 404 C, Cv 6.19 at 73 %); MV-SB1001 Nihon Koso 2" 1500# globe, bore d 48 mm, lift 29 mm (drawing page 15,
+   PDF p24; Limitorque 12/21 closing 18 s): Crane TP-410 globe K = 340 fT (2" fT 0.019) = 6.46, Cv = 29.9 d^2 / sqrt(K) = 29.9 x
+   1.890^2 / 2.54 = 42.0 (CALC), its opening = the curtain area pi d lift x stroke up to the bore area (port-limited from
+   48 / 4 / 29 = 41 % stroke, CALC). Both in series (1 / Cv^2): source.js R.PICSB1052 caps the header where the blowers take what the
+   valves pass at the S/H panel #1 pressure (AN_SB.cv). NO-SOURCE: the air heater blowers N-1040 / 1042 (no data in the table) */
 const AN_SB = {
+  cv: { pcv: 8.2, mov: 42.0, T1: 404, open: 48 / 4 / 29 },
   head: { a: 12.9, b: 8.0, c: 8.7 },
   q: { a: 1.2, b: 0.6, c: 0.9 },
   open: { a: (50.8 * (244 - 230)) / 2, b: (50.8 * (244 - 230)) / 2, c: (50.8 * (120 - 116)) / 2 },
@@ -5101,7 +5110,10 @@ function anUnitStepX(dt, mso) {
     }
   }
   /* P1 #3 MAIN STEAM STOP MOV MV-MS1391 and its warming bypass MV-MS1392 (DITL-38): the share of the turbine steam that passes
-     (bypass 10 %, NO-SOURCE: the MV-MS1392 line size on PD-011 gives no flow; its closing time 6 s is Limitorque 1/21 ~ 21/21), and the pressure at the MSV inlet that the ATS reads (tcs.js tcsSteam): it follows the main steam
+     (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-122 RA: MV-MS1391 18" 2500SPL gate bore d 265 mm, MV-MS1392 1" 2500SPL globe bore
+     d 14 mm, drawing pages 1 / 2 PDF p10 / p11; Crane TP-410: gate K = 8 fT, 18" fT 0.012 -> 0.096, Cv = 29.9 x 10.433^2 / sqrt(0.096)
+     = 10,500; globe K = 340 fT, 1/2" bore fT 0.027 -> 9.18, Cv = 29.9 x 0.551^2 / sqrt(9.18) = 3.0; the bypass share = 3.0 / 10,500
+     = 0.000286, CALC; was 10 %, NO-SOURCE. Its closing time 6 s is Limitorque 1/21 ~ 21/21), and the pressure at the MSV inlet that the ATS reads (tcs.js tcsSteam): it follows the main steam
      pressure through the open MOV (30 s), slowly through the bypass alone (the warming of the pipe, 600 s), and falls with both shut
      (the steam in the pipe condenses, 1800 s). The HP bypass takes its steam before the MOV (PD-011) */
   {
@@ -5111,7 +5123,7 @@ function anUnitStepX(dt, mso) {
       U.msG = undefined;
       U.Pmsv = undefined;
     } else {
-      U.msG = Math.min(1, pm / 100 + (0.1 * pb) / 100);
+      U.msG = Math.min(1, pm / 100 + (0.000286 * pb) / 100);
       const P = isFinite(U.Pms) ? U.Pms : 0,
         tau = pm > 5 ? 30 : pb > 5 ? 600 : 1800,
         x = pm > 5 || pb > 5 ? P : 0;

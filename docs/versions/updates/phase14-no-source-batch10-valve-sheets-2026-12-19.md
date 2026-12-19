@@ -1,0 +1,19 @@
+# Phase 14 NO-SOURCE batch 10: valve at MOV sheets mula sa PC (YUI 2026-12-19)
+
+Binasa (read only) sa PC ng user: K1AU3-E2-0-122 RA Drawing of Motor Valve (Nihon Koso / Limitorque) at K1AU3-E2-0-123 R1 Drawing of
+Control valve (Copes-Vulcan). Hindi kinopya sa repo ang mga PDF (pag-aari ng FHI); ang numero at pahina lang ang nakasulat sa code.
+
+| Value | Dati | Ngayon | Source |
+|---|---|---|---|
+| PCV-SB1053 sootblower PCV | walang pressure drop | max Cv 8.2 (CASCADE, 25 mm) | E2-0-123 item 9, PDF p47 |
+| MV-SB1001 sootblower MOV | bukas = buong pressure | 2" globe bore 48 mm, lift 29 mm, Cv 42.0 (Crane K = 340 fT) | E2-0-122 drawing p15, PDF p24 |
+| MV-AS1391 MS to aux steam | gate Cv 1500 | Cv 1338 (6" gate, bore 100 mm, Crane K = 8 fT) | E2-0-122 drawing p13, PDF p22 |
+| MV-AV1391 vacuum breaker | 8 inch, CdA 0.0195 m2 | 2" globe, bore 44 mm, CdA 0.000598 m2 | E2-0-122 item 29 drawing p27, PDF p36 |
+| MV-MS1392 warming bypass | 10 % ng daloy | 0.0286 % (1" globe bore 14 mm vs 18" gate bore 265 mm) | E2-0-122 drawing p1 / p2, PDF p10 / p11 |
+
+Ang header ng sootblower: kapag mas malaki ang gusto ng mga blower kaysa sa kayang ipasa ng dalawang valve (series 1 / Cv^2) sa
+S/H panel #1 pressure, bumababa ang header (source.js R.PICSB1052). Ang LCV-CD1104 note ng plant.js at 4 pang lumang tala ay
+kasaysayan na (165 -> 156).
+
+Nasubok: st150 headless (6 min), no-source PASS 156. Hindi nasubok: Cold start / shutdown (vacuum break mas mabagal na ngayon,
+mga 30x, dahil 2" ang valve ayon sa sheet).
