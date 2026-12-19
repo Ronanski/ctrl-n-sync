@@ -118,7 +118,7 @@ const SRC_RULES = (() => {
      curve goes through the 150 MW snapshot (7.PNG: FIFA1081 213.0 T/H at PIFA1085 1427, FIFA1071 354.0 at PIFA1075 1551) with the square
      of the flow (boiler.js AN_FN), so the most flow is where that curve meets the design discharge pressure:
      SA 213 x sqrt(1922 / 1427) = 247.2 T/H, PA 354 x sqrt(2328 / 1551) = 433.7 T/H (CALC; the fan curve taken flat at its design
-     pressure, NO-SOURCE for its slope: the real limit is a little higher, never above the design capacity 281 / 460 T/H at 40 C).
+     pressure, was NO-SOURCE for its slope (replaced by the vendor curve, Phase 11 rank 10 below): the real limit is a little higher, never above the design capacity 281 / 460 T/H at 40 C).
      Before, a feeder trip at 150 MW (boiler master up, air follows) took the SA to about 350 T/H at 394 A, two times the rated 192 A,
      and the winding temperature HH tripped the fan, then the MFT */
   /* Phase 11 rank 10 (AOI): the most air is where the vendor curve (inlet vanes full open, D1-003 p151 / p145) meets the D2-003 system
