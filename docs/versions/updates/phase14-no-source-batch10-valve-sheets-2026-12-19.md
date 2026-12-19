@@ -36,3 +36,11 @@ reducer. Ang vendor (2") ang sinunod dahil ito ang aktuwal na binili at may actu
 | Surge floor ng compressor (blow-off) | 70 % ng capacity | PA 42.0 / 69.9 A x 671 / 600 kW = 0.672; IA 192.5 / 286 A x 190 / 176 kW = 0.727 | IHI panel parameter tables 10-44: TRE IXB-01424, T2A IXE-00037 ("BOV close interlock current") |
 
 Nasubok: st150 headless 6 min: PA 8.2 kg/cm2, current 42.0 A (nasa blow-off floor, 1500 ng 5100 m3/h); IA 7.1 kg/cm2, 211.9 A.
+
+## Batch 13 (152 -> 151): sea water booster pump
+
+| Value | Dati | Ngayon | Source |
+|---|---|---|---|
+| SWBP power sa mababang daloy | 40 % x 50.87 kW = 20.3 kW | 45 kW (P(kW) curve sa 0 m3/h; halos patag, mga 51.5 kW sa 1,330 m3/h) | K1AU3-D1-0-034 R0 p8 (PACO CL12151) |
+
+Hindi nakita sa BFWP data (K1AU3-D1-0-031, 63 pahina) ang running temperature ng bearing / winding at ang hati ng cooling water: limit lang ang nasa vendor docs.

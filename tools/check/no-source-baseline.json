@@ -6,7 +6,7 @@
  "src/analog/engine/fw.js": 2,
  "src/analog/engine/gen-panel.js": 1,
  "src/analog/engine/hx.js": 1,
- "src/analog/engine/model/cooling.js": 19,
+ "src/analog/engine/model/cooling.js": 18,
  "src/analog/engine/pkg.js": 4,
  "src/analog/engine/plant.js": 6,
  "src/analog/engine/source.js": 2,

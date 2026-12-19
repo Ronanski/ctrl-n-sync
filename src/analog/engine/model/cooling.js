@@ -386,8 +386,9 @@ function anSeawaterStep(U, dt) {
     lag('swBd' + i, s > 0 && PN > 0 ? PN + K.kP * swbH(q, s) : PN, K.tauP);
     const Pw =
       s > 0
-        ? Math.max(0.4 * 50.87, (1020 * 9.80665 * (q / 3600) * swbH(q, s)) / 1000 / Math.max(0.25, swEb(K, q / K.bBep)))
-        : 0; /* floor 40 % of the rated 50.87 kW at low flow: NO-SOURCE */
+        ? Math.max(45, (1020 * 9.80665 * (q / 3600) * swbH(q, s)) / 1000 / Math.max(0.25, swEb(K, q / K.bBep)))
+        : 0; /* floor at low flow = the P(kW) curve of D1-0-034 p8 at 0 m3/h, read off the graph: 45 kW (Phase 14 YUI 2026-12-19, PC
+                read; the curve is nearly flat, 45 -> about 51.5 kW at 1,330 m3/h; the 40 % of 50.87 kW before was NO-SOURCE) */
     const M = AN_SWB_M,
       I = Math.hypot(Pw / M.eff / (Math.sqrt(3) * M.kV), M.Im);
     if (s <= 0) U['swIb' + i] = 0;
