@@ -17,3 +17,7 @@ kasaysayan na (165 -> 156).
 
 Nasubok: st150 headless (6 min), no-source PASS 156. Hindi nasubok: Cold start / shutdown (vacuum break mas mabagal na ngayon,
 mga 30x, dahil 2" ang valve ayon sa sheet).
+
+Tala sa vacuum breaker: 2" ang valve sa MOV list at sa Limitorque sheet (2B-800 globe, 10 s), pero sa isometric K1AU3-P3-1-101 R7
+AV ISO (PDF p14) ang linya mula sa condenser (AV-1-031) ay 6" at ang valve ay nakasulat na "6 CONTROL VALVE, BY VENDOR" na walang
+reducer. Ang vendor (2") ang sinunod dahil ito ang aktuwal na binili at may actuator sheet; nakasulat ang pagkakaiba sa code.

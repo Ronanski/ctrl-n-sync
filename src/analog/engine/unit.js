@@ -2220,7 +2220,10 @@ function anAsTagStep(U, dt) {
                       atmosphere (orifice CdA 0.00072 m2, NO-SOURCE: 610 kg/h into full vacuum, the gland clearances are not in the docs),
                       the vacuum breaker MV-AV1391 (DITL-56; K1AU3-E2-0-122 RA item 29: Nihon Koso 2" 800# SW globe with bellows,
                       bore d 44 mm, drawing page 27 PDF p36; Crane TP-410 globe K = 340 fT, 2" fT 0.019 = 6.46, CdA = (pi/4 d^2) /
-                      sqrt(K) = 0.001521 / 2.542 = 0.000598 m2, CALC; was 0.0195 m2 of an 8-inch valve, NO-SOURCE size); out: the ejectors as
+                      sqrt(K) = 0.001521 / 2.542 = 0.000598 m2, CALC; the actuator sheet (Limitorque, 2B-800 globe, 10 s) is for the same 2" valve.
+                      NOTE: the isometric K1AU3-P3-1-101 R7 AV ISO (PDF p14) draws the valve on the 6" line AV-1-031 from the
+                      condenser as "6 CONTROL VALVE, BY VENDOR" with no reducer: the line is 6", the vendor valve 2"; it was NO-SOURCE:
+                      0.0195 m2 of an 8-inch valve); out: the ejectors as
                       volume pumps, S(P) m3/h from their curves (start-up ejector ED 066 p16 air kg/h / air density; steam jet air
                       ejector p14 total kg/h / mixture density of the design point 25.5 air + 61.3 steam), the air taken = S x the air
                       density at its partial pressure; the capacity goes with the motive steam (choked nozzle: P / 12.03 abs); the steam
