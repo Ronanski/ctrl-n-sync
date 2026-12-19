@@ -7,6 +7,11 @@ NO-SOURCE 150 -> 149.
 - elec.js (generator relays): the 24 1st step alarm delay 2.0 s is in the relay test record GEE-2015-0173 R1 (PDF p.14). The sheet
   does not draw that timer, so the contact stays the pick-up (1:1 with the drawing). The dropout ratio is not in the record: still NO-SOURCE.
 
+- plantsw.js (pressure switches): K1AU3-E2-0-135 RA "Drawing of Pressure Switch" (WIKA list) gives the dead band of each switch.
+  Furnace pressure PSLL / PSHH / PSHHH-FG1085 ~ 1087: 1 mmH2O (PDF p3; was 10 mmH2O with no source). PSL-IA1706: 0.2 kg/cm2 (PDF p4,
+  tags p8; was marked ASSUMED, same number). The drum / hotwell / deaerator level switches keep 10 mm (NO-SOURCE). Test from the 150 MW
+  start (st150): phase14-mft-causes furnace-hh / furnace-ll PASS (MFT at 5.5 s, right first out).
+
 Read on the PC, nothing to close (no number in the document):
 - Gland steam condenser O&M LM2-TCE-2016-6607: exhauster 10.6 m3/min at 690 mmAq; no gland clearance, so the LP gland air
   610 kg/h stays NO-SOURCE.

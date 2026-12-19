@@ -7,8 +7,11 @@
    Set points (alarm list): drum level LSL -100, LSH +127, LSHH +254, LSLL -178, LSLL-NC -254 mm; furnace PSHHH +381, PSHH +267,
    PSLL -267 mmH2O (the -NC contact is 1 while NOT in that state); deaerator LSLL-CD1104-4 177 mm from the bottom = -2147 mm of the
    transmitter (normal level 2324 mm = 0); hotwell LSLL-CD1110 450 mm from the bottom = -150 mm (normal 600 mm = 0: the CL line 600 mm
-   from the hotwell bottom, condenser outline K1AU3-D1-0-039 R1 p 4, drawing K2MC3A-100; LLL 300, HHL 900). Dead band: 10 mm / 10 mmH2O
-   (NO-SOURCE: no switch data sheet in the docs searched). */
+   from the hotwell bottom, condenser outline K1AU3-D1-0-039 R1 p 4, drawing K2MC3A-100; LLL 300, HHL 900). Dead band of the furnace
+   pressure switches PSLL / PSHH / PSHHH-FG1085 ~ 1087: 1 mmH2O (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-135 RA "Drawing of
+   Pressure Switch", WIKA Pressure Switchs List model MWXXUS PDF p3: column "Max. dead band 1 switch" = 1 mmH2O for each of these tags,
+   set points -267 / 267 / 381 as the alarm list). The level switches: 10 mm (NO-SOURCE: no level switch data sheet in the docs
+   searched; E2-0-132 is the waste water electrode switches). */
 (function (W) {
   /* [row tag at the start of the row text, sheet, value: label of the ABC net or AI address, set point, 'lo' | 'hi', NC] */
   const L = [];
@@ -23,14 +26,14 @@
   const fp = { 1085: 'AI0132', 1086: 'AI0260', 1087: 'AI0388' };
   for (const k of Object.keys(fp)) {
     const src = ['ABC-008', null, fp[k]];
-    L.push(['PSHHH-FG' + k, src, 381, 'hi'], ['PSHH-FG' + k, src, 267, 'hi'], ['PSLL-FG' + k, src, -267, 'lo']);
-    L.push(['PSHHH-FG' + k + '-NC', src, 381, 'hi', 1], ['PSHH-FG' + k + '-NC', src, 267, 'hi', 1], ['PSLL-FG' + k + '-NC', src, -267, 'lo', 1]);
+    L.push(['PSHHH-FG' + k, src, 381, 'hi', 0, 1], ['PSHH-FG' + k, src, 267, 'hi', 0, 1], ['PSLL-FG' + k, src, -267, 'lo', 0, 1]);
+    L.push(['PSHHH-FG' + k + '-NC', src, 381, 'hi', 1, 1], ['PSHH-FG' + k + '-NC', src, 267, 'hi', 1, 1], ['PSLL-FG' + k + '-NC', src, -267, 'lo', 1, 1]);
   }
   L.push(['LSLL-CD1104-4', ['ABC-031', null, 'AI0672'], -2147, 'lo'], ['LSLL-CD1110', ['ABC-031', null, 'AI0640'], -150, 'lo']);
   /* 3.2.0-beta.68 (INSTRUMENT & PLANT AIR HMI): the pressure switch of the instrument air to unit 1 (alarm list PSL-IA1706 / -NC 2.8
      kg/cm2; DITL-03G rows 7 / 27, the MFT and the annunciator) follows the unit header of the plant model (unit.js AN_AIR iaPU) */
   const iaU = () => (window.AN && AN.unit && isFinite(AN.unit.iaPU) ? AN.unit.iaPU : NaN);
-  L.push(['PSL-IA1706', iaU, 2.8, 'lo', 0, 0.2], ['PSL-IA1706-NC', iaU, 2.8, 'lo', 1, 0.2]); /* dead band 0.2 kg/cm2 (ASSUMED) */
+  L.push(['PSL-IA1706', iaU, 2.8, 'lo', 0, 0.2], ['PSL-IA1706-NC', iaU, 2.8, 'lo', 1, 0.2]); /* dead band 0.2 kg/cm2: K1AU3-E2-0-135 RA WIKA list PDF p4 group BWXUS 0 ~ 6 kg/cm2 set 2.8 "Max. dead band 0.2 kg/cm2", tags PSL-PA1705 / IA1706 (PDF p8) */
   /* 3.2.1 (SEULGI : PLANT MODEL, boiler side, src/analog/engine/boiler.js AN_DO): the burner package switches of DITL-07 (machine
      instances #B ~ #D = burners B ~ D), BMS permissives (M&S BMS description 1612 13-4-105 2.2 / 7.2):
      row 10 PSH-DO1043-x1 "DIESEL OIL SUPPLY PRESS. NOT HIGH" = the gun pressure (PT-DO1043-x2) below 5.9 kg/cm2 (alarm list PSL-DO1043-x1
