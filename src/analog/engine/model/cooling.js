@@ -386,8 +386,9 @@ function anSeawaterStep(U, dt) {
     lag('swBd' + i, s > 0 && PN > 0 ? PN + K.kP * swbH(q, s) : PN, K.tauP);
     const Pw =
       s > 0
-        ? Math.max(0.4 * 50.87, (1020 * 9.80665 * (q / 3600) * swbH(q, s)) / 1000 / Math.max(0.25, swEb(K, q / K.bBep)))
-        : 0; /* floor 40 % of the rated 50.87 kW at low flow: NO-SOURCE */
+        ? Math.max(45, (1020 * 9.80665 * (q / 3600) * swbH(q, s)) / 1000 / Math.max(0.25, swEb(K, q / K.bBep)))
+        : 0; /* floor at low flow = the P(kW) curve of D1-0-034 p8 at 0 m3/h, read off the graph: 45 kW (Phase 14 YUI 2026-12-19, PC
+                read; the curve is nearly flat, 45 -> about 51.5 kW at 1,330 m3/h; the 40 % of 50.87 kW before was NO-SOURCE) */
     const M = AN_SWB_M,
       I = Math.hypot(Pw / M.eff / (Math.sqrt(3) * M.kV), M.Im);
     if (s <= 0) U['swIb' + i] = 0;
@@ -840,12 +841,15 @@ function anSuzuMotorPort(U) {
              temperature, at most the 920 C of the spec; cp = the bed solids of cfb.js (the bed drain IS the bed: anBedCp, quartz, NIST
              Shomate; Phase 14 YUI 2026-12-12, was 0.84 room value), its mean over the spec range 250 ~ 920 C = 766.5 / 670 = 1.144 kJ/kg K.
      water   3 kg/s per cooler (spec normal) while an ACWP gives flow (x acQ / the MB-021 design 1500 T/H); in = the supply of the loop (TT-CW1156).
-     stopped no ash: no heat; the water outlets go to the supply, the ash thermocouples cool to the water in. tau 120 s running, 1800 s
-             stopped (NO-SOURCE: the metal mass is not in the spec).
+     stopped no ash: no heat; the water outlets go to the supply, the ash thermocouples cool to the water in.
+     metal   the cooling screw item 8 weighs 6220 kg (Raumaster drawing P1128517 "Cooling screw D=630, 12 deg, L=10m", parts list
+             item 8; whole cooler 6550 kg; YUI PC read 2026-12-19), carbon steel cp 0.487 kJ/kg K (Incropera Table A.1, AISI 1010
+             at 400 K) -> 3029 kJ/K. While the water flows it carries the metal heat: tau = 3029 / (3 kg/s x fw x 4.18) = 242 s at
+             the spec flow (was 120 s, history). No water flow: 1800 s (NO-SOURCE: the outside film of the casing is not in the docs).
    TT-BH1060-x1 / x2 = ash in / out (DITL-21A rows 11 / 12 INLET / OUTLET ASH TEMP.); TT-CW1060-x1 / x2 = the SHELL SIDE OUTLET /
    SHAFT COOLING water temperatures (DITL-21A rows 14 / 13, also fed from here by plantsw.js): both outlets, one water outlet
    temperature for both (NO-SOURCE: the shell / shaft split of the 3 kg/s is not in the spec); the inlet is TT-CW1156. LT-BH1750 bottom ash silo T-1090: Phase 11 (SUZU 2026-11-27, was a fixed 15.8 %, NO-FIT-OK: history) a mass balance, AN_BAS. */
-const AN_BAC = { UA: 1.82, cpA: 1.144, mw: 3, Tmax: 920, tauR: 120, tauS: 1800 };
+const AN_BAC = { UA: 1.82, cpA: 1.144, mw: 3, Tmax: 920, Cm: 6220 * 0.487, tauS: 1800 };
 /* the bottom ash silo T-1090 (LT-BH1750, IO list STN103 AI0386 0 ~ 100 %). In: the ash of the running screw coolers while the chain
    conveyor L-1090 runs (DITL-BA68, U.baConv) and the two-way L-1094 is to the silo (closed, U.ba.tw 0; open = to the vibrating screens).
    Out: the unloading to the trucks is local (no DCS signal), none here. V 200 m3: JAT layout 130225A-LAYOUT-01 rev 0 equipment table
@@ -872,7 +876,7 @@ function anBacStep(U, dt) {
     let a1 = Tw,
       a2 = Tw,
       w2 = Tw,
-      tau = K.tauS;
+      tau = Cc > 0 ? K.Cm / Cc : K.tauS;
     if (Ch > 0) {
       a1 = Ti;
       if (Cc > 0) {
@@ -887,7 +891,6 @@ function anBacStep(U, dt) {
       } else {
         a2 = Ti; /* no cooling water flow: no heat taken, the ash leaves hot */
       }
-      tau = K.tauR;
     }
     /* the water side, screw stopped: while the loop gives flow, the water passes through with no heat put in it (3 kg/s through the
        shell, seconds), so the outlets are the supply; no flow: it stands with the metal (tauS) */

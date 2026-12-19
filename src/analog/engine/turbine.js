@@ -658,8 +658,12 @@ const AN_VLV = {
   lpb: { Cv: 1700, xT: 0.851, L: [0, 10, 19, 30, 40, 50, 60, 70, 80, 90, 100], C: [0, 1.2, 1.8, 12.5, 25, 38.5, 50, 62, 74.5, 87, 100] },
   blo: { Cv: 232, xT: 0.668, L: [0, 10, 14, 20, 30, 40, 50, 60, 70, 76, 80, 90, 100], C: [0, 1, 4, 11, 24, 37, 50, 62, 74, 83, 87, 95, 100] },
   /* the RH blow-off MV-HR1391: a motor valve with no valve sheet (Cv NOT IN DOCS, YUA 2026-11-27); its silencer Z-1006 is rated 200 T/H
-     (Equipment List p2): kept as that flow x opening x hot reheat pressure / 150 MW reheat pressure, NO-SOURCE (was U.rhb 0.42 x m0) */
+     (Equipment List p2). Phase 14 (YUI 2026-12-19, PC read K1AU3-D1-0-046 R0 Engineering Data of Silencer, Sheng Fong XZ-EPPP13-1006,
+     PDF p9 DESIGN DATA): superheated steam 200,000 kg/h, upstream 550 C, 44.5 kg/cm2 G, allowable drop 0.5 kg/cm2. The flow = that
+     rating x opening x the absolute hot reheat pressure / (44.5 + 1.033) (choked: the flow goes with the absolute upstream pressure,
+     CALC). Before: x the gauge pressure / the 150 MW reheat pressure (was NO-SOURCE; was U.rhb 0.42 x m0) */
   rhbT: 200,
+  rhbP: 44.5,
   /* Phase 11 RIN 2026-11-29: Crh 400 (T/H) x s per kg/cm2 (was NO-SOURCE, "piping about 200 m3") is deleted: the storage is tbCrh below,
      from the design volumes (AN_RHV) at the IF97 density of this scan */
 };

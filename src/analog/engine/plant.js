@@ -326,7 +326,7 @@ function anCompNet(S, ai) {
    (condensate 380 T/H whatever the recirculation did, the deaerator falling while condensate went in, a jump at AUTO).
    The condensate pump (CEP) sends Fda to the deaerator and Frec back to the hotwell; the flow transmitter reads Fda + Frec.
    Anchored at the 150 MW snapshot (hmi-op.js, 28.png / 03.png): deaerator valve 17.5 % = condensate 380 T/H (21.7 T/H per %,
-   linear up to the CEP capacity 520 T/H, NO-SOURCE above the valve sheet point, see 3.2.3-beta.25 below), make-up 14 % = the 25 T/H that leaves the drum (1.8 T/H per %), the deaerator
+   linear up to the CEP capacity 520 T/H, history: replaced in Phase 11 by the pump / line / valve solve below), make-up 14 % = the 25 T/H that leaves the drum (1.8 T/H per %), the deaerator
    also gets 25 % of the main steam on load (extractions and heater drains: 380 + 118.5 = feedwater 499 T/H). Recirculation
    2.5 T/H per % (SOP: 60 % open about 150 T/H minimum flow). Level rates: AN_CYC.kgmm below. The recirculation goes back to the condenser, so the hotwell loses only the deaerator flow; the deaerator
    loses the feedwater of the drum balance (AN_CYC.ffw) */
@@ -630,7 +630,7 @@ function anThermMass(U, vr0) {
 /* read by the acceptance sweep snap (tools/accept/part1.cjs drum.mo: the water outside the drum, kg); numbers only, no behaviour */
 if (typeof window !== 'undefined') (window.AN_THERM = AN_THERM), (window.anWaterRho = anWaterRho);
 /* Phase 11 (KANA, 2026-11-27, GO FIX 11 rank 7): SHRINK AND SWELL of the drum level from the steam in the risers (natural circulation),
-   replacing the lag term ks 10 mm per kg/cm2 / tauS 60 s (NO-SOURCE). The water walls and the evaporator panels carry a mixture of water
+   replacing the lag term ks 10 mm per kg/cm2 / tauS 60 s (were NO-SOURCE). The water walls and the evaporator panels carry a mixture of water
    and steam bubbles up to the drum; the bubbles take room that the water would fill, so the drum shows
    level = water in the boiler + steam volume under the water surface / the drum water surface. More steam in the risers (load up, a
    pressure fall that flashes the riser water) swells the level; less (load down, MFT, a pressure rise after a turbine trip that

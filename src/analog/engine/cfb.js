@@ -62,7 +62,7 @@ function anCharTau(T, o2, ur) {
    the cyclones and their outlet ducts before the backpass (03-boiler; P2S4): inlet ducts 98.8 ~ 118.3 t + cyclones 373.7 ~ 450.2 t +
    outlet ducts 214.4 ~ 303.9 t (13-thermal-masses A6, K1AU3-C-0-007), centre 780 t x 1.0 kJ/kg K (textbook refractory) = 780 MJ/K,
    one lump the gas heats or cools on its way. The gas leaves the cyclones at the lining temperature (exchange effectiveness 1:
-   NO-SOURCE, the lining area and film coefficient are not in the documents). Flue gas cp 1.15 kJ/kg K (textbook), coal ash 6.82 % (T3).
+   was NO-SOURCE: history, Phase 14 batch 9 replaced it by the lining film of anFgHA). Flue gas cp 1.15 kJ/kg K (textbook), coal ash 6.82 % (T3).
    live Cold start 2026-11-14 (beta.243, MS 439 C and RH 381 C flat from 45 to 70 MW, cyclone outlet 544 C under a furnace of 800 C):
    one 780 t lump with effectiveness 1 made the gas leave at the temperature of the WHOLE lining, so the backpass saw the lining that
    heats in tens of hours. A refractory heats from its hot face and conducts inward (textbook, semi-infinite wall: about 75 mm in 1 h
@@ -93,8 +93,9 @@ function anFgHA(tg, tf) {
    min(firing line, uaW x (bed - water)): a patch. Now one lump of the lower furnace (bed solids + the refractory of the lower furnace)
    takes the fuel heat and gives it to the gas that crosses it and to the water walls:
      Cb dTb/dt = fuel heat - air x cp x (Tb - air in) - fuel gas x cp x (Tb - ambient) - wall heat (solids + lower refractory walls)
-   - fuel heat: coal burnt x LHV 3,662 kcal/kg (T3) + oil x the diesel LHV 42.7 MJ/kg (textbook; the design data Tab_1 heating values
-     are an image without text). Check: 42.7 / 15.33 = 2.79 t of coal per t of oil, against the plant figure 2.55 (PR-OPE-5002).
+   - fuel heat: coal burnt x LHV 3,662 kcal/kg (T3) + oil x the diesel LHV 10,221 kcal/kg = 42.79 MJ/kg (burner O&M
+     1612 13-4-099 Vol. A, A 1.3 Fuel: light diesel oil; YUI PC read 2026-12-19; was 42.7 textbook). Check: 42.79 / 15.33 = 2.79 t of
+     coal per t of oil, against the plant figure 2.55 (PR-OPE-5002).
    - air in: PA / SA at the hot air temperatures of the air heater model (boiler.js anAphStep), FA at the ambient; air cp 1.005
      kJ/kg K (textbook). All the air crosses the bed zone (PA grate, SA nozzles of the lower furnace, FA through the seal pots; P2S4).
    - Cb: bed solids (U.bedI, t, the bed inventory model) x cp of quartz at the bed temperature (anBedCp below; was 0.84 kJ/kg K, the
@@ -106,7 +107,7 @@ function anFgHA(tg, tf) {
      gas velocity (P2S6, qualitative; P2S4: the solids density falls up the furnace). 3.2.3-beta.269 (Jennie, history: replaced at 1.0.0-beta.282 by anBbPhiV; nU and the old-save migration removed
      Phase 11 gate 2026-12-05): the exponent nU 3.5 was set
      by the plant DCS trend (NO-FIT-OK: history, the value is gone), scenario 1 (14-plant-trends): bed TIFG1090 flat 952 ~ 962 C from 150 to 90 MW with PA + SA 610 -> 505 T/H.
-     With 2 (NO-SOURCE) the model bed fell 828 -> 775 C at 90 MW and coal / pressure swung 48 ~ 56.5 T/H, 121.1 ~ 123.4 kg/cm2 every
+     With 2 (was NO-SOURCE, history) the model bed fell 828 -> 775 C at 90 MW and coal / pressure swung 48 ~ 56.5 T/H, 121.1 ~ 123.4 kg/cm2 every
      ~18 min; with 3.5 the bed is 816 C, coal 53.0 ~ 54.6 T/H (plant 55.4), pressure 122.1 ~ 122.4, O2 9.1 % (plant 9.1). The
      circulation rate itself is not in the documents (03-boiler). The gas
      velocity share = total air / anchor air x (Tb + 273) / (Tb0 + 273) (the gas expands with its temperature).
@@ -167,7 +168,7 @@ const AN_BB = {
      94.1 %, so these losses are 3.2 % of the LHV (CALC, the split between them is not in the documents). Coal per MW was 4 % under
      the plant (snapshot FIC-CM 87.0 T/H at 150 MW, model 83.5) */
   fUC: 0.032,
-  lhvO: 42700 / 3.6,
+  lhvO: (10221 * 4.1868) / 3.6 /* burner O&M Vol. A, A 1.3 */,
   cpA: 1.005,
   cpS: 0.84 /* the room value of sand / ash, kJ/kg K: now only the base of the solids anchor cSol below (a duty CALC); the bed
                heat capacity of the balance is anBedCp(T) (Phase 11 AOI 2026-11-29) */,

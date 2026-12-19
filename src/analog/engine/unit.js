@@ -331,8 +331,8 @@ const AN_UNIT = {
      ambient, no coal, turbine valves shut (U.turb false until the turbine is rolled, M4 step 4). The physics added here:
      - FIRING = coal + oil of the four start-up burners (ABC-003A ~ D FICDO1043A ~ D, PV SI0070 / 0380 / 0460 / 0480 = AI0515 / 0546 /
        0517 / 0548 0 ~ 3.5 T/H after the gate of the SUPPLY OIL VALVE CLOSE M.3410 / 3411 / 3416 / 3417). One T/H of oil makes ao
-       times the steam of one T/H of coal (ao = the diesel LHV over the coal LHV, the two heats of cfb.js AN_BB: 42.7 MJ/kg over FHI
-       Tab 3 3,662 kcal/kg = 2.78, DERIVED); the offset of the firing line (m0 - a x F0) fades out below
+       times the steam of one T/H of coal (ao = the diesel LHV over the coal LHV, the two heats of cfb.js AN_BB: 10,221 kcal/kg (burner
+       O&M Vol. A) over FHI Tab 3 3,662 kcal/kg = 2.79, DERIVED); the offset of the firing line (m0 - a x F0) fades out below
        30 % of the anchor coal so that a small fire makes a small steam flow and the anchored behaviour above stays the same.
      - WATER HEAT-UP: below the saturation temperature of the drum pressure the firing heats the water (no steam): Cw (T/H) x s of
        steam-equivalent per C of the boiler water (ASSUMED 200 t of water: 200 t x 4.19 MJ/t/C / 2000 MJ/t x 3600 = 1508); at
@@ -347,7 +347,7 @@ const AN_UNIT = {
   Tamb: 30,
   /* Phase 11 KANA: the SH / RH tube metal (shM / rhM) and the old lumped gas UAs (shUA / rhUA) are deleted: the scan uses the hx.js banks
      (AN_HX [metal kJ/K] per bank, GA p6 K1AU3A-201: SH 353.26 t, RH 243.1 t x 0.5 kJ/kg K) */
-  ao: 42700 / (3662 * 4.1868) /* = 2.78, DERIVED: diesel LHV 42.7 MJ/kg (textbook, cfb.js AN_BB.lhvO) / coal LHV 3,662 kcal/kg (FHI Tab 3, AN_BB.lhvC) */,
+  ao: 10221 / 3662 /* = 2.79, DERIVED: diesel LHV 10,221 kcal/kg (burner O&M 1612 13-4-099 Vol. A, A 1.3; cfb.js AN_BB.lhvO) / coal LHV 3,662 kcal/kg (FHI Tab 3, AN_BB.lhvC) */,
   /* 2.2.0-beta.15 (M4 step 2, coal transfer): the coal burns only in a hot bed: burnt share 0 at 350 C, 1 at 600 C; the rest leaves
      unburnt. 3.2.3-beta.91 sources: Tburn1 600 = PR-OPE-5002 continuous feeding above 600 C. Tburn0 is bounded, not given: below 400 C,
      because PR-OPE-5002 (start-up 6.x b / c) batch-fires at 400 ~ 450 C and checks the CO, SOx and lower furnace temperature rise of
@@ -1375,10 +1375,13 @@ const AN_SW_V0 = {
                   the water side sizing of the same cooler, 6 % above the vendor duty;
      oil tank     one temperature node (the return oil): main oil tank T-n920 13,200 L normal (21,500 L max; YUA PC read, project file
                   suzu-leftovers-doc-reads.md) x 0.86 kg/L x 2.0 kJ/kg K = 22,704 kJ/K (was 25,800, NO-SOURCE);
-     cooler node  3.2.5 (JENNIE): the oil and the plates inside the cooler are a second node, Ch = 730 kJ/K (CALC from the vendor area
-                  146.94 m2: oil channels = half of a 3 mm plate gap -> 0.22 m3 x 0.86 kg/L x 2.0 kJ/kg K = 379 kJ/K; plates 0.6 mm
-                  stainless -> 0.088 m3 x 7,900 kg/m3 x 0.5 kJ/kg K = 348 kJ/K; gap and plate thickness NO-SOURCE, the usual values of a
-                  plate cooler): Ch dTo/dt = Co (Treturn - To) - q, the tank takes back Co (Treturn - To) - its bearing heat. Before, the
+     cooler node  3.2.5 (JENNIE): the oil and the plates inside the cooler are a second node, Ch = 637 kJ/K. Hisaka outline QC75-665
+                  R4 (O&M L2 TG 2-3 p28, rev 0 For Final; YUI PC read 2026-12-19): 239 plates SA-240-304, area 146.94 m2, weight empty
+                  2,800 / operating 3,200 kg, plate pack MIN. 812 mm. Liquid 400 kg in 238 channels, oil and water alternate (119
+                  each): 0.86 V + 1.0 V = 400 -> V = 215 L each, oil 185 kg x 2.0 kJ/kg K = 370 kJ/K. Gap = 0.430 m3 / (238 x 146.94
+                  / 237 m2) = 2.92 mm; plate = 812 / 239 - 2.92 = 0.48 mm -> 146.94 x 0.00048 x 7,900 = 560 kg x 0.477 kJ/kg K
+                  (Incropera Table A.1, AISI 304 at 300 K) = 267 kJ/K. (Was 730 from a 3 mm gap and 0.6 mm plates, history.) The same
+                  drawing gives the oil 63.4 -> 46.0 C and the water 37.0 -> 43.6 C. Ch dTo/dt = Co (Treturn - To) - q, the tank takes back Co (Treturn - To) - its bearing heat. Before, the
                   outlet was the return - q / Co at once: a valve move reached TE-LO1002 in the same scan, and TICLO1002 in AUTO swung
                   the outlet 44.5 <-> 49.8 C on every scan (headless S68 3600 rpm soak, 2026-11-20), which the ATS 1.16 then read;
                   the steady outlet stays the return - heat removed / oil flow. TE-LO1002-1 / -2 = the outlet: the PV of TICLO1002, so
@@ -2218,7 +2221,12 @@ function anAsTagStep(U, dt) {
      condenser air    the evacuated volume 338 m3 (ED 066 p15) at the condenser temperature; in: the air in-leakage, an orifice that passes
                       the design 25.5 kg/h (ED 066 p6) at the design 0.055 kg/cm2 A, the LP glands while their steam is below the
                       atmosphere (orifice CdA 0.00072 m2, NO-SOURCE: 610 kg/h into full vacuum, the gland clearances are not in the docs),
-                      the vacuum breaker MV-AV1391 (DITL-56, CdA 0.0195 m2 = an 8-inch valve, NO-SOURCE size); out: the ejectors as
+                      the vacuum breaker MV-AV1391 (DITL-56; K1AU3-E2-0-122 RA item 29: Nihon Koso 2" 800# SW globe with bellows,
+                      bore d 44 mm, drawing page 27 PDF p36; Crane TP-410 globe K = 340 fT, 2" fT 0.019 = 6.46, CdA = (pi/4 d^2) /
+                      sqrt(K) = 0.001521 / 2.542 = 0.000598 m2, CALC; the actuator sheet (Limitorque, 2B-800 globe, 10 s) is for the same 2" valve.
+                      NOTE: the isometric K1AU3-P3-1-101 R7 AV ISO (PDF p14) draws the valve on the 6" line AV-1-031 from the
+                      condenser as "6 CONTROL VALVE, BY VENDOR" with no reducer: the line is 6", the vendor valve 2"; it was NO-SOURCE:
+                      0.0195 m2 of an 8-inch valve); out: the ejectors as
                       volume pumps, S(P) m3/h from their curves (start-up ejector ED 066 p16 air kg/h / air density; steam jet air
                       ejector p14 total kg/h / mixture density of the design point 25.5 air + 61.3 steam), the air taken = S x the air
                       density at its partial pressure; the capacity goes with the motive steam (choked nozzle: P / 12.03 abs); the steam
@@ -2265,7 +2273,7 @@ const AN_AS = {
   Vc: 338,
   cdaLeak: 25.5 / 3600 / 235 /* m2, the orifice that passes 25.5 kg/h into the design vacuum */,
   cdaGl: 0.00072,
-  cdaVb: 0.0195,
+  cdaVb: 0.000598,
   /* P abs kg/cm2 -> S m3/h (see the head) */
   sStart: [
     [0.1, 0],
@@ -2293,7 +2301,7 @@ const AN_AS = {
      PCV-AS1010 throttles the main steam at constant enthalpy, the spray TCV-CD1124 (MV of TICAS1001) mixes condensate into it
      (TT-AS1001, IO list S2 AI0641 "main steam desuperheater downstream"); the header TT-AS1003 (S2 AI0642) mixes that steam with
      the cold reheat through PCV-AS1020-1 / -2; TT-AS1017 (S2 AI0902 "gland steam turbine side") is fed by PV-GS1031 from the
-     header and the gland desuperheater spray (MV of TICAS1017). The TCV-CD1124 spray capacity is NO-SOURCE (no valve data in the repo).
+     header and the gland desuperheater spray (MV of TICAS1017). The TCV-CD1124 spray capacity: sprA below (D1-0-043 valve sheet).
      Phase 14 (YUI 2026-12-12): the gland desuperheater spray TCV-CD1126 full open = its design flow, condensate MB-016 item 18, 8 T/H
      (SUZU read 2026-11-27, suzu-gland-2026-11-27.md; the same basis as MV-MU1001 = MB-016 item 20, cooling.js). TT-AS1001 (Mc1 / UA1)
      sits on AS-1-002 12" S40 (isometric K1AU3-MM-2304 p11: 8.222 m, TE-AS2001 on it; suzu-aux-steam-2026-11-28.md): ASME B36.10 12" S40
@@ -2310,7 +2318,11 @@ const AN_AS = {
      sits against PV-GS1031 and the header. YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
      GS-n-021 8" 1.2 m to the header GS-n-001 8" 10.1 m, one drain GS-n-004 2" / orifice 5 mm at the tie-in, no vent; the TT-AS1017
      location is NOT IN DOCS (IO list only: 0 ~ 300 C, JB1T-T210, to TCS). The value is left as it was until a design source is found */
-  sprA: 1000 /* kg/h TCV-CD1124 full open, NO-SOURCE */,
+  /* TCV-CD1124 full open (Phase 14 YUI 2026-12-19, PC read K1AU3-D1-0-043 R0 Engineering Data of Severe Control Valve PDF p13, Copes-Vulcan
+     "Main Steam to Aux Steam Water Control Valve" 2" CL300 SD globe, CASCADE trim, MODIFIED LINEAR, max Cv 2.2 at 1"): COND 3 4,436 kg/h
+     water 19.48 -> 11.4 kg/cm2 a at Cv 1.83 (80 % travel), so 4,436 x 2.2 / 1.83 = 5,333 kg/h at the sheet pressures (CALC);
+     the 1000 kg/h before was NO-SOURCE */
+  sprA: 5333,
   sprG: 8000 /* kg/h gland desuperheater spray TCV-CD1126 full open, DERIVED MB-016 item 18 (see above) */,
   cps: 2.2 /* kJ/kg K steam */,
   Mc1: 321 /* kJ/K, DERIVED AS-1-002 12" S40 8.222 m, 655 kg x 0.49 (see above) */,
@@ -2435,10 +2447,11 @@ function anAuxStep(U, dt) {
     const Pa = U.asP,
       Pg = U.gsP,
       fm = Math.max(0, Math.min(1, (Pa + 1.0332) / K.ej.Pm)),
-      /* MV-AS1391 in series with PCV-AS1010: the MOV is a shut-off, its stroke opens the gate area (1 / Cv^2 in series, gate Cv
-         1500 for a 6-inch gate, NO-SOURCE: it only matters near its closed seat) */
+      /* MV-AS1391 in series with PCV-AS1010: the MOV is a shut-off, its stroke opens the gate area (1 / Cv^2 in series). Gate Cv
+         1338 (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-122 RA: Nihon Koso 6" 2500SPL BW gate, bore d 100 mm, drawing page 13
+         PDF p22; Crane TP-410 gate K = 8 fT, 4" bore fT 0.017 -> K 0.136, Cv = 29.9 x 3.937^2 / sqrt(0.136) = 1338, CALC) */
       cvA =
-        m1391 > 0 && o1004 > 0 ? 1 / Math.sqrt(1 / Math.pow(K.cv1010 * o1004, 2) + 1 / Math.pow(1500 * m1391, 2)) : 0,
+        m1391 > 0 && o1004 > 0 ? 1 / Math.sqrt(1 / Math.pow(K.cv1010 * o1004, 2) + 1 / Math.pow(1338 * m1391, 2)) : 0,
       w1010 = anStmW(cvA, Pms, Pa, Tms),
       w1020 = anStmW(K.cv1020[0] * o1020[0] + K.cv1020[1] * o1020[1], Pcr, Pa, Tcr),
       w1030 = anStmW(K.cv1030 * anAsTab(K.ch1030, 100 * o1030), Pa, Pdea, K.Ta),
@@ -2599,7 +2612,7 @@ function anAuxStep(U, dt) {
   if (U.gsAI) anUnitWrite(U.gsAI, U.gsV31);
 }
 /* Phase 11 (NANA, 2026-11-27): moved to engine/fw.js (feedwater part of the plant model) */
-const AN_LO = { UA: 95.8, Co: 1300 / (63.0 - 46), Qb: 1300, Wmax: 170, M: 13.2 * 860 * 2.0, Ch: 730, Tamb: 30 } /* DESIGN-SRC: O&M L2 TG 2-3; M: main oil tank T-n920 13,200 L normal (YUA read suzu-leftovers-doc-reads.md) */;
+const AN_LO = { UA: 95.8, Co: 1300 / (63.0 - 46), Qb: 1300, Wmax: 170, M: 13.2 * 860 * 2.0, Ch: 637, Tamb: 30 } /* DESIGN-SRC: O&M L2 TG 2-3; M: main oil tank T-n920 13,200 L normal (YUA read suzu-leftovers-doc-reads.md) */;
 function anLubeCoolStep(U, dt) {
   const K = AN_LO,
     sp = Math.max(0, Math.min(1, (U.tb ? U.tb.rpm : 0) / 3600)),
@@ -2837,8 +2850,11 @@ function anMotorStep(U, dt) {
      capacity     Mass Balance Diagram K1AU3-MB-023 (A2-0-001 Rev A) sheets 1/2 and 2/2, items 2 / 4 / 6: PA 5100 Nm3/h, IA 1500 Nm3/h
                   per compressor (the MB operating point has 2 running: 10200 / 3000); IA power at full
                   flow 176 kW = 1500 m3/h at the PA ratio 600 kW / 85 m3/min (NO-SOURCE ratio, the IA compressor power is not in the docs);
-     power        proportional to the compressor flow, not below the surge flow (the anti-surge loop blows off the rest): 70 % of the
-                  capacity (NO-SOURCE); 100 % = PA 600 kW (TRE60-600kW), IA 176 kW (above);
+     power        proportional to the compressor flow, not below the surge flow (the anti-surge loop blows off the rest): the blow-off
+                  valve closes only above its "BOV close interlock current" (Phase 14 YUI 2026-12-19, PC read of the IHI panel parameter
+                  tables 10-44: PA IXB-01424 42.0 A with CIC SP 69.9 A, O&M L17-2; IA IXE-00037 192.5 A with CIC SP 283.0 A, O&M L17-3),
+                  so the floor = that current as power (AN_AIR_BOV): Ibov x kW100 / I100 / kW = PA 42.0 x 671 / 69.9 / 600 = 0.672, IA 192.5 x 190 /
+                  286 / 176 = 0.727 (CALC; the 70 % before was NO-SOURCE); 100 % = PA 600 kW (TRE60-600kW), IA 176 kW (above);
      current      the motor current at 100 % times kW / kW 100 % (PA 69.9 A at 671 kW = 900 HP; IA 286 A at 190 kW); start: PA soft start
                   3 x 69.9 A for 10 s (NO-SOURCE: the current limit of the soft starter), IA 532 % x 286 A for 3 s (NO-SOURCE: the time);
      winding T    PA motor (TE-M0703-x1, I/O list): 30 C + 80 C x (I / 69.9)^2 (the rise limit of the spec at full load), 10 min;
@@ -2847,11 +2863,12 @@ function anMotorStep(U, dt) {
                   service, over the three while none is (their inlet valves stay open). */
 /* the set pressure of the compressor panels, kg/cm2 G (see AN_AIR). Kept outside AN_AIR: a save carries AN_AIR (state.js AN_STATE_OBJ) */
 const AN_AIR_SP = { pa: 0.8 * 10.1972 /* IHI TRE PIC1 0.800 MPa */, ia: 0.7 * 10.1972 /* IHI T2A IA panel IXE-00037 ~ 39 PIC1 0.700 MPa (L17-3 sheet 10-45) */ };
+/* the BOV close interlock current of the compressor panels, A (see AN_AIR power). Kept outside AN_AIR, as AN_AIR_SP: a save carries AN_AIR */
+const AN_AIR_BOV = { ia: 192.5 /* IHI T2A IXE-00037 */, pa: 42.0 /* IHI TRE IXB-01424 */ };
 const AN_AIR = {
   Pa: 1.033,
   loss: 0.2,
   dD: 0.15,
-  fs: 0.7,
   fU: 0.5 /* NO-SOURCE: the share of unit 1 in the use (unit 1, unit 2, utility area; no consumption list in the docs) */,
   Kx: 1500 /* free air m3/h at 1 kg/cm2 difference, V-PA0013 6" fully open (NO-SOURCE) */,
   sys: {
@@ -3268,7 +3285,7 @@ function anAirStep(U, dt) {
     dry.forEach((r, i) => lag(k + 'F' + i, qin && (nd ? r : 1) ? qin / (nd || dry.length) : 0, 3));
     /* the motors */
     run.forEach((r, i) => {
-      const f = on[i] ? Math.max(K.fs, qin / n / Y.Qc) : 0,
+      const f = on[i] ? Math.max((AN_AIR_BOV[k] * Y.kW100) / (Y.I100 * Y.kW), qin / n / Y.Qc) : 0,
         kW = f * Y.kW,
         I = !r ? 0 : ts[i] < Y.tSt ? Y.Ist : (Y.I100 * kW) / Y.kW100;
       U[k + 'Kw' + i] = Math.round(kW * 10) / 10;
@@ -3447,7 +3464,7 @@ function anGenTemp(U, G, dt) {
      (U.Pm above, turbine.js AN_TB.mech); L = the losses of the generator (anGenTemp U.genT.L: the segregated loss test LM-GEE-2014-0822 R0 p31,
      2,032 kW at the rating; the air coolers get it less the bearing friction, port q.ccw.YUI), of the last step.
      With the steam cut (turbine trip, 52G still closed) P goes below 0: the machine motors on the grid, the 32 reverse power relay sees it.
-     Before: the turbine side lumped all the losses (AN_TB lo + kq, the HB loss) and tripped P lagged 10 s behind it (tauMW, NO-SOURCE).
+     Before: the turbine side lumped all the losses (AN_TB lo + kq, the HB loss) and tripped P lagged 10 s behind it (tauMW, was NO-SOURCE).
    - house load (52L1 open, the transfer done): the generator gives what the house load takes (D = the TCS target = the house load,
      elec.js), at once (3.2.4-beta.11).
    - 52G open: 0. */
@@ -3589,9 +3606,15 @@ const AN_CHEM = {
    flow through the nozzles, proportional to the absolute pressure before them (CALC). The steam leaves the boiler between the drum and
    the main steam flow transmitter FT-MS1031 (boiler outlet), so FT-MS1031 does not see it: the drum (pressure and level) loses it and
    the cycle needs it back as make-up (plant.js AN_CYC.dl). U.msb (T/H), U.sbN (blowers blowing). No blower moves unless the operator
-   starts it (the lances start retracted). NO-SOURCE: the header pressure drop under the flow (PCV-SB1053 has no Cv in the docs);
-   the air heater blowers N-1040 / 1042 (no data in the table) */
+   starts it (the lances start retracted). The header pressure under the flow (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-123 R1 item 9
+   PDF p47 and K1AU3-E2-0-122 RA): PCV-SB1053 Copes-Vulcan 3" CL2500 SD globe, CASCADE trim, max Cv 8.2 at 25 mm (COND 1 8000 kg/h
+   136.2 -> 15.9 kg/cm2 g 404 C, Cv 6.19 at 73 %); MV-SB1001 Nihon Koso 2" 1500# globe, bore d 48 mm, lift 29 mm (drawing page 15,
+   PDF p24; Limitorque 12/21 closing 18 s): Crane TP-410 globe K = 340 fT (2" fT 0.019) = 6.46, Cv = 29.9 d^2 / sqrt(K) = 29.9 x
+   1.890^2 / 2.54 = 42.0 (CALC), its opening = the curtain area pi d lift x stroke up to the bore area (port-limited from
+   48 / 4 / 29 = 41 % stroke, CALC). Both in series (1 / Cv^2): source.js R.PICSB1052 caps the header where the blowers take what the
+   valves pass at the S/H panel #1 pressure (AN_SB.cv). NO-SOURCE: the air heater blowers N-1040 / 1042 (no data in the table) */
 const AN_SB = {
+  cv: { pcv: 8.2, mov: 42.0, T1: 404, open: 48 / 4 / 29 },
   head: { a: 12.9, b: 8.0, c: 8.7 },
   q: { a: 1.2, b: 0.6, c: 0.9 },
   open: { a: (50.8 * (244 - 230)) / 2, b: (50.8 * (244 - 230)) / 2, c: (50.8 * (120 - 116)) / 2 },
@@ -4771,10 +4794,11 @@ function anUnitStep0(dt) {
       /* Phase 11 rank 9: the LP bypass PCV-HR1010 by the valve law of its vendor Cv (turbine.js anVlvW): hot reheat (this pressure,
          the reheater outlet temperature) to the condenser; the RH blow-off MV-HR1391 at its silencer rating (AN_VLV.rhbT) */
       qlp = anVlvW(AN_VLV.lpb, olp, U.rr * Prh0 + 1.0332, U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : steamTsat(U.rr * Prh0), isFinite(U.cdP) ? U.cdP : 1.0332),
-      qout = qlp + (AN_VLV.rhbT * U.rr * orb) / 100 + qip + (U.msvR = anSvFlow(U, AN_SV.r, U.rr * Prh0)); /* 3.2.4-beta.1 RH safety valves */
+      qrb = (AN_VLV.rhbT * orb * (U.rr * Prh0 + 1.0332)) / (100 * (AN_VLV.rhbP + 1.0332)),
+      qout = qlp + qrb + qip + (U.msvR = anSvFlow(U, AN_SV.r, U.rr * Prh0)); /* 3.2.4-beta.1 RH safety valves */
     U.qlp = qlp;
     /* port rh.vent (RIN, Phase 11 ports YUI 2026-12-05): the RH blow-off MV-HR1391 + the RH safety valves, at the hot reheat steam */
-    anPortSet(U, 'rh.vent', { m: (AN_VLV.rhbT * U.rr * orb) / 100 + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
+    anPortSet(U, 'rh.vent', { m: qrb + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
     /* in: the HP exhaust to the reheater (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands and the No.6 extraction) + the
        HP bypass; before: the whole main steam U.ms + U.mhp */
     U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
@@ -5101,7 +5125,10 @@ function anUnitStepX(dt, mso) {
     }
   }
   /* P1 #3 MAIN STEAM STOP MOV MV-MS1391 and its warming bypass MV-MS1392 (DITL-38): the share of the turbine steam that passes
-     (bypass 10 %, NO-SOURCE: the MV-MS1392 line size on PD-011 gives no flow; its closing time 6 s is Limitorque 1/21 ~ 21/21), and the pressure at the MSV inlet that the ATS reads (tcs.js tcsSteam): it follows the main steam
+     (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-122 RA: MV-MS1391 18" 2500SPL gate bore d 265 mm, MV-MS1392 1" 2500SPL globe bore
+     d 14 mm, drawing pages 1 / 2 PDF p10 / p11; Crane TP-410: gate K = 8 fT, 18" fT 0.012 -> 0.096, Cv = 29.9 x 10.433^2 / sqrt(0.096)
+     = 10,500; globe K = 340 fT, 1/2" bore fT 0.027 -> 9.18, Cv = 29.9 x 0.551^2 / sqrt(9.18) = 3.0; the bypass share = 3.0 / 10,500
+     = 0.000286, CALC; was 10 %, NO-SOURCE. Its closing time 6 s is Limitorque 1/21 ~ 21/21), and the pressure at the MSV inlet that the ATS reads (tcs.js tcsSteam): it follows the main steam
      pressure through the open MOV (30 s), slowly through the bypass alone (the warming of the pipe, 600 s), and falls with both shut
      (the steam in the pipe condenses, 1800 s). The HP bypass takes its steam before the MOV (PD-011) */
   {
@@ -5111,7 +5138,7 @@ function anUnitStepX(dt, mso) {
       U.msG = undefined;
       U.Pmsv = undefined;
     } else {
-      U.msG = Math.min(1, pm / 100 + (0.1 * pb) / 100);
+      U.msG = Math.min(1, pm / 100 + (0.000286 * pb) / 100);
       const P = isFinite(U.Pms) ? U.Pms : 0,
         tau = pm > 5 ? 30 : pb > 5 ? 600 : 1800,
         x = pm > 5 || pb > 5 ? P : 0;

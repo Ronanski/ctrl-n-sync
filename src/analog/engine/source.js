@@ -143,9 +143,23 @@ const SRC_RULES = (() => {
   R.TICHR1012 = s => ({ mul: srcCl(Math.max(s.qlp / (0.03 * s.m0), s.Prh / 5)), base: s.Tamb });
   /* loop 12, aux steam and sootblower: reducing stations from the main steam (and the cold reheat for the aux steam) */
   /* 3.2.3 SOHEE: the sootblower header is fed from the S/H panel #1 outlet through the shut-off MOV MV-SB1001 (DITL-80S, 18.PNG: 0 %,
-     header PISB1052 0.4 kg/cm2 at 150 MW): MV-SB1001 shut = no steam to the reducing station. The stroke curve of the MOV is NO-SOURCE:
-     off its closed seat = the source pressure. Without the one world (no MOV state) as before */
-  R.PICSB1052 = s => ({ cap: s.sb1001 == null || s.sb1001 > 0 ? s.Pms : 0 });
+     header PISB1052 0.4 kg/cm2 at 150 MW): MV-SB1001 shut = no steam to the reducing station. Phase 14 (YUI 2026-12-19, PC read of the
+     valve sheets, unit.js AN_SB.cv): MV-SB1001 (Cv 42.0 by its curtain area) in series with PCV-SB1053 (max Cv 8.2) pass at most
+     anStmW(Cv, S/H pressure, header) of steam; while the blowers (unit.js U.msb, their flow goes with the absolute header pressure)
+     want more, the header can hold only (P + 1.033) x passed / wanted - 1.033. Without the one world (no MOV state) as before */
+  R.PICSB1052 = s => {
+    if (!(s.sb1001 == null || s.sb1001 > 0)) return { cap: 0 };
+    const U = AN_UNIT,
+      K = typeof AN_SB !== 'undefined' ? AN_SB.cv : null,
+      w = (U.msb || 0) * 1000,
+      P = srcPv('ABC-017', 'PICSB1052');
+    if (!K || !(w > 0) || !(P > 0) || !(s.Pms > P) || typeof anStmW !== 'function') return { cap: s.Pms };
+    const x = s.sb1001 == null ? 1 : Math.min(1, s.sb1001 / 100 / K.open),
+      cvM = K.mov * x,
+      cv = cvM > 0 ? 1 / Math.sqrt(1 / (K.pcv * K.pcv) + 1 / (cvM * cvM)) : 0,
+      wx = anStmW(cv, s.Pms, P, K.T1);
+    return { cap: w > wx ? Math.max(0, Math.min(s.Pms, ((P + 1.033) * wx) / w - 1.033)) : s.Pms };
+  };
   /* 3.2.3: R.PICAS1005 removed: the header PV is written by the aux steam model (unit.js AN_AS) */
   /* 3.2.3-beta.223: R.TICAS1001 / R.TICAS1017 removed: TT-AS1001 / TT-AS1017 are written by the aux steam model (unit.js AN_AS) */
   /* loop 13, condensate and deaerator: the condensate pump moves the water; the deaerator is heated by aux steam or extraction */
