@@ -28,3 +28,11 @@ reducer. Ang vendor (2") ang sinunod dahil ito ang aktuwal na binili at may actu
 |---|---|---|---|
 | RH blow-off silencer Z-1006 (MV-HR1391) | 200 T/H x bukas x reheat pressure / 150 MW reheat pressure | 200 T/H x bukas x absolute pressure / (44.5 + 1.033) | K1AU3-D1-0-046 R0 PDF p9 (200,000 kg/h, 550 C, 44.5 kg/cm2 G) |
 | TCV-CD1124 aux steam spray | 1000 kg/h | 5,333 kg/h (4,436 x 2.2 / 1.83) | K1AU3-D1-0-043 R0 PDF p13 (max Cv 2.2) |
+
+## Batch 12 (153 -> 152): air compressors (O&M L17-2 / L17-3, PC read only)
+
+| Value | Dati | Ngayon | Source |
+|---|---|---|---|
+| Surge floor ng compressor (blow-off) | 70 % ng capacity | PA 42.0 / 69.9 A x 671 / 600 kW = 0.672; IA 192.5 / 286 A x 190 / 176 kW = 0.727 | IHI panel parameter tables 10-44: TRE IXB-01424, T2A IXE-00037 ("BOV close interlock current") |
+
+Nasubok: st150 headless 6 min: PA 8.2 kg/cm2, current 42.0 A (nasa blow-off floor, 1500 ng 5100 m3/h); IA 7.1 kg/cm2, 211.9 A.

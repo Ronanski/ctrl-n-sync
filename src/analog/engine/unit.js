@@ -2847,8 +2847,11 @@ function anMotorStep(U, dt) {
      capacity     Mass Balance Diagram K1AU3-MB-023 (A2-0-001 Rev A) sheets 1/2 and 2/2, items 2 / 4 / 6: PA 5100 Nm3/h, IA 1500 Nm3/h
                   per compressor (the MB operating point has 2 running: 10200 / 3000); IA power at full
                   flow 176 kW = 1500 m3/h at the PA ratio 600 kW / 85 m3/min (NO-SOURCE ratio, the IA compressor power is not in the docs);
-     power        proportional to the compressor flow, not below the surge flow (the anti-surge loop blows off the rest): 70 % of the
-                  capacity (NO-SOURCE); 100 % = PA 600 kW (TRE60-600kW), IA 176 kW (above);
+     power        proportional to the compressor flow, not below the surge flow (the anti-surge loop blows off the rest): the blow-off
+                  valve closes only above its "BOV close interlock current" (Phase 14 YUI 2026-12-19, PC read of the IHI panel parameter
+                  tables 10-44: PA IXB-01424 42.0 A with CIC SP 69.9 A, O&M L17-2; IA IXE-00037 192.5 A with CIC SP 283.0 A, O&M L17-3),
+                  so the floor = that current as power (AN_AIR_BOV): Ibov x kW100 / I100 / kW = PA 42.0 x 671 / 69.9 / 600 = 0.672, IA 192.5 x 190 /
+                  286 / 176 = 0.727 (CALC; the 70 % before was NO-SOURCE); 100 % = PA 600 kW (TRE60-600kW), IA 176 kW (above);
      current      the motor current at 100 % times kW / kW 100 % (PA 69.9 A at 671 kW = 900 HP; IA 286 A at 190 kW); start: PA soft start
                   3 x 69.9 A for 10 s (NO-SOURCE: the current limit of the soft starter), IA 532 % x 286 A for 3 s (NO-SOURCE: the time);
      winding T    PA motor (TE-M0703-x1, I/O list): 30 C + 80 C x (I / 69.9)^2 (the rise limit of the spec at full load), 10 min;
@@ -2857,11 +2860,12 @@ function anMotorStep(U, dt) {
                   service, over the three while none is (their inlet valves stay open). */
 /* the set pressure of the compressor panels, kg/cm2 G (see AN_AIR). Kept outside AN_AIR: a save carries AN_AIR (state.js AN_STATE_OBJ) */
 const AN_AIR_SP = { pa: 0.8 * 10.1972 /* IHI TRE PIC1 0.800 MPa */, ia: 0.7 * 10.1972 /* IHI T2A IA panel IXE-00037 ~ 39 PIC1 0.700 MPa (L17-3 sheet 10-45) */ };
+/* the BOV close interlock current of the compressor panels, A (see AN_AIR power). Kept outside AN_AIR, as AN_AIR_SP: a save carries AN_AIR */
+const AN_AIR_BOV = { ia: 192.5 /* IHI T2A IXE-00037 */, pa: 42.0 /* IHI TRE IXB-01424 */ };
 const AN_AIR = {
   Pa: 1.033,
   loss: 0.2,
   dD: 0.15,
-  fs: 0.7,
   fU: 0.5 /* NO-SOURCE: the share of unit 1 in the use (unit 1, unit 2, utility area; no consumption list in the docs) */,
   Kx: 1500 /* free air m3/h at 1 kg/cm2 difference, V-PA0013 6" fully open (NO-SOURCE) */,
   sys: {
@@ -3278,7 +3282,7 @@ function anAirStep(U, dt) {
     dry.forEach((r, i) => lag(k + 'F' + i, qin && (nd ? r : 1) ? qin / (nd || dry.length) : 0, 3));
     /* the motors */
     run.forEach((r, i) => {
-      const f = on[i] ? Math.max(K.fs, qin / n / Y.Qc) : 0,
+      const f = on[i] ? Math.max((AN_AIR_BOV[k] * Y.kW100) / (Y.I100 * Y.kW), qin / n / Y.Qc) : 0,
         kW = f * Y.kW,
         I = !r ? 0 : ts[i] < Y.tSt ? Y.Ist : (Y.I100 * kW) / Y.kW100;
       U[k + 'Kw' + i] = Math.round(kW * 10) / 10;
