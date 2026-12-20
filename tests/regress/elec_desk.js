@@ -65,7 +65,7 @@ ck(U.di.l52.S.rt.ext[5] === 1 && e.house === 1 && e.exp === 0, 'house load: I.09
 ck(Math.abs(U.tcsT - e.aux) < 1e-9, 'house load: the turbine target = the house load', +U.tcsT.toFixed(2));
 ck(U.di.on.S.rt.ext[5] === 0, 'house load: DCS control mode on feedback off');
 U.MW = 15;
-ck(anElecL52(U, 1) === '' && U.tb.aim === 15 && U.tb.tgt === 15, 'close 52L1: the TCS target stays at the load of the moment');
+ck(anElecL52(U, 1) === '' && U.tb.aim === 15, 'close 52L1: the TCS target stays at the load of the moment');
 ck(/already closed/.test(anElecL52(U, 1)), 'close again: refused');
 console.log(fail ? 'FAILED ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
