@@ -283,7 +283,7 @@
   O('TCE961-18', 'turning gear engage lamp -> local panel (TB-10)');
   O('TCE961-19', 'turning gear motor start lamp -> local panel: IBD TB-9 net 12, the same start net', ibd('TB-9', 12));
   /* ---------- EHG AO TABLE(1) TCE970 ---------- */
-  O('TCE970-1', 'TARGET MW SET POINT FEED BACK -> DCS STN101 AI0420 TCS-AI1001', U => num(U.tb && U.tb.tgt));
+  O('TCE970-1', 'TARGET MW SET POINT FEED BACK -> DCS STN101 AI0420 TCS-AI1001', U => num(U.tcsT)); /* the sheet TARGET LOAD when the program runs (unit.js) */
   O('TCE970-2', 'TURBINE LOAD UP RATE -> DCS STN101 AI0421 TCS-AI1005 (max turbine load up rate set point, 0 ~ 5 %/min): U.rateUp MW/min x 100 / 150', U =>
     U && isFinite(U.rateUp) ? (U.rateUp * 100) / 150 : NaN
   );

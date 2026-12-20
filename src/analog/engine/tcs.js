@@ -891,7 +891,6 @@ function tcsStep(U, dt) {
         if (!g.close) break;
         g.start = false;
         tb.st = 'sync';
-        tb.tgt = 0;
         tb.aim = (TCS.init[c.mode] * 150) / 100;
         U.MWinit = tb.aim;
         c.ph = 'init';
@@ -932,11 +931,11 @@ function tcsStep(U, dt) {
            DEMAND of TCE190, 30 MW IP start / 17.5 MW HP start), then the TARGET LOAD of TCE194 (tcs-sheets.js tcsShSv) */
         tcsShCrt(c, 'TCE184', 'JYS');
       }
-      /* load hold: the load stays where it is while a step criteria B is lost, and goes on to the target after it (before: the hold
-         wrote the load of the moment into the target and the step ended there, 18.7 MW of 45 in the hot start-up check) */
+      /* the operator's target (c.aim) on the CRT TARGET LOAD; a HOLD (operator HOLD ON, or the sheet hold TCE164 FFR006) stops the
+         sheet TARGET LOAD itself (TCE194 A015 "no load hold command", Phase 14 YUI 2026-12-20). Before: the model also clamped the
+         target to its own ramp while held (a second path) */
       {
-        const goal = isFinite(c.aim) ? c.aim : 45;
-        tb.aim = !run && isFinite(tb.tgt) ? Math.min(goal, tb.tgt) : goal;
+        tb.aim = isFinite(c.aim) ? c.aim : 45;
         /* step 6 done = sheet TCA526 FINISH (above): OUT CR TCA511 a024 = STEP CRITERIA OK AND TCE184 FFR028 (ICV -> CV transfer
            done, page 26 ~ 27); the load goes on to the TARGET LOAD of TCE194 after it. Before: model end, transfer and load >= 44 MW */
       }
@@ -1378,7 +1377,7 @@ function tcsGovCmd(U, cmd, arg) {
       if (!tb.govMan) return '';
       tb.govMan = false;
       tb.gov = NaN;
-      if (isFinite(U.MW)) tb.aim = tb.tgt = U.MW;
+      if (isFinite(U.MW)) tb.aim = U.MW;
       return '';
     }
     if (op === 'raise' || op === 'lower' || op === 'set') {
@@ -1431,7 +1430,7 @@ function tcsGovState(U) {
     llmMan: !!tb.llmMan,
     limiting: !!tb.lim,
     target: isFinite(tb.aim) ? tb.aim : null,
-    ramp: isFinite(tb.tgt) ? tb.tgt : null,
+    ramp: isFinite(U.tcsT) ? U.tcsT : null /* the TARGET LOAD of the sheets (TCE970-1) */,
     rate: isFinite(U.rateUp) ? (U.rateUp * 100) / 150 : null
   };
 }

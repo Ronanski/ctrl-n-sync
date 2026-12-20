@@ -157,7 +157,7 @@ function anElecL52(U, on) {
   e.l52 = on;
   if (on && g52) {
     /* back on the grid: the TCS keeps the house load as its target, the operator raises the load again */
-    tb.tgt = tb.aim = +U.MW || 0;
+    tb.aim = +U.MW || 0;
   }
   return '';
 }

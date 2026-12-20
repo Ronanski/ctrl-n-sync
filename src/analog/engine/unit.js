@@ -4301,11 +4301,13 @@ function anUnitStep0(dt) {
   if (on) {
     U.tcsT = isFinite(tmo) ? tmo : isFinite(ds) ? ds : U.MW;
     /* TCE p.134: while DCS CONTROL MODE is ON the TCS target load tracks GEN. MW */
-    if (onGrid && isFinite(U.MW)) tb.tgt = tb.aim = U.MW;
+    if (onGrid && isFinite(U.MW)) tb.aim = U.MW;
   } else if (onGrid && isFinite(tb.aim)) {
-    if (!isFinite(tb.tgt)) tb.tgt = U.MW;
-    tb.tgt += Math.max(-(U.rateUp * dt) / 60, Math.min((U.rateUp * dt) / 60, tb.aim - tb.tgt));
-    U.tcsT = tb.tgt;
+    /* Phase 14 row 78 (YUI 2026-12-20): DCS control OFF, the TCS target is the TARGET LOAD of the sheets (TCE194 I 004 -> TCE195 ->
+       TCE970-1, read as the TCS output, tcs-dcs.js), which the operator's CRT entry (tb.aim, tcs-sheets.js tcsShSv) drives at the
+       load up rate of TCE185; the sheet A015 stops it on a LOAD HOLD. Before: a model ramp tb.tgt at rateUp beside the sheet */
+    const st = typeof tcsHw === 'function' ? tcsHw(U, 'TCE970-1') : undefined;
+    U.tcsT = st !== undefined && isFinite(st) ? st : tb.aim;
   } else if (!isFinite(U.tcsT)) U.tcsT = U.MW;
   /* plan c4: 52L1 as the ABC input, and on house load the turbine carries the house load only (elec.js) */
   if (typeof anElecStep === 'function') {
