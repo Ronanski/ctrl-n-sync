@@ -40,7 +40,7 @@
 log('RH temperature', await rhAuto());
  const movs = ['DITL-98', 'DITL-97', 'DITL-96', 'DITL-95', 'DITL-94'];
  for (let m = 1; m <= 600; m++) {
-   await H.run(60);
+   await H.run(60); await H.hwGuard(); /* hotwell / make-up bypass guard (base.cjs) */
    if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ')); break; }
    const u = await U(); u.m = m; if (u.st !== 'load') { console.log('turbine left load at minute ' + m + ': ' + u.st + ' ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip))); break; }
    lmax = Math.max(lmax, Math.abs(await lvl()));

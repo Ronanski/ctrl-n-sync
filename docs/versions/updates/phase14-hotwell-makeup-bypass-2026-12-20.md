@@ -10,3 +10,6 @@ Check from the same save, 60 min at 150 MW: hotwell 347 -> 46 mm (m30) -> -61 mm
 
 Also: `SHOT=<dir>` in `base.cjs` shows the operator overview and saves a picture at the start of a stage and at every stage save (the
 live test from save points, Part 3).
+
+Stages 4, 5 and 6 now call the same hotwell guard (before: only stages 2 and 3; the live load down from the Hot 150 MW save showed the
+hotwell at 382 mm, HIGH-HIGH, in stage 6).
