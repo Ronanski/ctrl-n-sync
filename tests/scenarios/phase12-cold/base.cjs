@@ -24,7 +24,11 @@ module.exports = async (html, sp) => {
   const ins = sh => page.evaluate(sh => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return a.rows.map((r, i) => { let n = ''; try { n = DREAD.inName(a, i); } catch (e) {} return /·/.test(n) ? i + ':' + n.replace(/Input row \d+ · /, '').slice(0, 50) + '=' + DUI.rowVal(a, i) : null; }).filter(Boolean).join(' | '); }, sh);
   const g = t => page.evaluate(t => { try { const f = LS_LIVE.fp(t); return t + ' ' + (+LS_LIVE.pvOf(f)).toFixed(1) + '/' + (+LS_LIVE.svOf(f)).toFixed(1) + '/' + (+LS_LIVE.mvOf(f)).toFixed(1) + LS_LIVE.modeOf(f); } catch (e) { return t + ' ?'; } }, t);
   const st = () => page.evaluate(() => { const U = AN.unit; return `t ${(U.t / 60).toFixed(0)}min Tb ${U.Tb.toFixed(0)} Pd ${U.Pd.toFixed(1)} Pms ${U.Pms.toFixed(1)} Qs ${U.Qs.toFixed(0)} ms ${U.ms.toFixed(0)} oil ${(U.oilF || 0).toFixed(2)} Fc ${U.Fc.toFixed(1)} MW ${U.MW.toFixed(1)} tb ${U.tb.st} rpm ${U.tb.rpm.toFixed(0)} vac ${(+U.vac).toFixed(2)}`; });
-  const save = f => page.evaluate(() => ({ kf: AN.engState.capture(), kd: ditlCapture(), ver: '' })).then(o => fs.writeFileSync(f, JSON.stringify(o)));
+  /* live test (Part 3 from save points, 2026-12-20): SHOT=<dir> shows the operator overview and takes a picture at the start and at every
+     save of a stage, so a stage run is also its before / after evidence */
+  const shotDir = process.env.SHOT, shot = async n => { if (!shotDir) return; await page.evaluate(() => { const s = document.getElementById('scstart'); if (s) s.remove(); if (window.lsShellC && lsShellC.showOv) lsShellC.showOv(); });
+    await page.waitForTimeout(1200); await page.screenshot({ path: require('path').join(shotDir, n + '.png') }); };
+  const save = f => page.evaluate(() => ({ kf: AN.engState.capture(), kd: ditlCapture(), ver: '' })).then(o => fs.writeFileSync(f, JSON.stringify(o))).then(() => shot(require('path').basename(f, '.json')));
   /* OPERATOR_GUIDE 2.6 (PR-OPE-5002): with coal in and bed > 750 C (start of retract at 700, all out above 750), the start-up burners go
      out one by one, order A, D, B, C: "OFF" P.B. on DITL-09 (row 10, M.0119 / M.1719 / M.0219 / M.1619). The burner shutdown sequence
      closes the oil valves and purges the gun. One every 5 min (call once a minute with the minute). Returns a log text or ''. */
@@ -56,6 +60,12 @@ module.exports = async (html, sp) => {
        restart condensate pump A (REMOTE, DITL-61A start), one try per 12 guard calls (~2 min) */
     if (hw > 0 && !(await page.evaluate(() => LS_OP.runOut('DITL-61A'))) && !(await page.evaluate(() => LS_OP.runOut('DITL-61A #B')))) {
       if (!(cepN-- > 0)) { cepN = 12; await page.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-61A', 'CEP A'))); await run(3); await T('motor', 'DITL-61A', true); console.log('CEP A restart', await page.evaluate(() => LS_OP.runOut('DITL-61A'))); } }
+    /* the make-up bypass MV-MU1001 (DITL-60, opened for the blow-off in stage 2 / W1) stays open after the bypass is in: the hotwell then
+       rises past HIGH-HIGH (LT-CD1110 300 mm, alarm list PD-016) with LICCD1110A at 0 % and the spill LICCD1110B at 100 % (Hot 150 MW save
+       2026-12-20: 351 mm). Operator: CLOSE P.B. (row 11, M.0381) above the HIGH alarm 150 mm, OPEN P.B. (row 2, M.0380) below LOW -150 mm */
+    { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
+      if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
+      else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
     await airGuard(); };
   let cepN = 0;
   /* air guard (Cold stage 3, 2026-12-05): with the oil burners in service the SA header stood at 200 T/H (FICFA1081 MAN 35 %) and the
@@ -72,5 +82,6 @@ module.exports = async (html, sp) => {
   const airGuard = async () => { const [oil, coal] = await page.evaluate(() => [(AN.unit.oilF || 0) > 0.01, (AN.unit.Fc || 0) > 0.1]); if (!oil) return;
     for (const t of coal ? ['FICFA1081', 'FICFA1071'] : ['FICFA1081']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
       if (/MAN/.test(s) && pv < 230 && mv < 80) await T('man', t, Math.min(80, mv + 2)); } };
+  if (shotDir) { await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
   return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };
