@@ -24,6 +24,17 @@
  await H.lightCD();
  await H.T('auto', 'LICBR1001B', 0); H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
 
+ /* Warm / Hot: the turbine is tripped (DITL-03H row 3) and the hot cyclone gas is above 535 C (03H r13). With the HP bypass shut (< 10 %,
+    03H r20) that is CYCLONE OUTLET GAS TEMP. H.H. (NO REHEATER STEAM), an MFT after 5 s (DITL-03A row 16; Warm save 2026-12-20: MFT
+    at feeder A). The SOP opens the HP bypass for it (world.js W.IB note): PICMS1006 MAN 15 % with the reheater blow-off PICHR1391 MAN 20 %
+    (the same valve the bypass-in step below uses) before the first feeder; the bypass goes to AUTO once the vacuum is in */
+ /* the HP bypass desuperheating spray block valve to AUTO (DITL-79 row 0, M.0582; it opens on TICMS1022.MV): without it the bypass steam
+    goes to the cold reheat at boiler temperature and TA-20 HP TURBINE EXHAUST STEAM TEMP. VERY HIGH (the model reads the cold reheat
+    there, tcs-trip.js) trips the turbine at the roll (Warm 2026-12-20, cold reheat 395 C) */
+ const spray = async () => { if (/AUTO MODE SELECTED · CRT=1/.test(await H.outs('DITL-79', 'AUTO MODE'))) return; console.log('HP bypass spray block valve AUTO', await H.press('DITL-79', 0)); };
+ { const hh = async () => { const o = await H.outs('DITL-03H', 'TURBINE TRIP · SER|> 535|POS. < 10%'); return [/TURBINE TRIP · SER=1/, /> 535[^|]*=1/, /< 10%=1/].map(r => (r.test(o) ? 1 : 0)); };
+   const v = await hh(); console.log('trip/gas>535/hpb<10', JSON.stringify(v));
+   if (v[0] && v[2]) { await spray(); await H.T('man', 'PICHR1391', 20); await H.T('man', 'PICMS1006', 15); await go(30); console.log('HP bypass for the reheater steam', await H.g('PICMS1006'), await H.g('PICHR1391'), '->', JSON.stringify(await hh())); } }
  // C: coal feeder A
  await H.press('DITL-20', 5); await go(60); console.log('valve', await H.outs('DITL-20', 'OPENED'));
  await H.press('DITL-19', 6); await go(20); console.log('feeder', await H.outs('DITL-19', 'A RUNNING · CRT'));
@@ -57,7 +68,7 @@
    const ax = []; for (let j = 0; j < 3; j++) ax.push(await H.page.evaluate(() => window.__aux()));
    const vac = await H.page.evaluate(() => +AN.unit.vac);
    if (!H.byp && vac > 0.5) { H.byp = 1; const msp = await H.page.evaluate(() => Math.ceil(AN.unit.Pms)); H.hp = Math.max(50, msp);
-     await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', 7.6); await H.T('man', 'PICHR1391', 20); console.log('BYPASS IN SERVICE at', msp); }
+     await spray(); await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', 7.6); await H.T('man', 'PICHR1391', 20); console.log('BYPASS IN SERVICE at', msp); }
    if (H.byp && m % 1 === 0) { const msp = await H.page.evaluate(() => AN.unit.Pms); if (msp >= H.hp - 1 && H.hp < 123) { H.hp += 1; await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); } }
    if (m % 5 === 0) await say('C' + m + 'm ' + ax.join(';') + ' vac ' + vac.toFixed(2) + ' hp ' + (H.hp || '-') + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003') + ' vent ' + await H.g('PICMS1002') + ' oil ' + oil + ' ' + await H.g('LICCD1104') + ' Pa ' + await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1)));
    if (m % 20 === 0) await H.save('c-G.json');

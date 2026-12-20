@@ -7,11 +7,17 @@
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  /* Phase 14 (YUI 2026-12-13, ATS load up on the TCS sheets at the TCS rate, TCA768A hot table 1 %/min below 22.5 MW; before the model went
     5 %/min): from the 52G close the feedwater is the main valve by hand (OPERATOR_GUIDE 7.4: LICBR1001A M, FICFW1007.MV follows it,
-    start-up valve LICBR1001B M 0), moved +-3 % a step by the level and its trend. The steam meter does not see the HP bypass steam, so
+    start-up valve LICBR1001B M 0), moved +-3 % each 20 s toward the steam flow trimmed by the level and its trend. The steam meter does not see the HP bypass steam, so
     FW = MSF is not the steam made; the single-element AUTO (FW 0 at +60 mm for 3 min with 140 T/H of steam) took the drum to L.L. */
  const fw3 = async () => { const st = await H.page.evaluate(() => AN.unit.tb.st); if (st !== 'load' && st !== 'sync') return; const l = await lv();
    if (!H.fw3) { H.fw3 = 1; H.noB = 1; H.amv = parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10; await H.T('man', 'FICFW1007', H.amv); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'LICBR1001B', 0); console.log('FW main valve by hand', H.amv, await H.g('FICFW1007')); }
-   const dl = l - (H.l0 ?? l); H.l0 = l; const d = Math.round(Math.max(-3, Math.min(3, -l / 40 - dl / 10))); if (d) { H.amv = Math.max(0, Math.min(100, H.amv + d)); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'FICFW1007', H.amv); } };
+   /* each 20 s the operator sets the feedwater to the steam flow (U.Qs: after the 52G close the HP bypass is shut and the meter FIQMS1031 sees
+      all the steam), less 0.5 T/H per mm of level and 1.5 T/H per mm of rise in the 20 s, and moves the main valve +-3 % toward it (about
+      10 T/H per %). Warm 2026-12-20: on level and trend alone (FW 0 at +109 mm while 127 T/H of steam left) the swell at the load-up
+      turned into drum H.H. (each 10 s) or L.L. (each 20 s) */
+   H.k3 = (H.k3 || 0) + 1; if (H.k3 % 2) return;
+   const dl = l - (H.l0 ?? l); H.l0 = l; const q = await H.page.evaluate(() => [+AN.unit.Qs, +LS_LIVE.pvOf(LS_LIVE.fp('FICFW1007'))]);
+   const d = Math.round(Math.max(-3, Math.min(3, (q[0] - 0.5 * l - 1.5 * dl - q[1]) / 10))); if (d) { H.amv = Math.max(0, Math.min(100, H.amv + d)); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'FICFW1007', H.amv); } };
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
@@ -82,12 +88,14 @@
       again each minute */
    /* before the roll (Cold: ~100 T/H of steam through the HP bypass for the ~5 h HP warming) OPERATOR_GUIDE 7.4 (MSF < 120 T/H):
       main valve by hand (FICFW1007 M, LICBR1001A M) under the start-up valve LICBR1001B A SV 0 (M.0226: B AUTO only with both M);
-      main valve +5 % when the level is under -80 mm, -3 % over 0 mm and -5 % over 60 mm, once a minute. Cold 2026-12-05: on
+      main valve +5 % when the level is under -80 mm and not rising, -3 % over 0 mm or rising > 40 mm a minute, -5 % over 60 mm, once a minute
+      (Warm 2026-12-20: without the trend the main valve kept opening while the level already rose from -196 mm, 330 T/H feed against
+      100 T/H steam, drum H.H. MFT at minute 7). Cold 2026-12-05: on
       single element (LICBR1001A A) the main valve swung the feedwater 44 ~ 241 T/H against 100 ~ 117 T/H steam and the drum went L.L.
       at minute 148; on the start-up valve alone the drum went L.L. at minute 7; three element (4.6) follows FIQMS1031, which does not
       see the HP bypass steam (FICFW1007 SV 59 T/H at 100 T/H steam), L.L. at minute 7 */
    if (!lvA && roll == null && u.Qs > 60) { const l = await lv(); H.mvA = H.mvA ?? (parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10);
-     const a0 = H.mvA; if (l < -80) H.mvA = Math.min(100, H.mvA + 5); else if (l > 60) H.mvA = Math.max(0, H.mvA - 5); else if (l > 0) H.mvA = Math.max(0, H.mvA - 3);
+     const a0 = H.mvA, dl = l - (H.lA ?? l); H.lA = l; if (l < -80 && dl <= 0) H.mvA = Math.min(100, H.mvA + 5); else if (l > 60) H.mvA = Math.max(0, H.mvA - 5); else if (l > 0 || dl > 40) H.mvA = Math.max(0, H.mvA - 3);
      if (H.mvA !== a0 || !H.hand) { await H.T('man', 'LICBR1001A', H.mvA); if (!H.hand) { H.hand = 1; console.log('m' + m, 'main valve by hand', await H.g('LICBR1001A'), await H.g('LICBR1001B')); } } }
    /* OPERATOR_GUIDE 4.2 at the roll: LICBR1001A A SV 0 (single element on the main valve), start-up valve closed 5 % a minute */
    if (!lvA && roll != null) { await H.T('auto', 'LICBR1001A', 0); await H.run(3); const ga = await H.g('LICBR1001A');
