@@ -8,3 +8,7 @@
 - Test from save point phase14/cold-45mw-2026-12-13.json (browser, 14 min): target 45 -> 60, TCE194 TARGET LOAD 60 at m2, TCS target
   60, MW the same as before the change (44.6 -> 46.8, the sheet load rate of TCE195 LMS 027 / TCE185), no trip.
 - tests/regress/elec_desk.js: its tb.tgt check removed (the script stops on an older error, "e.l52" undefined, the same before).
+- CV FULL CLOSE TEST of the model deleted: the TCS has none (TCE222 CV TEST is PARTIAL only, 331DM09784 p.149). The command now
+  answers "no CV FULL CLOSE TEST on the TCS: use the MSV full close test", and the station panel does not offer it (perm list).
+  The CVs still close fully inside the MSV FULL CLOSE TEST (TCE220). Headless st150: CV(A) close refused, CV(A) partial accepted and
+  finished in 240 s.

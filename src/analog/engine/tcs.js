@@ -1559,6 +1559,10 @@ function tcsVtLog(t) {
 }
 /* the permissive of a test: '' = allowed, else why not */
 function tcsVtPerm(U, v, op) {
+  /* Phase 14 row 78 (YUI 2026-12-20): the TCS has no CV FULL CLOSE TEST of its own: TCE222 CV TEST is PARTIAL only (331DM09784 page 149);
+     the CVs close fully only inside the MSV FULL CLOSE TEST of TCE220 (FTEST, the side's CVs first, then its MSV). The model test that
+     closed a CV group alone (no sheet) is deleted, one path */
+  if (v.startsWith('cv') && op === 'close') return 'no CV FULL CLOSE TEST on the TCS (TCE222 is PARTIAL only): use the MSV full close test';
   const tb = U.tb || {},
     vt = tcsVt(U),
     o = v.slice(-1) === 'A' ? 'B' : 'A';
@@ -1573,7 +1577,6 @@ function tcsVtPerm(U, v, op) {
   /* the MSV tests and the CV PARTIAL TEST are on the sheets: their load permissives are the sheets' own (TCE220 A004 = CPL C003 76 / 75 MW:
      MSV FULL TEST at <= 75 MW; TCE220 NOT011 of CPL C010: MSV PARTIAL; TCE222 A003 = NOT008 of CPL C007 76 / 75 MW: the CV PARTIAL TEST
      only ABOVE 76 MW, 331DM09784 page 149; the model before read it as <= 75 MW). A test the sheet does not take ends in tcsVtStep */
-  if (v.startsWith('cv') && op === 'close' && !vt.lo) return 'GENERATOR LOAD is over 75 MW';
   if (v.startsWith('msv') && op === 'partial' && vt['m' + o] < 1) return 'MSV(' + o + ') is not full open';
   return '';
 }
@@ -1791,7 +1794,7 @@ function tcsVtState(U) {
   const vt = tcsVt(U),
     p = x => Math.round(Math.min(100, 100 * x) * 10) / 10,
     perm = {};
-  for (const v of ['msvA', 'msvB', 'cvA', 'cvB']) for (const op of ['partial', 'close']) perm[v + ':' + op] = tcsVtPerm(U, v, op);
+  for (const v of ['msvA', 'msvB', 'cvA', 'cvB']) for (const op of ['partial', 'close']) if (!(v.startsWith('cv') && op === 'close')) perm[v + ':' + op] = tcsVtPerm(U, v, op);
   for (const v of ['crvA', 'crvB']) perm[v + ':close'] = tcsVtPerm(U, v, 'close');
   return {
     on: !!vt.sel /* TURBINE VALVE TEST (TCE224_1) */,
