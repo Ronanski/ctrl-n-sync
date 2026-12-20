@@ -24,7 +24,11 @@ module.exports = async (html, sp) => {
   const ins = sh => page.evaluate(sh => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return a.rows.map((r, i) => { let n = ''; try { n = DREAD.inName(a, i); } catch (e) {} return /·/.test(n) ? i + ':' + n.replace(/Input row \d+ · /, '').slice(0, 50) + '=' + DUI.rowVal(a, i) : null; }).filter(Boolean).join(' | '); }, sh);
   const g = t => page.evaluate(t => { try { const f = LS_LIVE.fp(t); return t + ' ' + (+LS_LIVE.pvOf(f)).toFixed(1) + '/' + (+LS_LIVE.svOf(f)).toFixed(1) + '/' + (+LS_LIVE.mvOf(f)).toFixed(1) + LS_LIVE.modeOf(f); } catch (e) { return t + ' ?'; } }, t);
   const st = () => page.evaluate(() => { const U = AN.unit; return `t ${(U.t / 60).toFixed(0)}min Tb ${U.Tb.toFixed(0)} Pd ${U.Pd.toFixed(1)} Pms ${U.Pms.toFixed(1)} Qs ${U.Qs.toFixed(0)} ms ${U.ms.toFixed(0)} oil ${(U.oilF || 0).toFixed(2)} Fc ${U.Fc.toFixed(1)} MW ${U.MW.toFixed(1)} tb ${U.tb.st} rpm ${U.tb.rpm.toFixed(0)} vac ${(+U.vac).toFixed(2)}`; });
-  const save = f => page.evaluate(() => ({ kf: AN.engState.capture(), kd: ditlCapture(), ver: '' })).then(o => fs.writeFileSync(f, JSON.stringify(o)));
+  /* live test (Part 3 from save points, 2026-12-20): SHOT=<dir> shows the operator overview and takes a picture at the start and at every
+     save of a stage, so a stage run is also its before / after evidence */
+  const shotDir = process.env.SHOT, shot = async n => { if (!shotDir) return; await page.evaluate(() => { const s = document.getElementById('scstart'); if (s) s.remove(); if (window.lsShellC && lsShellC.showOv) lsShellC.showOv(); });
+    await page.waitForTimeout(1200); await page.screenshot({ path: require('path').join(shotDir, n + '.png') }); };
+  const save = f => page.evaluate(() => ({ kf: AN.engState.capture(), kd: ditlCapture(), ver: '' })).then(o => fs.writeFileSync(f, JSON.stringify(o))).then(() => shot(require('path').basename(f, '.json')));
   /* OPERATOR_GUIDE 2.6 (PR-OPE-5002): with coal in and bed > 750 C (start of retract at 700, all out above 750), the start-up burners go
      out one by one, order A, D, B, C: "OFF" P.B. on DITL-09 (row 10, M.0119 / M.1719 / M.0219 / M.1619). The burner shutdown sequence
      closes the oil valves and purges the gun. One every 5 min (call once a minute with the minute). Returns a log text or ''. */
@@ -78,5 +82,6 @@ module.exports = async (html, sp) => {
   const airGuard = async () => { const [oil, coal] = await page.evaluate(() => [(AN.unit.oilF || 0) > 0.01, (AN.unit.Fc || 0) > 0.1]); if (!oil) return;
     for (const t of coal ? ['FICFA1081', 'FICFA1071'] : ['FICFA1081']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
       if (/MAN/.test(s) && pv < 230 && mv < 80) await T('man', t, Math.min(80, mv + 2)); } };
+  if (shotDir) { await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
   return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };

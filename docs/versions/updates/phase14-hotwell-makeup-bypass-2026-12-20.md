@@ -7,3 +7,6 @@ hwGuard): CLOSE P.B. (DITL-60 row 11, M.0381) above the HIGH alarm 150 mm, OPEN 
 
 Check from the same save, 60 min at 150 MW: hotwell 347 -> 46 mm (m30) -> -61 mm (m60, make-up LCV 29 %), deaerator 120 -> 19 (m30)
 -> 97 (m60, SV 65), no trip. No logic, tag, alarm or plant-model change.
+
+Also: `SHOT=<dir>` in `base.cjs` shows the operator overview and saves a picture at the start of a stage and at every stage save (the
+live test from save points, Part 3).
