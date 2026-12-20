@@ -56,6 +56,12 @@ module.exports = async (html, sp) => {
        restart condensate pump A (REMOTE, DITL-61A start), one try per 12 guard calls (~2 min) */
     if (hw > 0 && !(await page.evaluate(() => LS_OP.runOut('DITL-61A'))) && !(await page.evaluate(() => LS_OP.runOut('DITL-61A #B')))) {
       if (!(cepN-- > 0)) { cepN = 12; await page.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-61A', 'CEP A'))); await run(3); await T('motor', 'DITL-61A', true); console.log('CEP A restart', await page.evaluate(() => LS_OP.runOut('DITL-61A'))); } }
+    /* the make-up bypass MV-MU1001 (DITL-60, opened for the blow-off in stage 2 / W1) stays open after the bypass is in: the hotwell then
+       rises past HIGH-HIGH (LT-CD1110 300 mm, alarm list PD-016) with LICCD1110A at 0 % and the spill LICCD1110B at 100 % (Hot 150 MW save
+       2026-12-20: 351 mm). Operator: CLOSE P.B. (row 11, M.0381) above the HIGH alarm 150 mm, OPEN P.B. (row 2, M.0380) below LOW -150 mm */
+    { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
+      if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
+      else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
     await airGuard(); };
   let cepN = 0;
   /* air guard (Cold stage 3, 2026-12-05): with the oil burners in service the SA header stood at 200 T/H (FICFA1081 MAN 35 %) and the
