@@ -811,7 +811,18 @@ function tcsStep(U, dt) {
      only acts the plant side of the step below (warming, reset, the CRT presses, the field, the synchronizer). Before, the model ended
      each step by its own copy of the conditions (coast under 100 rpm, the heat soak times, voltage OK, the initial load
      hold timer and the LP hood 52 C) and ran ahead of the sheets by 3 to 11 min (Hot pre-roll save point, 2026-12-13) */
-  if (c.cur >= 1 && c.cur <= 6 && typeof tcsShNet === 'function' && +tcsShNet('TCA52' + c.cur + ':md.FINISH') > 0.5) tcsDone(U, c.cur);
+  if (c.cur >= 1 && c.cur <= 6 && typeof tcsShNet === 'function' && +tcsShNet('TCA52' + c.cur + ':md.FINISH') > 0.5) {
+    /* Phase 14 (YUI 2026-12-21, fresh Cold chain): TURBINE PREPARATION done by the sheet (TCA521 FINISH) is the turbine reset with the
+       CV chest warmed, whatever phase the model's own chest timer was in: the sheet finished step 1 while the model still waited in
+       'chest' (CV chest inner wall <= 150 C at the step in), so tb.st stayed 'off', the rub check target 200 rpm (TCE164 ASW 034) had no
+       rotor to move and the ATS sat at step 2 for hours. The plant side of the reset is done here (one path: the sheet ends the step) */
+    if (c.cur === 1 && tb.st === 'off') {
+      c.rst = true;
+      tb.st = 'roll';
+      tb.rpm = Math.max(tb.rpm, 0);
+    }
+    tcsDone(U, c.cur);
+  }
   switch (c.cur) {
     case 0 /* HP TURBINE WARMING (page 13): metal <= 150 C -> warming with steam through CV (B), until above 150 C (IBD 310SC90-794
         TE-1 page 90: TE-STn001-1 HP TURBINE FIRST STAGE comparator ON >= 150 C, OFF <= 145 C = HP TURBINE WARMING COMPLETE) */:
