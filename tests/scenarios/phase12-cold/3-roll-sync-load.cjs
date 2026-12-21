@@ -29,13 +29,13 @@
    else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); } };
  const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); await fw3(); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
  const say = async w => console.log(w + ' ' + await H.st() + ' | lvl ' + (await lv()).toFixed(0) + ' drn ' + (H.op||0) + ' ' + await H.g('PICFG108') + ' | lv ' + JSON.stringify(await H.page.evaluate(() => { const y = AN_CYC.levels(); for (const k in y) y[k] = Math.round(y[k]); return y; })) + ' fwQp ' + (await H.page.evaluate(() => AN.unit.fwQp.toFixed(0))) + ' | coalOK ' + ((await H.ins('DITL-19')).match(/15:[^|]*=(\d)/) || [])[1]);
- const stop = async w => { console.log('MFT during ' + w + ': ' + await fo() + ' | TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + ' | ' + await H.st()); await H.browser.close(); process.exit(1); };
+ const stop = async w => { console.log('MFT causes (DITL-03A inputs at 1):', (await H.ins('DITL-03A')).split(' | ').filter(x => /=1$/.test(x)).join(', ')); console.log('MFT during ' + w + ': ' + await fo() + ' | TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + ' | ' + await H.st()); await H.browser.close(); process.exit(1); };
  await H.run(10); await H.page.evaluate(() => AN.field('lhd', 0));
  // B: four burners, oil valves 50 %, ID fan AUTO above its 14 % force-manual limit
  await H.lightCD();
  /* resume-safe (2026-12-04): a save already on the main valve (LICBR1001A AUTO) keeps it; forcing the start-up valve AUTO as well made
     the two valves fight (level +-145 mm, L.L.) */
- const onA = /AUTO/.test(await H.g('LICBR1001A')); if (!onA) await H.T('auto', 'LICBR1001B', 0); else H.noB = 1; H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
+ H.vb = !!process.env.VB; const onA = /AUTO/.test(await H.g('LICBR1001A')); if (!onA) await H.T('auto', 'LICBR1001B', 0); else H.noB = 1; H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
 
  H.vm = 0;
  const P = () => H.page.evaluate(() => AN.unit);
@@ -82,6 +82,7 @@
       follows the pressure (stage 4 rule, Fig 1), cut 2 x the rise when it rises > 0.5 kg/cm2 a minute or MSP > 125, +1 when it falls under 123 */
    { const dp = u.Pms - (H.pp ?? u.Pms); H.pp = u.Pms; if (sync != null && (dp > 0.5 || u.Pms > 125)) cl = Math.max(5, cl - Math.max(1, 2 * dp)); else if (sync != null && dp < -0.5 && u.Pms < 123) cl = Math.min(60, cl + 1); }
    await H.T('man', 'FICCL1061A', cl);
+   if (H.vb && m % 5 === 0) console.log('W' + m, 'MS', mst.toFixed(0), msHi, 'RH', (+rht).toFixed(0), rhLo + '~' + rhHi, 'Prh', u.Prh.toFixed(2), 'cl', cl, 'Fc', (+u.Fc).toFixed(1), 'Tb', u.Tb.toFixed(0), 'Pms', u.Pms.toFixed(1), 'cur', u.cur, 'win', win, await H.page.evaluate(() => { const c = (AN.tcs() || {}).crit || {}; return Object.values(c).filter(x => x && x.ok === false).map(x => x.no).join(','); }));
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
    /* the start-up valve is given up only when LICBR1001A really took AUTO (Cold 2026-12-05: the A press stayed MANUAL 0 %, the start-up
       valve was closed 5 %/min anyway and the drum went L.L. at minute 10); else the start-up valve keeps the level and the press is tried
@@ -94,8 +95,15 @@
       single element (LICBR1001A A) the main valve swung the feedwater 44 ~ 241 T/H against 100 ~ 117 T/H steam and the drum went L.L.
       at minute 148; on the start-up valve alone the drum went L.L. at minute 7; three element (4.6) follows FIQMS1031, which does not
       see the HP bypass steam (FICFW1007 SV 59 T/H at 100 T/H steam), L.L. at minute 7 */
-   if (!lvA && roll == null && u.Qs > 60) { const l = await lv(); H.mvA = H.mvA ?? (parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10);
-     const a0 = H.mvA, dl = l - (H.lA ?? l); H.lA = l; if (l < -80 && dl <= 0) H.mvA = Math.min(100, H.mvA + 5); else if (l > 60) H.mvA = Math.max(0, H.mvA - 5); else if (l > 0 || dl > 40) H.mvA = Math.max(0, H.mvA - 3);
+   /* Cold 2026-12-21 (fresh chain from the stage 2 save): the hand rule took LICBR1001A from its own stale MV 15 % while the feedwater
+      output FICFW1007 was 0 %, and the main valve passes ~17 T/H per % at 123 kg/cm2: 18 -> 260 T/H of feed at once, +5 % -> 325 T/H
+      against 60 T/H of steam, level -233 -> +311 mm (H.H. MFT) in 2 min. Now the operator starts from the valve as it stands (the
+      FICFW1007 output) and sets the feed to the steam made (U.Qs, the HP bypass steam included), less 0.5 T/H per mm of level and
+      1.5 T/H per mm a minute of rise, at most +-2 % a minute, +-5 % beyond 100 mm; from 20 T/H of steam (Cold HP warming runs at 25 ~ 60 T/H: gated at 60 T/H the
+      level fell +99 -> -174 mm under the start-up valve alone before the main valve came in) (Warm w-D starts at -131 mm falling: +2 % a minute let the drum go L.L. at minute 3) */
+   if (!lvA && roll == null && u.Qs > 20) { const l = await lv(); H.mvA = H.mvA ?? (parseFloat((await H.g('FICFW1007')).split('/')[2]) || 0);
+     const a0 = H.mvA, dl = l - (H.lA ?? l); H.lA = l; const fw = await H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('FICFW1007'))); H.kA = Math.abs(l) > 100 ? 5 : 2;
+     H.mvA = Math.max(0, Math.min(100, H.mvA + Math.round(Math.max(-H.kA, Math.min(H.kA, (u.Qs - 0.5 * l - 1.5 * dl - fw) / 15)))));
      if (H.mvA !== a0 || !H.hand) { await H.T('man', 'LICBR1001A', H.mvA); if (!H.hand) { H.hand = 1; console.log('m' + m, 'main valve by hand', await H.g('LICBR1001A'), await H.g('LICBR1001B')); } } }
    /* OPERATOR_GUIDE 4.2 at the roll: LICBR1001A A SV 0 (single element on the main valve), start-up valve closed 5 % a minute */
    if (!lvA && roll != null) { await H.T('auto', 'LICBR1001A', 0); await H.run(3); const ga = await H.g('LICBR1001A');
@@ -127,6 +135,14 @@
          return a; }); if (r) console.log('m' + m + ' TCS panel:', r); }
      if (roll == null && u.rpm > 50) { roll = m; console.log('ROLLING at', m); }
      if (sync == null && u.MW > 0.5 && u.step >= 5) { sync = m; console.log('SYNC at', m, 'MW', u.MW.toFixed(1)); await H.T('rem', 'PICHR1003'); } }
+     /* Cold 2026-12-21: the TCS sheet keeps CRI 1.5 REHEAT STEAM PRESS. NOT LOW (TCA532 CPL A003, 7.0 barg) in the step execution criteria
+        of steps 1 ~ 5 (TCA551 m1 EX K 011111000), so the SYNCH. & INITIAL LOAD step does not finish while the reheat pressure is low.
+        At the Cold initial load (6.8 MW) the HP turbine passes ~25 T/H and the reheat sits at 1.7 kg/cm2 with both bypasses in REMOTE
+        (closed): the ATS waited at step 5 for 150 min. The operator keeps the bypass operation through the initial load: HP bypass
+        PICMS1006 AUTO SV 123 (as before the sync) and LP bypass PICHR1003 AUTO SV 7.6, and gives them back to REMOTE once step 5 is
+        finished (probe from the stage 3 save at step 5: reheat 1.7 -> 7.4 kg/cm2 in 8 min, step 5 finished at minute 6) */
+     if (u.MW > 0.5 && u.cur === 5 && !H.ilb && u.Prh < 7.3) { H.ilb = 1; await H.T('auto', 'PICMS1006', 123); await H.T('auto', 'PICHR1003', 7.6); console.log('m' + m, 'initial load: bypasses AUTO for CRI 1.5', await H.g('PICMS1006'), await H.g('PICHR1003')); }
+     if (H.ilb === 1 && u.cur !== 5 && u.step >= 5) { H.ilb = 2; await H.T('rem', 'PICMS1006'); await H.T('rem', 'PICHR1003'); console.log('m' + m, 'step 5 done: bypasses REMOTE', await H.g('PICMS1006'), await H.g('PICHR1003')); }
    if (false) { const r = 0; if (!r) { load = m; console.log('LOADUP 45 at', m); } else if (m % 5 === 0) console.log('loadup refused', r); }
    if (m % 10 === 0) await say('D' + m + 'm rpm ' + u.rpm.toFixed(0) + ' st ' + u.st + ' step ' + u.step + '/' + u.cur + ' hold ' + String(u.hold || '').slice(0, 80) + ' MW ' + u.MW.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' cdP ' + u.cdP.toFixed(3) + ' rb ' + rb + ' cl ' + cl + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003'));
    if (m % 30 === 0) await H.save('c-M.json');
