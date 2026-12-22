@@ -5,3 +5,5 @@
 - CCWHE: Hisaka A446382 R3 (K1AU3-D1-0-041 p4) holding volume 815 L (aux. cooling water side) x 2 in service.
 - Water 53.27 m3 x 992.2 x 4.18 = 220,950 + steel 59.7 t x 0.46 = 27,470 kJ/K. Users' cooler water side still NO-SOURCE (lower bound).
 - Test: `tests/regress/mu_ccw_model.js` (its warm-up check reads the loop constant; was 180,000) ALL PASS from the 150 MW start state; SWBP-off warm-up 33.7 -> 45.7 C in 10 min.
+- `unit.js` TT-AS1017 note: location from E2-0-102 TG Area p17 (GL.+18650, AS-1-013 3") and PD-014 Rev 2 order (AOI PC read). With PV-GS1031 shut the sensor is fed through the 1" orifice branch RO, so G17 stays NO-SOURCE on the orifice bore (not printed). Comment only.
+- L27 / L28 manuals (AOI read): no level switch dead band, no limit switch end points, no ash cooler inlet valve travel, no PSL-PA1043 dead band (E2-0-135 lists PA1705 / IA1706 only). Those 4 marks stay.
