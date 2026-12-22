@@ -14,6 +14,9 @@
      K1AU3-PD-054 Rev A  fluidizing air: blowers F-1055A / B, each with its inlet damper FCV-FA1055-A1 / -B1, its surge valve
                          to the silencer XV-FA1055-A2 / -B2 and its outlet valve XV-FA1055-A3 / -B3; PT-FA1055-A / -B,
                          FT-FA1055
+   Checked 2026-12-22 against the latest sheets (LMYP-1 P&ID set rev0~rev4, index 2016-11-03): PD-052 Rev 2 and PD-053 Rev 2
+   (2016-05-20, PDF p.43 / 44) and PD-054 Rev 0: same trains and order; only sizes changed (PA plenum branches 1270 mm, SA rear
+   header 1422 mm) and the silencers are numbered S-1053 / S-1054 (as below).
    PD-053 and PD-054 were read through the temporary page 09 (the tags, names and order it binds); PD-052 on the sheet.
    Drawn simpler than the sheets: the flow elements are not drawn (the silencers are, Phase 9) (the flows are the
    measured values of the two flow controllers); the 4 furnace inlets and the 22 wall dampers end as a link to the Furnace page.
@@ -94,7 +97,7 @@
     group: 'Boiler',
     title: 'Combustion air',
     about:
-      'Primary air fan, secondary air fan, air heater and the fluidizing air blowers. Connections: flow diagrams K1AU3-PD-052, PD-053 and PD-054 Rev A.',
+      'Primary air fan, secondary air fan, air heater and the fluidizing air blowers. Connections: flow diagrams K1AU3-PD-052, PD-052 Rev 2, PD-053 Rev 2 and PD-054 Rev 0.',
     plan: {
       look: 'real',
       w: 1760,

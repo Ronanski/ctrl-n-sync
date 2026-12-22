@@ -33,7 +33,10 @@
  const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (u.m % 3) return 0; if (u.Pms > 126 && dp > -0.3) return -0.5; if (u.Pms < 118 && dp < 0.3) return 0.5; return 0; };
  await H.run(5); log('start', await modes()); log('start', await heat());
  for (const t of ['LICHD11011', 'LICHD11012', 'LICHD11021', 'LICHD11022', 'LICHD11031', 'LICHD11032', 'LICHD11051', 'LICHD11052', 'LICHD11061', 'LICHD11062']) { const s = num(await H.g(t), 1); await H.T('auto', t, s); }
- const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto', 'TICHR1002A', 538);
+/* REMOTE (AOI 2026-12-22): the RH outlet set point is ABC-020 S2-LN6 (488 C at 45 MW, 538 C from 112 MW) through the SV switch of
+   TICHR1002A on its REMOTE leg. A force manual (HICHR1002A.MAN) puts that switch on LOCAL and it stays there until the operator
+   selects REMOTE (plant.js "force manual cancels REMOTE"); without it the SV held 538 at 45 MW. AUTO 538 then REMOTE */
+ const rhAuto = async () => { await H.T('auto', 'HICHR1002A', 0); await H.T('auto', 'TICHR1002A', 538); await H.T('rem', 'TICHR1002A');
     const r = await H.page.evaluate(() => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith('DITL-35')); for (let i = 0; i < 30; i++) { let n = ''; try { n = DREAD.inName(sd, i); } catch (e) {} if (/OPEN/.test(n) && !/COMMAND|OPENED/.test(n) && /M\.\d/.test(n)) return i; } return -1; });
     const p = r >= 0 ? await H.press('DITL-35', r) : 'no OPEN PB'; await H.run(30); await H.T('auto', 'TICHR1002', 541);
     return 'DITL-35 row ' + r + ' ' + p + ' | ' + (await H.g('HICHR1002A')) + ' ' + (await H.g('TICHR1002A')) + ' ' + (await H.g('TICHR1002')); };

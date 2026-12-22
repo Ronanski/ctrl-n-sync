@@ -58,16 +58,23 @@
 const AN_HX = {
   /* damper zeta vs blade angle (deg open), K1AU3-D1-0-015 p15 / p10 */
   th0: 15 /* deg open at MV 0 % (see the note above) */,
+  /* 2026-12-22 (AOI): re-read from the vector copy of the same Promax chart (LMYP-2 Final Drawing p.10, job 1508: same titles, axes,
+     legends, duct, flow and blades as K1AU3-D1-0-015 R1 p.15, which is a scan; points agree by eye), BMCR curve V 4.29 m/s, gamma
+     0.53, zeta = dP 2g / (V^2 gamma), reading error ~0.5 mmAq. 15 ~ 60 deg as read (the scan reading before gave 15 - 45 % less at
+     30 - 50 deg: 69 / 36 / 19 / 10.5 / 6.3); above 60 deg the dP is under the reading error, so 60 -> 90 deg = log line to the data
+     sheet 0.4 (p.10); under 15 deg the 15 - 20 deg log slope as before (CALC) */
   dz: [
-    [0, 4350],
-    [15, 577],
-    [20, 294],
-    [25, 136],
-    [30, 69],
-    [35, 36],
-    [40, 19],
-    [45, 10.5],
-    [50, 6.3],
+    [0, 4528],
+    [15, 566],
+    [20, 283],
+    [25, 132],
+    [30, 80],
+    [35, 47],
+    [40, 27],
+    [45, 17.5],
+    [50, 11.6],
+    [55, 6.9],
+    [60, 3.9],
     [90, 0.4]
   ],
   aDR: 12.185 * 3.343 /* RH pass damper duct, m2 */,
