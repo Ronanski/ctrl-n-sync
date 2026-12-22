@@ -1052,7 +1052,7 @@
       ['TICBR1150', 'Superheater spray 2'],
       ['LICBR1001', 'Drum level, three element (master)']
     ],
-    machines: [['V-BD1005 ~ V-BD1021', 'Lower ring header drains (manual, field)']],
+    machines: [['V-BD1005 ~ V-BD1021', 'Furnace and evaporator bottom drains (manual, field)']],
     trends: [
       {
         title: 'Main steam',

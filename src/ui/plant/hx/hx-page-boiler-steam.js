@@ -131,7 +131,7 @@
         at(E('strainer', '', '', [], { flow: SP1 }), 180, 356, { id: 's11a' }),
         at(E('strainer', '', '', [], { flow: SP1B }), 180, 500, { id: 's11b' }),
         at(L('feedwater', 'Feedwater', { back: true }), 62, 212, { id: 'fw1' }),
-        at(M('valve', 'V-BD1005 ~ V-BD1021', 'Lower ring header drains', [], { kind: 'manual', wrap: 14 }), 240, 930, {
+        at(M('valve', 'V-BD1005 ~ V-BD1021', 'Furnace and evaporator bottom drains', [], { kind: 'manual', wrap: 14 }), 240, 930, {
           id: 'lhd',
           lab: 't'
         }),
@@ -172,26 +172,29 @@
           lab: 't'
         }),
 
-        /* ---- main steam: blow-off, safety valve, to the turbine ---- */
-        at(C('PICMS1002', 'Main steam blow-off valve', { tag: 'PCV-MS1001', wrap: 16 }), 1500, 300, {
+        /* ---- main steam: blow-off, safety valve, to the turbine ----
+           KANA 2026-12-22, order along the line as K1AU3-PD-011 (rev 0, RIN read rin-ms-line-pd011-2026-11-28.md): finishing SH outlet ->
+           FT-MS1031 -> PT-MS1002 -> blow-off take-off MS-1-008 (PCV-MS1001) -> ZV-MS1001 -> ... boiler / turbine scope line -> the
+           orifice drains of the turbine side. Before, PT-MS1002 was drawn after the blow-off and the two orifice drains before it */
+        at(C('PICMS1002', 'Main steam blow-off valve', { tag: 'PCV-MS1001', wrap: 16 }), 1545, 300, {
           id: 'bov',
           rot: 90,
           lab: 'l'
         }),
-        at(E('vent', '', '', [], { flow: 'l:PICMS1002' }), 1500, 258, { id: 'sil' }),
-        at(E('valve', 'Safety valve', 'ZV-MS1001', [], { kind: 'safety' }), 1684, MSY - 4, { id: 'msv', lab: 't' }),
-        at(L('reheat-steam', 'Main steam to the turbine'), 1620, 440, { id: 'msl' }),
+        at(E('vent', '', '', [], { flow: 'l:PICMS1002' }), 1545, 258, { id: 'sil' }),
+        at(E('valve', 'Safety valve', 'ZV-MS1001', [], { kind: 'safety' }), 1640, MSY - 4, { id: 'msv', lab: 't' }),
+        at(L('reheat-steam', 'Main steam to the turbine'), 1600, 466, { id: 'msl' }),
         /* main steam drains through multi-stage orifices to the deaerator (PD-013 E-2), read by YUA 2026-11-27 (part 2, rev D):
            OR-MS1001 before the HP bypass valve PCV-MS1020, V-MS1511 / 1512 -> MS-1-016 (PD-011 rev D F-5); OR-MS1002 on the aux
            steam branch AS-1-001 before PCV-AS1010, V-AS1510 / 1511 -> AS-1-017 (PD-014 rev D B-6/7). Both lines start off this
            page's main steam line on the turbine side; drawn as two short drains down from it, no label (map) */
-        at(E('orifice', '', '', []), 1455, MSY + 30, { id: 'om1', rot: 90, sc: 0.8 }),
-        at(E('orifice', '', '', []), 1482, MSY + 30, { id: 'om2', rot: 90, sc: 0.8 })
+        at(E('orifice', '', '', []), 1680, MSY + 22, { id: 'om1', rot: 90, sc: 0.8 }),
+        at(E('orifice', '', '', []), 1707, MSY + 22, { id: 'om2', rot: 90, sc: 0.8 })
       ],
       pipes: [
         ...[1, 2].flatMap(k => [
-          { med: 'steam', w: 3, pts: [[1428 + 27 * k, MSY], 'om' + k + '.l'], flow: 'v:SI-TB>50', arrow: false },
-          { med: 'steam', w: 3, pts: ['om' + k + '.r', [1428 + 27 * k, MSY + 62]], flow: 'v:SI-TB>50' }
+          { med: 'steam', w: 3, pts: [[1653 + 27 * k, MSY], 'om' + k + '.l'], flow: 'v:SI-TB>50', arrow: false },
+          { med: 'steam', w: 3, pts: ['om' + k + '.r', [1653 + 27 * k, MSY + 44]], flow: 'v:SI-TB>50' }
         ]),
         /* drum and furnace: downcomer and riser */
         { med: 'water', w: W_ST, pts: ['dr.dn1', 'fu.dn1'], arrow: false },
@@ -211,16 +214,18 @@
         { med: 'steam', w: W_ST, pts: ['fu.sh2o', [LOWX, fy(150)], [LOWX, LOWY], [UPX, LOWY], 'ds2.l'], flow: STEAM },
         { med: 'steam', w: W_ST, pts: ['ds2.r', [UPX, INY], 'bp.shin'], flow: STEAM },
         /* main steam */
-        { med: 'steam', w: W_ST, pts: ['bp.shout', [1500, MSY]], flow: STEAM },
-        { med: 'steam', w: W_ST, pts: [[1500, MSY], [1736, MSY], [1736, 440], 'msl.r'], flow: STEAM },
-        { med: 'steam', w: W_SM, pts: [[1500, MSY], 'bov.l'], flow: 'l:PICMS1002', arrow: false },
+        { med: 'steam', w: W_ST, pts: ['bp.shout', [1545, MSY]], flow: STEAM },
+        { med: 'steam', w: W_ST, pts: [[1545, MSY], [1736, MSY], [1736, 466], 'msl.r'], flow: STEAM },
+        { med: 'steam', w: W_SM, pts: [[1545, MSY], 'bov.l'], flow: 'l:PICMS1002', arrow: false },
         { med: 'steam', w: W_SM, pts: ['bov.r', 'sil.b'], flow: 'l:PICMS1002', arrow: false },
         /* blowdown */
         { med: 'drain', w: W_SM, pts: ['dr.r', [810, DY], [810, 150], 'cbd.l'], flow: 'x:MV-BD1002', arrow: false },
         { med: 'drain', w: W_SM, pts: ['cbd.r', [950, 150], [950, 137], 'ftk.l'], flow: 'x:MV-BD1002' },
         { med: 'drain', w: W_SM, pts: [[810, DY], [810, 196], 'mbd.l'], flow: 'x:MV-BD1001', arrow: false },
         { med: 'drain', w: W_SM, pts: ['mbd.r', 'btk.l'], flow: 'x:MV-BD1001' },
-        /* lower ring header drains: manual valves at the bottom of the furnace to the blowdown tank (PD-019 Rev D) */
+        /* bottom drains: manual valves at the bottom of the furnace to the blowdown tank (PD-019 Rev D, read 2026-12-22): the two evaporator
+           groups BD-1-005 / 006 1" (V-BD1005 ~ 1009) and the four lower ring header lines BD-1-008 ~ 014 2" (V-BD1010 ~ 1021); the
+           label said only the ring header */
         {
           med: 'drain',
           w: W_SM,
@@ -300,11 +305,11 @@
         },
         { x: UPX, y: 680, side: 'l', label: 'Pressure', key: 'PT-BR1150', unit: K, tag: 'PT-BR1150' },
         { x: 1532, y: 800, side: 'r', label: 'Spray water', key: 'FT-FW1119', unit: 't/h', tag: 'FT-FW1119' },
-        { x: 1410, y: MSY, side: 'b', label: 'Steam flow', key: 'FT-MS1031', unit: 't/h', tag: 'FT-MS1031' },
-        { x: 1600, y: MSY, side: 'b', label: 'Pressure', key: 'PT-MS1002', unit: K, tag: 'PT-MS1002' }
+        { x: 1385, y: MSY, side: 'b', label: 'Steam flow', key: 'FT-MS1031', unit: 't/h', tag: 'FT-MS1031' },
+        { x: 1482, y: MSY, side: 'b', label: 'Pressure', key: 'PT-MS1002', unit: K, tag: 'PT-MS1002' }
       ],
       texts: [
-        { x: 1468, y: MSY + 78, s: 'to the deaerator', cls: 'hx-note', anchor: 'middle' },
+        { x: 1728, y: MSY + 56, s: 'to the deaerator', cls: 'hx-note', anchor: 'end' },
         { x: 110, y: 404, s: 'Position', key: 'ZT-FW1110-1', unit: '%' },
         /* Jennie 2026-11-21: spray 1 is split range (ABC-011 TICBR1130 MV: LN46 to TCV-FW1110-2, the small valve, which is full open
            first; LN47 to TCV-FW1110-1, the large valve). Spray valve 2 at 100 % with valve 1 part open is normal, not a stuck valve */
