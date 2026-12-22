@@ -417,7 +417,8 @@ function anSwValve(tag, pct) {
                   instrument location plan K1AU3-E2-0-102 p11 / 12 (YUA read, project file suzu-mu-elevations-2026-11-27.md) gives
                   the zero of LT-MU0708-A / B at its tap +10.200 and the body of PT-MU0709 at +10.400 (tap +11.740 on the header, the
                   impulse line full of water reads at the body): z = 10.200 - 10.400. Friction of the header at the recirculation flow
-                  is left out (NO-SOURCE line loss). This gives about 7.9 kg/cm2 with 2 MWP on recirculation;
+                  is none (DERIVED, first principles: each pump's recirculation V-MU0013 / 15 / 17 returns to the tank from its own
+                  discharge, so on recirculation no water flows along the header to PT-MU0709, and a line loss needs a flow). This gives about 7.9 kg/cm2 with 2 MWP on recirculation;
      flow         FT-MU1001 = the hotwell make-up of the cycle model (plant.js 0.58 T/H per % of LCV-MU1110 + MV-MU1001) + the expansion tank filling;
                   each running MWP also returns its recirculation 10 m3/h (p6 MIN.FLOW) to the tank;
      strainer DP  0.03 kg/cm2 while its pump runs (SNAPSHOT-TO-REPLACE: read from the plant; no strainer sheet in the docs read yet);
@@ -544,7 +545,7 @@ function anMakeupStep(U, dt) {
   });
   if (fill) U.etLvl = Math.min(K.etMax, U.etLvl + K.etRate * dt);
   /* live test #50: the expansion tank outlet valve V-CW1001 primes the closed cooling line: the first opening of V-CW1001 after a cold plant fills the closed loop
-     from the tank (K.etPrime m of tank level over K.etPrimeT s, NO-SOURCE: the loop volume is not in the repository); then the level stays */
+     from the tank (K.etPrime m of tank level over K.etPrimeT s; both are marked once, at their constants in AN_MU); then the level stays */
   if (!isFinite(U.cwPrime)) U.cwPrime = AN_SRC.field.cw1001 ? 1 : 0;
   if (AN_SRC.field.cw1001 && U.cwPrime < 1) {
     const d = Math.min(1 - U.cwPrime, dt / K.etPrimeT);
@@ -861,7 +862,9 @@ const AN_BAC = { UA: 1.82, cpA: 1.144, mw: 3, Tmax: 920, Cm: 6220 * 0.487, tauS:
    conveyor L-1090 runs (DITL-BA68, U.baConv) and the two-way L-1094 is to the silo (closed, U.ba.tw 0; open = to the vibrating screens).
    Out: the unloading to the trucks is local (no DCS signal), none here. V 200 m3: JAT layout 130225A-LAYOUT-01 rev 0 equipment table
    item 7 (YUA PC read, project file suzu-leftovers-doc-reads.md 3a: the first digit is a doubtful scan, 200 or 700). rho 1,000 kg/m3:
-   NO-SOURCE (no bulk density of the bottom ash in L6 / L13 / the DITL logic). The level of the start state is the state */
+   STANDARD / TEXTBOOK (typical, not plant data): bottom ash dry unit weight 720 ~ 1,600 kg/m3 (US FHWA-RD-97-148 "User Guidelines for Waste
+   and Byproduct Materials in Pavement Construction", Coal Bottom Ash, physical properties); 1,000 lies inside it. No bulk density of
+   this plant's bottom ash in L6 / L13 / the DITL logic. The level of the start state is the state */
 const AN_BAS = { V: 200, rho: 1000 };
 function anBacStep(U, dt) {
   const K = AN_BAC,
