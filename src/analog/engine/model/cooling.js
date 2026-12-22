@@ -426,7 +426,8 @@ function anSwValve(tag, pct) {
                   the tank normal level of the P&ID is not read yet); LS-MU0708-A / B (alarm list 0.2 m,
                   DITL-112 rows 19 / 21) follow it (plantsw.js);
      expansion tank (as 3.2.0-beta.63 / live test #50) fills while XV-MU1109 (DITL-78 row 4) or V-MU1033 is open and the header is above
-                  the static head of the tank (AN_MU_ETP 2.0 kg/cm2, CW isometrics) at 0.003 m/s (NO-SOURCE), primes the closed loop at the first opening of V-CW1001 (NO-SOURCE volume).
+                  the static head of the tank (AN_MU_ETP 2.0 kg/cm2, CW isometrics) at etQ over the T-1109 section (0.0024 m/s, DERIVED), primes the closed loop at the first opening of V-CW1001 (etPrime / etPrimeT,
+                  marked once at the constants).
    Logic: DITL-112 START / trip of each MWP drives the pumps here; PT-MU0709 (< 5.5 kg/cm2 = M.2506 L.L. = standby AUTO start),
    LT-MU0708-A / B (< 0.2 m), DPT-MU0709-A / B / C (>= 1.0 kg/cm2) go back into DITL-112, LT-CW1109 into DITL-76 / 77 / 78. */
 /* T/H, MV-MU1001 fully open: MB-016 item 20. Kept outside AN_MU: a save carries AN_MU (state.js AN_STATE_OBJ), and a save made
@@ -466,8 +467,10 @@ const AN_MU = {
   dp: 0.03,
   et0: 0.8,
   etMax: 2.0,
-  etRate: 0.003,
   etQ: 20 /* T/H, Mass Balance K1AU3-MB-024 item 17 and MB-021 item 1 (make-up to the unit 1 expansion tank) */,
+  /* m/s = etQ over the tank section: T-1109 ID 1730 mm (K1AU3-T-0-101 R4, dwg K1AU3-S0-1370 Rev 4 p.3, PC read 2026-12-23), DERIVED;
+     was 0.003 (history) */
+  etRate: 20 / 3600 / (Math.PI / 4 * 1.73 * 1.73),
   etPrime: 0.4 /* m of tank level that the priming of the closed loop takes (NO-SOURCE) */,
   etPrimeT: 120 /* s (NO-SOURCE) */,
   etH: 1.7,
@@ -853,11 +856,14 @@ function anSuzuMotorPort(U) {
      metal   the cooling screw item 8 weighs 6220 kg (Raumaster drawing P1128517 "Cooling screw D=630, 12 deg, L=10m", parts list
              item 8; whole cooler 6550 kg; YUI PC read 2026-12-19), carbon steel cp 0.487 kJ/kg K (Incropera Table A.1, AISI 1010
              at 400 K) -> 3029 kJ/K. While the water flows it carries the metal heat: tau = 3029 / (3 kg/s x fw x 4.18) = 242 s at
-             the spec flow (was 120 s, history). No water flow: 1800 s (NO-SOURCE: the outside film of the casing is not in the docs).
+             the spec flow (was 120 s, history). No water flow: tauS = Cm / (h A), DERIVED: casing OD 762 mm x 9 m
+             (K1AU3-D1-0-006 R0, P1128517 p.4, PC read 2026-12-23) = A 21.5 m2; h = free convection 4.1 (horizontal cylinder in air,
+             simplified laminar h = 1.32 (dT / D)^0.25 at dT 70 K, Holman "Heat Transfer" Table 7-2) + radiation 7.1 (eps 0.8, steel
+             at 100 C to 30 C, sigma (T1^2 + T2^2)(T1 + T2)) = 11.2 W/m2 K -> 3029 / 0.241 = 12,600 s (was 1800 s, history).
    TT-BH1060-x1 / x2 = ash in / out (DITL-21A rows 11 / 12 INLET / OUTLET ASH TEMP.); TT-CW1060-x1 / x2 = the SHELL SIDE OUTLET /
    SHAFT COOLING water temperatures (DITL-21A rows 14 / 13, also fed from here by plantsw.js): both outlets, one water outlet
    temperature for both (NO-SOURCE: the shell / shaft split of the 3 kg/s is not in the spec); the inlet is TT-CW1156. LT-BH1750 bottom ash silo T-1090: Phase 11 (SUZU 2026-11-27, was a fixed 15.8 %, NO-FIT-OK: history) a mass balance, AN_BAS. */
-const AN_BAC = { UA: 1.82, cpA: 1.144, mw: 3, Tmax: 920, Cm: 6220 * 0.487, tauS: 1800 };
+const AN_BAC = { UA: 1.82, cpA: 1.144, mw: 3, Tmax: 920, Cm: 6220 * 0.487, tauS: (6220 * 0.487) / ((Math.PI * 0.762 * 9 * (4.1 + 7.1)) / 1000) };
 /* the bottom ash silo T-1090 (LT-BH1750, IO list STN103 AI0386 0 ~ 100 %). In: the ash of the running screw coolers while the chain
    conveyor L-1090 runs (DITL-BA68, U.baConv) and the two-way L-1094 is to the silo (closed, U.ba.tw 0; open = to the vibrating screens).
    Out: the unloading to the trucks is local (no DCS signal), none here. V 200 m3: JAT layout 130225A-LAYOUT-01 rev 0 equipment table

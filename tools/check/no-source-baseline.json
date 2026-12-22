@@ -3,16 +3,15 @@
  "src/analog/engine/cfb.js": 8,
  "src/analog/engine/compile-step.js": 1,
  "src/analog/engine/elec.js": 1,
- "src/analog/engine/fw.js": 1,
  "src/analog/engine/gen-panel.js": 1,
- "src/analog/engine/model/cooling.js": 14,
+ "src/analog/engine/model/cooling.js": 12,
  "src/analog/engine/pkg.js": 2,
  "src/analog/engine/plant.js": 6,
  "src/analog/engine/source.js": 1,
  "src/analog/engine/tcs-gen.js": 5,
  "src/analog/engine/tcs.js": 6,
  "src/analog/engine/turbine.js": 3,
- "src/analog/engine/unit.js": 52,
+ "src/analog/engine/unit.js": 48,
  "src/digital/parts/03b-sim.js": 1,
  "src/world/plantsw.js": 6
 }

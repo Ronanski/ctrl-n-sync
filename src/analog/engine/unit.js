@@ -363,7 +363,8 @@ const AN_UNIT = {
   /* 3.2.0-beta.15 (phase B, utilities): CONDENSER VACUUM. The turbine exhausts to the condenser, cooled by the seawater pumps (SWP-A ~ C
      M.3353 ~ M.3355) with the condensate pumps (CP-A / B M.3350 / M.3351) taking the water out (the TCS roll permissive asks the
      vacuum, below). The vacuum (share 0 ~ 1) rises in vacUp s once a SWP and a CEP run (vacUp below, ED 066 p15) and is
-     lost in vacDn s when they stop (1 min, NO-SOURCE: no vacuum decay curve in the docs). The turbine cannot be rolled below 90 %; a
+     lost when they stop. vacDn is history (KANA 2026-12-23): nothing reads it since 3.2.3 / Mina beta.136; the condenser pressure is
+     the air mass balance of anAuxStep / anCondStep (air in-leakage, ejectors), see the vacuum step below. The turbine cannot be rolled below 90 %; a
      turning or loaded turbine is tripped by the TCS below 60 % (LOW VACUUM TRIP -> ABC-050 I.0400 TURBINE TRIP) */
   /* Phase 11 gate (AOI 2026-12-05, one path per value): the containers and the defaults the step functions created when a state had
      none are made here once (a Reset takes them back; a save without them gets them on load, state.js anStateInto) */
@@ -2950,13 +2951,13 @@ const AN_AIR = {
    water wall leak boils in the bed (the bed balance takes it from saturated water to steam at the bed temperature, IF97) and the steam
    joins the flue gas (U.mG, the ID fan sees it as gas volume, 28.9 / 18 per kg against air). The economizer leak flashes in the
    backpass and cools the gas ahead of the No.1 economizer (hx.js, I.mL). U.tlW / U.tlE T/H */
-const AN_TL = { d: 0.01 /* m, TRAINER SETTING (above) */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */, mcr: 460, t2: 600 /* s, TRAINER SETTING (below) */, tw: 0.006 /* m, NO-SOURCE */, odW: 0.0635, odE: 0.0572 };
+const AN_TL = { d: 0.01 /* m, TRAINER SETTING (above) */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */, mcr: 460, t2: 600 /* s, TRAINER SETTING (below) */, twW: 0.00508 /* m, furnace wall 2.5" x 5.08 MW SA-210 Gr.C, K1AU3-B-0-001 R2 dwg K1AU3A-202 Rev 1 p.4 (PC read 2026-12-23) */, twE: 0.0042 /* m, economizer 2" / 2.25" x 4.2 MW, same p.4, K1AU3-B-0-005 R0 p.3 */, odW: 0.0635, odE: 0.0572 };
 /* 3.2.4-beta.16 (JENNIE, tube leak grows): FHI T9 p29 (plant-study 03): the leak erodes the tubes next to it. The jet of steam and water
    cuts the next tube, which leaks too, so the open area grows with itself: the area of the hole doubles each t2 = 10 min of plant time
    (TRAINER SETTING: headless 150 MW, the leak 11 T/H, 22 after 10 min, 44 after 20 min, 78 at 28 min when the feedwater, 627 T/H against a transmitter span of 550, overfills the drum to +270 mm and the logic trips the boiler).
    It stops at a rupture: one tube cut through, both ends open. Tubes: water wall 63.5 mm OD (FHI P2S5 p2-5-2, plant-study 03 C-4 / C-9 /
-   C-12), economizer 57.2 mm OD (Eco 2, E-7 / E-10); wall thickness 6 mm (NO-SOURCE): water wall bore 51.5 mm, 2 ends = 53 x the 10 mm
-   hole. At a rupture the feedwater cannot keep up, the drum level falls and the logic trips the boiler. Clearing the fault (the tube
+   C-12), economizer 57.2 mm OD (Eco 2, E-7 / E-10); wall 5.08 mm water wall / 4.2 mm economizer (minimum wall, K1AU3-B-0-001 R2 p.4; was 6 mm, history): water wall bore 53.3 mm,
+   2 ends = 57 x the 10 mm hole. At a rupture the feedwater cannot keep up, the drum level falls and the logic trips the boiler. Clearing the fault (the tube
    repaired) puts the hole back to 10 mm. U.tlAw / U.tlAe = the open area / the 10 mm hole */
 /* 3.2.4-beta.13 (JENNIE, priority list item: coal quality): the trainer fault 'cf.wet' (world.js): wet coal. Performance coal, FHI P2S7
    Tab 2 / Tab 3: H 2.75 %, water 33.96 %, HHV 4,008 / LHV 3,662 kcal/kg. The two heating values differ by the heat of the water that leaves
@@ -3049,10 +3050,10 @@ function anTubeLeak(U, dt) {
   const W = typeof window !== 'undefined' ? window.WORLD : null,
     on = k => !!(W && W.ft && W.ft.has(k)),
     K = AN_TL,
-    cap = od => (2 * Math.pow(od - 2 * K.tw, 2)) / (K.d * K.d),
-    grow = (k, f, od) => (U[k] = f ? Math.min(cap(od), (U[k] > 1 ? U[k] : 1) * Math.pow(2, (dt > 0 ? dt : 0) / K.t2)) : 1);
-  grow('tlAw', on('tl.ww'), K.odW);
-  grow('tlAe', on('tl.eco'), K.odE);
+    cap = (od, tw) => (2 * Math.pow(od - 2 * tw, 2)) / (K.d * K.d),
+    grow = (k, f, od, tw) => (U[k] = f ? Math.min(cap(od, tw), (U[k] > 1 ? U[k] : 1) * Math.pow(2, (dt > 0 ? dt : 0) / K.t2)) : 1);
+  grow('tlAw', on('tl.ww'), K.odW, K.twW);
+  grow('tlAe', on('tl.eco'), K.odE, K.twE);
   const A = (Math.PI * K.d * K.d) / 4,
     G = (P, T) => (typeof anFlashG === 'function' ? anFlashG(P, T, 0) : 0);
   U.tlW = on('tl.ww') && U.Pd > 0 ? (G(U.Pd, U.Tw) * A * U.tlAw * 3600) / 1000 : 0;
@@ -4906,8 +4907,9 @@ function anUnitStep0(dt) {
        plenum / lower (DPT-FG1084 / 1184) loses what is lifted. Anchors (Phase 11 AOI 2026-11-28, Rule 0; were the HMI snapshot 1016 /
        1014 and 70 / 41 mmH2O): the FHI P2S7 Fig 9 split of the MCR furnace DP, CALC (/mnt/project-files/phase11/aoi-kkl-from-fig9-
        2026-11-28.md, least squares over 60 ~ 100 % MCR, rms 4 mmH2O): dense bed B 1,029 and suspension A 604 mmH2O, B + A = 1,633 ~
-       AN_BI.dp0 1,630. The taps are taken at the top of the dense bed and at the furnace roof: their heights are NO-SOURCE (P&ID gives
-       no elevation), both sides (A / B) the same.
+       AN_BI.dp0 1,630. The taps (instrument location plan K1AU3-E2-0-102 As Built, PC read 2026-12-23): plenum / lower DPT-FG1084 / 1184
+       GL+12600 / GL+16514 (p.11 / p.9), lower / upper DPT-FG1083 / 1183 GL+20782 / GL+50000 (p.42), both sides (A / B) the same; the
+       split above is the Fig 9 one, the heights only say where each DP is read.
        More gas (load up, more air, a tube leak's steam) lifts more: the upper DP rises, the bed DP falls, the total stays. Not on any
        DCS logic sheet (display only): U.dpLo / U.dpUp, read by the HMI page (hmi2.js) */
     {
