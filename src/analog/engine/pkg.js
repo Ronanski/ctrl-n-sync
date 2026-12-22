@@ -146,7 +146,7 @@ function pkgStep(U, dt) {
    model (AN_SRC.field.esp, the same one the house load counts, elec.js). The stop sequence: TRs off, CE rapping continuous, 2 h, the aux
    devices stop: the hammers, the purge fan and the heater run on in that window, then stop (the purge fan stops with the ID fan in the
    manual; here at the end of the window: INFERRED; the drawing ED p87 stops the fan 5 ~ 20 min after the heater or 10 ~ 50 min after all
-   TRs, screen ranges only). Not in the documents (NO-SOURCE, no value): the fan / heater REMOTE and AUTO, DCS CONTROL, the vibrator
+   TRs, screen ranges only). Not in the documents and NOT MODELLED (no value is used for them): the fan / heater REMOTE and AUTO, DCS CONTROL, the vibrator
    InterLock bits (30006.06 ~ .15 = the fly ash blocking valve contact, ED p27, FA p558: needs the tank cycle times), the TR kV / mA and
    primary values (nameplates only: U-1201 83 kV 840 mA, U-1202 ~ 1205 72 kV average 1000 mA, ED p103, p107; normal values not in the
    documents), the vibrator on / wait settings (screen ranges 5 ~ 120 s, 1 ~ 5 min only). No fault model yet: faults, TR alarms and TR communication errors 0; hoppers emptied by the ash system:
@@ -480,7 +480,7 @@ const PKG_READ = {
     /* 30001 CE, 30002 / 30003 DE, 30004 / 30005 vibrators A / B: field f, bit 3f remote, 3f+1 run, 3f+2 fault. REMOTE: the per motor
        LOCAL / REMOTE switch of LOP-1201 ~ 1205 (ED p10 ~ 14, p22 ~ 27); the PLC AUTO timers run a motor only in REMOTE (ED p89, p90),
        and these motors stand in AUTO (30016 / 30017), so REMOTE (derived). The vibrators run while the fly ash blocking valve of their
-       hopper is open (ED p82 ~ 86, the interlock contact ED p27): the tank cycle has no times (NO-SOURCE), so no run value */
+       hopper is open (ED p82 ~ 86, the interlock contact ED p27): the tank cycle times are not in the documents, so NOT MODELLED: no run value is used */
     if (w >= 30001 && w <= 30005 && b < 15) {
       if (k === 0) return 1;
       if (k === 2) return 0;

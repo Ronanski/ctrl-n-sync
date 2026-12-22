@@ -1,0 +1,5 @@
+# Damper travel times from the documents (2026-12-22, YUI)
+
+- `compile-step.js` AN_ACT_STROKE: the drawn actuator box (ACT) of the 12" SA port dampers MCV-FA1005 ~ 1026 (ABC-015 / 016) travels in 49 s (K1AU3-E2-0-142 RA p15 "OPERATING TIME 49 sec", tags p20); the flue gas biasing dampers TCV-FG1116-A ~ D (RH) and TCV-FG1117-A ~ D (SH) of ABC-020 in 20 s (K1AU3-D1-0-015 R1 p8 / p11). Every other actuator box keeps 30 s, now labelled TRAINER SETTING (no actuator data sheet; it had no label before). NO-SOURCE stays 143.
+- One actuator path: `fw.js` takes the RH / SH damper opening of the heat transfer chain from those actuator boxes (was the station MV, no travel); `unit.js` the position transmitters of these dampers read the box position (no extra 3 s lag).
+- Test (browser, saves phase14/cold-150mw-lineup-held and cold-45mw-lineup-after-loaddown 2026-12-22): HICFA1005 MAN +40 % -> ZT 2.0 %/s (full 49 s); HICHR1002A -20 % -> damper 5 %/s (full 20 s), SH damper follows; 10 min after, no trip, MW 149.2 / 45.0 steady, SA / PA flow and furnace pressure steady, no page error.

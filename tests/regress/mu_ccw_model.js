@@ -59,7 +59,7 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
     WORLD.set(true);
     document.getElementById('load150').click();
     await AN._startP;
-    await run(900); /* Phase 11: the loop settles from the start state to its own energy balance (180,000 kJ/K) */
+    await run(900); /* Phase 11: the loop settles from the start state to its own energy balance (248,000 kJ/K, cooling.js AN_ACW_M) */
     o.d = snap();
     set('DITL-76', 2, true); /* I.0087 MIT-P1108A A-AUX. CW PUMP TRIP */
     await run(30);
@@ -89,7 +89,7 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
   const t = r.trip;
   ck(t.runB === 1 && t.n === 1 && near(t.Q, 1500, 30) && near(t.P1, 7.8, 0.1), 'ACWP-A trip: the logic starts ACWP-B (running ' + t.runB + '), flow ' + t.Q + ' m3/h, PT-CW1152 ' + t.P1);
   const w = r.nosw;
-  ck(w.sw === 0 && w.T1 - d.T1 >= 0.8 * (d.load * 600) / 180000, 'all SWBP tripped (' + w.sw + ' running): the CCWHE takes no heat, TT-CW1152 ' + d.T1 + ' -> ' + w.T1 + ' C after 10 min (at least 80 % of users (the sample and oil cooler duties fall as the loop warms) ' + d.load + ' kW x 600 s / the loop 180,000 kJ/K)');
+  ck(w.sw === 0 && w.T1 - d.T1 >= 0.8 * (d.load * 600) / 248000, 'all SWBP tripped (' + w.sw + ' running): the CCWHE takes no heat, TT-CW1152 ' + d.T1 + ' -> ' + w.T1 + ' C after 10 min (at least 80 % of users (the sample and oil cooler duties fall as the loop warms) ' + d.load + ' kW x 600 s / the loop 248,000 kJ/K)');
   const c = r.cold;
   ck(c.n === 0 && c.Q === 0 && c.P1 < 3.5 && c.d41 < 3.5, 'Cold: no ACWP, no flow, PT-CW1152 ' + c.P1 + ' / PT-CW1156 ' + c.d41 + ' kg/cm2 (static, < 3.5 low)');
   ck(c.fs === 8, 'Cold: the 8 flow switches FS-CW1060 of the ash coolers made (low flow): ' + c.fs);
