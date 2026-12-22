@@ -22,5 +22,15 @@ Positions only; same tags, same values.
 - Picture of the page at 150 MW, before and after (built app, Operator, start "150 MW").
 - tests/regress/ms_page_values.js: ALL PASS (values on the page unchanged).
 
-## Not done yet
-- Hot reheat line, drum vents and drains, SH / RH safety valves against PD-012 / PD-019 rev D: the sheet reads are being made on the PC.
+## Rest of the row (PC read 2026-12-22 of PD-011 / 012 / 017 / 019 Rev D, RB p.5 / 6 / 11 / 13; private project file
+/mnt/project-files/phase14/kana-drum-sh-rh-pid-reads-2026-12-22.md)
+Same order on the pages (finding b): ECO 1 > 2 > 3 > drum; drum > steam-cooled backpass walls > SH panel 1 (TT-BR1110 / 1120) > spray 1
+> TT-BR1130 / PT-BR1130 > panel 2 (TT-BR1140) > spray 2 > TT-BR1150 / PT-BR1150 > finishing SH; spray lines XV > strainer > TCV (SH 1,
+SH 2, RH, HP bypass); CBD MV-BD1002 > flash tank T-1050 (ZV-FS1001), MBD MV-BD1001 > blowdown tank T-1051; drum safety valves
+ZV-BR1001 / 1002; SH to RH MV-BR1391 off the panel 2 inlet line into the RH inlet after the spray; HP bypass V-MS1003 > PCV-MS1020 >
+spray > PT-MS1021 / TT-MS1022 > cold reheat after XV-CR1901; aux steam MV-AS1011 in before XV-CR1901, aux steam and No.2 HP heater out
+after it; hot reheat PT-HR1001 > TT-HR1002 > ZV-HR1001 ~ 1003 / vent MV-HR1391 > PT-HR1003 > TT-HR1004 > CRV(A) / (B) and V-HR1001 >
+PCV-HR1010 (spray XV-CD1114 > TCV-CD1115).
+Fixed (finding a): the label "Lower ring header drains" on V-BD1005 ~ V-BD1021 also covers the two evaporator drains (BD-1-005 / 006,
+V-BD1005 ~ 1009): now "Furnace and evaporator bottom drains".
+Not on the sheets: safety valve set pressures, Cv, tube and riser sizes (not needed for the order).

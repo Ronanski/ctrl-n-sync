@@ -131,7 +131,7 @@
         at(E('strainer', '', '', [], { flow: SP1 }), 180, 356, { id: 's11a' }),
         at(E('strainer', '', '', [], { flow: SP1B }), 180, 500, { id: 's11b' }),
         at(L('feedwater', 'Feedwater', { back: true }), 62, 212, { id: 'fw1' }),
-        at(M('valve', 'V-BD1005 ~ V-BD1021', 'Lower ring header drains', [], { kind: 'manual', wrap: 14 }), 240, 930, {
+        at(M('valve', 'V-BD1005 ~ V-BD1021', 'Furnace and evaporator bottom drains', [], { kind: 'manual', wrap: 14 }), 240, 930, {
           id: 'lhd',
           lab: 't'
         }),
@@ -223,7 +223,9 @@
         { med: 'drain', w: W_SM, pts: ['cbd.r', [950, 150], [950, 137], 'ftk.l'], flow: 'x:MV-BD1002' },
         { med: 'drain', w: W_SM, pts: [[810, DY], [810, 196], 'mbd.l'], flow: 'x:MV-BD1001', arrow: false },
         { med: 'drain', w: W_SM, pts: ['mbd.r', 'btk.l'], flow: 'x:MV-BD1001' },
-        /* lower ring header drains: manual valves at the bottom of the furnace to the blowdown tank (PD-019 Rev D) */
+        /* bottom drains: manual valves at the bottom of the furnace to the blowdown tank (PD-019 Rev D, read 2026-12-22): the two evaporator
+           groups BD-1-005 / 006 1" (V-BD1005 ~ 1009) and the four lower ring header lines BD-1-008 ~ 014 2" (V-BD1010 ~ 1021); the
+           label said only the ring header */
         {
           med: 'drain',
           w: W_SM,
