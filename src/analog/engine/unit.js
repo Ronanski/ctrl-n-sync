@@ -994,6 +994,8 @@ function anUnitStart() {
       if (ai ? nm === ai : (AN.descOf ? AN.descOf(x, nm) || '' : '').startsWith('ZT-FA' + t.slice(5) + ' '))
         L.push([S2, b]);
     }
+    /* 12-22 (YUI): a damper drawn with its actuator box (ACT, travel compile-step.js AN_ACT_STROKE: SA port dampers 49 s, RH / SH
+       biasing dampers 20 s) reads the box position, without the lag tauZT on top (one actuator path) */
     if (L.length) U.zt.push({ src, L, y: NaN, t });
   }
   /* P1 #5 SPRAY BLOCK VALVES (DITL shut-off valves; positions of the DITL valve model while the one world runs): no spray water with
@@ -2317,7 +2319,12 @@ const AN_AS = {
      shut) is NO-SOURCE: pipe wall conduction k A / L (8" S40) gives ~0.02 W/K per 10 m, so the coupling depends on where TT-AS1017
      sits against PV-GS1031 and the header. YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
      GS-n-021 8" 1.2 m to the header GS-n-001 8" 10.1 m, one drain GS-n-004 2" / orifice 5 mm at the tie-in, no vent; the TT-AS1017
-     location is NOT IN DOCS (IO list only: 0 ~ 300 C, JB1T-T210, to TCS). The value is left as it was until a design source is found */
+     location (AOI PC read 2026-12-22, project file phase14/pc-reads-2026-12-22/tilde/yui-tilde-reads-2026-12-22.md 4): instrument
+     location plan K1AU3-E2-0-102 TG Area p17 item 29 TE-AS1017 at GL.+18650 on AS-1-013-DB1W-3"-HW3; P&ID K1AU3-PD-014 Rev 2: after the
+     drain pot DP-AS01, then drain AS-1-039, TP-1401, the bypass V-GS1032 branch, MV-GS1030, the ORIFICE branch RO GS-1-023-KA1W-1"
+     around PV-GS1031 (GL.+16350, about 3.7 m of pipe, scaled). So with PV-GS1031 shut the sensor still sees steam through the 1" orifice
+     branch: G17 is a flow path, not wall conduction (3" S40 wall conduction over 3.7 m is only ~0.02 W/K). The orifice bore of RO is not
+     printed, so the value is left as it was */
   /* TCV-CD1124 full open (Phase 14 YUI 2026-12-19, PC read K1AU3-D1-0-043 R0 Engineering Data of Severe Control Valve PDF p13, Copes-Vulcan
      "Main Steam to Aux Steam Water Control Valve" 2" CL300 SD globe, CASCADE trim, MODIFIED LINEAR, max Cv 2.2 at 1"): COND 3 4,436 kg/h
      water 19.48 -> 11.4 kg/cm2 a at Cv 1.83 (80 % travel), so 4,436 x 2.2 / 1.83 = 5,333 kg/h at the sheet pressures (CALC);
@@ -2331,7 +2338,7 @@ const AN_AS = {
   UA3: 0.0985 /* kW/K, DERIVED 105.9 - 7.4 W/K, AS-1-002 is node 1 (see above) */,
   Mc17: 447 /* kJ/K, DERIVED 913 kg x 0.49 (see above) */,
   UA17: 0.018 /* kW/K, DERIVED 18.0 W/K (see above) */,
-  G17: 0.0433 /* kW/K, NO-SOURCE (see above) */,
+  G17: 0.0433 /* kW/K, NO-SOURCE: the RO orifice bore around PV-GS1031 (see above) */,
   k: { sh: null }
 };
 /* steam through a control valve, kg/h (ISA-75.01, see AN_AS): P kg/cm2 G, T C */
@@ -3780,7 +3787,7 @@ function anChemStep(U, dt) {
   const amn = on('amnA', 'amnB'),
     tsp = on('tspA', 'tspB'),
     chz = on('chzA', 'chzB');
-  if (!isFinite(U.chC)) U.chC = 1; /* the start state: the water of the cycle at its target (NO-SOURCE: a start state) */
+  if (!isFinite(U.chC)) U.chC = 1; /* START STATE (trainer setting, not a plant value): the water of the cycle at its target */
   if (!isFinite(U.chP)) U.chP = tsp ? K.P0 : 0;
   if (!isFinite(U.chS)) U.chS = chz;
   for (let t = 0; t < dt; t += 60) {
@@ -5149,6 +5156,21 @@ function anUnitStepX(dt, mso) {
   }
   /* valve position = valve command */
   for (const z of U.zt || []) {
+    /* 12-22 (YUI): a damper drawn with its actuator box (ACT, travel compile-step.js AN_ACT_STROKE: SA port dampers 49 s, RH / SH
+       biasing dampers 20 s) reads the box position, without the lag tauZT on top (one actuator path). Found here, not when U.zt is
+       made, because a save brings back U.zt without it */
+    if (z.act === undefined) {
+      const t = z.t,
+        S2 = z.src.S,
+        pre = /^HICFA10\d\d$/.test(t) ? 'MCV-FA' + t.slice(5) : t === 'HICHR1002A' ? 'TCV-FG1116' : t === 'HICHR1002B' ? 'TCV-FG1117' : null,
+        n = pre && S2 && S2.blk ? S2.blk.filter(b => b.k === 'ACT' && (b.tag || '').startsWith(pre) && b.o && b.o[0] >= 0).map(b => b.o[0]) : [];
+      z.act = n.length ? { S: S2, n } : null;
+    }
+    if (z.act) {
+      z.y = Math.max(0, Math.min(100, anAv(z.t, z.act.n.reduce((a, n) => a + Math.max(0, Math.min(100, +z.act.S.rt.v[n] || 0)), 0) / z.act.n.length)));
+      anUnitWrite(z.L, z.y);
+      continue;
+    }
     const c = Math.max(0, Math.min(100, anAv(z.t, +z.src.S.rt.v[z.src.n] || 0)));
     z.y = !isFinite(z.y) ? c : z.y + ((c - z.y) * Math.min(dt, U.tauZT)) / U.tauZT;
     anUnitWrite(z.L, z.y);

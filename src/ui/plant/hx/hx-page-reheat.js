@@ -289,18 +289,20 @@
         }),
         at(L('drum-steam', 'Superheater panel 2 inlet', { back: true }), 520, 225, { id: 'sh2' }),
 
-        /* ---- hot reheat ---- */
-        at(E('valve', '3 safety valves', 'ZV-HR1001 to 1003', [], { kind: 'safety' }), 560, HY - 4, {
+        /* ---- hot reheat ----
+           KANA 2026-12-22: PD-012 Rev 2 (2016-05-20, PC read): the start-up vent branch (V-HR1003, MV-HR1391) leaves the hot reheat line
+           BEFORE the three safety valves (Rev D had it after); drawn in that order */
+        at(E('valve', '3 safety valves', 'ZV-HR1001 to 1003', [], { kind: 'safety' }), 705, HY - 4, {
           id: 'sv',
           lab: 'b'
         }),
-        at(E('valve', '', 'V-HR1003 · manual', [], { kind: 'manual' }), 670, 134, { id: 'vhr3', rot: 90, lab: 'r' }),
-        at(C('PICHR1391', 'Reheater start-up vent valve', { tag: 'MV-HR1391', kind: 'motor', wrap: 18 }), 670, 96, {
+        at(E('valve', '', 'V-HR1003 · manual', [], { kind: 'manual' }), 560, 134, { id: 'vhr3', rot: 90, lab: 'r' }),
+        at(C('PICHR1391', 'Reheater start-up vent valve', { tag: 'MV-HR1391', kind: 'motor', wrap: 18 }), 560, 96, {
           id: 'vent',
           rot: 90,
           lab: 'r'
         }),
-        at(E('vent', '', '', [], { flow: 'l:PICHR1391' }), 670, 76, { id: 'sil' }),
+        at(E('vent', '', '', [], { flow: 'l:PICHR1391' }), 560, 76, { id: 'sil' }),
         ...dHR1.items,
         /* two lines into the intermediate pressure casing (CRV(A) / CRV(B) of PD-012): reheat stop valve and intercept valve */
         at(E('valve', '', '', [], { kind: 'plain' }), XB2, 396, { id: 'rsvb', rot: 90 }),
@@ -460,7 +462,7 @@
         { med: 'reheat', w: W_BY, pts: [[XR, HY], 'rsva.l'], flow: ICV },
         { med: 'reheat', w: W_BY, pts: ['rsva.r', 'icva.l'], flow: ICV, arrow: false },
         { med: 'reheat', w: W_BY, pts: ['icva.r', 'tg.ipA'], flow: ICV, arrow: false },
-        { med: 'reheat', w: W_SM, pts: [[670, HY], 'vhr3.r'], flow: 'l:PICHR1391', arrow: false },
+        { med: 'reheat', w: W_SM, pts: [[560, HY], 'vhr3.r'], flow: 'l:PICHR1391', arrow: false },
         { med: 'reheat', w: W_SM, pts: ['vhr3.l', 'vent.r'], flow: 'l:PICHR1391', arrow: false },
         { med: 'reheat', w: W_SM, pts: ['vent.l', 'sil.b'], flow: 'l:PICHR1391', arrow: false },
         ...dHR1.pipes,
@@ -536,7 +538,7 @@
           tag: 'TT-HR1002-1 / -2'
         },
         {
-          x: 770,
+          x: 850,
           y: HY,
           side: 'b',
           label: 'Pressure',
@@ -570,6 +572,8 @@
           tag: 'TT-HR1012-1 / -2'
         },
         { x: 1420, y: 50, side: 't', label: 'Spray water', key: 'FTCD1115', unit: 't/h', tag: 'FT-CD1115' },
+        /* PD-012 Rev 2 (2016-05-20, PC read 2026-12-22): TE / TT / TI-HR1010 added on the LP bypass valve outlet (I/O AI0870) */
+        { x: 1645, y: HY, side: 't', label: 'Valve outlet', key: 'an:hrT10', unit: '°C', dp: 0, tag: 'TT-HR1010' },
         {
           x: tx(-236),
           y: ty(170),

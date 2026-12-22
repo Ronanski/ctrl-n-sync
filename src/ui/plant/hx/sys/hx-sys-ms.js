@@ -41,14 +41,14 @@
          operator to a part of the stroke as the Training step (10 / 25 / 50 %); PR-OPE-5002: the drum level below 10 kg/cm2 */
       LHD: {
         n: 'V-BD1005 ~ V-BD1021',
-        t: 'Lower ring header drains (manual)',
+        t: 'Furnace and evaporator bottom drains (manual)',
         fset: () => {
           const st = () => (window.AN && AN.fieldState ? !!AN.fieldState().lhd : null),
             pc = () => (st() ? (AN.lhdPct ? AN.lhdPct() : 0) || null : 0),
             set = x => AN.field('lhd', x);
           return {
             n: 'V-BD1005 ~ V-BD1021',
-            t: 'Lower ring header drains',
+            t: 'Furnace and evaporator bottom drains',
             d: 'field (PD-019)',
             lamps: ['OPEN', 'CLOSED'],
             st,
