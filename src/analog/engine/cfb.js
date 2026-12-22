@@ -478,7 +478,12 @@ function anBedStep(U, dt, rpm, pa, fa) {
    as 2.55 t of coal for its air (PR-OPE-5002 4.3.x is a HEAT ratio, not an air ratio).
    Coal as fired (DESIGN-SRC: FHI P2S7 Tab 2, performance coal): C 42.97, H 2.75, O 11.42, N 0.59, S 1.49, ash 6.82, moisture 33.96 %
    (sum 100.00). A wetter coal (anCoalWet: U.coalR holds r) keeps the dry analysis: combustibles x r, moisture 1 - r (1 - 0.3396).
-   Diesel oil: C 86.5, H 13.5 % (NO-SOURCE in the plant documents: the diesel analysis is not in them; textbook light fuel oil).
+   Diesel oil: C 86.4, H 12.7 % (TEXTBOOK TYPICAL, not a plant analysis: the diesel analysis is not in the plant documents. Penn State
+   FSC 430 "Typical Analyses and Properties of Fuel Oils", No. 2 distillate column: C 86.4, H 12.7, S 0.4-0.7, O + N 0.2 %, sp. gr.
+   0.8654, 141,000 Btu/US gal; https://personal.ems.psu.edu/~pisupati/fsc430/Combustion/FuelOil.html, read 2026-12-23. S and O + N are
+   not carried (the oil burns only at start-up). Check, not a fit: the table's HHV 141,000 / 7.206 lb = 19,567 Btu/lb = 10,870 kcal/kg,
+   less 9 x 0.127 kg water x 583 kcal/kg = LHV 10,204 kcal/kg against the plant burner O&M 1612 13-4-099 Vol. A A 1.3 LHV 10,221.)
+   (Was C 86.5, H 13.5, an unsourced textbook pair.)
    Dry air: O2 20.95 %, M 28.965 (textbook). Limestone: CaCO3 93.66 % (DESIGN-SRC: FHI P2S7 Tab 3 p2) calcines to CaO + CO2; the S taken
    up (CaO + SO2 + 1/2 O2 -> CaSO4, share cap = 1 - U.soxF of anSoxStep) leaves the gas and takes its O2. A water wall leak (KANA, T/H)
    is steam in the gas.
@@ -488,7 +493,7 @@ function anBedStep(U, dt, rpm, pa, fa) {
    1123 (in situ or extractive) is a PC read; until it is read the design basis is used. Short of air the O2 is 0 and airR > 1 (CO). */
 const AN_FUEL = (() => {
   const c = { C: 0.4297, H: 0.0275, O: 0.1142, N: 0.0059, S: 0.0149, A: 0.0682, M: 0.3396 } /* DESIGN-SRC: FHI P2S7 Tab 2 */,
-    o = { C: 0.865, H: 0.135 } /* diesel, textbook (NO-SOURCE in the plant documents) */,
+    o = { C: 0.864, H: 0.127 } /* diesel, TEXTBOOK TYPICAL No. 2 distillate (Penn State FSC 430 fuel oil table, see above) */,
     W = { C: 12.011, H2: 2.016, O2: 31.998, N2: 28.013, S: 32.06, H2O: 18.015, CO2: 44.009, SO2: 64.064, air: 28.965, CaCO3: 100.086, N2a: (28.965 - 0.2095 * 31.998) / 0.7905 /* atmospheric N2 with its argon, 28.16 */ },
     xO2 = 0.2095;
   /* O2 needed, kmol per kg of fuel */
@@ -496,7 +501,7 @@ const AN_FUEL = (() => {
     need = n => n.C + n.H2 / 2 + n.S - (n.O2 || 0),
     c1 = nCoal(1),
     o1 = { C: o.C / W.C, H2: o.H / W.H2, S: 0, O2: 0, N2: 0, W: 0 };
-  return { c, o, W, xO2, nCoal, need, o1, afs: (need(c1) / xO2) * W.air /* 5.46 kg air per kg coal (CALC, Tab 2) */, afo: (need(o1) / xO2) * W.air /* 14.4 */ };
+  return { c, o, W, xO2, nCoal, need, o1, afs: (need(c1) / xO2) * W.air /* 5.46 kg air per kg coal (CALC, Tab 2) */, afo: (need(o1) / xO2) * W.air /* 14.3 */ };
 })();
 /* the gas of the furnace, per hour: cb coal burnt T/H, r coal dry share (U.coalR), oil T/H, air T/H into the furnace (dry), lm limestone
    T/H, cap S taken up (share), stm steam of a wall leak T/H. Out: kmol/h of each gas, wet / dry total, O2 % wet and dry, mass T/H, the
