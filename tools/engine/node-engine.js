@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..','..'),src=p=>path.join(root,'src',p);
 function stub(name){const f=function(){};const p=new Proxy(f,{get(t,k){if(k===Symbol.toPrimitive)return()=>0;if(k==='then')return undefined;if(k==='length')return 0;if(k==='style'||k==='dataset'||k==='classList'||k==='attributes')return stub(name+'.'+String(k));return stub(name+'.'+String(k))},apply(){return stub(name+'()')},construct(){return stub('new '+name)},set(){return true},has(){return true}});return p}
 async function loadEngine(opt={}){
  const ver=fs.readFileSync(src('version.txt'),'utf8').trim();
- const blobs={pre:'data/pre.txt',aln:'data/aln.json',ades:'data/ades.txt',apre:'data/apre.txt'};
+ const blobs={pre:'data/pre.txt',aln:'data/aln.json',ades:'data/ades.txt',apre:'data/apre.txt',st150:'data/st150.txt'};
  const doc=new Proxy({},{get(t,k){if(k==='getElementById')return id=>blobs[id]?{textContent:fs.readFileSync(src(blobs[id]),'utf8'),id}:stub('el#'+id);if(k==='readyState')return'complete';if(k==='createElement')return()=>stub('el');if(k==='documentElement'||k==='body'||k==='head')return stub(String(k));if(k==='querySelector'||k==='querySelectorAll')return()=>opt.all?[]:stub('q');return stub('document.'+String(k))},set(){return true}});
  const ls=new Map(),localStorage={getItem:k=>ls.has(k)?ls.get(k):null,setItem:(k,v)=>ls.set(k,String(v)),removeItem:k=>ls.delete(k),clear:()=>ls.clear()};
  const ctx={indexedDB:{open(){const r={};setTimeout(()=>r.onerror&&r.onerror(),0);return r}},document:doc,localStorage,sessionStorage:localStorage,console,setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},requestAnimationFrame:()=>0,cancelAnimationFrame(){},addEventListener(){},removeEventListener(){},navigator:{userAgent:'node',clipboard:stub('clipboard')},location:{protocol:'file:',pathname:'/',href:'file:///',hostname:'',search:'',hash:''},
@@ -24,6 +24,8 @@ async function loadEngine(opt={}){
  T('ditl done');run('analog',analog);T('analog script done');
  if(opt.verbose)console.error('types',['loadData','anBuild','AN','ensure','stepSet'].map(n=>n+':'+vm.runInContext('typeof '+n,ctx)).join(' '));
  const AN=vm.runInContext('AN',ctx);AN.setCat('an');/* the page does this when the user opens the analog tab: it loads the sheets */await AN.data;T('data loaded');
+ /* 12-23 (YUI): the 150 MW start state (#st150, as the page) read before the test, so AN.plantLoad150() finds AN.st150 (it threw 'no 150 MW start state') */
+ await AN.st150Ready();
  return {AN,win:ctx,ver};
 }
 module.exports={loadEngine};

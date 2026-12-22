@@ -21,7 +21,6 @@ const html =
   await page.waitForTimeout(2000);
   const r = await page.evaluate(async () => {
     const C1 = AN.sheets.find(s => s.name === 'ABC-001C');
-    AN.startState = 'plantLoad150';
     const run = async n => {
       for (let i = 0; i < n; i++) {
         WORLD.live = true;
@@ -31,10 +30,10 @@ const html =
       }
     };
     AN.run = false;
-    AN.reset();
-    ditlStates();
-    AN.plantLoad150();
-    DITL150.apply();
+    /* 12-23 (YUI): the 150 MW start of the app = the #st150 save point (AN.loadStart, as tools/trace/world.cjs); AN.plantLoad150 /
+       DITL150.apply are gone */
+    await AN.loadStart('150', true);
+    AN.run = false;
     await run(120);
     const U = AN.unit,
       o = {};

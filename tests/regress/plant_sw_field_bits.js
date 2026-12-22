@@ -31,10 +31,10 @@ const html =
       }
     };
     AN.run = false;
-    AN.reset();
-    ditlStates();
-    AN.plantLoad150();
-    DITL150.apply();
+    /* 12-23 (YUI): the 150 MW start of the app = the #st150 save point (AN.loadStart, as tools/trace/world.cjs); AN.plantLoad150 /
+       DITL150.apply are gone */
+    await AN.loadStart('150', true);
+    AN.run = false;
     await run(30);
     const all = S.sheets.concat(WORLD.inst || []);
     const sw = WORLD.plantSw() || [];

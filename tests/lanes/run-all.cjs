@@ -13,6 +13,10 @@ for (const d of fs.readdirSync(lanes).sort()) {
   if (!fs.statSync(D).isDirectory()) continue;
   for (const f of fs.readdirSync(D).sort()) if (/\.cjs$/.test(f)) list.push(path.join(D, f));
 }
+/* 12-23 (YUI): the regression tests outside the lane folders that still pass and run short (tests/lanes/regress.txt, one path per line) */
+const regF = path.join(lanes, 'regress.txt');
+if (fs.existsSync(regF))
+  for (const l of fs.readFileSync(regF, 'utf8').split(/\r?\n/).map(x => x.trim())) if (l && l[0] !== '#') list.push(path.join(root, l));
 /* Phase 11 speed (user 2026-11-27 "Bat antagal"): the tests run J at a time (LANES_J, default the CPU count; LANES_J=1 = one after
    the other as before). Each test is its own process with its own output, printed whole when it ends, so the log stays readable. A
    test that needs to run alone (it writes a shared file, or measures time) lists its path in tests/lanes/serial.txt: those run
