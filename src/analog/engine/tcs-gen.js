@@ -22,7 +22,7 @@
      Phase 2 set and proposes a static exciter (SES = 1); Unit 1 has the UNITROL 6080 on a brushless AC exciter (E33), so the output
      limit stays the exciter field forcing of E33 (ceiling 17.6 / no load 4.5 A = 3.9 pu, not VAmax 6) and the lower limit is 0
      (the rotating diodes pass no negative field current): the static-exciter limits VAmax 6 / VAmin -5.1 do not apply here. Not modelled: KIR +0.05
-     (reactive compensation, the grid is a stiff 1.0 pu bus here, NO-SOURCE), the PSS2B (proposed PSSEnable 0), the limiters.
+     (reactive compensation; MODEL SCOPE: the grid is a stiff 1.0 pu bus here, so no compensation value is used), the PSS2B (proposed PSSEnable 0), the limiters.
      NO-SOURCE: the exciter time constant (te: "Project related, N.A." in the same report), the AVR set point rate during a raise /
      lower pulse (vrr).
    - synchronizing: ASD1 Daiichi ASY-96-S7 for 52G (GEE-2015-0141 p.20): dV 2 %, dF 0.1 Hz, dTheta 15 deg, advance 130 ms, voltage pulse

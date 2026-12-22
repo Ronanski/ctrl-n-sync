@@ -56,7 +56,7 @@ const TCS_SH_IN = {
      of the generator model (elec.js anGenRelay, GEE-2015-0173 R1 settings; (B) p.41 ~ 65 has the same settings as (A), YUA read
      /mnt/project-files/yui-relay-b-2026-11-27.md). Only a map: the times, the gating and the lockout (86G-A / 86G-B) are the sheets'.
      d24b.M = the operating quantity (V/Hz %) of the inverse time element (tce-run.js TINV), its PLANT port. The contacts with no
-     model state (r87, r59g, r40a / b, r46a / b, r51, r50, r78, r60) are not fed: NO-SOURCE */
+     model state (r87, r59g, r40a / b, r46a / b, r51, r50, r78, r60) are not fed: NOT MODELLED (no value used) */
   ...Object.fromEntries(
     ['5A', '5B', '6A', '6B'].flatMap(g =>
       (g[1] === 'A' ? ['r24a', 'r24b', 'r24c', 'r59a', 'r59b', 'r27', 'r32a', 'r32b'] : ['r81l1', 'r81l2', 'r81h1', 'r81h2']).map(k => ['PLANT:G-' + g + '.' + k, U => tcsRelGen(U, k)])

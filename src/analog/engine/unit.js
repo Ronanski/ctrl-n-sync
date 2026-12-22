@@ -3780,7 +3780,7 @@ function anChemStep(U, dt) {
   const amn = on('amnA', 'amnB'),
     tsp = on('tspA', 'tspB'),
     chz = on('chzA', 'chzB');
-  if (!isFinite(U.chC)) U.chC = 1; /* the start state: the water of the cycle at its target (NO-SOURCE: a start state) */
+  if (!isFinite(U.chC)) U.chC = 1; /* START STATE (trainer setting, not a plant value): the water of the cycle at its target */
   if (!isFinite(U.chP)) U.chP = tsp ? K.P0 : 0;
   if (!isFinite(U.chS)) U.chS = chz;
   for (let t = 0; t < dt; t += 60) {
