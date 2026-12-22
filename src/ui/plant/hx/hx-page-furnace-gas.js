@@ -2,7 +2,8 @@
    Dapat iyan lang makita ko n mga itsura").
    THE PICTURE: the way of the gas through the plant as it stands, every large piece cut open: furnace, recycle cyclone with
    its seal pot, back pass with its two gas dampers, rotary air heater, electrostatic precipitator, induced draft fan, stack.
-   THE CONNECTIONS: K1AU3-PD-051 Rev A, combustion air / flue gas system: furnace H-1001 with the furnace pressures
+   THE CONNECTIONS: K1AU3-PD-051 Rev A (checked 2026-12-22 against the latest Rev 1, 2015-08-24, PDF p.42 of the LMYP-1 P&ID set
+   rev0~rev4, index 2016-11-03: same gas path and bank order), combustion air / flue gas system: furnace H-1001 with the furnace pressures
    PT-FG1085 / 1086 / 1087, the bed and furnace temperatures TT-FG1090 / 1091 and the differential pressures DPT-FG1081 ~ 1084;
    cyclone S-1009A / B (TT-FG1095-A / -B) and seal pot T-1009A / B (TT-FG1009, PT-FG1009); back pass with reheater, finishing
    superheater and economizers, the gas dampers TCV-FG1116 / 1117 under the two passes, economizer No. 1 (TT-FG1110, TT-FG1113);
@@ -14,7 +15,8 @@
    Drawn simpler than the sheet:
    - 2 cyclones and 2 seal pots: B is drawn behind A (a section through the boiler), both temperatures are shown;
    - the air side of the air heater, the fans and blowers of the combustion air: the Combustion air page;
-   - beta.556: the single bank temperatures of the back pass TT-FG1101 ~ 1109 and 1111 (DCS I/O list) stand beside it; a temperature
+   - beta.556: the single bank temperatures of the back pass TT-FG1100 ~ 1109 and 1111 (DCS I/O list) stand beside it (TT-FG1100
+     above reheater bank 1, STN104 AI0448, added 2026-12-22: PD-051 Rev 1 has it at the top of the reheater pass); a temperature
      the plant model does not give shows -----.
    Left out on purpose, all without a signal in hx-registry.js: hand valves, test points, the single bed thermocouples, the
    bearing, winding and vibration measurements of the fan, the fly ash transmitters under the hoppers. */
@@ -69,7 +71,7 @@
     group: 'Boiler',
     title: 'Furnace and flue gas',
     about:
-      'The way of the gas, cut open: furnace, cyclone, back pass, air heater, precipitator, induced draft fan, stack. Connections: flow diagram K1AU3-PD-051 Rev A.',
+      'The way of the gas, cut open: furnace, cyclone, back pass, air heater, precipitator, induced draft fan, stack. Connections: flow diagram K1AU3-PD-051 Rev 1.',
     plan: {
       look: 'real',
       w: 1760,
@@ -205,7 +207,7 @@
         { x: 24, y: 372, s: 'CYCLONES', cls: 'hx-zone' },
         ...tlist(24, 394, [['TT-FG1092-A', 'Inlet A'], ['TT-FG1092-B', 'Inlet B'], ['TT-FG1096-A', 'Outlet A (2)'], ['TT-FG1096-B', 'Outlet B (2)']]),
         { x: 1010, y: 96, s: 'BACK PASS, REHEATER SIDE', cls: 'hx-zone' },
-        ...tlist(1010, 118, [['TT-FG1102', 'Reheater 2 inlet'], ['TT-FG1104', 'Reheater 3 inlet'], ['TT-FG1106', 'Reheater 4 inlet'], ['TT-FG1108', 'Economizer 2R inlet']]),
+        ...tlist(1010, 118, [['TT-FG1100', 'Reheater 1 inlet'], ['TT-FG1102', 'Reheater 2 inlet'], ['TT-FG1104', 'Reheater 3 inlet'], ['TT-FG1106', 'Reheater 4 inlet'], ['TT-FG1108', 'Economizer 2R inlet']]),
         { x: 1010, y: 206, s: 'BACK PASS, SUPERHEATER SIDE', cls: 'hx-zone' },
         ...tlist(1010, 228, [['TT-FG1101', 'Finishing superheater 1 inlet'], ['TT-FG1103', 'Finishing superheater 2 inlet'], ['TT-FG1105', 'Finishing superheater 3 inlet'], ['TT-FG1107', 'Economizer 3 upper inlet'], ['TT-FG1109', 'Economizer 3 lower inlet'], ['TT-FG1111', 'Economizer 2S inlet']]),
         { x: 486, y: 650, s: 'SEAL POT', cls: 'hx-zone' },
