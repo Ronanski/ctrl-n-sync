@@ -34,3 +34,10 @@ PCV-HR1010 (spray XV-CD1114 > TCV-CD1115).
 Fixed (finding a): the label "Lower ring header drains" on V-BD1005 ~ V-BD1021 also covers the two evaporator drains (BD-1-005 / 006,
 V-BD1005 ~ 1009): now "Furnace and evaporator bottom drains".
 Not on the sheets: safety valve set pressures, Cv, tube and riser sizes (not needed for the order).
+
+## Newer revisions on Rev D (PC read 2026-12-22, same private file, section 6)
+PD-012 Rev 2 (2016-05-20): the RH start-up vent branch (V-HR1003 > MV-HR1391, signal from PI-HR1003) now leaves the hot reheat
+line before the three RH safety valves ZV-HR1001 ~ 1003. Fixed (finding a): Reheat page reordered (vent at x 560, safety valves
+x 705, PT-HR1003 tap x 850). Picture checked at 150 MW; tests/regress/ms_page_values.js ALL PASS.
+PD-011 Rev 2, PD-017 Rev 2, PD-019 Rev 1: spray tags and order unchanged; drum drains V-BD1001 ~ 1003 normally closed (valves
+not drawn on the page, no change); PT-MS1901-1 / -2 after MV-MS1391 (not on the page, no change).
