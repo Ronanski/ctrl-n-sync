@@ -14,3 +14,10 @@
 
 ## Hindi sinubok
 - Buong load sweep (susunod, isang takbo para sa lahat ng pagbabago).
+
+## Dagdag: legs mula sa save points (tools/accept/part1.cjs)
+- FROM_STAGE: ang save point ng app (walang leg state) ay nagsisimula sa stage na iyon; STOP_STAGE: humihinto ang leg kung saan
+  magsisimula ang stage; SAVE_END: tinatabi ang dulo para sa susunod na leg; SETTLE_CRIT=1: humihinto ang settle kapag steady
+  (15 min man lang, saka sa huling 10 min: SH / RH outlet < 1 °C, bed < 2 °C, MSP < 0.5 kg/cm2), hanggang SETTLE min. Para manatili
+  ang bawat leg sa ilalim ng 2 h na plant time (save-point rule), walang FULL_RUN.
+- Sa simula ng bawat leg, REMOTE ang SV ng TICHR1002A (S2-LN6), gaya ng AICFG112.
