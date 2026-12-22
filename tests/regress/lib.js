@@ -12,6 +12,9 @@ async function open(html){
   await page.waitForTimeout(1500);
   await page.evaluate(()=>AN.setCat('an'));
   await page.waitForFunction(()=>window.AN&&AN.sheets&&AN.sheets.length>=54,null,{timeout:60000});
+  /* 12-23 (YUI): the 150 MW start state (#st150) read first: AN.plantLoad150() of a test is synchronous and threw 'no 150 MW start state'
+     while the page had not yet read it (the app reads it in AN.loadStart) */
+  await page.evaluate(()=>AN.st150Ready().then(()=>1));
   /* beta.476 (EIMI): wait until the shell has finished its start. Right after the sheets load the shell is still being put on: the
      sheet values are Roboto until body gets the class 'sc' (then IBM Plex Mono, shellc-content.css) and the drawing pane is 27 px
      shorter until its message bar closes. A test that starts in that window measures another page than the operator sees, and the

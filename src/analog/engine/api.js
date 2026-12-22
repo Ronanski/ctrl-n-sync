@@ -33,6 +33,8 @@ function anEngAPI() {
     plantCold: anPlantCold,
     plantColdAsync: anPlantColdAsync,
     loadStart: anLoadStart,
+    /* the 150 MW start state read (#st150), without applying it: a test that calls AN.plantLoad150() reads it first (12-23 YUI) */
+    st150Ready: () => anSt150Ready(),
     plantLoad150Async: anPlantLoad150Async,
     plantLive: anPlantLive,
     fault: anFault,
