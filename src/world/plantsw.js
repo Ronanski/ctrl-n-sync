@@ -40,12 +40,15 @@
      H 5.9); row 12 PSL-PA1043-x1 "ATOMIZING AIR PRESS. NOT LOW" = the atomizing air above 3.0 kg/cm2 (alarm list PSL-PA1043-x1 L 3.0).
      The atomizing air is plant air (PD-022 2/5, BMS 5.2 "mechanical air control valve ... 4-7 bar"; M&S load curve 1612 13-4-71
      "compressed air 4.0 bar"): the unit 1 plant air header of the plant model (unit.js AN_AIR paPU) held at 4.0 bar (4.08 kg/cm2) by
-     the burner's regulator. Dead band 0.2 kg/cm2 (NO-SOURCE) */
+     the burner's regulator. Dead band 0.25 bar = 0.255 kg/cm2 (12-22, AOI PC read, project file phase14/pc-reads-2026-12-22/d-drive/
+     yui-d-reads.md 5.3): burner instrument list 1612 13-4-03 rev. a p7 PSL-PA1043-A1 ~ D1 FEMA DWR 625-363-S, 0.5 ~ 6.0 kg/cm2, set 3
+     decreasing (p5 PSH-DO1043, the same switch type); DWR625 sheet 1612 13-4-099 Vol. C 5 Reg. 05-1 item 0315 p2 "switching
+     differential 0.25 bar" (average, not adjustable). Was 0.2 */
   const doPb = i => () => (window.AN && AN.unit && Array.isArray(AN.unit.doPb) && isFinite(AN.unit.doPb[i]) ? AN.unit.doPb[i] : NaN),
     atom = () => (window.AN && AN.unit && isFinite(AN.unit.paPU) ? Math.min(AN.unit.paPU, 4.0 / 0.980665) : NaN);
   'ABCD'.split('').forEach((x, i) => {
-    L.push(['PSH-DO1043-' + x + '1', doPb(i), 5.9, 'hi', 1, 0.2]);
-    L.push(['PSL-PA1043-' + x + '1', atom, 3.0, 'lo', 1, 0.2]);
+    L.push(['PSH-DO1043-' + x + '1', doPb(i), 5.9, 'hi', 1, 0.25 / 0.980665]);
+    L.push(['PSL-PA1043-' + x + '1', atom, 3.0, 'lo', 1, 0.25 / 0.980665]);
   });
   /* live test #54: the ACWP motor temperatures of the plant model (unit.js AN_MT) on their DITL rows: DITL-76 / 77 rows 13 ~ 17
      "TT-CW1108-x3 / x4 ... BEARING TEMP > 100 C" (M.2620 ~ 2621 / M.2630 ~ 2631) and "TT-CW1108-xU / xV / xW ... WINDING TEMP > 165 C"
