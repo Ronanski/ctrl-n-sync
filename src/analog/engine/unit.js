@@ -157,6 +157,23 @@ function anMsT(U, Tsh, ms, mhp, Pa, part) {
     dh = (3.6 * q18) / Math.max(lo, t) + (part === 'msv' ? (3.6 * q12) / Math.max(lo, a) : 0);
   return steamPhM(Math.max(0.01, Pa) * 0.0980665, h0 - dh).T - 273.15;
 }
+/* the hot reheat line heat loss (AOI 2026-12-23, coordinator: the IP inlet temperature from the line, not the reheater outlet): class HW6
+   on the HRH as-built isos (K1AU3-P3-1-002 R7), thickness FHI K1AU3-P1-0-001 (24" 200 mm, 18" / 16" 190 mm), loss per metre by the same
+   MHPS TDA-15-046 R2 / JIS A9501 law as AN_MSQ at 538 / 35 C: 24" 570, 18" 475, 16" 436 W/m; lengths = HRH BOM K1AU3-MM-102 R3
+   (24" 105.7 + 6.0 m, 18" 24.4 m, 16" 27.4 m): 87 kW at 538 C (RIN /mnt/project-files/rin-hrh-ms-insulation-reads-2026-11-28.md).
+   UA kW/K = sum(L Q) / (538 - 35); fittings, valves and supports not counted (as AN_MSQ) */
+const AN_HRQ = { ua: (111.7 * 570 + 24.4 * 475 + 27.4 * 436) / (538 - 35) / 1000 };
+/* the steam temperature at the IP inlet (the ICVs): the reheater outlet enthalpy at the reheater outlet pressure less the heat the line
+   loses on the flow m (T/H), throttled to the turbine end Pa (ata, PT-HR1003). Below 5 % MCR flow the drop of 5 % flow is kept (as anMsT) */
+function anHrT(U, Trh, m, Pa) {
+  if (!isFinite(Trh) || !(Pa > 0)) return Trh;
+  const ta = +U.Tamb || 30,
+    q = AN_HRQ.ua * Math.max(0, Trh - ta),
+    Pg = Pa - 1.0332 + anHrDrop(U, m, Pa - 1.0332),
+    h0 = steamH(Math.max(0.01, Pg), Trh),
+    dh = (3.6 * q) / Math.max(0.05 * 460, Math.max(0, +m || 0));
+  return steamPhM(Pa * 0.0980665, h0 - dh).T - 273.15;
+}
 /* the hot reheat line, reheater outlet (PT-HR1001) to the turbine end (PT-HR1003): dp0 kg/cm2 at m0 T/H and the design state (Po kg/cm2 G,
    To C) = FHI P2S7 RH outlet 35.1 kg/cm2 G (36.13 ata) less HB PPE-14-0725 case 1 HRH 34.77 ata, at 400.944 T/H, 538 C (RIN 2026-11-28) */
 const AN_HRLN = { dp0: 35.1 + 1.0332 - 34.77, m0: 400.944, Po: 34.77 - 1.0332, To: 538 };
@@ -4673,7 +4690,7 @@ function anUnitStep0(dt) {
       Pin: Math.max(0, Pms - anMsDrop(U, U.ms, U.mhp).msv) + 1.0332,
       Tms: U.Tt,
       qip,
-      Thr: U.hxO && U.hxO.rh,
+      Thr: U.hxO && isFinite(U.hxO.rh) ? anHrT(U, U.hxO.rh, qip, tbPr) : undefined /* the IP inlet: the reheater outlet after the hot reheat line (anHrT) */,
       Pc: isFinite(U.cdP) ? U.cdP : 1.0332,
       hpb: U.mhp || 0,
       w: tbDraws(U, U.ms)

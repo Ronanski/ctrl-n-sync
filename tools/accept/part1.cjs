@@ -137,7 +137,7 @@ const judge = (v, tg, tol, kind) => {
             HRHf: ok(hr) ? hr.m : hrh, Prh: ok(hr) ? hr.P : U.Prh + 1.0332
           };
         })(),
-        MSF: U.ms, Pms: U.Pms - (typeof anMsDrop === 'function' ? anMsDrop(U, U.ms, U.mhp).msv : (+U.kln || 0) * U.ms * U.ms) + 1.0332 /* HB is at the MSVs: PT-MS1002 (SH outlet) less the main steam line drop (RIN 721), ata */, MSTt: isFinite(U.Tt) ? U.Tt : H.ms /* the turbine inlet (anMsT, RIN 721) */, Psh: U.Pms, MST: H.ms, RHT: H.rh, Thr: H.rh /* the IP turbine inlet: turbine.js takes the reheater outlet steam (hx.js U.hxO.rh) as the IP inlet; the hot reheat line heat loss is 0.35 C at MCR (RIN /mnt/project-files/rin-hrh-ms-insulation-reads-2026-11-28.md: 87 kW over the HRH BOM K1AU3-MM-102), under the 1 C of the reading, so not modelled */,
+        MSF: U.ms, Pms: U.Pms - (typeof anMsDrop === 'function' ? anMsDrop(U, U.ms, U.mhp).msv : (+U.kln || 0) * U.ms * U.ms) + 1.0332 /* HB is at the MSVs: PT-MS1002 (SH outlet) less the main steam line drop (RIN 721), ata */, MSTt: isFinite(U.Tt) ? U.Tt : H.ms /* the turbine inlet (anMsT, RIN 721) */, Psh: U.Pms, MST: H.ms, RHT: H.rh, Thr: U.pt && U.pt.hrh && isFinite(U.pt.hrh.T) ? U.pt.hrh.T : H.rh /* AOI 2026-12-23: the hrh port temperature (unit.js anHrT, the reheater outlet after the hot reheat line heat loss); before: the IP turbine inlet: turbine.js takes the reheater outlet steam (hx.js U.hxO.rh) as the IP inlet; the hot reheat line heat loss is 0.35 C at MCR (RIN /mnt/project-files/rin-hrh-ms-insulation-reads-2026-11-28.md: 87 kW over the HRH BOM K1AU3-MM-102), under the 1 C of the reading, so not modelled */,
         tEco: H.tEco, Tfw: tfw, FWf: U.fwMain + w1 + w2 - bd /* FE-FW1007 is before the SH spray tap (PD-017, beta.374) */, sp: w1 + w2, rsp: U.rhSp || 0, MW: U.MW, HR: U.MW > 1 ? (qT * 3600) / 4.1868 / (U.MW * 1000) * 1000 / 1000 : NaN,
         /* ACCEPTANCE Part 2 "Extraction" (HB PPE-14-0725 extraction pressures, ±3 %): the stage pressures of the steam path (turbine.js
            U.tbS.P, ata): No.6 = cold reheat, No.5, deaerator, No.3 / 2 / 1 LP heaters; logged, judged in the Part 2 report */
@@ -338,6 +338,9 @@ const judge = (v, tg, tol, kind) => {
        were fixed at 120 / 90 / 60 MW: legs 16 / 16 / 11 / 27 min, the 60 -> 45 leg was the whole round). Remake the save points after
        any model change (make): a stale point tests the old plant */
     const FROM = process.env.FROM ? JSON.parse(fs.readFileSync(process.env.FROM, 'utf8')) : null, STOP = +process.env.STOP_GM || 0;
+    /* AOI 2026-12-23 (coordinator: legs from the Cold-chain save points, each inside the 2 h save-point limit): a save point of the app
+       (no leg state) starts at the stage FROM_STAGE, plant minute 0 of that leg */
+    if (FROM && !FROM.leg && process.env.FROM_STAGE) FROM.leg = { stage: process.env.FROM_STAGE, done: 0, gm: 0, OP: {}, R: {} };
     if (FROM && !(FROM.leg && isFinite(FROM.leg.gm))) throw new Error(process.env.FROM + ': a save point without the plant minute (made before 2026-11-29); remake it with sweep-legs.cjs make');
     const ORDER = ['win150', 'settle90', 'win90', 'press45', 'ramp45', 'slide45', 'settle45', 'win45'];
     /* START=<stage> (no FROM): from the 150 MW start of the build go straight to that stage (START=press45 = the 150 -> 45 MW load-down and
@@ -359,16 +362,31 @@ const judge = (v, tg, tol, kind) => {
       if (STOP && gm >= STOP - 1e-6) throw LEGEND;
       if (process.env.SAVE_DIR && gm >= nextSave - 1e-6) { await savePt(); while (nextSave <= gm + 1e-6) nextSave += EVERY; }
     };
-    const at = nm => { const go = ORDER.indexOf(nm) >= ORDER.indexOf(stage); if (go && nm !== stage) { stage = nm; done = 0; } return go; };
+    /* STOP_STAGE=<stage>: the leg ends where that stage would begin; SAVE_END=<file> keeps that point (with the leg state) for the next leg */
+    const at = nm => { const go = ORDER.indexOf(nm) >= ORDER.indexOf(stage); if (go && nm !== stage) { if (process.env.STOP_STAGE === nm) { stage = nm; done = 0; throw LEGEND; } stage = nm; done = 0; } return go; };
+    /* SETTLE_CRIT=1: a settle ends once the plant is steady (at least 15 min, then over the last 10 plant min the SH and RH outlet
+       spread under 1 C, the bed under 2 C and the main steam pressure under 0.5 kg/cm2), at most SETTLE min. A test-tool rule, not a
+       plant value: a quarter of the +-5 C / +-2 kg/cm2 bands of the rows the windows judge (ACCEPTANCE rows 34 / 37, row 56) */
+    const STEADY = [];
+    const steady = async () => {
+      if (!process.env.SETTLE_CRIT) return false;
+      STEADY.push(await page.evaluate(() => { const U = AN.unit, o = U.hxO || {}; return [o.ms, o.rh, U.Tb, U.Pms]; }));
+      if (STEADY.length < 15) return false;
+      const L = STEADY.slice(-10), sp = i => Math.max(...L.map(x => x[i])) - Math.min(...L.map(x => x[i]));
+      return sp(0) < 1 && sp(1) < 1 && sp(2) < 2 && sp(3) < 0.5;
+    };
     if (FROM) {
       await page.evaluate(async o => { await DITL150.savePut(o); }, FROM);
       Object.assign(OP, FROM.leg.OP); Object.assign(R, FROM.leg.R);
     }
+    /* AOI 2026-12-22: the RH outlet set point is ABC-020 S2-LN6 through the SV switch of TICHR1002A on its REMOTE leg; a force manual
+       leaves it LOCAL until the operator selects REMOTE (plant.js), so the operator selects R at the start of every leg too */
+    await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('TICHR1002A')) === 'AUTO') TOP.rem('TICHR1002A'); });
     await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'AUTO') TOP.rem('AICFG112'); }) /* MARIA 2026-11-29: ABC-002 AMT #11 is the SV switch of AICFG112: REMOTE = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 =
        S1-LN16 BM -> O2 demand + LN17 HS-O2 bias), LOCAL = the faceplate COS. In LOCAL the drawn O2 curve LN16 reaches nothing, so with the
        trim in AUTO the operator selects R once at the start of every leg (also the 150 MW start), before the first scan */;
-    const runL = async n => { for (let m = done; m < n; m++) { await run(1); await onMinute(); } };
-    const runOpL = async n => { for (let m = done; m < n; m++) { await run(1); await operate(); await onMinute(); } };
+    const runL = async n => { STEADY.length = 0; for (let m = done; m < n; m++) { await run(1); await onMinute(); if (await steady()) { console.log('settled at', stage, 'minute', done); break; } } };
+    const runOpL = async n => { STEADY.length = 0; for (let m = done; m < n; m++) { await run(1); await operate(); await onMinute(); if (await steady()) { console.log('settled at', stage, 'minute', done); break; } } };
     try {
       if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
       if (at('settle90')) await runL(SETTLE);
@@ -407,6 +425,11 @@ const judge = (v, tg, tol, kind) => {
       if (at('settle45')) await runOpL(SETTLE);
       if (at('win45')) R[45] = await win();
     } catch (e) { if (e !== LEGEND) throw e; }
+    if (process.env.SAVE_END) {
+      const o = await page.evaluate(() => ({ kf: AN.engState.capture(), kd: (typeof ditlCapture === 'function' ? ditlCapture : window.DITL.ditlCapture)(), ver: 'leg end ' + Math.round(AN.unit.MW) + ' MW' }));
+      o.leg = { stage, done, gm, OP, R };
+      fs.writeFileSync(process.env.SAVE_END, JSON.stringify(o));
+    }
     if (process.env.SAVE_DIR) fs.writeFileSync(path.join(process.env.SAVE_DIR, 'index.json'), JSON.stringify({ total: { gm, wall: Date.now() - T0 }, saves: IDX }, null, 1));
     const LEG = !!(FROM || STOP); /* one leg: the three-load table below needs all three windows; a leg fills the missing ones from those it has */
     for (const L of [150, 90, 45]) if (!R[L]) R[L] = R[45] || R[90] || R[150];
