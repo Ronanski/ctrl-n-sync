@@ -30,7 +30,7 @@ Found by: every file in tests/regress, tests/engine, tests/scenarios that no wor
 - tests/regress/reset.js
 - tests/regress/soe.js
 - tests/regress/stale_beta.js
-- tests/regress/status_clock.js
+- tests/regress/status_clock.js (runs alone: tests/lanes/serial.txt, it measures wall-clock time; failed in parallel on CI)
 - tests/regress/tcs_ibd_devices.js
 - tests/regress/water_return.js
 - tests/regress/worker_cat.js
