@@ -5,16 +5,19 @@
    left, the superheater pass from the right. Each level has two sootblowers (left wall and right wall): their two tags
    stand at the lance, red while that blower blows (the lance carries its steam only then). The steam comes down the two risers beside the casing. Below on the left
    the rotary air heater with its two blowers; on the right the sequence, its permissives and alarms.
-   THE ARRANGEMENT, read from K1AU3-PD-015 Rev D (steam soot blowing system):
+   THE ARRANGEMENT, read from K1AU3-PD-015 Rev D (steam soot blowing system; checked 2026-12-22 against Rev 0, the latest):
    - steam from the outlet of superheater panel 1 (PD-019), steam supply valve MV-SB1001, pressure control valve PCV-SB1053
      (PIC-SB1053; the logic tag is PICSB1052, ABC-017), header PT-SB1052;
    - reheater pass, from the top: N-1011 / 1012 above the reheater upper bank, N-1015 / 1016 above reheater intermediate
      upper, N-1019 / 1020 above reheater intermediate lower, N-1023 / 1024 above reheater lower, N-1027 / 1028 and N-1031 /
-     1032 between the reheater and the No. 2 economizer R, N-1035 / 1036 below the common economizer pass;
+     1032 between the reheater and the No. 2 economizer R, N-1035 / 1036 above the No. 1 economizer (common pass);
    - superheater pass, from the top: N-1014 / 1013 above the finishing superheater upper bank, N-1018 / 1017 above the
      intermediate bank, N-1022 / 1021 above the lower bank, N-1026 / 1025 above the No. 3 economizer upper, N-1030 / 1029
-     above the No. 3 economizer lower, N-1034 / 1033 above the No. 2 economizer S, N-1038 / 1037 below the common economizer
-     pass;
+     above the No. 3 economizer lower, N-1034 / 1033 above the No. 2 economizer S, N-1038 / 1037 above the No. 1 economizer
+     (common pass). 2026-12-22 (AOI): the lowest level moved from under the No. 1 economizer to above it: Diamond Power
+     K1AU3-D1-0-007 type table p.11, N-1035 ~ 1038 "above #1 ECO" at FL+20982 (IK4M-PT half retract); the rest of the levels and the
+     header order match the latest PD-015 Rev 0 (2015-01-15). The drain letters follow the DCS I/O list (TT-SB1056 "(A)", STN102
+     AI0916); on PD-015 Rev 0 that thermocouple sits on the drain of header B (trap line SB-1-046): a naming difference only;
    - N-1040 and N-1042 on the gas side of the rotary air heater (PT-SB1040 hot end, PT-SB1042 cold end);
    - drains A and B (TT-SB1056, TT-SB1057) with their bypass valves XV-SB1054 and XV-SB1059 to the blowdown tank.
    THE STATES are read from the logic: a blower is red while its "SOOTBLOWER OPERATING" output is on (DITL-80A ~ 80E, air
@@ -45,7 +48,7 @@
     [212, ['N-1023', 'DITL-80C', 17], ['N-1024', 'DITL-80C', 21]],
     [264, ['N-1027', 'DITL-80D', 5], ['N-1028', 'DITL-80D', 9]],
     [278, ['N-1031', 'DITL-80D', 21], ['N-1032', 'DITL-80D', 25]],
-    [470, ['N-1035', 'DITL-80E', 9], ['N-1036', 'DITL-80E', 13]]
+    [420, ['N-1035', 'DITL-80E', 9], ['N-1036', 'DITL-80E', 13]]
   ];
   const SH = [
     [28, ['N-1014', 'DITL-80B', 9], ['N-1013', 'DITL-80B', 5]],
@@ -54,7 +57,7 @@
     [165, ['N-1026', 'DITL-80D', 1], ['N-1025', 'DITL-80C', 25]],
     [212, ['N-1030', 'DITL-80D', 17], ['N-1029', 'DITL-80D', 13]],
     [266, ['N-1034', 'DITL-80E', 5], ['N-1033', 'DITL-80E', 1]],
-    [470, ['N-1038', 'DITL-80E', 21], ['N-1037', 'DITL-80E', 17]]
+    [420, ['N-1038', 'DITL-80E', 21], ['N-1037', 'DITL-80E', 17]]
   ];
   /* the two tags of a level stand at the outer end of its lance; two reheater levels are close: their tags move apart */
   const lift = (rows, i) => (rows === RH ? (i === 4 ? -11 : i === 5 ? 13 : 0) : 0);
