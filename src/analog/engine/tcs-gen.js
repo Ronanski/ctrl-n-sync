@@ -8,8 +8,8 @@
      between the two is the machine's own sudden short-circuit test, LM-GEE-2014-0822 R0 p27, Td' 0.92 s measured: at the terminals
      Td' = T'do x X'd / Xd with this model's Xd 1.92 / X'd 0.21 gives 0.84 s with 7.69 and 0.94 s with 8.6. A choice of source, not a
      fitted value. (The on-line lag below adds Xt; that is not the test value.) T'qo 1.0 s: the same Hitachi reply, Annex A
-     p1-2 (yui-reads-2.md 2), for the E'd of the round rotor after a 52G opening (below). The open circuit voltage = field flux x speed (the saturation
-     curve is not in the docs: NO-SOURCE, linear). Brushless exciter fed by the UNITROL 6080 (GEE-2015-0152 p.7): exciter field no load
+     p1-2 (yui-reads-2.md 2), for the E'd of the round rotor after a 52G opening (below). The open circuit voltage = speed x the no-load
+     saturation curve of the field flux (TCS_GEN_OCC below, MHPS 310SD23-268 R1 As Built curve B; was linear, NO-SOURCE, until 2026-12-22). Brushless exciter fed by the UNITROL 6080 (GEE-2015-0152 p.7): exciter field no load
      4.5 A / 28 V, ceiling 17.6 A / 109.8 V, so the field forcing ceiling is 17.6 / 4.5 = 3.9 times the no-load field.
      AVR (Phase 11 YUI 2026-11-28): the UNITROL 6000 voltage regulator of ABB 3BHS823069 E62 "Computer Models Excitation System"
      (407_DBE-15-0115 R1, 2015-12-17, printed p8 1.2; read by YUA, /mnt/project-files/yui-reads-3.md c): ABB PROPOSED settings; the
@@ -57,8 +57,8 @@ const TCS_GEN = {
      to the TCS): the switches act on the same AVR 90R and TCS 65 inputs as the ASD pulses 60R / 15R (GEE-2015-0141 p.8 / p.20), so one
      press is one pulse of the ASD's own width: the voltage pulse vpw (0.2 s) and the speed pulse fpw (0.5 s); the change per press then
      follows from the AVR / TCS set rates. AVR MANUAL (Generator Logic.pdf SH-G-4 AVR signal AUTO / MANUAL): the field set point moves at
-     the rate that changes the no-load voltage as much as the AUTO set rate vrr does: the open circuit voltage is field x speed (linear,
-     above), so at rated speed 1 pu of field = 1 pu of voltage and frr = vrr (it follows vrr, no number of its own) */
+     the rate that changes the no-load voltage as much as the AUTO set rate vrr does: at rated speed 1 pu of field = 1 pu of voltage
+     (the no-load field, TCS_GEN_OCC; near it the curve gives 0.8 ~ 0.9 pu of voltage per pu of field), frr = vrr (it follows vrr, no number of its own) */
   get frr() {
     return this.vrr;
   },
@@ -75,6 +75,36 @@ const TCS_GEN = {
   ifo: 4.5 /* A exciter field per pu */,
   rf: 6.14 /* ohm */
 };
+/* YUI 2026-12-22: the no-load saturation curve (open circuit characteristic) of the generator, MHPS 310SD23-268 R1 "Estimated generator
+   saturation and synchronous impedance curves" (As Built 2019-01-07), curve B read from the drawing at 300 dpi: field 462 A at 1.0 pu
+   (its arrow), 492 A at 1.05, 527 A at 1.10, 555 A at 1.13, 594 A at 1.17, 606 A at 1.18 (end of the drawn curve); below 1.0: 410 A at
+   0.9, 362 A at 0.8, 315 A at 0.7, 221 A at 0.5. The air gap line (curve A) is 436 A at 1.0 pu. Cross-check: 462 A of main field is
+   4.5 A of exciter field on the exciter load curve (GAE-2015-0004 R1 SAE01590-B, ~103 A per A), the 4.5 A no-load of GEE-2015-0152 p6.
+   The model's field unit is the no-load field (1 pu = 462 A, as ifo above), so the pairs are [field / 462, pu voltage]; above 1.18 the
+   last slope goes on. */
+const TCS_GEN_OCC = [
+  [0, 0],
+  [221 / 462, 0.5],
+  [315 / 462, 0.7],
+  [362 / 462, 0.8],
+  [410 / 462, 0.9],
+  [1, 1.0],
+  [492 / 462, 1.05],
+  [527 / 462, 1.1],
+  [555 / 462, 1.13],
+  [594 / 462, 1.17],
+  [606 / 462, 1.18]
+];
+/* open circuit voltage at rated speed of the field flux e (pu of the no-load field) */
+function tcsGenOcc(e) {
+  const t = TCS_GEN_OCC;
+  if (!(e > 0)) return 0;
+  let i = 1;
+  while (i < t.length - 1 && e > t[i][0]) i++;
+  const [x0, y0] = t[i - 1],
+    [x1, y1] = t[i];
+  return y0 + ((e - x0) * (y1 - y0)) / (x1 - x0);
+}
 /* the on-line phasors from the field flux eq and the turbine load P (pu of 176.5 MVA): load angle from P = Eq Vs sin(d) / X (clamped below
    90 deg: beyond it the machine is out of step, left to protection), stator current I = (Eq<d - Vs) / jX, terminal Vt = Vs + j Xt I,
    S = Vt conj(I) */
@@ -184,13 +214,13 @@ function tcsGenStep(U, dt) {
   if (g.ex && !g52 && g.rated) g.f41 = true;
   g.ex = false;
   /* field and AVR in sub-steps of 0.05 s: AVR (PI on the terminal voltage, output 0 ~ ceiling) -> exciter (lag te) -> main field (T'do)
-     -> open circuit terminal voltage = flux x speed. With 52G closed the grid holds the terminal voltage */
+     -> open circuit terminal voltage = speed x saturation curve of the flux (TCS_GEN_OCC). With 52G closed the grid holds the terminal voltage */
   /* the operator's RAISE / LOWER of the panel (7-90R): the AVR voltage set (AUTO) or the field set point (MANUAL) */
   if (!g.syn) g.syn = 'AUTO';
   if (!g.avr) g.avr = 'AUTO';
   const man = g.avr === 'MAN';
-  /* MANUAL from the start (no field yet): the field that gives the rated voltage at rated speed, 1 pu (the open circuit voltage = field x
-     speed, above: the no-load field; GEE-2015-0152 exciter no-load field 4.5 A is this 1 pu) */
+  /* MANUAL from the start (no field yet): the field that gives the rated voltage at rated speed, 1 pu (1 pu of field = 1 pu of open circuit
+     voltage at rated speed, TCS_GEN_OCC: the no-load field; GEE-2015-0152 exciter no-load field 4.5 A is this 1 pu) */
   if (man && !isFinite(g.fr)) g.fr = g.f41 && g.efd > 0.05 ? g.efd : 1;
   if (g.oV > 0) {
     if (man) g.fr = Math.max(0, Math.min(K.ceil, g.fr + g.oVs * K.frr * Math.min(dt, g.oV)));
@@ -221,7 +251,7 @@ function tcsGenStep(U, dt) {
       g.zl = g.efd / K.kr;
     }
     for (let i = 0; i < m; i++) {
-      const e = g.vr - (g52 ? tcsGenPh(g.eq, P).V : Math.hypot(g.eq, g.ed || 0) * n);
+      const e = g.vr - (g52 ? tcsGenPh(g.eq, P).V : tcsGenOcc(Math.hypot(g.eq, g.ed || 0)) * n);
       /* the lead-lag KR1 (1 + s TC) / (1 + s TB): VA = KR1 (a e + (1 - a) z), z' = (e - z) / TB, a = TC / TB. A state without z (start,
          save point, MANUAL): z is set so the output is the field it has, so the AVR takes over without a bump */
       const a = K.tc / K.tb,
@@ -254,7 +284,7 @@ function tcsGenStep(U, dt) {
     const sm = Math.hypot(ph.P, ph.Q);
     g.pf = sm > 1e-3 ? ph.P / sm : 1;
   } else {
-    g.V = g52 ? 1 : Math.hypot(g.eq, g.ed || 0) * n;
+    g.V = g52 ? 1 : tcsGenOcc(Math.hypot(g.eq, g.ed || 0)) * n;
     g.I = 0;
     g.Q = 0;
     g.dl = 0;
