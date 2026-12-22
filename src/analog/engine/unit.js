@@ -1447,8 +1447,9 @@ const AN_CD = {
        screen 40 mesh SUS304 (the plant condensate strainer spec D1-0-052, same service; 0.25 mm wire: open ratio f = (0.385 /
               0.635)^2 = 0.367); Idelchik (Handbook of Hydraulic Resistance, diagram 8-6, woven wire screen) on the screen face
               velocity: K_s = 1.3 (1 - f) + (1 / f - 1)^2 = 3.79;
-       area   screen open area / pipe area 3 (NO-SOURCE: the usual minimum of a basket / Y strainer), so on the pipe velocity
-              K = K_s / 3^2 = 0.42; the housing turn is not counted.
+       area   screen open area / pipe area 3 (MAKER CATALOGUE of another maker, not the plant strainer: IFC Islip Flow Controls
+              "Y-Strainers" catalogue p.25, ratio free area to pipe area 4" Y150F 2.72:1 and 12" Y300F 3.33:1, "3:1 approx.";
+              was NO-SOURCE), so on the pipe velocity K = K_s / 3^2 = 0.42; the housing turn is not counted.
      DP = K rho v^2 / 2: 0.003 kg/cm2 at 400 m3/h, clean. */
   str: { D: 0.3334, f: 0.367, ar: 3, rho: 992.6 /* water at 40 C, KSB sp. gr. 0.9926 */ }
 };
