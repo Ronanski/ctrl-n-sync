@@ -582,8 +582,13 @@ function anMakeupStep(U, dt) {
                   effectiveness-NTU, counter flow, with the seawater of the running SWBP (U.swQbT) shared by the units in service;
      heat load    Phase 11 (SUZU 2026-11-27, NO-FIT-OK: history, was 3,480 kW x (0.4 + 0.6 x MW / 150), a plant fit): the sum of the coolers the loop serves,
                   each from its own physics (acwLoad below, the users of mass balance K1AU3-MB-021 rev 0, A2-0-001 RA p 13);
-     temperature  one node for the water of the loop, 180,000 kJ/K (about 43 m3, NO-SOURCE: the loop volume is not in the repository;
-                  10 min to settle at full load, ~17 min from 40 to 60 C without seawater); no ACWP: no flow, the water goes to the
+     temperature  one node for the water of the loop and its pipe steel, 248,000 kJ/K (12-22 YUI, DERIVED; was 180,000 = about 43 m3):
+                  pipe: Unit #1 Cooling Water Piping Material List K1AU3-L1-1-115 (BOM in K1AU3-P3-1-101 R25, items 303 ~ 318, final
+                  lengths: 1/2" ~ 2" S-80 419 m, 2.1/2" ~ 20" STD 1,419 m) x ASME B36.10 bore = 51.64 m3 of water, 59.7 t of steel;
+                  CCWHE: Hisaka plate arrangement A446382 R3 (K1AU3-D1-0-041 p4) HOLDING VOLUME 815 L on the aux. cooling water side
+                  x 2 in service = 1.63 m3; water 53.27 m3 x 992.2 kg/m3 x 4.18 = 220,950 kJ/K + steel 59.7 t x 0.46 = 27,470 kJ/K.
+                  The water side of the users' coolers is NO-SOURCE (not in the material list; left out, so this is the lower bound);
+                  ~14 min to settle at full load, ~23 min from 40 to 60 C without seawater (the old times x 248 / 180); no ACWP: no flow, the water goes to the
                   room temperature 30 C (NO-SOURCE) in 30 min; the bottom ash cooler outlets TT-CW1060 = the supply + 1 C while an
                   ACWP runs (NO-SOURCE, the ash heat is not modelled).
    Logic: DITL-76 / 77 START / trip drive the pumps here; PT-CW1152 (< 3.5 kg/cm2 = standby AUTO start), DPT-CW1108-A / B (> 0.8 trip),
@@ -598,6 +603,9 @@ const AN_ACW_UA = 13830 / ((50 - 42.12 - (34 - 30)) / Math.log((50 - 42.12) / (3
    from the logic: DITL-78 (sheet 97, as-built 2017-10-03) opens XV-MU1109 below 40 % (LAL-CW1109) and closes it above 85 % (LAH-CW1109)
    of LT-CW1109 0 ~ 2 m, so every fill ends at 0.85 x 2 = 1.7 m; the normal level itself is NOT IN DOCS (fix 19) */
 const AN_ACW_MB = { Q: 1500, Ps: 3.0, P1: 7.8, P2: 7.2, P6: 6.5, Lv: 1.7 };
+/* kJ/K, DERIVED (see the head: pipe + CCWHE water and pipe steel). Kept outside AN_ACW: a save carries AN_ACW (state.js
+   AN_STATE_OBJ), so a save would bring back the old 180,000 */
+const AN_ACW_M = 248000;
 const AN_ACW = {
   acwp: ['DITL-76', 'DITL-77'],
   cQ: [0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400],
@@ -617,7 +625,6 @@ const AN_ACW = {
      fT 0.0127; throttled at the pump start, a butterfly 10 ~ 14" 35 fT = 0.445 -> 0.50 m x 0.0991 = 0.049 kg/cm2. The check
      valve V-CW1006 / 1008 is not modelled (its type is not in the docs) */
   kd100: 0.05,
-  M: 180000,
   Tamb: 30,
   tauP: 3,
   tauI: 2,
@@ -780,7 +787,7 @@ function anAcwStep(U, dt) {
         hx > 0 && Q > 0.5 * AN_ACW_MB.Q
           ? Tsw + Qload / hx
           : Math.min(60, K.Tamb + 10); /* 3.2.1: a throttled first step does not start hot */
-    U.acT1 += ((Qload - hx * (U.acT1 - Tsw)) * dt) / K.M;
+    U.acT1 += ((Qload - hx * (U.acT1 - Tsw)) * dt) / AN_ACW_M;
     U.acT1 = Math.max(Tsw, Math.min(99, U.acT1));
     U.acT2 = U.acT1 - (hx * (U.acT1 - Tsw)) / Ch;
     U.acHx = Math.round(hx * (U.acT1 - Tsw));
