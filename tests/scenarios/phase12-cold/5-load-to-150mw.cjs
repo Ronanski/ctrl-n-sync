@@ -116,7 +116,8 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    /* 5.8 boiler master AUTO at MSF > 230 T/H with M.2013 = 0, 5.9 turbine master A when its MV meets the TCS target, 5.10 HIC-ULD 150 */
    if (!done.bm && done.cm && u.Qs > 230 && Math.abs(u.Pms - 123) < 3 && (await adr('M.2013')) === 0) await once('bm', async () => { await H.T('auto', 'PIC-COBM', 123); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); return (await H.g('PIC-COBM')) + ' ' + (await H.g('HS-COAL')) + ' HIC-BM ' + (await mode('HIC-BM')) + ' I.0082 ' + (await adr('I.0082')); });
    if (done.bm && !done.tm) { const e = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('EIC-TM'))); if (Math.abs(e - tgt) < 1 || m % 20 === 0) await once('tm', async () => (await H.T('auto', 'EIC-TM'), await H.run(5), 'EIC-TM ' + (await mode('EIC-TM')) + ' MV ' + e.toFixed(1) + ' target ' + tgt)); }
-   if (done.tm && !done.uld) await once('uld', async () => (await H.T('man', 'HIC-MWRL', 3), await H.T('man', 'HIC-ULD', 150), 'ULD ' + (await mode('HIC-ULD'))));
+   /* a run started from a 150 MW save comes here after the ULD 90 press (the once-steps run again): keep 90, not 150 */
+   if (done.tm && !done.uld) await once('uld', async () => (await H.T('man', 'HIC-MWRL', 3), await H.T('man', 'HIC-ULD', down ? 90 : 150), 'ULD ' + (await mode('HIC-ULD'))));
    /* 5.11 O2 trim at > 220 T/H near its SV; reheat temperature and the remaining loops A above 60 % load (PR-OPE-5002) */
    if (!done.o2 && u.Qs > 220) { const g = await H.g('AICFG112'); if (Math.abs(num(g, 0) - num(g, 1)) < 0.5) await once('o2', async () => (await H.T('auto', 'AICFG112', num(g, 1)), await H.g('AICFG112'))); }
    /* RH steam temperature (gas dampers) A above 90 MW: in MANUAL the RH stays ~500 C and the same 458 T/H of steam gives 144 MW, not 150 */
