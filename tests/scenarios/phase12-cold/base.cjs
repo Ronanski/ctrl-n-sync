@@ -66,8 +66,34 @@ module.exports = async (html, sp) => {
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
       else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
-    await airGuard(); };
+    await airGuard(); await solids(); };
   let cepN = 0;
+  /* bed solids line-up (Phase 14, YUI 2026-12-22, Cold 150 MW bed 913 C): after a Cold start the bed holds the initial charge 100 t
+     (cfb.js AN_BI tCold, T9 p3) against the design 194 t (FHI P2S7 Fig 9, overall furnace DP 1630 mmH2O); with half the solids the bed
+     gives less heat to the walls (cfb.js bedK) and stood at 913 C at 150 MW. The chain never lined up the solids systems. Once on load
+     (> 40 MW, coal in) the operator: ash removal line (DITL-BA61 B.A RESET, two-way CLOSE, vent fan, vibrating screen, screw conveyor,
+     elevator, chain), the four bottom ash screw coolers to REMOTE at the field and the AUTO SEQUENCE (DITL-21C row 7: the logic starts
+     them on the furnace DP), limestone isolating valves OPEN (DITL-LS212 M.184C), rotofeeder START (DITL-LS110), FILL CYCLE START
+     (DITL-LS10, after the oil burners are out) and the SO2 control AICFG10571 to AUTO, the sand vent fan, system and isolating valves ON and START (DITL-774 / 776 /
+     771). Sand runs while the overall furnace DP (DPICFG108 PV) is under the design 1630 and stops above it (DITL-771 row 3 STOP).
+     Probe from cold-150mw-fresh: bed 913 -> 899.7 C after 5.5 h of sand (inventory 109 -> 152 t) */
+  let solN = 0, solOn = 0, sandOn = 0, lmN = 0;
+  const solids = async () => { if (solN-- > 0) return; solN = 6;
+    if (!(await page.evaluate(() => (AN.unit.MW || 0) > 40 && (AN.unit.Fc || 0) > 5))) return;
+    if (!solOn) { solOn = 1;
+      for (const r of [16, 7, 12, 10, 4, 2, 0]) { await press('DITL-BA61', r); await run(20); }
+      await page.evaluate(() => { for (const x of ['', ' #B', ' #C', ' #D']) { LS_OP.fieldRow('DITL-21A' + x, 5, 1, 'REMOTE'); LS_OP.fieldRow('DITL-21A' + x, 20, 1, 'REMOTE'); LS_OP.fieldRow('DITL-21B' + x, 2, 1, 'REMOTE'); } for (const r of [0, 2, 4, 6]) LS_OP.fieldRow('DITL-21C', r, 1, 'REMOTE'); });
+      /* a later stage starts from a lined-up save: the switches that toggle are pressed only when not yet made */
+      await run(20); if (!/r4 [^|]*USED AUTO SEQUENCE=1/.test(await outs('DITL-21C', 'USED AUTO SEQUENCE'))) { await press('DITL-21C', 7); await run(30); }
+      if (/11:M\.183E[^|]*=0/.test(await ins('DITL-LS10'))) { await press('DITL-LS212', 9); await run(60); } await T('auto', 'AICFG10571');
+      if (/1:-M\.0881 SYSTEM READY=0/.test(await ins('DITL-771'))) for (const [sh, r] of [['DITL-774', 5], ['DITL-774', 6], ['DITL-776', 3], ['DITL-776', 2]]) { await press(sh, r); await run(20); }
+      console.log('solids line-up:', await g('AICFG10571'), '|', (await outs('DITL-21C', 'USED AUTO SEQUENCE')).split(' | ').filter(x => /^r4 /.test(x)).join('')); }
+    /* the rotofeeder start is refused while an oil burner is in (DITL-LS110 M.1829 ANY OIL BNR IN SERVICE): tried again each round */
+    if (!(lmN-- > 0) && !/RUNNING=1/.test(await outs('DITL-LS10', 'SYSTEM RUNNING'))) { lmN = 5; await press('DITL-LS110', 7); await run(10); await press('DITL-LS10', 2); await run(10);
+      if (/RUNNING=1/.test(await outs('DITL-LS10', 'SYSTEM RUNNING'))) console.log('limestone system RUNNING', await g('AICFG10571')); }
+    const dp = parseFloat((await g('DPICFG108')).split(' ')[1]);
+    if (!sandOn && dp < 1630) { sandOn = 1; console.log('sand START at furnace DP', dp, await press('DITL-771', 2)); }
+    else if (sandOn && dp > 1630) { sandOn = 0; console.log('sand STOP at furnace DP', dp, await press('DITL-771', 3)); } };
   /* air guard (Cold stage 3, 2026-12-05): with the oil burners in service the SA header stood at 200 T/H (FICFA1081 MAN 35 %) and the
      burner air at 13.5 T/H, 1.3 T/H above BURNER x SEC. AIR FLOW < 18.7 % (12.155 T/H, DITL-14 row 21 M.3128, the burner SHUTDOWN
      COMMAND); a small dip shut burner A, and with PA 187 T/H < 200 (ABC-007 M.3131) the loss of the oil was an MFT. The operator keeps
