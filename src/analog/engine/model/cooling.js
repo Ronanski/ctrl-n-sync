@@ -589,8 +589,8 @@ function anMakeupStep(U, dt) {
                   x 2 in service = 1.63 m3; water 53.27 m3 x 992.2 kg/m3 x 4.18 = 220,950 kJ/K + steel 59.7 t x 0.46 = 27,470 kJ/K.
                   The water side of the users' coolers is NO-SOURCE (not in the material list; left out, so this is the lower bound);
                   ~14 min to settle at full load, ~23 min from 40 to 60 C without seawater (the old times x 248 / 180); no ACWP: no flow, the water goes to the
-                  room temperature 30 C (NO-SOURCE) in 30 min; the bottom ash cooler outlets TT-CW1060 = the supply + 1 C while an
-                  ACWP runs (NO-SOURCE, the ash heat is not modelled).
+                  room temperature 30 C (NO-SOURCE) in 30 min. The bottom ash cooler outlets TT-CW1060 come from the cooler energy
+                  balance AN_BAC below (Rauma E130122B; its duty U.bacQ is in the loop load); the old "supply + 1 C" rule was replaced by it.
    Logic: DITL-76 / 77 START / trip drive the pumps here; PT-CW1152 (< 3.5 kg/cm2 = standby AUTO start), DPT-CW1108-A / B (> 0.8 trip),
    LT-CW1109 (< 0.3 m trip) go back into DITL-76 / 77; PT-CW1156 (DITL-41 < 3.5 / > 7 kg/cm2 annunciator), TT-CW1060 (DITL-21A) and the
    flow switches FS-CW1060 (DITL-21B, low flow) follow this model (plantsw.js). */
