@@ -10,7 +10,8 @@
      plant air, V-BH1758, air tank T-1092 (PS-BH1750, safety valve ZV-BH1750); V-BH1753 to the bottom ash silo; V-BH1757,
      filter, pressing valve XV-BH1750, 3-way valve SV-BH1751; one way up with V-BH1759 to the top and V-BH1758 to the cone of
      the transmitter, the other way down with V-BH1760 into the line to the sand silo
-   THE SIGNALS: the I/O list calls the inlet gate valve SV / ZSO / ZSC-BH1759 (the P&ID XV-BH1751); V-BH1758 and ZV-BH1750 stand
+   THE SIGNALS: the I/O list calls the inlet gate valve SV / ZSO / ZSC-BH1759; PD-071 Rev A printed XV-BH1751, the newer PD-071
+   R0 (2015-02-05, PC read 2026-12-22, KANA) prints XV-BH1759 too, so the page uses XV-BH1759; V-BH1758 and ZV-BH1750 stand
    twice on the P&ID. Limits and valve commands DITL-BA38 / BA39 / BA53, step sequence DITL-BA04 ~ BA18, charging precondition
    DITL-BA03, automatic start DITL-BA19, alarms DITL-BA24 ~ BA28 / BA48, local panel DITL-BA04 / BA05 / BA11 / BA21 / BA22 (its
    push buttons) and BA54 (its lamps). The CRT push buttons START / STOP / RESET / EMERGENCY STOP are DITL-BA02 rows 8 ~ 11.
@@ -104,7 +105,7 @@
         ),
         at(HV('V-BH1768'), TX, 325, { id: 'h68', rot: 90, lab: 'r' }),
         at(
-          E('valve', 'Inlet gate valve', 'XV-BH1751', [], {
+          E('valve', 'Inlet gate valve', 'XV-BH1759', [], {
             kind: 'shutoff',
             on: GATE,
             wrap: 14,

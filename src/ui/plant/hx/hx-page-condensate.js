@@ -9,7 +9,7 @@
    MV-MU1001 on the 8-inch line as the operator bypass (PD-016 zone A-7); the two condensate pumps P-1116A / B (strainer with DPT-CD1001 / 1002) on one
    suction line; the common discharge line (PT-CD1117, TT-CD1118); the curtain spray XV-CD1006 and the flash chamber sprays
    XV-CD1004 / 1005; the condensate polisher branch (MV-CD1007 in, MV-CD1008 back) with the bypass valve FCV-CD1121 in the
-   line; flow element FE-CD1120 and the minimum flow valve FCV-CD1120 back to the condenser; the dump valve LCV-CD1110; the
+   line; flow element FE-CD1120 and the minimum flow valve FCV-CD1120 back to the condenser; the dump valve LCV-CD1110 (to the open drain, PD-016 Rev 3); the
    steam jet air ejector condenser H-1119 (TT-CD1119 after it) and the gland steam condenser H-1903 (TT-CD1120 after it);
    the three low pressure heaters, EACH with its own inlet valve, outlet valve and bypass valve (PD-016; team-files/
    plant-study/11-heater-valves.md; the plant model reads the same nine valves, unit.js anHtrPath): No. 1 H-1101 with the motor
@@ -147,7 +147,7 @@
     group: 'Water and steam',
     title: 'Condensate',
     about:
-      'Condenser, condensate pumps, low pressure heaters and the way to the deaerator. Connections: flow diagram K1AU3-PD-016 Rev D.',
+      'Condenser, condensate pumps, low pressure heaters and the way to the deaerator. Connections: flow diagram K1AU3-PD-016 Rev D, checked against Rev 3 (2016).',
     plan: {
       look: 'real',
       w: 1760,
@@ -317,7 +317,8 @@
           arrow: false
         },
         { med: 'condensate', w: W_DR, pts: [[1210, HY], 'dmp.l'], flow: 'l:LICCD1110B', arrow: false },
-        { med: 'condensate', w: W_DR, pts: ['dmp.r', [1210, 744]], to: 'storage tank', flow: 'l:LICCD1110B' },
+        /* KANA 2026-12-22: PD-016 Rev 3 (2016-10-26, PC read) sends the LCV-CD1110 dump line to the open drain (was the storage tank) */
+        { med: 'condensate', w: W_DR, pts: ['dmp.r', [1210, 744]], to: 'open drain', flow: 'l:LICCD1110B' },
         /* through the two small condensers */
         { med: 'condensate', w: W_CD, pts: [[1210, HY], [UX, HY], 'ejc.b'], flow: CD },
         { med: 'condensate', w: W_CD, pts: ['ejc.t', 'gsc.b'], flow: CD, arrow: false },

@@ -12,7 +12,8 @@
    - extraction V: PT-TS1026, TT-TS1027, MV-TS1005, into the No. 2 low pressure heater H-1102; drains MV-TS1395, MV-TS1389;
    - extraction VI: straight into the No. 1 low pressure heater H-1101 in the condenser neck, no valve.
    Shut-off valves = DITL-94 ~ 98, drain valves = DITL-99 ~ 110, flash pipe drain valve XV-FS1005 = DITL-57 (temporary
-   page 18). MV-TS1400 (DITL-110) is a drain valve of extraction III that is NOT on PD-013: drawn with the other three.
+   page 18). MV-TS1400 (DITL-110) is a drain valve of extraction III: not on PD-013 Rev D, added on the pegging line TS-1-026 in
+   PD-013 Rev 2 (2016-05-20, PC read 2026-12-22, KANA); drawn with the other three.
    Pressure of the No. 1 extraction = PICR19011 (high pressure turbine exhaust steam pressure A, DCS loop list), condenser pressure = PT-CD1110.
    Drawn simpler: the air assisted check valves XV-TS1700 ~ 1740 are not drawn (NOT SHOWN (no signal): not in the DCS input / output
    list); traps, hand valves, local gauges and the heater relief valves are not drawn; the two pipes of extraction V and of
