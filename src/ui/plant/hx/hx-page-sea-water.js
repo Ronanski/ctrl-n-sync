@@ -148,7 +148,9 @@
         ...['A', 'B'].map((n, i) =>
           at(E('ejector', 'Priming air ejector ' + n, 'Z-1113' + n, [], { wrap: 12 }), 1160, 290 + i * 70, { id: 'pe' + i, lab: 'l' })
         ),
-        /* ball vessels (PD-020 D-6 / D-7): P-1113 -> MV-SW1005 -> T-1115 -> condenser inlets; P-1114 -> MV-SW1003 -> T-1116 */
+        /* ball vessels (PD-020 D-6 / D-7): P-1113 -> MV-SW1005 -> T-1115 -> condenser inlets; P-1114 -> MV-SW1003 -> T-1116.
+           PD-020 Rev 2 (2016-05-20, PC read 2026-12-22, KANA): T-1115 injects into SW-1-006, T-1116 into SW-1-005 (swapped from Rev D);
+           the injection lines are not drawn, so nothing on the page changes */
         at(E('tank', 'Ball vessel', 'T-1115', [], { id: 'bva', w: 26, h: 40 }), 790, 815, { id: 'bva', lab: 't' }),
         at(E('tank', 'Ball vessel', 'T-1116', [], { id: 'bvb', w: 26, h: 40 }), 990, 815, { id: 'bvb', lab: 't' }),
         ...['V-SW1016', 'V-SW1018', 'V-SW1020'].map((t, i) =>

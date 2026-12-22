@@ -39,7 +39,7 @@ for tg, n, x, y, d in DR:
     p.mach(mid, hits=[(sx - 3, sy - 3, 24, 20), (x - 2, y - 30, 110, 34)])
 p.inner(590, 980, 'Turbine warming MV-AS1011 and drain MV-AS1394: page 8 · MV-TS1400 (No. 3 extraction drain, ' + MV('DITL-110', 'MV-TS1400', 'pct')
         + ', DITL-110) is not drawn on PD-013 Rev D')
-mach.append("      D1400: { n: 'MV-TS1400', t: 'Extraction steam No. 3 drain valve (not on PD-013)', mov: 'DITL-110', tg: 'MV-TS1400' }")
+mach.append("      D1400: { n: 'MV-TS1400', t: 'Extraction steam No. 3 drain valve (pegging line, PD-013 Rev 2)', mov: 'DITL-110', tg: 'MV-TS1400' }")
 p.mach('D1400', hits=[(980, 966, 220, 18)])
 # air-assisted check valves: not in the DCS I/O list
 for x, y in ((394, 413), (664, 413), (934, 413), (1204, 413), (664, 681)):
