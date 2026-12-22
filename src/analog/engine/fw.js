@@ -1154,11 +1154,18 @@ function anSuFwCv(x) {
 /* 3.2.3-beta.268 (SOHEE): P1 = the BFWP discharge of the plant model (U.fwPd = PT-FW1011, anFwStep: suction + KSB curve head at
    the pump flow) when it is known, as the main feedwater path; the sheet P1 214.5 only before the first pump step. At the Cold hold
    (one pump at the ARC minimum 151 m3/h, head about 2245 m) P1 is about 206 kg/cm2 instead of 214.5 (2 ~ 3 % less flow at drum 37).
-   The loss of the line between the pump and the valve is not modelled (NO-SOURCE; at start-up flows it is small). */
+   12-22 (YUI): the lines on both sides are those of the main valve, because FCV-FW1130-2 sits in parallel with FCV-FW1130-1 in the
+   same control station (isometric K1AU3-P3-1-004 R9 p5, AOI PC read 12-22: V-FW1018 > FCV-FW1130-2 > V-FW1019 beside V-FW1015 > FCV-FW1130-1 > V-FW1016):
+   pump to valve AN_MFW.kUp 1.5 and valve to drum kDn 2.2 kg/cm2 at 480 T/H (DERIVED there from the KSB and Copes-Vulcan sheets), with
+   the square of this valve's flow, solved as anMainFw: W^2 = a (P1 - pd - k W^2 / w0^2), W = sqrt(a D / (1 + k a / w0^2)). Was: no
+   line loss (3.7 x (120 / 480)^2 = 0.23 kg/cm2 less dP at 120 T/H). */
 function anSuFw(x, pd, p1) {
   const P1 = isFinite(p1) && p1 > 0 ? p1 : AN_SUFW.p1,
-    dp = Math.max(0, P1 - Math.max(0, +pd || 0));
-  return ((AN_SUFW.w76 * anSuFwCv(x)) / AN_SUFW.cv76) * Math.sqrt(dp / AN_SUFW.dp76);
+    D = Math.max(0, P1 - Math.max(0, +pd || 0)),
+    M = AN_MFW,
+    r = (AN_SUFW.w76 * anSuFwCv(x)) / AN_SUFW.cv76,
+    a = (r * r) / AN_SUFW.dp76;
+  return a > 0 && D > 0 ? Math.sqrt((a * D) / (1 + ((M.kUp + M.kDn) * a) / (M.w0 * M.w0))) : 0;
 }
 /* 3.2.4-beta.6 (live test of beta.4, 2026-11-17: after a feeder jam with no operator action the MS blow-off opened 130 T/H at 135
    kg/cm2, steam out 612 T/H, and the feedwater stopped at 550 T/H with both BFWPs running: drum level LOW-LOW, MFT). The feedwater was
