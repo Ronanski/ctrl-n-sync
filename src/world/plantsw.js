@@ -40,12 +40,15 @@
      H 5.9); row 12 PSL-PA1043-x1 "ATOMIZING AIR PRESS. NOT LOW" = the atomizing air above 3.0 kg/cm2 (alarm list PSL-PA1043-x1 L 3.0).
      The atomizing air is plant air (PD-022 2/5, BMS 5.2 "mechanical air control valve ... 4-7 bar"; M&S load curve 1612 13-4-71
      "compressed air 4.0 bar"): the unit 1 plant air header of the plant model (unit.js AN_AIR paPU) held at 4.0 bar (4.08 kg/cm2) by
-     the burner's regulator. Dead band 0.2 kg/cm2 (NO-SOURCE) */
+     the burner's regulator. Dead band 0.25 bar = 0.255 kg/cm2 (12-22, AOI PC read, project file phase14/pc-reads-2026-12-22/d-drive/
+     yui-d-reads.md 5.3): burner instrument list 1612 13-4-03 rev. a p7 PSL-PA1043-A1 ~ D1 FEMA DWR 625-363-S, 0.5 ~ 6.0 kg/cm2, set 3
+     decreasing (p5 PSH-DO1043, the same switch type); DWR625 sheet 1612 13-4-099 Vol. C 5 Reg. 05-1 item 0315 p2 "switching
+     differential 0.25 bar" (average, not adjustable). Was 0.2 */
   const doPb = i => () => (window.AN && AN.unit && Array.isArray(AN.unit.doPb) && isFinite(AN.unit.doPb[i]) ? AN.unit.doPb[i] : NaN),
     atom = () => (window.AN && AN.unit && isFinite(AN.unit.paPU) ? Math.min(AN.unit.paPU, 4.0 / 0.980665) : NaN);
   'ABCD'.split('').forEach((x, i) => {
-    L.push(['PSH-DO1043-' + x + '1', doPb(i), 5.9, 'hi', 1, 0.2]);
-    L.push(['PSL-PA1043-' + x + '1', atom, 3.0, 'lo', 1, 0.2]);
+    L.push(['PSH-DO1043-' + x + '1', doPb(i), 5.9, 'hi', 1, 0.25 / 0.980665]);
+    L.push(['PSL-PA1043-' + x + '1', atom, 3.0, 'lo', 1, 0.25 / 0.980665]);
   });
   /* live test #54: the ACWP motor temperatures of the plant model (unit.js AN_MT) on their DITL rows: DITL-76 / 77 rows 13 ~ 17
      "TT-CW1108-x3 / x4 ... BEARING TEMP > 100 C" (M.2620 ~ 2621 / M.2630 ~ 2631) and "TT-CW1108-xU / xV / xW ... WINDING TEMP > 165 C"
@@ -573,8 +576,14 @@
      A-A p8; the D1-0-038 "GL.+23400" is a rev-3 cloud with no datum, superseded), normal water level CL + 924 = GL.+33224 (D1-0-038
      p8), LT-CD1104 (ABC-031 AI0672) in mm from it (range -2335 ~ +1095, 0 = NWL); suction tap GL.+12500, transmitter GL.+10600
      (E2-0-102 p4, I0-303). Calibration (nana-pt-calibration-2026-11-28.md): EJA430E gauge 0 ~ 10 kg/cm2, no suppression, no wet leg.
-     The suction line loss is not modelled (its size and routing are NO-SOURCE; the KSB rated suction 6.00 kg/cm2 g, 997274702 p2, is
-     the pump design basis, below the static head). Water density: IF97 of the deaerator water (U.da.rho, fw.js) and of the impulse
+     The suction line loss (12-22 YUI, DERIVED; was not modelled): isometrics K1AU3-P3-1-101 R13 (2015-06-17), 12" S40 ASTM-A106-B,
+     bore 303.2 mm (ASME B36.10), area 0.0722 m2. Common FW-1-001 (p5 / p6): pipe 15,289 + 26,986 mm, 5 x 90 deg LR elbow, 1 x 45 deg,
+     the tank outlet; branch A FW-1-002 (p7 / p8) / branch B FW-1-003 (p9 / p10): pipe 3,509 + 6,791 / 11,233 + 6,791 mm less the
+     966 mm after the tap, 4 / 5 x 90 deg LR elbows up to the tap (the last turn is after it), 1 x 45 deg, the tee branch, gate
+     V-FW1001 / 1002. Crane TP-410 (as AN_SW): fT 0.013 (12"), 90 deg LR 14 fT, 45 deg 16 fT, tee branch 60 fT, gate 8 fT, tank outlet
+     0.5: K common 3.431, branch A 2.220, B 2.733; loss = K rho v^2 / 2 at the flow of the running pumps (U.fwQp per pump, the last
+     step). The strainer and its two 12 x 10 reducers are the strainer DP (fw.js stK), not here. About 0.06 + 0.04 kg/cm2 at 460 T/H.
+     (The KSB rated suction 6.00 kg/cm2 g, 997274702 p2, is the pump design basis, below the static head.) Water density: IF97 of the deaerator water (U.da.rho, fw.js) and of the impulse
      line at ambient (U.da.rhoL, a still line). */
   W.sucP = () => {
     const pd = val(['ABC-056', null, 'AI0417']),
@@ -586,7 +595,13 @@
     const rho = U.da && isFinite(U.da.rho) ? U.da.rho : 995.7,
       rl = U.da && isFinite(U.da.rhoL) ? U.da.rhoL : 995.7,
       zw = 33.224 + (isFinite(lv) ? lv : 0) / 1000,
-      r = Math.max(0, pd) + (rho * (zw - 12.5)) / 1e4 + (rl * (12.5 - 10.6)) / 1e4;
+      run = Array.isArray(U.fwRun) ? U.fwRun : [0, 0],
+      n = (run[0] ? 1 : 0) + (run[1] ? 1 : 0),
+      qp = n && isFinite(U.fwQp) ? Math.max(0, U.fwQp) / 3600 : 0,
+      kb = n ? ((run[0] ? 2.22 : 0) + (run[1] ? 2.733 : 0)) / n : 0,
+      dv = v => (rho * v * v) / 2 / 98066.5,
+      loss = n ? 3.431 * dv((n * qp) / 0.0722) + kb * dv(qp / 0.0722) : 0,
+      r = Math.max(0, pd) + (rho * (zw - 12.5)) / 1e4 + (rl * (12.5 - 10.6)) / 1e4 - loss;
     return Math.round(r * 100) / 100;
   };
   W.condP = () => {

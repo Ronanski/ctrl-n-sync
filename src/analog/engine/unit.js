@@ -2590,16 +2590,20 @@ function anAuxStep(U, dt) {
        spray, upstream of PV-GS1031 (PD-014 zone G-H: desuperheater, TT-AS1015, drain pot DP-AS01, MV-GSn030, PV-GS1031, header): the
        steam of the aux header that the feed valve and the 5 mm warm-up orifice pass. TEGS1002 (the gland steam seal header) is the energy balance of the header
        metal: in, the feed of PV-GS1031 at TT-AS1017, the warm-up orifice at TT-AS1015 and the HP packing leak wHp (throttled,
-       constant enthalpy, HB case 1 mix of main steam and cold reheat), out the same flow; metal and loss of the header as the gland pipe (Mc17 / UA17, NO-SOURCE). TEGS1003 (LP inlet) is
+       constant enthalpy, HB case 1 mix of main steam and cold reheat), out the same flow; metal and loss of the header as the gland pipe (Mc17 / UA17, DERIVED above from TDA-15-046 R2 Att-2). TEGS1003 (LP inlet) is
        the header steam: the loss of the line to the LP glands is not in the docs (NO-SOURCE), none. */
     const wH = F.wHp || 0,
       wW = F.wWu || 0,
       wF = wG + wW,
       /* TT-AS1015: the steam after the desuperheater at the aux header pressure, while PV-GS1031 or the warm-up orifice passes it
-         (the spray only with the feed valve open: TICAS1017); no steam: the line cools to the room (300 s, NO-SOURCE) */
+         (the spray only with the feed valve open: TICAS1017); no steam: the line cools to the room with the time of its pipe,
+         DERIVED 12-22 (YUI; was 300 s): TE-AS1015 sits on AS-1-008 6" S40 after the desuperheater (PD-014 Rev 2; isometric
+         K1AU3-P3-1-101 R23 p21 / 22: 6,732 + 3,886 mm straight, AOI PC read 12-22, project file phase14/pc-reads-2026-12-22/
+         d-drive/yui-d-reads.md 4.4): metal 10.618 m x 28.26 kg/m (ASME B36.10) x 0.49 = 147.0 kJ/K, loss 0.654 W/m K (6", the
+         TDA-15-046 R2 Att-2 basis above) x 10.618 m = 6.94 W/K -> 21,170 s */
       h15 = wF > 0 ? (wF * hG + sG * hw) / (wF + sG) : NaN,
       T15 = wF > 0 ? tOf(Pa, h15, tsA) : Ta0;
-    U.asT15 = wF > 0 || !isFinite(U.asT15) ? T15 : U.asT15 + ((T15 - U.asT15) * Math.min(dt, 300)) / 300;
+    U.asT15 = wF > 0 || !isFinite(U.asT15) ? T15 : U.asT15 + ((T15 - U.asT15) * Math.min(dt, 21170)) / 21170;
     const hLk = K.hpMs * h1 + (1 - K.hpMs) * hR /* HB case 1: 403 kg/h at the main steam, 1,417 at the cold reheat enthalpy */,
       wGs = wG + sG + wW + wH,
       TgsIn = wGs > 0 ? tOf(Pg, ((wG + sG) * steamH(Pg, Math.max(tsG, T17)) + wW * h15 + wH * hLk) / wGs, tsG) : NaN;

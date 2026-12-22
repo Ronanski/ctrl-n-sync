@@ -4,6 +4,8 @@
    pumps from tank A to the common header and its users; the fire fighting pumps on tank B; on the right the waste water sump with
    its two pumps and the transformer area pit.
    THE CONNECTIONS:
+   - KANA 2026-12-22: PD-025 Rev 2 (2016-05-20, PC read) names the tanks T-0714 industrial water and T-0724 fire water (as the
+     I/O list), so the page names them so; "tank A" / "tank B" below = T-0714 / T-0724.
    - K1AU3-PD-025 Rev D (industrial water system): tanks T-0714A / B, level LT-IW0714-A / -B and LS-IW0714-A / -B on the drawing;
      the I/O list names them LT-IW0714 "industrial water tank level" (tank A), LT-IW0724 "fire water tank level" (tank B, the tank
      of the fire fighting system, K1AU3-M0-159) and LS-IW0714 "industrial water tank level switch low"; connecting motor valve
@@ -82,7 +84,7 @@
         at(E('tank', 'Potable water tank', 'T-0114', [], { id: 'pw', liquid: 'none', w: 50, h: 60 }), 1250, 190, { id: 'pw', lab: 't' }),
         /* tanks */
         at(
-          E('tank', 'Industrial and fire water tank A', 'T-0714A', [V('Level', 'LT-IW0714', 'm', 2)], {
+          E('tank', 'Industrial water tank', 'T-0714', [V('Level', 'LT-IW0714', 'm', 2)], {
             id: 'ta',
             wrap: 16
           }),
@@ -92,7 +94,7 @@
         ),
         at(B('Level low', di('LS-IW0714', 'LOW', 'NORMAL'), { w: 120 }), TX, TAY + 128, { id: 'tal' }),
         at(
-          E('tank', 'Industrial and fire water tank B', 'T-0714B', [V('Level', 'LT-IW0724', 'm', 2)], {
+          E('tank', 'Fire water tank', 'T-0724', [V('Level', 'LT-IW0724', 'm', 2)], {
             id: 'tb',
             wrap: 16
           }),
@@ -189,7 +191,7 @@
           /* minimum flow line IW-0-014 / 013 with its orifice RO-IW0715A / B (tag not printed), check V-IW0013 / 15 and
              V-IW0014 / 16, back to T-0714A over IW-0-015 (PD-025 A/B-5/6, YUA P&ID read 2026-11-27); drawn as a short branch */
           { med: 'water', w: 3, pts: [[800, PY[i] - 60], 'ri' + i + '.r'], flow: 'm:P-0715' + n, arrow: false },
-          { med: 'water', w: 3, pts: ['ri' + i + '.l', [800, PY[i] - 104]], to: 'to tank A', flow: 'm:P-0715' + n }
+          { med: 'water', w: 3, pts: ['ri' + i + '.l', [800, PY[i] - 104]], to: 'to T-0714', flow: 'm:P-0715' + n }
         ]),
         {
           med: 'water',

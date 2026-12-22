@@ -31,7 +31,7 @@
       D1390: { n: 'MV-TS1390', t: 'Extraction steam No. 4 drain valve', mov: 'DITL-107', tg: 'MV-TS1390' },
       D1395: { n: 'MV-TS1395', t: 'Extraction steam No. 5 drain valve', mov: 'DITL-108', tg: 'MV-TS1395' },
       D1389: { n: 'MV-TS1389', t: 'Extraction steam No. 5 drain valve', mov: 'DITL-109', tg: 'MV-TS1389' },
-      D1400: { n: 'MV-TS1400', t: 'Extraction steam No. 3 drain valve (not on PD-013)', mov: 'DITL-110', tg: 'MV-TS1400' },
+      D1400: { n: 'MV-TS1400', t: 'Extraction steam No. 3 drain valve (pegging line, PD-013 Rev 2)', mov: 'DITL-110', tg: 'MV-TS1400' },
       XF: { n: 'XV-FS1005', t: 'Flash pipe drain valve', mov: 'DITL-57', tg: 'XV-FS1005' }
     },
     unit: {

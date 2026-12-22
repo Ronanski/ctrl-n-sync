@@ -47,8 +47,8 @@
     }
   });
   const dr = user('dr', X('MV-AS1392', 'Header drain valve', { wrap: 12 }), 610),
-    pg = user('pg', C('PICCD1104', 'Deaerator pegging steam valve', { tag: 'PCV-AS1030', wrap: 13 }), 740),
-    se = user('se', X('MV-AS1395', 'Start-up ejector steam valve', { wrap: 12 }), 920),
+    pg = user('pg', C('PICCD1104', 'Deaerator pegging steam valve', { tag: 'PCV-AS1030', wrap: 13 }), 800),
+    se = user('se', X('MV-AS1395', 'Start-up ejector steam valve', { wrap: 12 }), 960),
     ae = user('ae', X('MV-AS1396', 'Air ejector steam valve', { wrap: 12 }), 1180) /* UI check 2026-11-24 C1: clear of the start-up ejector line end */;
 
   page({
@@ -56,7 +56,7 @@
     group: 'Water and steam',
     title: 'Auxiliary steam and vacuum',
     about:
-      'Auxiliary steam header with its two sources and its users, gland steam, condenser air removal. Connections: flow diagram K1AU3-PD-014 Rev D.',
+      'Auxiliary steam header with its two sources and its users, gland steam, condenser air removal. Connections: flow diagram K1AU3-PD-014 Rev D, checked against Rev 2 (2016).',
     plan: {
       look: 'real',
       w: 1760,
@@ -95,10 +95,11 @@
         pg.item,
         se.item,
         ae.item,
-        at(L('feedwater', 'To the deaerator'), 740, 680, { id: 'dal' }),
+        at(L('feedwater', 'To the deaerator'), 800, 680, { id: 'dal' }),
         /* Phase 9 (2026-11-27): safety valve ZV-AS1001 on header AS-1-002, blowing to the silencer Z-1007 (PD-014 Rev D, page head above;
-           R0 equipment list "SAFETY VALVE - AUXILIARY STEAM TO D/A") */
-        at(E('valve', 'Safety valve', 'ZV-AS1001', [], { kind: 'safety' }), 1140, HY - 4, { id: 'asv', lab: 't' }),
+           R0 equipment list "SAFETY VALVE - AUXILIARY STEAM TO D/A"). KANA 2026-12-22: PD-014 Rev 2 (2016-05-20, PC read) puts it
+           BEFORE the pegging steam valve PCV-AS1030 on the header (was after the users on Rev D) */
+        at(E('valve', 'Safety valve', 'ZV-AS1001', [], { kind: 'safety' }), 760, HY - 4, { id: 'asv', lab: 't' }),
         at(E('ejector', 'Start-up ejector', 'Z-1120', [], { flow: 'x:MV-AS1395' }), 1010, 700, {
           id: 'ej1',
           sc: 1.6,
@@ -185,7 +186,7 @@
         pg.up,
         { med: 'steam', w: W_SM, pts: ['pg.r', 'dal.t'], flow: 'l:PICCD1104' },
         se.up,
-        { med: 'steam', w: W_SM, pts: ['se.r', [920, 700], 'ej1.l'], flow: 'x:MV-AS1395' },
+        { med: 'steam', w: W_SM, pts: ['se.r', [960, 700], 'ej1.l'], flow: 'x:MV-AS1395' },
         { med: 'air', w: W_SM, pts: ['ej1.r', [1110, 700]], to: 'outdoor', flow: 'x:MV-AS1395' },
         ae.up,
         { med: 'steam', w: W_SM, pts: ['ae.r', [1180, 840], 'ej2.l'], flow: 'x:MV-AS1396' },
@@ -212,8 +213,8 @@
       ],
       taps: [
         { x: 630, y: MSY, side: 't', label: 'After spray', key: 'TT-AS1001', unit: '°C', dp: 0, tag: 'TT-AS1001' },
-        { x: 790, y: HY, side: 't', label: 'Header pressure', key: 'PT-AS1004', unit: K, tag: 'PT-AS1004' },
-        { x: 935, y: HY, side: 't', label: 'Temperature', key: 'TT-AS1003', unit: '°C', dp: 0, tag: 'TT-AS1003' },
+        { x: 870, y: HY, side: 't', label: 'Header pressure', key: 'PT-AS1004', unit: K, tag: 'PT-AS1004' },
+        { x: 1100, y: HY, side: 't', label: 'Temperature', key: 'TT-AS1003', unit: '°C', dp: 0, tag: 'TT-AS1003' },
         { x: 1180, y: GSY, side: 't', label: 'After spray', key: 'TT-AS1015', unit: '°C', dp: 0, tag: 'TT-AS1015' },
         {
           x: 1500,
