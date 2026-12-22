@@ -986,6 +986,16 @@ function anFwTagStep(U) {
       const c = ctl(n, t);
       return c ? Math.max(0, Math.min(100, +c.S.rt.v[c.n] || 0)) : NaN;
     },
+    /* the drawn actuator boxes (ACT, plant.js) of a damper: the mean position of those whose tag starts with pre (the damper moves at its
+       stroke, compile-step.js AN_ACT_STROKE), NaN when the sheet has none */
+    actOf = (n, pre) => {
+      if (C['act' + pre] === undefined) {
+        const x = sh(n);
+        C['act' + pre] = x && x.S ? x.S.blk.filter(b => b.k === 'ACT' && (b.tag || '').startsWith(pre) && b.o && b.o[0] >= 0).map(b => ({ S: x.S, n: b.o[0] })) : [];
+      }
+      const L = C['act' + pre];
+      return L.length ? L.reduce((a, c) => a + Math.max(0, Math.min(100, +c.S.rt.v[c.n] || 0)), 0) / L.length : NaN;
+    },
     fxs = (n, t, ln) => {
       const k = n + ln;
       if (C[k] === undefined) {
@@ -1060,8 +1070,13 @@ function anFwTagStep(U) {
   U.mEco = typeof AN_CYC !== 'undefined' && isFinite(AN_CYC.fdr) ? Math.max(0, AN_CYC.fdr) : ffw;
   U.tSr = isFinite(Pda) && Pda > 0.05 ? steamTsat(Pda) : isFinite(U.Tamb) ? U.Tamb : 30;
   U.tSp = isFinite(U.hpT2) && U.hpT2 > U.tSr ? U.hpT2 : U.tSr;
-  const dA = mvOf('ABC-020', 'HICHR1002A'),
-    dB = mvOf('ABC-020', 'HICHR1002B');
+  /* 12-22 (YUI): the dampers themselves, not the station command: the four RH dampers TCV-FG1116-A ~ D (HICHR1002A) and the four SH
+     dampers TCV-FG1117-A ~ D (HICHR1002B) of ABC-020 move open to close in 20 s (K1AU3-D1-0-015 R1 p8 / p11); the station MV when the
+     sheet has no actuator box */
+  const aA = actOf('ABC-020', 'TCV-FG1116'),
+    aB = actOf('ABC-020', 'TCV-FG1117'),
+    dA = isFinite(aA) ? aA : mvOf('ABC-020', 'HICHR1002A'),
+    dB = isFinite(aB) ? aB : mvOf('ABC-020', 'HICHR1002B');
   U.dmpR = isFinite(dA) ? dA / 100 : NaN;
   U.dmpS = isFinite(dB) ? dB / 100 : NaN;
   Object.assign(U.tt, {

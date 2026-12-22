@@ -994,6 +994,8 @@ function anUnitStart() {
       if (ai ? nm === ai : (AN.descOf ? AN.descOf(x, nm) || '' : '').startsWith('ZT-FA' + t.slice(5) + ' '))
         L.push([S2, b]);
     }
+    /* 12-22 (YUI): a damper drawn with its actuator box (ACT, travel compile-step.js AN_ACT_STROKE: SA port dampers 49 s, RH / SH
+       biasing dampers 20 s) reads the box position, without the lag tauZT on top (one actuator path) */
     if (L.length) U.zt.push({ src, L, y: NaN, t });
   }
   /* P1 #5 SPRAY BLOCK VALVES (DITL shut-off valves; positions of the DITL valve model while the one world runs): no spray water with
@@ -5154,6 +5156,21 @@ function anUnitStepX(dt, mso) {
   }
   /* valve position = valve command */
   for (const z of U.zt || []) {
+    /* 12-22 (YUI): a damper drawn with its actuator box (ACT, travel compile-step.js AN_ACT_STROKE: SA port dampers 49 s, RH / SH
+       biasing dampers 20 s) reads the box position, without the lag tauZT on top (one actuator path). Found here, not when U.zt is
+       made, because a save brings back U.zt without it */
+    if (z.act === undefined) {
+      const t = z.t,
+        S2 = z.src.S,
+        pre = /^HICFA10\d\d$/.test(t) ? 'MCV-FA' + t.slice(5) : t === 'HICHR1002A' ? 'TCV-FG1116' : t === 'HICHR1002B' ? 'TCV-FG1117' : null,
+        n = pre && S2 && S2.blk ? S2.blk.filter(b => b.k === 'ACT' && (b.tag || '').startsWith(pre) && b.o && b.o[0] >= 0).map(b => b.o[0]) : [];
+      z.act = n.length ? { S: S2, n } : null;
+    }
+    if (z.act) {
+      z.y = Math.max(0, Math.min(100, anAv(z.t, z.act.n.reduce((a, n) => a + Math.max(0, Math.min(100, +z.act.S.rt.v[n] || 0)), 0) / z.act.n.length)));
+      anUnitWrite(z.L, z.y);
+      continue;
+    }
     const c = Math.max(0, Math.min(100, anAv(z.t, +z.src.S.rt.v[z.src.n] || 0)));
     z.y = !isFinite(z.y) ? c : z.y + ((c - z.y) * Math.min(dt, U.tauZT)) / U.tauZT;
     anUnitWrite(z.L, z.y);

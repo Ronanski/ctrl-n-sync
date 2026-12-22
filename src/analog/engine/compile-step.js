@@ -561,6 +561,18 @@ function anSelAi(S, n, d) {
   }
   return null;
 }
+/* the full travel of a drawn actuator box (ACT), s. Documented: the 12" SA port dampers MCV-FA1005 ~ 1026 (ABC-015 / 016),
+   "OPERATING TIME 49 sec" (K1AU3-E2-0-142 RA p15, tags p20; required 60 s); the flue gas biasing dampers TCV-FG1116-A ~ D (RH) and
+   TCV-FG1117-A ~ D (SH) of ABC-020, open to close 20 s (K1AU3-D1-0-015 R1 p8 / p11). Every other actuator box keeps 30 s (TRAINER SETTING:
+   no data sheet of its actuator in the documents read) */
+const AN_ACT_STROKE = [
+  [/^MCV-FA10(0[5-9]|1\d|2[0-6])$/, 49],
+  [/^TCV-FG111[67]-[A-D]$/, 20]
+];
+function anActStroke(tag) {
+  const e = AN_ACT_STROKE.find(([r]) => r.test(tag || ''));
+  return e ? e[1] : 30;
+}
 function anCompile(S) {
   const nets = S.nets,
     blk = S.blk,
@@ -1509,9 +1521,9 @@ function anCompile(S) {
       }
       case 'ACT': {
         b.i = ins.map(p => p.n);
-        P.stroke = 30;
         b.tag = near(b.cx, b.y0, 30, q => /^[A-Z]{2,4}-[A-Z]{1,3}\d+/.test(q.t.trim()))[0];
         b.tag = b.tag ? b.tag.t.trim() : '';
+        P.stroke = anActStroke(b.tag);
         break;
       }
       case 'RAMPB': {
