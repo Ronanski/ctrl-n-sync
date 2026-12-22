@@ -731,7 +731,7 @@ function anTbPorts(U, rpm, hpb) {
     st = k => ({ P: S.P[k], h: S.H[k], T: T(S.P[k], S.H[k]) });
   anPortSet(U, 'ms.draw', { m: (+U.ms || 0) + (+hpb || 0), x: { tb: +U.ms || 0, hpb: +hpb || 0 } });
   anPortSet(U, 'crh.rh_in', Object.assign({ m: S.f.rh / 1000 }, st('crh')));
-  anPortSet(U, 'hrh', { m: S.f.ip1 / 1000, P: S.P.hrh });
+  anPortSet(U, 'hrh', { m: S.f.ip1 / 1000, P: S.P.hrh, T: T(S.P.hrh, S.H.hrh) }) /* T: the IP inlet steam (unit.js anHrT, after the hot reheat line) */;
   anPortSet(U, 'ext.hp2', st('crh'));
   anPortSet(U, 'ext.hp1', st('x5'));
   anPortSet(U, 'ext.da', st('da'));
