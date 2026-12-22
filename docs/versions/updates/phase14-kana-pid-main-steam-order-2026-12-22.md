@@ -41,3 +41,5 @@ line before the three RH safety valves ZV-HR1001 ~ 1003. Fixed (finding a): Rehe
 x 705, PT-HR1003 tap x 850). Picture checked at 150 MW; tests/regress/ms_page_values.js ALL PASS.
 PD-011 Rev 2, PD-017 Rev 2, PD-019 Rev 1: spray tags and order unchanged; drum drains V-BD1001 ~ 1003 normally closed (valves
 not drawn on the page, no change); PT-MS1901-1 / -2 after MV-MS1391 (not on the page, no change).
+PD-012 Rev 2 also adds TE / TT / TI-HR1010 on the LP bypass valve outlet (I/O AI0870, alarm list HIGH 220 °C, DITL-83 rows 15 / 20
+warming valve): now shown on the Reheat page as "Valve outlet" (plant model value of that point). Picture checked; ms_page_values ALL PASS.

@@ -572,6 +572,8 @@
           tag: 'TT-HR1012-1 / -2'
         },
         { x: 1420, y: 50, side: 't', label: 'Spray water', key: 'FTCD1115', unit: 't/h', tag: 'FT-CD1115' },
+        /* PD-012 Rev 2 (2016-05-20, PC read 2026-12-22): TE / TT / TI-HR1010 added on the LP bypass valve outlet (I/O AI0870) */
+        { x: 1645, y: HY, side: 't', label: 'Valve outlet', key: 'an:hrT10', unit: '°C', dp: 0, tag: 'TT-HR1010' },
         {
           x: tx(-236),
           y: ty(170),
