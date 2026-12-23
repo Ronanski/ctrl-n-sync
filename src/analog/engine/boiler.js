@@ -215,7 +215,7 @@ function anBoilerCold(U) {
   U.doSp = null;
   U.doZ = {};
   for (const k in AN_DO.fv0) if (AN_SRC.valve) delete AN_SRC.valve[k];
-  anLmStart(U); /* limestone: at rest, the vessels keep the start content (NO-SOURCE) */
+  anLmStart(U); /* limestone: at rest, the vessels keep the start content (first principles: no flow in or out, no change) */
   anSdStart(U);
   anBaStart(U);
 }

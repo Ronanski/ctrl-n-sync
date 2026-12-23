@@ -380,7 +380,7 @@ const AN_UNIT = {
   /* 3.2.0-beta.15 (phase B, utilities): CONDENSER VACUUM. The turbine exhausts to the condenser, cooled by the seawater pumps (SWP-A ~ C
      M.3353 ~ M.3355) with the condensate pumps (CP-A / B M.3350 / M.3351) taking the water out (the TCS roll permissive asks the
      vacuum, below). The vacuum (share 0 ~ 1) rises in vacUp s once a SWP and a CEP run (vacUp below, ED 066 p15) and is
-     lost when they stop. vacDn is history (KANA 2026-12-23): nothing reads it since 3.2.3 / Mina beta.136; the condenser pressure is
+     lost when they stop. The loss rate (was vacDn 60 s) is deleted (KANA 2026-12-23): nothing read it since 3.2.3 / Mina beta.136; the condenser pressure is
      the air mass balance of anAuxStep / anCondStep (air in-leakage, ejectors), see the vacuum step below. The turbine cannot be rolled below 90 %; a
      turning or loaded turbine is tripped by the TCS below 60 % (LOW VACUUM TRIP -> ABC-050 I.0400 TURBINE TRIP) */
   /* Phase 11 gate (AOI 2026-12-05, one path per value): the containers and the defaults the step functions created when a state had
@@ -390,8 +390,7 @@ const AN_UNIT = {
   avH: {} /* the positions held by the airlocks (AN_AV) */,
   tb: { st: 'load', rpm: 3600, icv: 1, xfer: true, tgt: NaN, aim: NaN } /* the turbine state (see the 2.2.0-beta.17 note above) */,
   vac: 1 /* condenser vacuum share (below) */,
-  vacUp: 1846 /* ED 066 p15: starting ejector 0.345 kg/cm2 A at 20 min, 65 % of full vacuum */,
-  vacDn: 60
+  vacUp: 1846 /* ED 066 p15: starting ejector 0.345 kg/cm2 A at 20 min, 65 % of full vacuum */
 };
 /* Phase 11 rank 8 (2026-11-27, AOI finding): the constants of AN_UNIT. "At 150 MW" (src/data/st150.txt) and every save point restore the
    whole AN_UNIT, so a constant changed in code never reached the plant: the old saved number won. A load puts these back from the
@@ -418,7 +417,7 @@ const AN_RHPIPE = {
   UA: (111.651 * 570 + 25.405 * 475 + 27.392 * 436) / (538 - 35) / 1000 /* kW/K */
 };
 
-const AN_UNIT_K = ['tcs', 'cvBias', 'fdRate', 'vRate', 'tauT', 'tauO2', 'mcr', 'Hgen', 'Tamb', 'ao', 'Tburn0', 'Tburn1', 'kcool', 'kamb', 'tauB', 'Tb0', 'vacUp', 'vacDn'];
+const AN_UNIT_K = ['tcs', 'cvBias', 'fdRate', 'vRate', 'tauT', 'tauO2', 'mcr', 'Hgen', 'Tamb', 'ao', 'Tburn0', 'Tburn1', 'kcool', 'kamb', 'tauB', 'Tb0', 'vacUp'];
 /* the AI blocks of one address on every sheet (station | address, like "Start at 150 MW") */
 function anUnitAIs(key) {
   const out = [];
@@ -1373,9 +1372,10 @@ const AN_SW_V0 = {
   'V-SW1006': 100,
   'V-SW1007': 100,
   'V-SW1008': 100,
-  /* the condenser outlet valves at the opening of the design point (cooling.js swCal c.oDes, DERIVED) */
-  'V-SW1009': Math.round(swCal().oDes * 10) / 10,
-  'V-SW1010': Math.round(swCal().oDes * 10) / 10,
+  /* the condenser outlet valves at the normal line-up (cooling.js swLineup: the outlet taps above their LOW alarm; was the design-flow
+     opening c.oDes, history) */
+  'V-SW1009': swLineup(),
+  'V-SW1010': swLineup(),
   'V-SW1016': 100,
   'V-SW1018': 100,
   'V-SW1020': 100
@@ -1464,8 +1464,9 @@ const AN_CD = {
        screen 40 mesh SUS304 (the plant condensate strainer spec D1-0-052, same service; 0.25 mm wire: open ratio f = (0.385 /
               0.635)^2 = 0.367); Idelchik (Handbook of Hydraulic Resistance, diagram 8-6, woven wire screen) on the screen face
               velocity: K_s = 1.3 (1 - f) + (1 / f - 1)^2 = 3.79;
-       area   screen open area / pipe area 3 (NO-SOURCE: the usual minimum of a basket / Y strainer), so on the pipe velocity
-              K = K_s / 3^2 = 0.42; the housing turn is not counted.
+       area   screen open area / pipe area 3 (MAKER CATALOGUE of another maker, not the plant strainer: IFC Islip Flow Controls
+              "Y-Strainers" catalogue p.25, ratio free area to pipe area 4" Y150F 2.72:1 and 12" Y300F 3.33:1, "3:1 approx.";
+              was NO-SOURCE), so on the pipe velocity K = K_s / 3^2 = 0.42; the housing turn is not counted.
      DP = K rho v^2 / 2: 0.003 kg/cm2 at 400 m3/h, clean. */
   str: { D: 0.3334, f: 0.367, ar: 3, rho: 992.6 /* water at 40 C, KSB sp. gr. 0.9926 */ }
 };
@@ -1732,7 +1733,13 @@ function anCondStep(U, dt) {
      GSC / EJ   the gland steam condenser and the ejector condenser between the hotwell and the No.1 LPH: their duty is that of the
                 design point, 362.594 t/h x (h(40) - h(38.65)) = 568 kW (condenser O&M L15-1 p16 38.65 C, No.1 LPH O&M 40 C), on the
                 whole CEP flow (U.cdQt) while the condenser holds its vacuum (cdP < 0.5 ata: the gland seal and the ejectors are in).
-     lag 120 s on the tube outlet (NO-SOURCE, as AN_HP: the tube metal and water box). NO-SOURCE: no pipe heat loss to the deaerator. DESIGN-SRC: FHI heater O&M L15-5 ~ 7,
+     lag        the tube outlet, DERIVED per heater: C / (m_tube cp), C = water side + tubes (LP1 / 2 / 3 water 1.88 / 2.75 / 1.56 m3,
+                tubes 394 x 2 pass U OD 16 x 0.889 mm SA688-304 of 481 / 371 / 370 m2 outside: length = area / (pi OD), steel 8000 kg/m3,
+                cp 0.477 kJ/kg K (Incropera Table A.1 AISI 304, 300 K); O&M V15-5 / 6 / 7 p.13, D1-0-037 R0, PC read 2026-12-23); the
+                water box metal is not in that data (left out: a lower bound). About 22 / 29 / 18 s at 362.6 t/h; no tube flow = the
+                outlet holds (was one 120 s, history). The gland steam / ejector condenser rise has no lag (its holdup is not in the
+                docs; the rise is 1.35 C at the design flow).
+     NO-SOURCE: no pipe heat loss to the deaerator. DESIGN-SRC: FHI heater O&M L15-5 ~ 7,
      HB PPE-14-0725 R1 case 1, IAPWS-IF97 */
 const AN_LP = {
   F0: 458.684,
@@ -1744,7 +1751,12 @@ const AN_LP = {
     ['H3', 1.818, 90.7, 114.9, 5.62, 'DITL-97', 'ext.lp3', 'lp3', 1.914, 15246, 'ex4']
   ],
   Fd: 362.594 /* t/h, condensate of the O&M design point */,
-  tau: 120
+  /* the heat capacity of each heater's water side + tubes, kJ/K (the lag above): rho at the mean design water temperature, cp 4.18 */
+  cap: {
+    H1: 1.88 * 985.7 * 4.18 + (481 / (Math.PI * 0.016)) * Math.PI * (0.016 - 0.000889) * 0.000889 * 8000 * 0.477,
+    H2: 2.75 * 971.3 * 4.18 + (371 / (Math.PI * 0.016)) * Math.PI * (0.016 - 0.000889) * 0.000889 * 8000 * 0.477,
+    H3: 1.56 * 956.6 * 4.18 + (370 / (Math.PI * 0.016)) * Math.PI * (0.016 - 0.00089) * 0.00089 * 8000 * 0.477
+  }
 };
 /* Phase 11 (MEI): the LP heater SHELL WATER (anLphStep, the one shell state). Each shell holds saturated water at its normal level;
    when the extraction stage falls under the shell (load rejection, trip) the water flashes and its steam goes BACK to the turbine
@@ -1775,7 +1787,10 @@ function anLphStep(U, dt) {
     },
     thr = p => Math.max(0, Math.min(1, p / 20)),
     L = U.lpT || (U.lpT = {}),
-    lag = (k, x) => (L[k] = isFinite(L[k]) && dt > 0 ? L[k] + ((x - L[k]) * Math.min(dt, K.tau)) / K.tau : x),
+    lagH = (k, x, mk) => {
+      const tau = mk > 0 ? K.cap[k] / (mk * 4.18) : Infinity;
+      return (L[k] = isFinite(L[k]) && dt > 0 ? (tau < Infinity ? L[k] + ((x - L[k]) * Math.min(dt, tau)) / tau : L[k]) : x);
+    },
     hw = isFinite(U.cdT) ? U.cdT : isFinite(U.Tamb) ? U.Tamb : 30,
     r1 = x => Math.round(10 * x) / 10,
     hd = U.hd || [];
@@ -1804,7 +1819,7 @@ function anLphStep(U, dt) {
   const qGs = (K.Fd / 3.6) * (anCdHw(40) - anCdHw(38.65)),
     mCep = Math.max(0, +U.cdQt || 0) * 0.9926;
   U.lpRise = mCep > 1 && U.cdP < 0.5 ? qGs / ((mCep / 3.6) * ((anCdHw(hw + 1) - anCdHw(hw - 1)) / 2)) : 0;
-  let tin = lag('in', hw + U.lpRise);
+  let tin = hw + U.lpRise;
   const t = { in1: tin },
     fl = typeof anCycFlows === 'function' ? anCycFlows(0) : null,
     m = fl ? Math.max(0, +fl.fda || 0) : 0,
@@ -1926,7 +1941,8 @@ function anLphStep(U, dt) {
     }
     SH[k] = Ts;
     const w = flow(Ts),
-      tout = lag(k, tin + sh * (tt(Ts) - tin)),
+      mtb = (m * sh) / 3.6 /* kg/s through the tubes */,
+      tout = lagH(k, tin + sh * (tt(Ts) - tin), mtb),
       dr = Td(Ts);
     W.x[q] = w; /* the signed extraction draw (port ext.w_lp) */
     W[q] = Math.max(0, w) + msk; /* the steam that condenses in the shell: what the drain system takes in (fw.js) */
@@ -2702,7 +2718,8 @@ function anLubeCoolStep(U, dt) {
      running      bearing to 55 C (NO-SOURCE) with a 30 min time constant, winding to 85 C (NO-SOURCE) with 15 min; vibration 1.8 mm/s (pumps)
                   / 2.2 mm/s (IDF) (NO-SOURCE; the alarm list gives limits only) at once;
      stopped      back to the ambient 30 C with twice the time constant, vibration 0.1 mm/s;
-     each element +0 ~ 2.5 C / +0 ~ 0.3 mm/s of its own (NO-SOURCE) so that two elements are not one number.
+     elements of one bearing / winding / pick-up read one value (first principles: the same metal and the same shaft; the old
+     spread of +0 ~ 2.5 C / +0 ~ 0.3 mm/s per element had no source and was taken out, history).
    Limits (alarm list "Alarm List _20160912" TE / VT): SWP bearing H 95 / HH 100, winding H 145 / HH 155, vibration H 7.6 / HH 11.9;
    ACWP bearing H 95 / HH 100, winding H 155 / HH 165 (DITL-76 / 77 rows 13 ~ 17 "> 100" / "> 165 C", plantsw.js); IDF bearing H 90 /
    HH 95 (< 80 / 82 start permissive), winding H 140 / HH 145 (< 130), vibration H 8 / HH 11 mm/s (< 8). U.mt = { tag: value } */
@@ -2737,6 +2754,7 @@ const AN_MT = {
   Tw: 85,
   tauB: 1800,
   tauW: 900,
+  tauWm: { IDF: 390 / Math.log(4 / 3), PAF: 310 / Math.log(4 / 3), SAF: 300 / Math.log(4 / 3) } /* s, the fan motors (above) */,
   vib0: 0.1,
   /* 3.2.3 (SOHEE): the motors of the PAF / SAF / IDF from their TECO data (o&m-package-phase-1 L16 FANS "LMYP-1 Fan Instruction
      Manual" 6.5 motor data sheets; fan spec sheets 2 of 5 give the kW of each fan): SAF 1850 kW 4 P 192 A (AECK-S2, spec table p 319 of the manual, sleeve
@@ -2746,7 +2764,12 @@ const AN_MT = {
      end bearing, U / V / W = motor winding.
        winding        T = ambient + 90 x (I / (I rated x 1.15))^2: the rise limit at the S.F. current, with the square of the current
                       (the copper loss), as the PA compressor motor (AN_AIR.Tw); I = the fan motor current of boiler.js (U.fnPafI / fnSafI /
-                      fnIdfI); time constant tauW (NO-SOURCE).
+                      fnIdfI); time constant tauWm, DERIVED from the TECO time-current curve of each motor (V16 Fan manual
+                      p.291 / 302 / 305 / 316 / 319 / 329, PC read 2026-12-23: the 200 % overload point IDF ~390 s, PAF ~310 s, SAF
+                      ~300 s) through the first-order thermal form of the overload standard (IEC 60255-8 cold curve, STANDARD / TEXTBOOK:
+                      t = tau ln(k^2 / (k^2 - 1)), k = 2): tau = t / 0.2877 = IDF 1,356 s, PAF 1,078 s, SAF 1,043 s (was 900 s; the
+                      300 % points give 580 ~ 850 s: one first-order law does not fit both, the 200 % point is the one nearer to
+                      running).
        motor bearing  TECO motor manual 4.2.8 (sleeve, self-lube): a rise of 11 ~ 14 C in the first 10 min and about 22 C at 30 min,
                       stable below 1 C per half hour: first order through 12.5 C at 10 min and 22 C at 30 min = rise 25.3 C, time constant
                       14.7 min (CALC).
@@ -2769,8 +2792,9 @@ const AN_MT = {
                  + the extra warming of the water when its flow is below the design: loss x (1 / Cw(flow) - 1 / Cw(design)), where
                  loss = 3550 x (1 / 0.962 - 1) = 140.3 kW x (I / 355)^2 (CALC) and Cw(design) = 450 L/min (the middle of 430 ~ 470) x
                  0.991 kg/L x 4.18 / 60 = 31.07 kW/K (CALC: 4.5 C through the cooler at full load); the water flow of the motor =
-                 450 L/min x ACW flow / 1500 m3/h (the same share rule as the turbine oil cooler, NO-SOURCE: the branch flow is not
-                 measured), at least 2 % (a closed loop still moves a little by convection, NO-SOURCE) and at most 250 C;
+                 450 L/min x ACW flow / 1500 m3/h (the same share rule as the turbine oil cooler; DERIVED, first principles: users in
+                 parallel on one header with fixed losses, q_i = sqrt(dP / k_i), all take the same share of the total at any flow; the
+                 users and their design flows: MB-021 p.13, PC read 2026-12-23), at least 2 % (a closed loop still moves a little by convection, NO-SOURCE) and at most 250 C;
                  I = the BFWP current of the model (U.fwI0 / fwI1); time constant tauW (NO-SOURCE).
      Chain: ACWP trip (no standby) -> no cooling water -> BFWP winding rises -> DITL-23B row 13 ~ 15 > 150 C (alarm / trip of DITL-23A).
      The CEP motor (TECO AEJG-WT 325 kW 4 P, KSB GA drawing F 30157 A) is a finned, fan cooled motor: not on the closed cooling water. */
@@ -2790,18 +2814,22 @@ const AN_MT = {
                  / LMTD (65 - 39 = 26, 50 - 37 = 13: 18.76 C) = 0.7277 kW/K (all CALC); effectiveness-NTU, counter flow;
        oil       return (cooler inlet) = water inlet + 13.65 / (eff x Cmin), supply = return - 13.65 / Coil: at the design water 37 C this
                  gives 65 / 50 C (the data sheet);
-       bearings  the RTD = the oil leaving the bearing = the return (NO-SOURCE: the metal above the drain oil is not in the docs), +0.5 C
-                 per element so that two elements are not one number; time constant tauB (the reservoir, NO-SOURCE);
+       bearings  the RTD = the oil leaving the bearing = the return (NO-SOURCE: the metal above the drain oil is not in the docs), one
+                 value for all elements; time constant = the oil tank on the cooler, DERIVED: M cp /
+                 (eff x Cmin) of the cooler at the water share, tank 525 L (KSB LOS O&M p.12 ~ 14, PC read 2026-12-23) x s.g. 0.87
+                 x cp 2.035 kJ/kg K (STANDARD / TEXTBOOK: Incropera Table A.5, engine oil at 330 K) = 929.5 kJ/K; at the design water
+                 eff x Cmin = 0.488 kW/K -> 1,905 s (was tauB 1800 s, history);
        stopped   no heat: the oil goes to the water (ACW flowing) or to the room. */
   los: { 'BFWP-A': 1, 'BFWP-B': 1 },
   losQ: 13.65,
   losCo: 0.91,
   losCw: 6.825,
   losUA: 0.7277,
-  losMax: 150
+  losMax: 150,
+  losMcp: 525 * 0.87 * 2.035 /* kJ/K, the LOS oil tank (above) */
 };
-/* the oil leaving the bearings of a running pump on its LOS (AN_MT.los); water inlet Tc, ACW flow share fq */
-function anLosRet(Tc, fq) {
+/* eff x Cmin of the LOS oil cooler, kW/K, at the ACW flow share fq (counter flow, effectiveness-NTU) */
+function anLosEC(fq) {
   const K = AN_MT,
     co = K.losCo,
     cw = K.losCw * fq,
@@ -2809,7 +2837,12 @@ function anLosRet(Tc, fq) {
     cr = cmin / Math.max(co, cw),
     ntu = K.losUA / cmin,
     e = cr < 0.999 ? (1 - Math.exp(-ntu * (1 - cr))) / (1 - cr * Math.exp(-ntu * (1 - cr))) : ntu / (1 + ntu);
-  return Math.min(K.losMax, Tc + K.losQ / (e * cmin));
+  return e * cmin;
+}
+/* the oil leaving the bearings of a running pump on its LOS (AN_MT.los); water inlet Tc, ACW flow share fq */
+function anLosRet(Tc, fq) {
+  const K = AN_MT;
+  return Math.min(K.losMax, Tc + K.losQ / anLosEC(fq));
 }
 function anMotorStep(U, dt) {
   const K = AN_MT,
@@ -2837,15 +2870,15 @@ function anMotorStep(U, dt) {
           : K.Tw;
     brg.forEach((e, i) =>
       K.los[id]
-        ? lag('TT-' + base + e, (run ? anLosRet(Tc, fq) : (+U.acQ || 0) > 0 ? Tc : T0) + 0.5 * i, K.tauB)
+        ? lag('TT-' + base + e, run ? anLosRet(Tc, fq) : (+U.acQ || 0) > 0 ? Tc : T0, K.losMcp / anLosEC(fq))
         : mo && i >= 2
-          ? lag('TT-' + base + e, run ? T0 + K.rB + 1.2 * (i - 2) : T0, run ? K.tauMB : 2 * K.tauMB)
-          : lag('TT-' + base + e, run ? K.Tb + 1.2 * i : T0, run ? K.tauB : 2 * K.tauB)
+          ? lag('TT-' + base + e, run ? T0 + K.rB : T0, run ? K.tauMB : 2 * K.tauMB)
+          : lag('TT-' + base + e, run ? K.Tb : T0, run ? K.tauB : 2 * K.tauB)
     );
-    ['U', 'V', 'W'].forEach((e, i) =>
-      lag('TT-' + base + e, run ? wT + 1.0 * i : cw ? Tc : T0, run ? K.tauW : 2 * K.tauW)
+    ['U', 'V', 'W'].forEach(e =>
+      lag('TT-' + base + e, run ? wT : cw ? Tc : T0, (run ? 1 : 2) * (K.tauWm[id] || K.tauW))
     ); /* a stopped IC81W motor goes to its water */
-    vib.forEach((e, i) => (mt['VT-' + base + e] = run ? v1 + 0.1 * i : K.vib0));
+    vib.forEach(e => (mt['VT-' + base + e] = run ? v1 : K.vib0));
   }
 }
 /* 3.2.1 (IRENE: INSTRUMENT AND PLANT AIR plant model from the vendor data; docs/versions/v3.2.1/AIR_PLANT_MODEL.md; replaces the
