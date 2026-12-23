@@ -7,21 +7,31 @@ const { open } = require('/home/user/ctrl-n-sync/tests/regress/lib.js');
 const { LINEUP, lineup150 } = require('./lineup150.cjs');
 const MSP = require('/home/user/ctrl-n-sync/tools/model/msp-sv.cjs');
 module.exports = async (html, sp) => {
-  const { browser, page, errs } = await open(html);
-  await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx && window.DITL150, null, { timeout: 180000 });
-  await page.waitForTimeout(1500);
+  /* LIVE=1 (Part 3, live run; YUI 2026-12-23): the same operator, done by visible clicks in the real app (live.cjs): html is then the
+     app's address (the Beta site or a station build), the save point is loaded through its Plant menu, time runs on the app's own
+     clock (LIVE_SPEED, default 10) and T / press / tcs are clicks on the pages and faceplates; reads stay JS */
+  const LV = process.env.LIVE ? await require('./live.cjs')({ url: /^(https?|file):/.test(html) ? html : require('url').pathToFileURL(require('path').resolve(html)).href,
+    save: sp === 'cold' ? null : sp, shots: process.env.SHOT, video: process.env.VIDEO, headed: !!process.env.HEADED }) : null;
+  const { browser, page, errs } = LV ? { browser: LV.b, page: LV.page, errs: LV.errs } : await open(html);
+  if (LV) { await LV.speed(+(process.env.LIVE_SPEED || 10)); await LV.run(); }
+  else { await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx && window.DITL150, null, { timeout: 180000 });
+  await page.waitForTimeout(1500); }
   /* sp 'cold' = the Cold start button itself (AN.loadStart('cold', true), as tests/regress/idf_cold_start.js), not a save file */
   /* SAVE POINT FIRST (user 2026-12-12, CLAUDE.md): Cold and more than 2 h of plant time need FULL_RUN=1 locally (CI has CI=true) */
   const spOk = !!(process.env.CI || process.env.FULL_RUN === '1'),
     spNo = w => { if (!spOk) throw new Error(w + ' is not allowed locally: start from the nearest save point (CLAUDE.md), or FULL_RUN=1 when the user asked for it'); };
   let simT = 0;
   if (sp === 'cold') spNo('a full Cold start');
-  if (sp === 'cold') await page.evaluate(async () => { await AN.ades(); WORLD.set(true); await AN.loadStart('cold', true); AN.run = false; });
+  if (LV) {}
+  else if (sp === 'cold') await page.evaluate(async () => { await AN.ades(); WORLD.set(true); await AN.loadStart('cold', true); AN.run = false; });
   else { const sv = JSON.parse(fs.readFileSync(sp, 'utf8'));
     await page.evaluate(async sv => { AN.run = false; WORLD.set(true); await DITL150.savePut({ kf: sv.kf, kd: sv.kd, ver: sv.ver || '' }); AN.run = false; }, sv); }
-  const run = s => ((simT += s) > 7200 && spNo('a run of more than 2 h plant time (' + Math.round(simT / 60) + ' min)'), page.evaluate(async n => { const C = AN.sheets.find(s => s.name === 'ABC-001C'); for (let j = 0; j < n * 2; j++) { WORLD.live = true; AN.stepSet(C, 0.5); WORLD.tick(0.5); if (j % 200 === 199) await new Promise(r => setTimeout(r, 0)); } }, s));
-  const T = (f, ...a) => page.evaluate(([f, a]) => ((WORLD.live = true), TOP[f](...a)), [f, a]);
-  const press = (sh, i) => page.evaluate(([sh, i]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, i); }, [sh, i]);
+  const run0 = s => ((simT += s) > 7200 && spNo('a run of more than 2 h plant time (' + Math.round(simT / 60) + ' min)'), page.evaluate(async n => { const C = AN.sheets.find(s => s.name === 'ABC-001C'); for (let j = 0; j < n * 2; j++) { WORLD.live = true; AN.stepSet(C, 0.5); WORLD.tick(0.5); if (j % 200 === 199) await new Promise(r => setTimeout(r, 0)); } }, s));
+  const run = s => (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s));
+  const T = (f, ...a) => (LV ? LV.T(f, ...a) : page.evaluate(([f, a]) => ((WORLD.live = true), TOP[f](...a)), [f, a]));
+  /* a TCS command (AN.turbine): the push button of its page in LIVE */
+  const tcs = (cmd, arg) => (LV ? LV.tcs(cmd, arg) : page.evaluate(([c, a]) => AN.turbine(c, a), [cmd, arg]));
+  const press = (sh, i) => LV ? LV.press(sh, i) : page.evaluate(([sh, i]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, i); }, [sh, i]);
   const outs = (sh, re) => page.evaluate(([sh, re]) => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return (DUI.outs(a) || []).filter(o => !re || new RegExp(re).test(o.name)).map(o => o.name.replace(/Output row (\d+) · /, 'r$1 ') + '=' + DUI.outVal(a, o.row)).join(' | '); }, [sh, re || '']);
   const ins = sh => page.evaluate(sh => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return a.rows.map((r, i) => { let n = ''; try { n = DREAD.inName(a, i); } catch (e) {} return /·/.test(n) ? i + ':' + n.replace(/Input row \d+ · /, '').slice(0, 50) + '=' + DUI.rowVal(a, i) : null; }).filter(Boolean).join(' | '); }, sh);
   const g = t => page.evaluate(t => { try { const f = LS_LIVE.fp(t); return t + ' ' + (+LS_LIVE.pvOf(f)).toFixed(1) + '/' + (+LS_LIVE.svOf(f)).toFixed(1) + '/' + (+LS_LIVE.mvOf(f)).toFixed(1) + LS_LIVE.modeOf(f); } catch (e) { return t + ' ?'; } }, t);
@@ -151,5 +161,5 @@ module.exports = async (html, sp) => {
     for (const t of coal ? ['FICFA1081', 'FICFA1071'] : ['FICFA1081']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
       if (/MAN/.test(s) && pv < 230 && mv < 80) await T('man', t, Math.min(80, mv + 2)); } };
   if (shotDir) { await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
-  return { browser, page, errs, run, T, press, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
+  return { browser, page, errs, run, T, press, tcs, LV, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };

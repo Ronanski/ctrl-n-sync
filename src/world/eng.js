@@ -36,7 +36,25 @@
     const o = holder(h);
     return o && (o['__eng_' + k] || o[k]);
   };
+  /* live run rehearsal 2026-12-23 (drum level LICBR1001A in MANUAL, ▼▼ on the faceplate): a patch the engine made BEFORE it took an
+     operator write or action still carried the old output (the block state, the values), and the page put it over the press: the MV
+     shown went back a step for a moment, and a press in that moment stepped from the old value (one press in three lost). Each op now
+     carries a number (E.opN) and each patch the number of the last op the engine had taken (seen). The page keeps the slots of each op
+     (the writes, and what the action changed on the page) until a patch has seen that op; an older patch does not go over them. A
+     patch that was so cut leaves the page short of what else it carried in those slots: once no op is on the way, the page asks once
+     for the whole state. (Dropping the whole patch froze the page while a faceplate wrote at every flush.) */
+  E.opN = 0;
+  E.opSeen = 0;
+  const inFlight = new Map(); /* slot -> number of the op that wrote it */
+  const hold = (keys, n) => {
+    for (const k of keys) inFlight.set(k, n);
+  };
   const post = m => {
+    if (m.t === 'op' && E.mode === 'mirror') {
+      m.n = ++E.opN;
+      hold((m.ops || []).map(x => x[0]), m.n);
+    }
+    if (m.t === 'patch') m.seen = E.opSeen;
     try {
       E.port.postMessage(m);
       E.sent++;
@@ -116,8 +134,8 @@
             r.then(done, done);
             return r;
           }
-          /* what the action changed here is the engine's too: taken as seen */
-          if (G.AN.sync) G.AN.sync.patch();
+          /* what the action changed here is the engine's too: taken as seen, and kept from an older patch until the engine has it */
+          if (G.AN.sync) hold(G.AN.sync.patch().map(x => x[0]), E.opN);
           return r;
         };
       }
@@ -163,6 +181,7 @@
       return;
     }
     if (m.t === 'op') {
+      if (m.n != null) E.opSeen = m.n;
       if (m.ops && m.ops.length) G.AN.sync.apply(m.ops);
       for (const [n, a] of m.calls || []) {
         const f = fnOf(n);
@@ -214,6 +233,13 @@
          for a press; the whole flush is ~5 ms at 6x, twice a second (eng_radio_ningning: a write leaves with the next patch) */
       const mine = E.flush(),
         skip = new Set(mine.map(x => x[0]));
+      if (m.seen != null) {
+        for (const [k, n] of inFlight) if (n <= m.seen) inFlight.delete(k);
+        let cut = false;
+        for (const x of m.p) if (inFlight.has(x[0]) && !skip.has(x[0])) (skip.add(x[0]), (cut = true));
+        if (cut) (E.stale = (E.stale || 0) + 1), (E.owe = true);
+        else if (E.owe && !inFlight.size) (E.owe = false), post({ t: 'full' });
+      }
       /* in slices of at most 4 ms, the page draws between them (a patch at once took ~100 ms at 6x: the long frames of the 038 page,
          Ningning's trace); no slices where there is no MessageChannel (the node tests: at once) */
       if (E.yieldNow && m.p.length > 8) {

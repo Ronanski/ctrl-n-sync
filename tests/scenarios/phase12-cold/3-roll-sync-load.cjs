@@ -10,15 +10,17 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     5 %/min): from the 52G close the feedwater is the main valve by hand (OPERATOR_GUIDE 7.4: LICBR1001A M, FICFW1007.MV follows it,
     start-up valve LICBR1001B M 0), moved +-3 % each 20 s toward the steam flow trimmed by the level and its trend. The steam meter does not see the HP bypass steam, so
     FW = MSF is not the steam made; the single-element AUTO (FW 0 at +60 mm for 3 min with 140 T/H of steam) took the drum to L.L. */
+ /* LIVE (rehearsal 2, 2026-12-23): with LICBR1001A in MAN the FICFW1007 output follows the LICBR1001A output (OPERATOR_GUIDE 7.4), so the
+    operator moves the valve with the LICBR1001A arrows only; FICFW1007 ▲ ▼ are taken back by it (the JS test writes both, the same value) */
  const fw3 = async () => { const st = await H.page.evaluate(() => AN.unit.tb.st); if (st !== 'load' && st !== 'sync') return; const l = await lv();
-   if (!H.fw3) { H.fw3 = 1; H.noB = 1; H.amv = parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10; await H.T('man', 'FICFW1007', H.amv); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'LICBR1001B', OV.v('SHUT')); console.log('FW main valve by hand', H.amv, await H.g('FICFW1007')); }
+   if (!H.fw3) { H.fw3 = 1; H.noB = 1; H.amv = parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10; await H.T('man', 'FICFW1007', H.LV ? null : H.amv); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'LICBR1001B', OV.v('SHUT')); console.log('FW main valve by hand', H.amv, await H.g('FICFW1007')); }
    /* each 20 s the operator sets the feedwater to the steam flow (U.Qs: after the 52G close the HP bypass is shut and the meter FIQMS1031 sees
       all the steam), less 0.5 T/H per mm of level and 1.5 T/H per mm of rise in the 20 s, and moves the main valve +-3 % toward it (about
       10 T/H per %). Warm 2026-12-20: on level and trend alone (FW 0 at +109 mm while 127 T/H of steam left) the swell at the load-up
       turned into drum H.H. (each 10 s) or L.L. (each 20 s) */
    H.k3 = (H.k3 || 0) + 1; if (H.k3 % 2) return;
    const dl = l - (H.l0 ?? l); H.l0 = l; const q = await H.page.evaluate(() => [+AN.unit.Qs, +LS_LIVE.pvOf(LS_LIVE.fp('FICFW1007'))]);
-   const d = Math.round(Math.max(-3, Math.min(3, (q[0] - 0.5 * l - 1.5 * dl - q[1]) / 10))); if (d) { H.amv = Math.max(0, Math.min(100, H.amv + d)); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'FICFW1007', H.amv); } };
+   const d = Math.round(Math.max(-3, Math.min(3, (q[0] - 0.5 * l - 1.5 * dl - q[1]) / 10))); if (d) { H.amv = Math.max(0, Math.min(100, H.amv + d)); await H.T('man', 'LICBR1001A', H.amv); if (!H.LV) await H.T('man', 'FICFW1007', H.amv); } };
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
@@ -40,7 +42,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
 
  H.vm = 0;
  const P = () => H.page.evaluate(() => AN.unit);
- const ditlOpen = (d, re) => H.page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); } for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (new RegExp(re).test(v)) return r + ' ' + WORLD.dpress(sd.name, r); } return 'none'; }, [d, re]);
+ const ditlOpen = (d, re) => H.LV ? H.page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (let r = 0; r < 30; r++) if (new RegExp(re).test(String((DUI.rowInfo(sd, r) || {}).svc || ''))) return r; return -1; }, [d, re]).then(r => (r < 0 ? 'none' : H.press(d, r))) : H.page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); } for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (new RegExp(re).test(v)) return r + ' ' + WORLD.dpress(sd.name, r); } return 'none'; }, [d, re]);
  
  const cep = async () => { if (await H.page.evaluate(() => /RUNNING[^|]*=0/.test(''))) return; const o = await H.outs('DITL-61A', 'A RUNNING'); if (/=0$/.test(o) && await H.page.evaluate(() => AN_CYC.levels().hw > -150)) console.log('CEP A start', await H.press('DITL-61A', 1)); };
  const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
@@ -49,9 +51,9 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     operator presses TURBINE RESET (TCS TA-1 RESET P.B., AN.turbine('tripreset')) once the trip inputs are clear */
  const rst = async () => { const t = await H.page.evaluate(() => (AN.unit.tc || {}).trip || ''); if (!t) return;
    /* 12-23: a lockout relay 86G / 86T left operated is reset by hand on the generator panel first (TURBINE RESET does not reset it) */
-   const lo = await H.page.evaluate(() => { const L = AN.unit.lo86 || {}; return L.a || L.b || L.t ? AN.turbine('gen', { op: 'reset86' }) || 'reset' : ''; });
+   const lo = (await H.page.evaluate(() => { const L = AN.unit.lo86 || {}; return !!(L.a || L.b || L.t); })) ? (await H.tcs('gen', { op: 'reset86' })) || 'reset' : '';
    if (lo) console.log('lockout relays -> RESET on the generator panel:', lo);
-   console.log('turbine trip latched:', t, '-> TURBINE RESET', JSON.stringify(await H.page.evaluate(() => AN.turbine('tripreset')))); await H.run(5); console.log('  after reset:', JSON.stringify(await H.page.evaluate(() => (AN.unit.tc || {}).trip || 'none')), JSON.stringify(await H.page.evaluate(() => (typeof tcsTripState === 'function' ? tcsTripState(AN.unit).held : null)))); };
+   console.log('turbine trip latched:', t, '-> TURBINE RESET', JSON.stringify(await H.tcs('tripreset'))); await H.run(5); console.log('  after reset:', JSON.stringify(await H.page.evaluate(() => (AN.unit.tc || {}).trip || 'none')), JSON.stringify(await H.page.evaluate(() => (typeof tcsTripState === 'function' ? tcsTripState(AN.unit).held : null)))); };
  for (let m = 1; m <= 900; m++) { if (!(await go(60))) await stop('D' + m); await cep(); if (m <= 3 || m % 10 === 0) await rst();
    const u = await U();
    if (!lpOn && u.cdP < 0.16 || (m === 1)) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }
@@ -122,22 +124,24 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
       selection; as the 150 MW plant has it, bypass-spray-auto.js): it opens on the spray demand TICHR1012.MV (row 6). Closed, no spray
       reaches TICHR1012 (unit.js U.spr), the LP bypass outlet stays at 300 C and the LP bypass drops to MANUAL 0 % within 5 min, which
       holds the ATS at criteria 1.8 / B3 / B5 (Cold 2026-12-05 runs 2 and 5) */
-   if (m === 1) console.log('XV-CD1114 AUTO', await H.page.evaluate(() => { WORLD.live = true; return WORLD.dset(S.sheets.find(x => x.name.endsWith('DITL-66')).name, 4, true); }));
+   if (m === 1) console.log('XV-CD1114 AUTO', H.LV ? await H.press('DITL-66', 4) : await H.page.evaluate(() => { WORLD.live = true; return WORLD.dset(S.sheets.find(x => x.name.endsWith('DITL-66')).name, 4, true); }));
    if (m === 11) console.log('MV-MS1391', await ditlOpen('DITL-38 #MV-MS1391', 'OPEN P\\.?B\\.?$'));
    if (m === 3 || m === 13) console.log('MS MOVs', await H.outs('DITL-38 #MV-MS1392', 'FULL'), '|', await H.outs('DITL-38 #MV-MS1391', 'FULL'), 'Pmsv', await H.page.evaluate(() => AN.unit.Pmsv));
    if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
    /* ATS: AUTO on, HOLD OFF once the hold condition has cleared; a refused step is logged (TCS 310SC90-775) */
-   if (lpOn) { const st = await H.page.evaluate(() => { const c = AN.tcs(); let a = ''; if (!c.auto) a += 'auto ' + JSON.stringify(AN.turbine('auto', 1)) + ' '; if (/press HOLD OFF/.test(c.hold || '')) a += 'holdoff ' + JSON.stringify(AN.turbine('holdoff')) + ' ';
-       const nm = ['warm', 'prep', 'rub', 'accel', 'excite', 'sync', 'loadup']; if (c.cur < 0 && c.step < 6) { const k = nm[c.step + 1]; const r = AN.turbine(k, 45); a += k + ' ' + JSON.stringify(r); } return a; });
+   /* the ATS state is read; each push is H.tcs (a click on the Turbine start / Turbine operation page in LIVE) */
+   if (lpOn) { const c = await H.page.evaluate(() => { const c = AN.tcs(); return { auto: c.auto, hold: c.hold || '', cur: c.cur, step: c.step }; }); let st = '';
+       if (!c.auto) st += 'auto ' + JSON.stringify(await H.tcs('auto', 1)) + ' '; if (/press HOLD OFF/.test(c.hold)) st += 'holdoff ' + JSON.stringify(await H.tcs('holdoff')) + ' ';
+       const nm = ['warm', 'prep', 'rub', 'accel', 'excite', 'sync', 'loadup']; if (c.cur < 0 && c.step < 6) { const k = nm[c.step + 1]; st += k + ' ' + JSON.stringify(await H.tcs(k, 45)); }
      if (st && (m % 10 === 0 || /holdoff|auto /.test(st))) console.log('m' + m + ' ATS:', st.slice(0, 200));
      /* Phase 14 (YUI 2026-12-13, roll on the TCS sheets): before the roll the operator resets the TCS alarms (ANN RESET, CRT TCE050 IKR):
         the AI / valve diagnostics latch an abnormal until it (AI DIAG.MD, VALVE DIAGNOSIS FFS), e.g. the MSV LVDT while the MSV opens.
         The generator frequency AI (TCA321, 55 ~ 65 Hz) reads under its range at a low speed and keeps CRI 1.2 TCS NORMAL not OK, so the
         operator takes CRI 1.2 out with its CRITERIA BYPASS push button (CRI MONT.MD on TCA550) */
-     if (roll == null && m >= 2) { const r = await H.page.evaluate(() => { const p = AN.tce(), g = k => +p.v[p.idx.get(k)] > 0.5; let a = '';
-         if (g('TCA822:or003') || g('TCA822:or004')) a += 'ANN RESET ' + AN.turbine('tce', { port: 'CRT:TCE050.TCE050_1_IKR', ms: 1500 }) + AN.turbine('tce', { port: 'CRT:TCE050.TCE050_1_IYS', ms: 1500 });
-         if (g('TCA550:m2.EX') || g('TCA550:m2.STPIN')) a += 'CRI 1.2 BYPASS ' + AN.turbine('tce', { port: 'CRT:TCA550.m2.BYPASS', ms: 1500 });
-         return a; }); if (r) console.log('m' + m + ' TCS panel:', r); }
+     if (roll == null && m >= 2) { const f = await H.page.evaluate(() => { const p = AN.tce(), g = k => +p.v[p.idx.get(k)] > 0.5; return [g('TCA822:or003') || g('TCA822:or004'), g('TCA550:m2.EX') || g('TCA550:m2.STPIN')]; }); let r = '';
+         if (f[0]) r += 'ANN RESET ' + (await H.tcs('tce', { port: 'CRT:TCE050.TCE050_1_IKR', ms: 1500 })) + (await H.tcs('tce', { port: 'CRT:TCE050.TCE050_1_IYS', ms: 1500 }));
+         if (f[1]) r += 'CRI 1.2 BYPASS ' + (await H.tcs('tce', { port: 'CRT:TCA550.m2.BYPASS', ms: 1500 }));
+         if (r) console.log('m' + m + ' TCS panel:', r); }
      if (roll == null && u.rpm > 50) { roll = m; console.log('ROLLING at', m); }
      if (sync == null && u.MW > 0.5 && u.step >= 5) { sync = m; console.log('SYNC at', m, 'MW', u.MW.toFixed(1)); await H.T('rem', 'PICHR1003'); } }
      /* Cold 2026-12-21: the TCS sheet keeps CRI 1.5 REHEAT STEAM PRESS. NOT LOW (TCA532 CPL A003, 7.0 barg) in the step execution criteria

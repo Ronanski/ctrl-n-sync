@@ -33,3 +33,4 @@ tests/regress/worker_cat.js
 tests/scenarios/phase14-solids.cjs
 tests/regress/tcs_cmd_refused.js
 tests/regress/plant_sw_field_bits.js
+tests/regress/eng_radio_late.js
