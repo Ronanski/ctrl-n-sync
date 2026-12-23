@@ -12,8 +12,9 @@
      saturation curve of the field flux (TCS_GEN_OCC below, MHPS 310SD23-268 R1 As Built curve B; was linear, NO-SOURCE, until 2026-12-22). Brushless exciter fed by the UNITROL 6080 (GEE-2015-0152 p.7): exciter field no load
      4.5 A / 28 V, ceiling 17.6 A / 109.8 V, so the field forcing ceiling is 17.6 / 4.5 = 3.9 times the no-load field.
      AVR (Phase 11 YUI 2026-11-28): the UNITROL 6000 voltage regulator of ABB 3BHS823069 E62 "Computer Models Excitation System"
-     (407_DBE-15-0115 R1, 2015-12-17, printed p8 1.2; read by YUA, /mnt/project-files/yui-reads-3.md c): ABB PROPOSED settings; the
-     as-set values are NO-SOURCE unless a commissioning record confirms them (the E33 site pages are blank, LM-GEE-2015-0152 R0 is the
+     (407_DBE-15-0115 R1, 2015-12-17, printed p8 1.2; read by YUA, /mnt/project-files/yui-reads-3.md c): ABB PROPOSED settings (PROPOSED
+     SETTING, the design basis of the AVR model; no Unit 1 as-set record exists on the PC, AOI read 12-23 yui-gen-reads-2026-12-23.md 5,
+     so the as-set values are not confirmed; the E33 site pages are blank, LM-GEE-2015-0152 R0 is the
      procedure only, yui-reads-2.md 2; MARIA review 2026-11-28). The
      transfer function of its default structure: VA = KR1 (1 + s TC11) / (1 + s TB11) x (1 + s TC21) / (1 + s TB21) x (Vref - Vm),
      KR1 200 (steady-state gain), TC11 1 s / TB11 5 s, TC21 = TB21 = 0.1 s (that stage is flat: left out), the measuring filter TR 0.01 s
