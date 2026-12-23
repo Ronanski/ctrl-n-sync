@@ -12,7 +12,7 @@ KANA. The status bar clock test failed on CI on PRs 899, 903 and 904 ("t = 0:13 
 
 ## Fix
 
-- `anCap(dt)`: the plant time of a tick is at most what fits in `AN_TICK_MS` = 250 ms of steps of at most 1 s. Above it the real speed is lower (the speed button already says "real xN"), which is what the comment of `AN_STEP_MAX` meant. The step length rule is unchanged.
+- `anCap()`: the plant time of a tick is at most what fits in `AN_TICK_MS` = 250 ms of steps of at most 1 s. Above it the real speed is lower (the speed button already says "real xN"), which is what the comment of `AN_STEP_MAX` meant. The step length rule is unchanged.
 - The same cap in the worker tick.
 - A fast PC is not affected: x300 needs 30 s of plant a tick at 10 ticks a second; with a step of 3 ms the cap is 83 s.
 

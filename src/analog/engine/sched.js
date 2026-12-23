@@ -123,7 +123,7 @@ AN.anSteps = anSteps;
    plant 20 s a tick, the clock painted every 17 s). The plant time of a tick is now what fits in AN_TICK_MS of steps of at most
    AN_STEP_MAX: above it the real speed is lower (the speed button says it), as the note above says, and the page answers between ticks */
 const AN_TICK_MS = 250; /* ms, the longest a plant tick holds the page (the clock paints every 500 ms) */
-const anCap = dt => Math.min(dt, Math.max(1, Math.floor(AN_TICK_MS / (AN._ms > 0 ? AN._ms : 2))) * AN_STEP_MAX);
+const anCap = () => Math.max(1, Math.floor(AN_TICK_MS / (AN._ms > 0 ? AN._ms : 2))) * AN_STEP_MAX; /* s of plant */
 AN.anCap = anCap;
 /* Jennie 2026-11-18 (F-AN, live x60 at 85 MW, sand system of DITL-771 / 774 / 777): the plant tick of x60 went 6 s and the world job
    after it scanned up to 12 s of DITL against field contacts the plant had worked out BEFORE the command (one world = one time, but
@@ -185,7 +185,7 @@ setInterval(() => {
      for the logic (the real speed is lower) and a press of the dock or the guide is seen by the logic at the time of the plant */
   const Wd = window.WORLD,
     lag = Wd && Wd.on && Wd.live && AN.cat === 'an' ? +Wd._owe || 0 : 0,
-    dt = anCap(Math.min(anTick(), Math.max(0, 60 - lag)));
+    dt = Math.min(anTick(), Math.max(0, 60 - lag), anCap());
   if (!(dt > 0)) return;
   const n = anSteps(dt);
   histRec(sh, 1);
