@@ -180,7 +180,7 @@ const judge = (v, tg, tol, kind) => {
              the HP exhaust flow (hrh above), so the judge adds that steam at h hot reheat - h FW, the heat it took from the boiler */
           const tfw = U.tt && isFinite(U.tt['TT-FW1160']) ? U.tt['TT-FW1160'] : U.hpT2;
           return [BAL.ST.tbCrh(U, U.Prh), U.Prh, hs(U.Prh, H.rh) - hw(tfw)];
-        })(), Qp: (() => {
+        })(), bbQ: U.bbQ ? JSON.parse(JSON.stringify(U.bbQ)) : null, tcsT: U.tcsT, tbAim: U.tb && U.tb.aim, rateUp: U.rateUp, dcsOn: U.dcs < 0 ? -1 : +(U.S && U.S.rt && U.S.rt.v[U.dcs]), bmMv: +L.mvOf(L.fp("HIC-BM")), bmMd: L.modeOf(L.fp("HIC-BM")), tmMv: +L.mvOf(L.fp("EIC-TM")), tmMd: L.modeOf(L.fp("EIC-TM")), cDem: (() => { try { return +L.mvOf(L.fp("FICCL1061A")); } catch (e) { return null; } })(), Qp: (() => {
           /* the pegging steam into the deaerator from the aux steam header (port aux.peg, SUZU; fw.js reads the same port), kW = m (h - hf(T)),
              only the share the header takes from the main steam (PCV-AS1010, U.asF.w1010): that steam is outside U.ms (the turbine CV
              flow, RIN 2026-11-29), so its heat is not in qT. The share from the cold reheat (PCV-AS1020, w1020) is HP exhaust, already in
@@ -290,11 +290,18 @@ const judge = (v, tg, tol, kind) => {
       /* DCS CONTROL MODE OFF with the BU-CMD (ABC-001C M.0101 = 0, I.0082): EIC-TM in MANUAL tracks the TCS target (AMT T of M.2017,
          AI0420), so the load is set on the TCS panel: LOAD UP, target MW and rate (Turbine page, AN.turbine loadup { mw, rate }, the
          call of the page button). Rate 0.4 %/min = 0.6 MW/min, PR-OPE-5003 load down 90 to 45 MW (uat check M5). */
-      if (s.tm === 'MAN' && !OP.tcs) {
-        const r = await page.evaluate(a => AN.turbine('loadup', { mw: a, rate: 0.4 }), OP.aim);
+      /* AOI 2026-12-23: the rate is the operator's, by the TARGET LOAD steps. On the drawing the TCS has no CRT load rate setting: the
+         TARGET LOAD of TCE194 is the CRT INC/DEC integrator and TCE195 ramps the load to it at the LOAD DWON RATE of TCE185 (= the ATS
+         rate of TCA768A / TCA769, NORMAL 2.0 %/min, about 2 MW/min seen); the { rate } of AN.turbine only sets the panel read-back
+         U.rateUp, which no sheet reads. One LOAD UP to 45 MW (before) so ran the load down at about 2 MW/min, not the 0.6 MW/min of
+         PR-OPE-5003, and the MSP rose to 130 while the SV slid. The operator now lowers the TARGET LOAD 0.6 MW a minute to the aim */
+      if (s.tm === 'MAN' && (!OP.tcs || OP.tgt > OP.aim)) {
+        const nx = Math.max(OP.aim, (OP.tcs ? OP.tgt : Math.min(s.MW, OP.tgt || s.MW)) - 0.6);
+        const r = await page.evaluate(a => AN.turbine('loadup', { mw: a, rate: 0.4 }), nx);
         /* refused while DCS CONTROL MODE is still ON (I.0082 drops 2 ~ 3 s after M.2016): press again next minute */
+        if (!r) OP.tgt = nx;
+        if (!OP.tcs) OP.log.push('TCS LOAD UP by target steps of 0.6 MW/min to ' + OP.aim + ' MW from MSF ' + s.msf.toFixed(0) + (r ? ' (' + r + ')' : ''));
         OP.tcs = !r;
-        OP.log.push('TCS LOAD UP ' + OP.aim + ' MW at 0.4 %/min at MSF ' + s.msf.toFixed(0) + (r ? ' (' + r + ')' : ''));
       }
       /* the firing by hand (guide 7.2): one HIC-BM press of 1 %, then 3 min watching the 3-min MSP trend before the next (the bed
          answers a firing change in ~10 min; a press every minute overshoots and swings the coal 23 <-> 41 T/H, D15 study 2026-11-24).
