@@ -24,6 +24,10 @@ const LINEUP = {
      the scan, DITL-30 rows 17 ~ 19) and no booster took over (KANA trip test 2026-12-23). The operator puts the next stopped pump in
      MANUAL and starts it (the DCS START P.B. is taken only in MANUAL), the one left stopped goes to AUTO as the standby */
   two: [['DITL-29A', 'DITL-29A #B', 'DITL-29A #C']],
+  /* the debris filter panels: [push button row, IN OPERATION output row] (0-based) of DITL-39 */
+  df: [[7, 3], [18, 14]],
+  /* the condenser outlet valves (field) to the model line-up AN.swV0() */
+  swv: ['V-SW1009', 'V-SW1010'],
   /* the MOVs normal running has OPEN that the Cold chain left shut (DITL-38 OPEN P.B.): the standby BFWP B discharge MV-FW1002 (shut, the
      standby pump starts on a BFWP A trip but gives no water: drum LOW-LOW MFT in 40 s, KANA trip test 2026-12-23) and the continuous
      blowdown MV-BD1002 (open in the 150 MW start) */
@@ -76,6 +80,23 @@ function lineup150(L) {
     for (let r = 0; r < a.rows.length; r++) if (/START P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { WORLD.dpress(a.name, r); out.push(a.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' START'); break; }
     WORLD.tick && WORLD.tick(0.5);
     for (const b of P) if (b !== a && !run(b)) for (const r of autoRows(b)) if (!rv(b, r)) { sel(b, r, 1, 'AUTO (on-load line-up: standby)'); out.push(b.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' AUTO'); }
+  }
+  /* the seawater debris filters S-1502 / S-1504 (DITL-39): a panel NOT IN OPERATION (output row 3 / 14 = 0) never backwashes, its DP climbs
+     and the condenser outlet pressure falls under its LOW alarm (0.3 kg/cm2). The operator presses REMOTE AUTO START (row 8 / 19, M.0790 /
+     M.0792); the panel PLC then flushes on DP high (L18-4 / L18-5). Same step as base.cjs dfGuard and w1 (KANA 2026-12-23) */
+  for (const [r, o] of L.df || []) {
+    const a = sh('DITL-39');
+    if (!a) { out.push('DITL-39 missing'); break; }
+    const ws = (WORLD.out && WORLD.out[a.name]) || new Set();
+    if (!ws.has(o)) { WORLD.dpress(a.name, r); out.push('DITL-39 r' + (r + 1) + ' REMOTE AUTO START'); }
+  }
+  /* the condenser outlet valves V-SW1009 / 1010 (field valves, no DCS signal) to the normal line-up of the model, AN.swV0() (cooling.js
+     swLineup: the widest opening that keeps the outlet taps above their LOW alarm 0.3 kg/cm2 with two SWP and backwashed filters; 35 %).
+     The Cold chain left them at 40 % */
+  if (L.swv && typeof AN !== 'undefined' && AN.swV0 && AN.swValve) {
+    const v0 = AN.swV0(),
+      now = AN.swValves ? AN.swValves() : {};
+    for (const k of L.swv) if (isFinite(v0[k]) && now[k] !== v0[k]) { AN.swValve(k, v0[k]); out.push(k + ' ' + now[k] + ' -> ' + v0[k] + ' %'); }
   }
   for (const t of L.open || []) {
     const a = sh(t);

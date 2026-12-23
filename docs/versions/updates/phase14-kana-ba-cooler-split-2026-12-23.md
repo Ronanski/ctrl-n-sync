@@ -77,3 +77,20 @@ debris filters of this save are dirty, DP 1,866 mmH2O, and the Cold chain presse
 alarm with two pumps; two inlet pressure LOW alarms cleared.
 
 Not changed: the 4 faults in group Other (fs.DF1001.fail, fs.DF1002.fail, tb.thrF, tb.thrR) were there before this PR.
+
+## Seawater line-up with clean debris filters (same PR, KANA 2026-12-23 late night)
+
+The test operator line-up (`tests/scenarios/phase12-cold/lineup150.cjs`) gets two more operator steps:
+- DITL-39 debris filter panels A / B: REMOTE AUTO START (rows 8 / 19) when the panel output is not on. The Cold chain left them NOT IN OPERATION, so the filters never backwashed.
+- Condenser outlet valves V-SW1009 / 1010 (field valves) to the model line-up `AN.swV0()`, 35 %. The Cold chain left them at 40 %.
+
+Result, headless, from the save phase14/cold-150mw-lineup-held-2026-12-22 with two SWP running:
+- Filters clean in 15 min: DP 1866 / 1283 mmH2O → 765 / 782.
+- Outlet valve sweep with clean filters, outlet tap PT-SW1110 (LOW 0.3 kg/cm2, alarm list):
+  - 30 %: flow 33,837 m3/h, outlet 0.576, condenser 0.070 kg/cm2 abs;
+  - 35 %: flow 36,261, outlet 0.327 (clear), condenser 0.068;
+  - 40 %: flow 37,638, outlet 0.174 (LOW);
+  - 45 %: flow 38,404, outlet 0.082 (LOW);
+  - 50 %: flow 38,900, outlet 0.025 (LOW).
+- 35 % is the widest opening that clears the LOW alarm (same as the model's `swLineup`). It gives 4 % less than the design flow 37,800 m3/h (Mass Balance MB-020) and costs about 0.2 C of condenser temperature.
+- The clean state was saved privately (project files, not the repo) for later tests.
