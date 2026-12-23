@@ -209,6 +209,7 @@ function tcsInit(U, how) {
     'loBrg',
     'loCa',
     'loCb',
+    'loHdr',
     'loTrip',
     'loVac',
     'loPur',
@@ -1006,7 +1007,9 @@ const TCS_OIL = {
   brgLo: 1.05 /* IBD TB-5 EOP start */,
   pur: 3.0 /* kg/cm2, DERIVED (above) */,
   vac: -35,
-  tau: 1.5
+  tau: 1.5,
+  /* the control oil accumulator T-1935: V L, N2 precharge p0 kg/cm2g (Hitachi TEQ p859), demand q L/min (at most one COP, 310PB64-455) */
+  acc: { V: 80, p0: 102, q: 60 }
 };
 function tcsOilInit(c) {
   if (c.mop) return;
@@ -1120,6 +1123,7 @@ function tcsOilStateInit(U) {
     'loBrg',
     'loCa',
     'loCb',
+    'loHdr',
     'loTrip',
     'loVac',
     'loPur',
@@ -1169,7 +1173,30 @@ function tcsOil(U, dt) {
   const suc = true;
   lag('loCa', c.cop[0] && suc ? K.cop : 0);
   lag('loCb', c.cop[1] && suc ? K.cop : 0);
-  U.loCtl = Math.max(0, ctl() - (ctl() > 1 ? K.filt : 0));
+  /* Phase 14 (KANA 2026-12-23): THE CONTROL OIL ACCUMULATOR T-1935 holds the header while the pumps change over. Before, the header was
+     the pump discharge with the 1.5 s lag: a COP-A trip with COP-B starting at once (TCE305 OR006, MOTOR ELECTRICAL TROUBLE) dipped it to
+     90 kg/cm2 and IBD TA-13 (2/3 < 112) tripped the turbine. Design: accumulator 0.08 m3, N2 precharge 102 kg/cm2 (Hitachi TEQ p859, YUA /
+     RIN read rin-actuators-2026-11-28.md), COP 60 L/min each (310PB64-455). Physics, isothermal gas (P V = const, absolute pressure):
+     the oil it holds at P is Vo = V (1 - P0 / P). While the pumps give at least the header pressure, they hold it (the regulating valve
+     at 163 returns the surplus, so the demand of the header is at most one pump, 60 L/min). When the pump discharge falls below the
+     header, the accumulator alone feeds the demand: dVo / dt = -60 L/min (the upper bound, DERIVED as above; the real servo leakage is
+     less, so the header holds longer), and P = P0 / (1 - Vo / V). 163 -> 112 kg/cm2 takes 22.7 L = 23 s at that demand; a pump changeover
+     takes the pump lag above (about 2 s). The header after the clean filter as before */
+  {
+    const A = K.acc,
+      ps = ctl(),
+      atm = 1.0332,
+      P0 = A.p0 + atm;
+    let ph = isFinite(U.loHdr) ? U.loHdr : ps;
+    if (ps >= ph) ph = ps;
+    else if (ph > A.p0) {
+      const Vo = Math.max(0, A.V * (1 - P0 / (ph + atm)) - (A.q * dt) / 60);
+      ph = Math.max(ps, P0 / (1 - Vo / A.V) - atm);
+      if (Vo <= 0) ph = Math.max(ps, Math.min(ph, A.p0));
+    } else ph = ps;
+    U.loHdr = ph;
+  }
+  U.loCtl = Math.max(0, U.loHdr - (U.loHdr > 1 ? K.filt : 0));
   /* Mina B6-2, 3.2.3-beta.6: after a good TURBINE RESET of TA-1 the trip oil stayed dumped (it followed only the ATS reset or a running
      turbine), so TA-9 TURBINE TRIP OIL PRESS. VERY LOW tripped the coasting turbine again a minute later. The reset of the trip block
      (IBD TA-1 net TA1_RESET, latched) puts the control oil on the trip oil header, as the reset of the real emergency trip device does */

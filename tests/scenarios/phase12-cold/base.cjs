@@ -77,7 +77,7 @@ module.exports = async (html, sp) => {
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
       else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
-    await airGuard(); await solids(); await dfGuard(); await onLoad(); };
+    await airGuard(); await solids(); await dfGuard(); await onLoad(); await backGuard(); };
   /* the on-load line-up (KANA 2026-12-23, lineup150.cjs): once on load (> 40 MW, coal in), the selectors to REMOTE, the MOV AUTO push
      buttons, the TCS standby oil pumps to AUTO, the oil purifier and six ABC stations to AUTO that the chain never put in */
   let luDone = 0;
@@ -87,6 +87,14 @@ module.exports = async (html, sp) => {
     const r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, lineup150.toString()]);
     for (const t of LINEUP.abc) await T('auto', t);
     console.log('on-load line-up: ' + r.join(', ') + ', AUTO ' + LINEUP.abc.join(' / ')); };
+  /* the stations a sheet forced to MANUAL at low load or at the trip (lineup150.cjs LINEUP.back, KANA 2026-12-23): above 220 T/H main
+     steam, a station still MANUAL goes to A (a station whose force is still on stays MANUAL: the faceplate A is refused), then R where
+     the drawn set point comes through the REMOTE leg. Every 6th guard round */
+  let bkN = 0;
+  const backGuard = async () => { if (bkN-- > 0) return; bkN = 6;
+    if (!(await page.evaluate(() => +AN.unit.ms > 220))) return;
+    for (const t of LINEUP.back) if ((await page.evaluate(t => LS_LIVE.modeOf(LS_LIVE.fp(t)), t)) === 'MAN') { await T('auto', t); console.log('back to AUTO:', await g(t)); }
+    for (const t of LINEUP.backRem) await page.evaluate(t => { if (LS_LIVE.modeOf(LS_LIVE.fp(t)) === 'AUTO') TOP.rem(t); }, t); };
   let cepN = 0;
   /* seawater debris filters (KANA 2026-12-23): the S-1502 / S-1504 panels of DITL-39 start NOT IN OPERATION after a Cold start and drop out
      with no seawater pump running (03b-sim.js FD, row 1 ANY SEAWATER PUMP RUNNING), so with the pumps back the filters never backwashed: the
