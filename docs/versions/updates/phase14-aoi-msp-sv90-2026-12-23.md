@@ -14,3 +14,7 @@
   - Bed 911.9 → 909.5; exit 775.0 → 775.2; coal 57.61 → 57.54; efficiency 91.68 → 91.72
   - Bed weight 176.7 → 184.4 t (sand ran: DP 1496 START)
 - Conclusion: the pressure was set wrong, and it is corrected. Main steam pressure is NOT what carries the heat rate. The gap is the steam temperatures: HRH 527 vs 538 and MS 534 vs 538. Those come from the gas side, the same furnace / solids term as the bed size item.
+
+## 2026-12-24: rising SV step (trip found at 150 MW)
+- A leg from a Cold-chain 150 MW save (SV 123.0) raised the PIC-COBM SV at 2.1 kg/cm2 a minute: coal went to the feeder high limit, ABC-004A M.0137 (TON 30 s of M.014F / 015F / 016F AND M.3405) forced FIC-CM MANUAL, HIC-BM (ABC-001C FIC-CM.REM = 0) and EIC-TM followed, the pressure overshot to 131 and the drum went LOW LOW: MFT at minute 9 (app now and trial build alike).
+- Now, rising, the test operator keeps the SV at most 0.5 kg/cm2 (PMS_LEAD, a test operator step, TRAINER SETTING) above the pressure PIC-COBM reads. The app now from the same save holds 150 MW with the SV at 126.58 (no trip, 23 min checked).

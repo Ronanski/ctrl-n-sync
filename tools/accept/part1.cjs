@@ -454,6 +454,7 @@ const judge = (v, tg, tol, kind) => {
          83 / 60 / 0.66 = 2.1 kg/cm2 a minute falling (was 0.5, NO-SOURCE). FHI Fig. 11 (SH outlet 125.6 ~ 129 kg/cm2G from 40 to 100 %,
          100.0 at 30 %) agrees with the HB line the goal follows */
       const SJ0 = require(path.join(root, 'tools/model/sweep-judge.cjs')), PMS = SJ0.CURVES.find(c => c[1] === 'Pms')[2];
+      const PMS_LEAD = 0.5 /* kg/cm2, the test operator's SV step above the pressure while raising (TRAINER SETTING) */;
       const PMS_FALL = 2.1; /* kg/cm2 a minute, DERIVED above from the FHI 83 C/h saturation limit */
       /* SUZU 2026-11-29 (item b): after the ramp (slide45) the goal is the HB pressure of the AIM load, not of the MW of that minute: the
          ramp ends within 1 MW of the aim, and at 46 MW the HB line gives 100.3 ata, so the SV stopped 1.2 kg/cm2 above the 30 % point
@@ -468,8 +469,13 @@ const judge = (v, tg, tol, kind) => {
            the PIC-COBM SV 123.0 of the Cold test operator (an SV with no design source), so a leg from them held 90 MW and 150 MW at
            123.0 against the HB + line drop 125.6 / 126.6. Rising: no design rate in the docs (FHI P2 Sect 7 / 8), so the same derived
            2.1 kg/cm2 a minute as falling */
-        const goal = y - 1.0332 + (isFinite(drop) ? drop : 0),
-          sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : Math.min(goal, s.sv + PMS_FALL);
+        /* AOI 2026-12-24: rising, the operator keeps the SV at most PMS_LEAD above the pressure PIC-COBM reads. A rise of 2.1 a minute
+           (3.5 in two minutes from 123) took the coal to the feeder high limit; ABC-004A M.0137 (TON 30 s of M.014F / 015F / 016F
+           AND M.3405) then forced FIC-CM MANUAL, HIC-BM (ABC-001C: FIC-CM.REM = 0) and EIC-TM followed, the pressure overshot to 131
+           and the drum went LOW LOW: MFT in 9 min, both builds. PMS_LEAD is the test operator's step, not a plant value */
+        const pv = await page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('PIC-COBM'))),
+          goal = y - 1.0332 + (isFinite(drop) ? drop : 0),
+          sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : Math.min(goal, s.sv + PMS_FALL, Math.max(s.sv, (isFinite(pv) ? pv : s.sv) + PMS_LEAD));
         if (Math.abs(sv - s.sv) > 1e-3) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
         return Math.abs(sv - goal) <= 1e-6;
       };
