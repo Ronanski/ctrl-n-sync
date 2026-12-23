@@ -28,10 +28,12 @@
      Generator, Settings column, "Exciter time constant (UN6080)" (AOI PC read 12-23, project file phase14/pc-reads-2026-12-22/
      yui-batch-answers-2026-12-23.md 18 / Y1); Units 1 and 3 have the same UNITROL 6080 cubicle A6T-O/D1N3-F30 and Unit 1 a brushless
      exciter (2-5 GENERATOR_R0 p.48 Sect 9); "Project related, N.A." in 3BHS823069 E62, and this unit's own value is not on the PC.
-     Was 0.4 s, NO-SOURCE. NO-SOURCE: the AVR set point rate during a raise / lower pulse (vrr; DBE-15-0021 p.38 gives only the 60 s
-     travel of the Q set point; the rate is the UNITROL RUNTIME1 / 2 setting, "time from MIN to MAX", with no value in DBE-15-0021 R1
-     p.22 or any Unit 1 / 3 record, and the generator sheets G-1B / G-3 carry only the RAISE / LOWER contacts; AOI PC read 12-23,
-     yui-gen-reads-2026-12-23.md 2).
+     Was 0.4 s, NO-SOURCE. The AVR set point rate during a raise / lower pulse vrr = (200 / 6600) / 6 s = 0.00505 pu/s: MAKER DEFAULT /
+     MANUAL, no Unit 1 record. Daiichi ASY-209-280 sect 7.6.2 (LM2-DBE-17-0201 R0 p.584): "Voltage control resolution (voltage change
+     per pulse) will be 200V x 0.5s/6s=16.7V/pulse, when advance time is 6s/200V" on its 6600 V example, i.e. the AVR advance rate the
+     ASD maker assumes when it sets the pulse width (AOI PC read 12-23, yui-gen-reads-2-2026-12-23.md). This unit's own rate is the
+     UNITROL RUNTIME1 / 2 setting ("time from MIN to MAX"), named with no value in DBE-15-0021 R1 p.22 / p.43 and in no Unit 1 / 3
+     record on the PC (its UN6080 parameter list is not there); the generator sheets G-1B / G-3 carry only the RAISE / LOWER contacts.
    - synchronizing: ASD1 Daiichi ASY-96-S7 for 52G (GEE-2015-0141 p.20): dV 2 %, dF 0.1 Hz, dTheta 15 deg, advance 130 ms, voltage pulse
      0.2 s every 2.0 s, speed pulse 0.5 s; check synchronizing relay 25 CSY-96-S2 (p.26): dV 5 %, dF 0.15 Hz, dTheta 10 deg; 52G closes
      only while 25 is operated (Generator Logic.pdf p.4); GCB closing time 85 ~ 100 ms (Alstom FKG1N manual p.175), 0.1 s here.
@@ -50,7 +52,7 @@ const TCS_GEN = {
   kr: 200 /* AVR steady-state gain KR1 (ABB 3BHS823069 E62 p8, proposed) */,
   tc: 1 /* s, lead TC11 (same) */,
   tb: 5 /* s, lag TB11 (same) */,
-  vrr: 0.01 /* pu/s, NO-SOURCE */,
+  vrr: 200 / 6600 / 6 /* pu/s, MAKER DEFAULT / MANUAL (ASY-209-280 7.6.2 advance time 6 s / 200 V of 6600 V), no Unit 1 record */,
   dV: 0.02,
   dF: 0.1,
   dTh: 15,
