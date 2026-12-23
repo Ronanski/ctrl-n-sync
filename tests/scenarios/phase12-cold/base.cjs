@@ -94,7 +94,10 @@ module.exports = async (html, sp) => {
   let bkN = 0;
   const backGuard = async () => { if (bkN-- > 0) return; bkN = 6;
     if (!(await page.evaluate(() => +AN.unit.ms > 220))) return;
-    for (const t of LINEUP.back) if ((await page.evaluate(t => LS_LIVE.modeOf(LS_LIVE.fp(t)), t)) === 'MAN') { await T('auto', t); console.log('back to AUTO:', await g(t)); }
+    for (const t of LINEUP.back) { const [md, pv, sv] = await page.evaluate(t => { const f = LS_LIVE.fp(t); return [LS_LIVE.modeOf(f), +LS_LIVE.pvOf(f), +LS_LIVE.svOf(f)]; }, t);
+      /* A only with the PV at its SV (OPERATOR_GUIDE 5.11 "AICFG112 A ... kapag malapit sa SV ang O2"): the guard pressed the O2 trim A at
+         O2 11 % against its SV 3.5 at 68 MW (Cold stage 5, 2026-12-24) */
+      if (md === 'MAN' && Math.abs(pv - sv) <= Math.max(0.5, 0.02 * Math.abs(sv))) { await T('auto', t); console.log('back to AUTO:', await g(t)); } }
     for (const t of LINEUP.backRem) await page.evaluate(t => { if (LS_LIVE.modeOf(LS_LIVE.fp(t)) === 'AUTO') TOP.rem(t); }, t); };
   /* the main steam pressure set point (KANA 2026-12-23, tools/model/msp-sv.cjs, the one place for every test operator): once PIC-COBM is
      in AUTO, the operator moves its SV to the HB pressure at the MSVs + the line drop of the load (126.58 at 150 MW, 125.56 at 90 MW) at

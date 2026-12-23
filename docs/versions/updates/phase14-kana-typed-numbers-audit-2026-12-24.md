@@ -25,6 +25,11 @@ Tried from save points on 2026-12-24:
   - Trim at most 3 % a step: steady swing −37 / −1.
   - The 45 MW furnace gain on the coupling is about 6 ~ 12 mmH2O per %, too high for hand steps.
 
+- **In the Warm / Hot line-up, right after the fans start** (no fire, masters MANUAL anyway; w1 from the Hot start screen save):
+  - First try (damper MAN, coupling trims): the damper is held at about 4 % open by its AUTO loop, so the coupling has no effect on the furnace, and the trim ran the coupling MV away.
+  - Second try (damper AUTO, coupling lowered 0.5 % a step toward LN13 = damper): the coupling station MV did not take the hand value. It sat at 43 % and drifted up to 46.5 % with no operator press, while M.0205 holds it MANUAL in DAMPER mode. Something on the sheet drives the coupling MV in DAMPER mode after the fan start, and that is not found yet.
+  - Not scripted.
+
 Next step:
 - Find what clears M.2013 / M.0103 after the change (the drawing path behind ABC-001C M.2013), or find the order of presses the drawing expects.
 - Then script one changeover.
@@ -46,7 +51,7 @@ Until then, the Warm / Hot runs stay on DAMPER control, as before.
 - New check: `tools/check/operator-numbers.cjs`, run in Checks. It fails on:
   - a bare number typed into a station;
   - a value with no source kind or source;
-  - more NO-SOURCE values than 7 (that count only goes down).
+  - more NO-SOURCE values than 6 (that count only goes down).
 - On the old scripts the check fails 66 typed numbers; on the new scripts it reports 0.
 
 The table below lists each value with its old value, where it is used and its source kind. The last column says what changed, or what would close it.
@@ -63,7 +68,7 @@ The table below lists each value with its old value, where it is used and its so
 | SH outlet SV TICMS1004 | 541 | 5 | DESIGN: FHI MCR SH outlet 541 °C | same |
 | 1st stage spray TICBR1130 | 394 | 5 | LOGIC: inner loop, REMOTE SV = outer | **A at its PV, then R** (no valve bump, Hot 150 save) |
 | 2nd stage spray TICBR1150 | 418 | 5 | LOGIC: inner loop | **A at its PV, then R** |
-| SH panel #2 outlet TICBR1140 | 462 | 5 | NO-SOURCE (a control room screen value) | FHI read 2026-12-24 (AOI): not in docs (Tab 3-1 has no stage temperatures; E2-0-201 gives only the 521 °C instrument limit). Stays NO-SOURCE |
+| SH panel #2 outlet TICBR1140 | 462 | 5 | DESIGN (CALC): design heat balance at MCR (AOI): backpass 840 → 376 °C less RH and economizer = 37.4 MW; walls 14.9 MW (hx.js gas law at the design gas); finishing SH 22.5 MW; 2nd spray 5.52 T/H (Fig 10 split 12.5 : 10) → 488 ~ 490 °C | **489**. Cold / Warm / Hot 150 MW saves, 20 min: no trip, SH outlet 541 ~ 543, panel #2 outlet 481 ~ 484 with the 1st spray shut (the app's panel heat is below the design; AOI's panel work) |
 | Main steam pressure hold | 123 | 2, 3, 5, 6 | NO-SOURCE | Hitachi cold start roll / initial load pressure. At load the SV is `msp-sv.cjs`. |
 | LP bypass SV PICHR1003 | 7.6 | 2, 3, 4, 5 | NO-SOURCE | Hitachi start-up reheat pressure (before the sync; after it, the drawing's REMOTE) |
 | Lube oil SV TICLO1002 | 46 | 3, 4 | NO-SOURCE | Hitachi lube oil supply temperature |
