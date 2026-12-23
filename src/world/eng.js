@@ -36,7 +36,16 @@
     const o = holder(h);
     return o && (o['__eng_' + k] || o[k]);
   };
+  /* live run rehearsal 2026-12-23 (drum level LICBR1001A in MANUAL, ▼▼ on the faceplate): a patch the engine made BEFORE it took an
+     operator write or action still carried the old output (the block state, the values), and the page put it over the press: the MV
+     shown went back a step for a moment, and a press in that moment stepped from the old value (one press in three lost). Each op now
+     carries a number (E.opN) and each patch the number of the last op the engine had taken (seen); a patch older than the page's last op
+     is not put in (its events still are) and the page asks once for the whole state, which the engine sends after the op. */
+  E.opN = 0;
+  E.opSeen = 0;
   const post = m => {
+    if (m.t === 'op' && E.mode === 'mirror') m.n = ++E.opN;
+    if (m.t === 'patch') m.seen = E.opSeen;
     try {
       E.port.postMessage(m);
       E.sent++;
@@ -163,6 +172,7 @@
       return;
     }
     if (m.t === 'op') {
+      if (m.n != null) E.opSeen = m.n;
       if (m.ops && m.ops.length) G.AN.sync.apply(m.ops);
       for (const [n, a] of m.calls || []) {
         const f = fnOf(n);
@@ -212,8 +222,20 @@
       /* every writable slot, not only the ones this patch carries (Ningning's sync.js keys, tried in 390e423): an operator write the engine
          did not touch in this scan (a DITL push button, an input switch) then waited for the 500 ms flush (up to 2 s in slices), too slow
          for a press; the whole flush is ~5 ms at 6x, twice a second (eng_radio_ningning: a write leaves with the next patch) */
-      const mine = E.flush(),
+      const nOp = E.opN,
+        mine = E.flush(),
         skip = new Set(mine.map(x => x[0]));
+      if (m.seen != null && m.seen < nOp) {
+        /* made before the engine took the page's last op: not put in; the whole state comes after that op (asked once) */
+        E.stale = (E.stale || 0) + 1;
+        if (!E.askFull) (E.askFull = true), post({ t: 'full' });
+        for (const a of m.ev || [])
+          try {
+            if (E.onEvent) E.onEvent(a);
+          } catch (x) {}
+        return void post({ t: 'ack' });
+      }
+      E.askFull = false;
       /* in slices of at most 4 ms, the page draws between them (a patch at once took ~100 ms at 6x: the long frames of the 038 page,
          Ningning's trace); no slices where there is no MessageChannel (the node tests: at once) */
       if (E.yieldNow && m.p.length > 8) {
