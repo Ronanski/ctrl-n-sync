@@ -12,7 +12,7 @@ const r=await page.evaluate(()=>{AN.run=false;AN.reset();ditlStates();AN.plantLo
  const nUp=G({op:'n+'}),cl=G({op:'close52g'}),bad=G({op:'avr',v:'X'});
  const e0=AN.genPanel().efd;G({op:'avr',v:'MAN'});run(1);const e1=AN.genPanel().efd,fr1=AN.genPanel().fr;
  run(20);const e2=AN.genPanel().efd;
- for(let k=0;k<15;k++){G({op:'v+'});run(1)}const e3=AN.genPanel().efd,fr3=AN.genPanel().fr;
+ /* 30 presses (was 15): the AVR set rate is now the ASY-96 manual's 6 s per 200 V of 6600 V = 0.00505 pu/s (was 0.01 NO-SOURCE), so 15 presses gave +0.015 only; the 0.02 bar is kept */for(let k=0;k<30;k++){G({op:'v+'});run(1)}const e3=AN.genPanel().efd,fr3=AN.genPanel().fr;
  G({op:'avr',v:'AUTO'});run(30);const g1=AN.genPanel();
  const f1=WORLD.ftrip('gen.86t',true);run(10);const g2=AN.genPanel(),tr=AN.unit.tc&&AN.unit.tc.trip,st=AN.unit.tb.st,ta9=(AN.unit.tc.ib.v['TA-9']||[]);
  const s9=AN.soe().filter(x=>x.sheet==='TA-9'&&/PROTECTION [AB]/.test(x.name)&&x.on===1).map(x=>x.name);

@@ -8,3 +8,4 @@
 - NO-SOURCE 98 -> 96 (the header line and the value line).
 - Tested: stage 3 from save point phase14/hot-presync-2026-12-19.json: sync at m7 (as before), 45 MW reached, no trip.
 - ACCEPTANCE generator / excitation row: TAMA against its own criterion (NO-SOURCE of the row = 0). Count 49 passed, 8 left.
+- tests/regress/gen_panel.js: VOLTAGE RAISE in MANUAL now 30 presses of 1 s (was 15). With the documented rate, 15 presses raised the field +0.015 only, under the test's own 0.02 bar. The bar is unchanged; only the number of presses is.
