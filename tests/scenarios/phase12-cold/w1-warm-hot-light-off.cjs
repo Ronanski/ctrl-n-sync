@@ -7,6 +7,7 @@
    reset); burners A ~ D light-off (DITL-09 row 9 "ON"); oil by the Fig 1 saturation rate. The drum is already at pressure: the MS blow-off
    PICMS1002 holds it (AUTO, its own SV) and the steam goes nowhere else until stage 2 (HP bypass).
    Usage: node w1-warm-hot-light-off.cjs dist/logic-sim-*.html <warm|hot .json, decoded from src/data/st*.txt> <out.json> */
+const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
  const out = process.argv[4] || 'w-B.json', P = H.page;
  const rows = (sh, L) => P.evaluate(([sh, L]) => { const s = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return L.map(n => +DUI.rowVal(s, n - 1)).join(''); }, [sh, L]);
@@ -33,9 +34,9 @@
         below 0 mm and follows the fall (one % per 2 mm a step, up to 10 %) */
      /* (the first boil: the start-up valve assist only below -200 mm, else it fills against the drain and the swell) */
      if (l < (H.pre ? -200 : 0) && l < lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(10, (lp - l) / 2))); await H.T('man', 'LICBR1001B', H.mv); }
-     else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); }
+     else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); }
      /* a start-up valve left in MAN (logic force or an earlier assist) feeding while the level is high: back to AUTO SV 0 (OPERATOR_GUIDE 9.4) */
-     else if (!H.fm && l > 50 && /MAN/.test(await H.g('LICBR1001B'))) await H.T('auto', 'LICBR1001B', 0); }
+     else if (!H.fm && l > 50 && /MAN/.test(await H.g('LICBR1001B'))) await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); }
    /* furnace draft: the ID fan hydraulic coupling PICFG108 stays MANUAL below 14 % (ABC-008 M.0205); with the damper PICFG108A in AUTO
       the operator raises the coupling while the furnace is above 0 mmH2O (more air and the hot gas: +64 mmH2O and a furnace pressure
       MFT at the first light-off, 2026-12-04) */
@@ -62,21 +63,21 @@
  if (!(await runO('DITL-25A'))) {
    await rem('DITL-25A', 'ID fan');
    await P.evaluate(() => CHECK.H().setx('ABC-008', 'M.0201', 1)); await R(3); await P.evaluate(() => CHECK.H().setx('ABC-008', 'M.0201', 0));
-   for (const [t, x] of [['HICHR1002A', 100], ['HICHR1002B', 100], ['FICFA1071', 100], ['FICFA1081', 100], ['PICFG108A', 0], ['PICFG108', 13]]) await H.T('man', t, x);
+   for (const [t, x] of [['HICHR1002A', OV.v('GAS_BIAS_START')], ['HICHR1002B', OV.v('GAS_BIAS_START')], ['FICFA1071', OV.v('AIR_FULL')], ['FICFA1081', OV.v('AIR_FULL')], ['PICFG108A', OV.v('IDF_DAMP_START')], ['PICFG108', OV.v('IDF_COUPLING_START')]]) await H.T('man', t, x);
    await R(30); const m = await miss('DITL-25A'); await H.T('motor', 'DITL-25A', true); await R(10); H.idf = 1; await H.T('auto', 'PICFG108A');
    /* the gas bias dampers back to AUTO once the ID fan runs (opened 100 % only for its start line-up) */
    await H.T('auto', 'HICHR1002B'); await H.T('auto', 'HICHR1002A'); /* the hot furnace gas: the draft on the ID fan damper at once (MAN 0 gave +250 mmH2O and the PA / SA fans tripped, 2026-12-04) */
    console.log('IDF', await runO('DITL-25A'), 'missing', m.join(', ') || 'none'); }
- if (!(await runO('DITL-27A'))) { await rem('DITL-27A', 'SAF'); await H.T('man', 'FICFA1081', 0); await R(20); const m = await miss('DITL-27A'); await H.T('motor', 'DITL-27A', true); await R(20); console.log('SAF', await runO('DITL-27A'), 'missing', m.join(', ') || 'none'); }
+ if (!(await runO('DITL-27A'))) { await rem('DITL-27A', 'SAF'); await H.T('man', 'FICFA1081', OV.v('FAN_VANE_START')); await R(20); const m = await miss('DITL-27A'); await H.T('motor', 'DITL-27A', true); await R(20); console.log('SAF', await runO('DITL-27A'), 'missing', m.join(', ') || 'none'); }
  if (!(await runO('DITL-26A'))) {
    await P.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-26A', 'PAF'), LS_OP.dremote('DITL-24', 'PAF lube oil pump'), LS_OP.dremote('DITL-28A', 'FA blower A')));
-   await H.T('man', 'FICFA1055A', 25);
+   await H.T('man', 'FICFA1055A', OV.v('FA_BLOWER_START'));
    await P.evaluate(() => { WORLD.live = true; const c = S.sheets.concat(WORLD.inst || []).find(x => /DITL-28C$/.test(x.name)); [1, 12].forEach(i => WORLD.dpress(c.name, i)); });
    await R(3); if (!(await runO('DITL-24'))) await H.T('motor', 'DITL-24', true); if (!(await runO('DITL-28A'))) await H.T('motor', 'DITL-28A', true); await R(30);
    /* Cold light-off (LIGHTOFF_TO): the drum is empty, so the DRUM LEVEL L.L. interlock of the PAF is bypassed while the furnace is below
       150 C (DITL-03E row 26 M.0550, as tests/regress/idf_cold_start.js); the drum is filled after the fans (start-up valve, below) */
    if (+process.env.LIGHTOFF_TO) await P.evaluate(() => ((WORLD.live = true), WORLD.dpress(S.sheets.find(x => /DITL-03E$/.test(x.name)).name, 25)));
-   await H.T('man', 'FICFA1071', 0); await R(20); const m = await miss('DITL-26A'); await H.T('motor', 'DITL-26A', true); await R(30);
+   await H.T('man', 'FICFA1071', OV.v('FAN_VANE_START')); await R(20); const m = await miss('DITL-26A'); await H.T('motor', 'DITL-26A', true); await R(30);
    console.log('PAF', await runO('DITL-26A'), 'missing', m.join(', ') || 'none'); }
  H.idf = 1;
  const fans = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
@@ -92,13 +93,13 @@
  /* OPERATOR_GUIDE step 1 drum level: the start-up valve LICBR1001B only, FICFW1007 / LICBR1001A in MAN (M.0226), the main feedwater valve
     shut until MSF > 60 T/H (OPERATOR_GUIDE 4.2). The Hot save holds LICBR1001A / FICFW1007 MAN 18.3 % from the 150 MW trip: at drum pressure it fed
     ~200 T/H against 60 ~ 80 T/H of steam, the operator drain stood open and stage 2 (drain reset) ran to DRUM LEVEL H.H. in 60 s */
- await H.T('man', 'LICBR1001A', 0); await R(5); await H.T('man', 'FICFW1007', 0) /* FICFW1007 MAN follows the LICBR1001A MV: both to 0 */;
+ await H.T('man', 'LICBR1001A', OV.v('SHUT')); await R(5); await H.T('man', 'FICFW1007', OV.v('SHUT')) /* FICFW1007 MAN follows the LICBR1001A MV: both to 0 */;
  /* Cold light-off: the drum fill (idf_cold_start.js): MV-FW1001 OPEN (DITL-38 #MV-FW1001), start-up valve MAN 30 % until DRUM LEVEL
     L.L. clears (DITL-03A row 10), then AUTO SV 0 as below */
  if (+process.env.LIGHTOFF_TO) { await P.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-38 #MV-FW1001', 'MV-FW1001'), LS_OP.dpress('DITL-38 #MV-FW1001', 4))); await R(60);
-   await H.T('man', 'LICBR1001B', 30); let fm = 0; while (fm < 150 && (await rows('DITL-03A', [10])) !== '0') { await R(60); fm++; if (fm % 20 === 1) console.log('  fill m' + fm, await H.g('LICBR1001B'), await H.g('FICFW1007'), await P.evaluate(() => 'fw ' + (+AN.unit.fwQp || 0).toFixed(1) + ' bfwp ' + LS_OP.runOut('DITL-23A') + ' mvfw ' + JSON.stringify(AN.ditlPos ? AN.ditlPos('DITL-38 #MV-FW1001', 0) : '?'))); }
+   await H.T('man', 'LICBR1001B', OV.v('STARTUP_VALVE_FILL')); let fm = 0; while (fm < 150 && (await rows('DITL-03A', [10])) !== '0') { await R(60); fm++; if (fm % 20 === 1) console.log('  fill m' + fm, await H.g('LICBR1001B'), await H.g('FICFW1007'), await P.evaluate(() => 'fw ' + (+AN.unit.fwQp || 0).toFixed(1) + ' bfwp ' + LS_OP.runOut('DITL-23A') + ' mvfw ' + JSON.stringify(AN.ditlPos ? AN.ditlPos('DITL-38 #MV-FW1001', 0) : '?'))); }
    console.log('drum fill ' + fm + ' min, level ' + (await lv()).toFixed(0) + ' mm, L.L. ' + (await rows('DITL-03A', [10]))); }
- await H.T('auto', 'LICBR1001B', 0); H.fw = 1;
+ await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); H.fw = 1;
  await say('fans');
  /* the SH pass flue gas bias damper to the SH side (DITL-01 row 19 M.0507 >= 60 %): its MAN station HICHR1002B (ABC-020, TCV-FG1117,
     src/ui/plant/hmi-bias.js), 5 % a step. Before 2026-12-11 this moved HIC-TADBS, the PA flow bias of ABC-002 (-50 ~ +50 T/H), so the
@@ -122,7 +123,7 @@
  /* the first-out annunciator still holds the TURBINE TRIP of the 150 MW trip: RESET FIRST OUT (M.0517, DITL-05 / 06 row 2) so a new
     trip shows its own cause */
  console.log('reset first out', await H.press('DITL-05', 1), await fo());
- await H.T('man', 'HICDO1012', 50); await H.T('auto', 'PICDO1008'); await H.T('man', 'FICFA1081', 16);
+ await H.T('man', 'HICDO1012', OV.v('OIL_PRESS_VALVE')); await H.T('auto', 'PICDO1008'); await H.T('man', 'FICFA1081', OV.v('SAF_IGNITION'));
  for (const b of 'ABCD') {
    const sfx = b === 'A' ? '' : ' #' + b;
    /* S.A. damper at its igniting position (M.3124 band 14 ~ 18 %): BURNER x SEC. AIR FLOW must be above 12.155 T/H (LC, 18.7 %) */

@@ -1,5 +1,6 @@
 /* Stage 4 (from the stage 3 save at 44.5 MW with feeder A only, MSP 44): feeders B and C, the three FICCL1061A/B/C together, coal cut
    when the pressure rises > 1 kg/cm2 a minute (Fig 1) or MSP > 125, +1 % every 2 min under 118. Pass: 45 MW with MSP > 115 for 30 min. */
+const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
@@ -11,14 +12,14 @@
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
    const lp = H.lp ?? l; H.lp = l;
    if (H.noB) {} else if (l < -60 && l <= lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(5, (lp - l) / 5))); await H.T('man', 'LICBR1001B', H.mv); }
-   else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); } };
+   else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); } };
  const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
  const say = async w => console.log(w + ' ' + await H.st() + ' | lvl ' + (await lv()).toFixed(0) + ' drn ' + (H.op||0) + ' ' + await H.g('PICFG108') + ' | lv ' + JSON.stringify(await H.page.evaluate(() => { const y = AN_CYC.levels(); for (const k in y) y[k] = Math.round(y[k]); return y; })) + ' fwQp ' + (await H.page.evaluate(() => AN.unit.fwQp.toFixed(0))) + ' | coalOK ' + ((await H.ins('DITL-19')).match(/15:[^|]*=(\d)/) || [])[1]);
  const stop = async w => { console.log('MFT during ' + w + ': ' + await fo() + ' | standing: ' + (await H.why()) + ' | ' + (await H.st()) + '\n  last TCS / trip events: ' + (await H.page.evaluate(() => (window.lsEvents || []).filter(e => /^TCS|TURBINE TRIP|TA-/.test(String(e.sh) + ' ' + String(e.text))).slice(0, 10).map(e => JSON.stringify(e).slice(0, 220)).join('\n   ')))); await H.browser.close(); process.exit(1); };
  await H.run(10); await H.page.evaluate(() => AN.field('lhd', 0));
  // B: four burners, oil valves 50 %, ID fan AUTO above its 14 % force-manual limit
  await H.lightCD();
- await H.T('auto', 'LICBR1001B', 0); H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
+ await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
 
  H.vm = 0;
  const P = () => H.page.evaluate(() => AN.unit);
@@ -38,8 +39,8 @@
       opening the RH blow-off on RH > 8.5 (the 3.4 rule before the roll) at 45 MW took the cold reheat 10 -> 7.6 kg/cm2 with the blow-off
       95 % open, and TA-21 HP TURBINE INLET/EXHAUST STEAM DIFF. PRESS. VERY HIGH tripped the turbine at minute 7. Synchronized: the LP
       bypass stays in REMOTE and the RH blow-off goes shut */
-   if (m === 1 && u.MW > 0.5 && /REM/.test(await H.g('PICHR1003'))) { H.syn = 1; rb = 0; await H.T('man', 'PICHR1391', 0); console.log('synchronized: LP bypass stays', await H.g('PICHR1003'), 'RH blow-off', await H.g('PICHR1391')); }
-   if (!H.syn && (!lpOn && u.cdP < 0.16 || (m === 1))) { await H.T('auto', 'PICHR1003', 7.6); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }
+   if (m === 1 && u.MW > 0.5 && /REM/.test(await H.g('PICHR1003'))) { H.syn = 1; rb = 0; await H.T('man', 'PICHR1391', OV.v('SHUT')); console.log('synchronized: LP bypass stays', await H.g('PICHR1003'), 'RH blow-off', await H.g('PICHR1391')); }
+   if (!H.syn && (!lpOn && u.cdP < 0.16 || (m === 1))) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }
    if (!H.syn && lpOn && rb > 0 && u.Prh < 8.2) { rb = Math.max(0, rb - 5); await H.T('man', 'PICHR1391', rb); }
    if (!H.syn && lpOn && rb < 100 && u.Prh > 8.5) { rb = Math.min(100, rb + (u.Prh > 9 ? 10 : 5)); await H.T('man', 'PICHR1391', rb); }
    /* coal by hand on feeder A: hold MSP 123 (HP bypass SV) */
@@ -52,15 +53,15 @@
    else if (dp > 1 || u.Pms > 125) cl = Math.max(5, cl - 1); else if (m % 2 === 0 && dp < 0.5 && u.Pms < 118 && cl < 60) cl += 1;
    for (const f of 'ABC') await H.T('man', 'FICCL1061' + f, +cl.toFixed(2));
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
-   if (!lvA && u.Qs > 60) { lvA = 1; await H.T('man', 'LICBR1001B', parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0); await H.T('auto', 'LICBR1001A', 0); H.noB = 1; console.log('level to LICBR1001A', await H.g('LICBR1001A')); }
+   if (!lvA && u.Qs > 60) { lvA = 1; await H.T('man', 'LICBR1001B', parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0); await H.T('auto', 'LICBR1001A', OV.v('DRUM_LVL_SV')); H.noB = 1; console.log('level to LICBR1001A', await H.g('LICBR1001A')); }
    if (lvA) { const b = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; if (b > 0) await H.T('man', 'LICBR1001B', Math.max(0, b - 5)); }
    if (m === 1) for (const x of ['#B', '#C']) { for (const f of 'ABC') await H.T('man', 'FICCL1061' + f, +cl.toFixed(2)); await H.press('DITL-20 ' + x, 5); await go(60); await H.press('DITL-19 ' + x, 6); await go(20); console.log('feeder', x, await H.outs('DITL-19 ' + x, 'RUNNING · CRT')); }
    /* main steam stop MOV: the warming bypass MV-MS1392 first, the MOV MV-MS1391 10 min later (DITL-38) */
-   if (m === 1) { await H.T('auto', 'TICLO1002', 46); console.log('lube oil temp control', await H.g('TICLO1002')); }
+   if (m === 1) { await H.T('auto', 'TICLO1002', OV.v('LUBE_OIL_SV')); console.log('lube oil temp control', await H.g('TICLO1002')); }
    if (m === 1) console.log('MV-MS1392', await ditlOpen('DITL-38 #MV-MS1392', 'OPEN P\\.?B\\.?$'));
    if (m === 11) console.log('MV-MS1391', await ditlOpen('DITL-38 #MV-MS1391', 'OPEN P\\.?B\\.?$'));
    if (m === 3 || m === 13) console.log('MS MOVs', await H.outs('DITL-38 #MV-MS1392', 'FULL'), '|', await H.outs('DITL-38 #MV-MS1391', 'FULL'), 'Pmsv', await H.page.evaluate(() => AN.unit.Pmsv));
-   if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', 7.6); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
+   if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
    /* ATS: AUTO on, HOLD OFF once the hold condition has cleared; a refused step is logged (TCS 310SC90-775) */
    if (lpOn) { const st = await H.page.evaluate(() => { const c = AN.tcs(); let a = ''; if (!c.auto) a += 'auto ' + JSON.stringify(AN.turbine('auto', 1)) + ' '; if (/press HOLD OFF/.test(c.hold || '')) a += 'holdoff ' + JSON.stringify(AN.turbine('holdoff')) + ' ';
        const nm = ['warm', 'prep', 'rub', 'accel', 'excite', 'sync', 'loadup']; if (c.cur < 0 && c.step < 6) { const k = nm[c.step + 1]; const r = AN.turbine(k, 45); a += k + ' ' + JSON.stringify(r); } return a; });
