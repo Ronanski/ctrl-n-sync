@@ -48,6 +48,9 @@
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const fail = async w => { console.log('FAIL ' + w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | first out: ' + (await fo()) + ' | ' + (await H.g('PICFG108')) + ' | standing: ' + (await H.why()) + ' | ' + (await H.g('LICBR1001B')) + '\n  first out: ' + ((await H.outs('DITL-05')) + ' | ' + (await H.outs('DITL-06'))).split(' | ').filter(x => /=1$/.test(x)).join(' | ')); await H.browser.close(); process.exit(1); };
  await R(5); await say('start');
+ /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
+    carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry) */
+ await P.evaluate(() => { const v = AN.swV0(); AN.swValve('V-SW1009', v['V-SW1009']); AN.swValve('V-SW1010', v['V-SW1010']); });
  /* 1.1 fans. The air preheater runs (bottled up after the trip); the instrument air is in service (IA header) */
  if (!(await runO('DITL-43'))) { await H.T('motor', 'DITL-43', true); await R(30); }
  if (!(await runO('DITL-25A'))) {
