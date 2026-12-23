@@ -390,15 +390,15 @@ const judge = (v, tg, tol, kind) => {
     /* STOP_STAGE=<stage>: the leg ends where that stage would begin; SAVE_END=<file> keeps that point (with the leg state) for the next leg */
     const at = nm => { const go = ORDER.indexOf(nm) >= ORDER.indexOf(stage); if (go && nm !== stage) { if (process.env.STOP_STAGE === nm) { stage = nm; done = 0; throw LEGEND; } stage = nm; done = 0; } return go; };
     /* SETTLE_CRIT=1: a settle ends once the plant is steady (at least 15 min, then over the last 10 plant min the SH and RH outlet
-       spread under 1 C, the bed under 2 C and the main steam pressure under 0.5 kg/cm2), at most SETTLE min. A test-tool rule, not a
+       spread under 1 C, the bed under 2 C, the main steam pressure under 0.5 kg/cm2 and the bed weight under 1 t), at most SETTLE min. A test-tool rule, not a
        plant value: a quarter of the +-5 C / +-2 kg/cm2 bands of the rows the windows judge (ACCEPTANCE rows 34 / 37, row 56) */
     const STEADY = [];
     const steady = async () => {
       if (!process.env.SETTLE_CRIT) return false;
-      STEADY.push(await page.evaluate(() => { const U = AN.unit, o = U.hxO || {}; return [o.ms, o.rh, U.Tb, U.Pms]; }));
+      STEADY.push(await page.evaluate(() => { const U = AN.unit, o = U.hxO || {}; return [o.ms, o.rh, U.Tb, U.Pms, U.bedI]; }));
       if (STEADY.length < 15) return false;
       const L = STEADY.slice(-10), sp = i => Math.max(...L.map(x => x[i])) - Math.min(...L.map(x => x[i]));
-      return sp(0) < 1 && sp(1) < 1 && sp(2) < 2 && sp(3) < 0.5;
+      return sp(0) < 1 && sp(1) < 1 && sp(2) < 2 && sp(3) < 0.5 && !(sp(4) >= 1) /* AOI 2026-12-23: and the bed weight, under 1 t (the sand / ash cooler cycles of the DCS move it) */;
     };
     if (FROM) {
       await page.evaluate(async o => { await DITL150.savePut(o); }, FROM);
