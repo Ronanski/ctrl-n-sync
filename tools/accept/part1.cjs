@@ -95,7 +95,12 @@ const judge = (v, tg, tol, kind) => {
       const want = dp < 1630;
       if (sandOn === want) return;
       sandOn = want;
-      await page.evaluate(r => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith('DITL-771')); return WORLD.dpress(a.name, r); }, want ? 2 : 3);
+      const sp = (sh, r) => page.evaluate(([sh, r]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, r); }, [sh, r]);
+      /* a STOP leaves the vent filter and the isolating valves down (DITL-771 -M.0881 SYSTEM READY = 0, DITL-776 ROUTE OK = 0): before a
+         START the operator puts them on again, the same line-up as the Cold chain (base.cjs: DITL-774 rows 5 / 6, DITL-776 rows 3 / 2) */
+      if (want && (await page.evaluate(() => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith('DITL-771')); return DUI.rowVal(a, 1); })) !== 1)
+        for (const [sh, r] of [['DITL-774', 5], ['DITL-774', 6], ['DITL-776', 3], ['DITL-776', 2]]) { await sp(sh, r); await run(20 / 60); }
+      await sp('DITL-771', want ? 2 : 3);
       console.log('sand ' + (want ? 'START' : 'STOP') + ' at furnace DP ' + dp.toFixed(0) + ' (plant minute ' + gm.toFixed(0) + ')');
     };
     /* one plant minute at a time, so the sweep has a sample every minute also inside run(SETTLE) (before 2026-11-28 a run(60) gave ONE
