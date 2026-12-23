@@ -19,3 +19,14 @@
   - The page list finds a page in the Turbine tab too; speed x1 is left as the app starts.
   - Open file: waits for the menu, catches the file dialog or gives the file to the file input, waits up to 60 s for the "imported"
     row and opens the file again (3 tries) when it does not show (seen on a busy machine).
+- Test operator `tests/scenarios/phase12-cold/3-roll-sync-load.cjs` (shared by the headless tests and the live run): after the 52G close
+  the drum level stays on the level controller LICBR1001A in AUTO SV 0 on the main valve (single element; start-up valve LICBR1001B
+  MANUAL 0). ABC-010 allows it there (M.0227 = NOT LICBR1001B.MAN, OPERATOR_GUIDE 4.2); FICFW1007 stays force MANUAL under 100 T/H
+  (M.0228) and follows LICBR1001A. Before, the operator moved the main valve by hand from the 52G close; at speed x1 a clicking operator
+  is away on other faceplates for 1 ~ 2 min and the drum went +95 -> -220 mm in 3 min (L.L. MFT twice in rehearsal 2): the valve had
+  been cut to 4.6 % (about 46 T/H) at the +115 mm swell with about 115 T/H of steam going out, and it was not opened again in time.
+  Checked (no browser, fast): hot-presync-2026-12-19 sync -> 42 MW drum -85 ~ +38 mm (by hand -101 ~ +40), cold-synced-initial-load-2026-12-22
+  sync -> 39 MW drum -96 ~ +64 mm, no trip. Live run (speed x1, mouse only) from hot-presync-2026-12-19: sync at minute 3, 45 MW at minute
+  22, no trip.
+- Live LOAD UP: with no rate given the operator keeps the rate the question box shows (the TCS setting), as the headless test does; the
+  rehearsal typed 2 %/min (3 MW/min).

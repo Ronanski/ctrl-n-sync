@@ -282,14 +282,16 @@ module.exports = async o => {
        mode): the operator types them, as on the TCS panel. The load down of AOI 2026-12-23 (PR 900: 0.6 MW a minute) is this press
        with a lower target each minute */
     if (k === 'loadup' && arg != null) {
-      const mw = typeof arg === 'object' ? arg.mw : arg, rate = Math.max(0.5, Math.min(5, (typeof arg === 'object' && arg.rate) || 2));
+      const mw = typeof arg === 'object' ? arg.mw : arg, rate = typeof arg === 'object' && arg.rate ? Math.max(0.5, Math.min(5, arg.rate)) : null;
+      /* no rate given: the operator keeps the rate the box shows (the TCS setting), as the headless test (AN.turbine('loadup', MW)) does;
+         rehearsal 2 typed 2 %/min (3 MW/min) and loaded faster than the test operator it copies */
       for (const [what, x] of [['target load', mw], ['rate', rate]]) {
         await nap(700);
         const box = p.locator('input:not([readonly]):visible');
         if (!(await box.count().catch(() => 0))) { await log('LOAD UP: no question box (DCS control mode: the TCS follows the DCS)'); break; }
-        await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250);
+        if (x != null) { await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250); }
         if (!(await click('button', '^OK$', 'OK'))) await p.keyboard.press('Enter');
-        await log('LOAD UP:', what, x);
+        await log('LOAD UP:', what, x == null ? 'kept as shown' : x);
       }
     }
     return '';
