@@ -10,7 +10,7 @@ const LINEUP = {
   rem: ['DITL-22 #B', 'DITL-22 #D', 'DITL-29A #C', 'DITL-30 #C', 'DITL-111', 'DITL-111 #B', 'DITL-112 #C', 'DITL-52', 'DITL-53', 'DITL-55', 'DITL-64', 'DITL-65',
     'DITL-75', 'DITL-87', 'DITL-94', 'DITL-95', 'DITL-96', 'DITL-97', 'DITL-98', 'DITL-99', 'DITL-100', 'DITL-101', 'DITL-102', 'DITL-103', 'DITL-104',
     'DITL-105', 'DITL-106', 'DITL-107', 'DITL-108', 'DITL-109', 'DITL-110', 'DITL-116', 'DITL-80S', 'DITL-80M', 'DITL-38', 'DITL-38 #MV-BD1002',
-    'DITL-38 #MV-FW1391', 'DITL-38 #MV-FW1002', 'DITL-38 #MV-FW1392'],
+    'DITL-38 #MV-FW1391', 'DITL-38 #MV-FW1002', 'DITL-38 #MV-FW1392', 'DITL-69', 'DITL-70', 'DITL-71'],
   /* the CRT AUTO selection of the motor operated valves (a MANUAL MODE SELECTED output = 1 -> AUTO) */
   auto: ['DITL-52', 'DITL-53', 'DITL-55', 'DITL-62', 'DITL-63', 'DITL-67', 'DITL-68', 'DITL-73', 'DITL-74', 'DITL-75', 'DITL-79', 'DITL-80', 'DITL-81',
     'DITL-83', 'DITL-88', 'DITL-89', 'DITL-94', 'DITL-95', 'DITL-96', 'DITL-97', 'DITL-98', 'DITL-99', 'DITL-100', 'DITL-101', 'DITL-102', 'DITL-103',
@@ -32,6 +32,18 @@ const LINEUP = {
      standby pump starts on a BFWP A trip but gives no water: drum LOW-LOW MFT in 40 s, KANA trip test 2026-12-23) and the continuous
      blowdown MV-BD1002 (open in the 150 MW start) */
   open: ['DITL-38 #MV-FW1002', 'DITL-38 #MV-BD1002'],
+  /* KANA 2026-12-24 (alarm list read at 150 MW): No.1 LP heater was left out of service by the Cold chain (inlet / outlet MOV DITL-69 / 70
+     shut, bypass MOV DITL-71 open): No.2 LPH inlet TT-CD1102 37.7 C, LOW 57 of the alarm list (the 150 MW start: 70.4 C, heater in).
+     The heater goes in by its CRT REINSTATE HTR #1 P.B. (DITL-69 input row 4, a PULSE TR23 to DITL-70 row 4 / DITL-71 row 15). Read
+     from the sheets (KANA 2026-12-24, 150 MW hold save): one press opens the outlet MOV (DITL-70 open FF); the inlet MOV open FF of
+     DITL-69 (set: the REINSTATE pulse) is held reset while the bypass MOV is FULLY OPEN and the ISOLATE memory's OFF DELAY still
+     stands, and the bypass close FF of DITL-71 is reset again before the inlet is open. So the operator presses REINSTATE again, once a
+     guard round (base.cjs), until inlet and outlet are FULLY OPEN and the bypass FULLY CLOSED */
+  reinstate: [['DITL-69', 'REINSTATE HTR #1 PB', [['DITL-69', 'INLET COND SHUT-OFF MOV FULLY CLOSED'], ['DITL-70', 'OUTLET COND SHUT-OFF MOV FULLY CLOSED'], ['DITL-71', 'BYPASS SHUT-OFF MOV FULLY OPEN']]]],
+  /* the chemical dosing pumps the field operator starts (no DCS start; I/O list STN101 MIR-Z1107A ~ Z1109B running contacts): phosphate
+     Z-1107A, amine Z-1108A, carbohydrazide Z-1109A, A running and B standby as in the 150 MW start. The Cold chain had all stopped: the
+     economizer inlet dissolved oxygen AT-SP1010 10 ppb, HIGH-HIGH 4.4 (unit.js AN_CHEM: the carbohydrazide takes the oxygen) */
+  chem: ['tspA', 'amnA', 'chzA'],
   /* the ABC stations (faceplate A) */
   abc: ['TICAS1001', 'TICAS1017', 'PICAS1005', 'PICDO1008', 'PICCD1104', 'HICBR1391'],
   /* the ABC stations a sheet forces to MANUAL at low load or after a trip and that never return by themselves (.MAN holds, CLAUDE.md 2): the
@@ -46,6 +58,22 @@ const LINEUP = {
   /* the TCS standby oil pumps to AUTO (TCE300 / 305 / 310 CRT AUTO), the oil purifier P-1941 at its local panel */
   tcs: ['mopB', 'copB', 'eop']
 };
+/* page / world side: a heater still out of service gets one REINSTATE press (LINEUP.reinstate); returns what it did */
+function reinstate(L) {
+  const out = [],
+    all = S.sheets.concat(WORLD.inst || []),
+    sh = t => all.find(x => x.name.endsWith(')' + t) || x.name === t),
+    svc = (a, r) => String((DUI.rowInfo(a, r) || {}).svc || '');
+  WORLD.live = true;
+  for (const [t, pb, out1] of L.reinstate || []) {
+    const a = sh(t);
+    if (!a) { out.push(t + ' missing'); continue; }
+    const on = ([d, n]) => { const b = sh(d); return !!b && (DUI.outs(b) || []).some(o => o.name.indexOf(n) >= 0 && DUI.outVal(b, o.row)); };
+    if (!out1.some(on)) continue;
+    for (let r = 0; r < a.rows.length; r++) if (svc(a, r).indexOf(pb) >= 0) { WORLD.dpress(a.name, r); out.push(t + ' r' + (r + 1) + ' ' + pb); break; }
+  }
+  return out;
+}
 /* page / world side: returns what it did */
 function lineup150(L) {
   const out = [],
@@ -113,8 +141,9 @@ function lineup150(L) {
     if (!(DUI.outs(a) || []).some(o => /FULL(Y)? CLOSED/.test(o.name) && DUI.outVal(a, o.row))) continue;
     for (let r = 0; r < a.rows.length; r++) if (/OPEN P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { WORLD.dpress(a.name, r); out.push(t + ' r' + (r + 1) + ' OPEN'); break; }
   }
+  if (AN.field) for (const k of L.chem || []) if (!(AN.unit && AN.unit['ch_' + k])) out.push(k + ' START ' + AN.field(k, true));
   for (const p of L.tcs) out.push(p + ' AUTO ' + (AN.turbine('oil', { p, op: 'auto' }) || 'ok'));
   if (AN.field) out.push('oil purifier START ' + AN.field('pur', true));
   return out;
 }
-module.exports = { LINEUP, lineup150 };
+module.exports = { LINEUP, lineup150, reinstate };
