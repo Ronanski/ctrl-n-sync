@@ -14,3 +14,14 @@
 - Taps: DPT-FG1081 / 1082 overall at GL+12600 / GL+50000 (K1AU3-E2-0-102 p.42, KANA PC read 2026-12-23). The grate is at FL+6400 = GL+15600 (FL+0 = GL+9200), so the lower tap is in the windbox and the reading includes the air nozzle (distributor) DP.
 - Fig 9 fits one inventory plus a nozzle DP that follows air squared (FHI Fig 12 air: 365 / 371 / 596 T/H at 40 / 60 / 100 %, linear between 60 and 100 %). Least squares gives solids 1228 + 418 x (air / 596)^2 mmH2O, rms 10.5 over 40 ~ 100 %. That includes the flat 40 ~ 60 % part, where the air hardly changes. The constant-dense-bed suspension split (rms 4) fits as well, so Fig 9 does not separate the two readings and does not test the solids law.
 - Result: no design-curve miss in the solids law; cfb.js is not changed. New open defect: the model's furnace DP has no nozzle DP. The nozzle DP is not in the documents; the 418 depends on the one-inventory reading. If the nozzle DP is in the plant DP, the design inventory behind Fig 9 is lower than t0 194 t.
+
+## Air nozzle DP trial (2026-12-23, third pass) — not adopted
+
+- Source: FHI fan specification K1AU3-D2-0-003 R0 p.2 (PA system at MCR): air nozzle 550 mmH2O at 354,500 kg/h air to the boiler; furnace at the PA entry 1092; furnace top -15. Grate 796 nozzles, 8 holes per cap; hole diameter not in the documents, so the design DP is the source, not an orifice calculation from geometry.
+- Lower tap DPT-FG1081/1082 at GL+12600 is in the windbox (grate GL+15600, E2-0-102 p.42), so the transmitters read bed + nozzles.
+- Trial: nozzle DP = 550 x (PA to furnace / 354.5)^2, one law on the PA fan path and on the DP transmitters; inventory re-derived from the 100 % design data without the nozzles: 1092 + 15 = 1107 mmH2O = 131.9 t (was 194.2 t). Check vs FHI Fig 9 (40 ~ 100 %): 1370 / 1351 / 1416 / 1489 / 1528 / 1569 / 1657 vs 1380 / 1380 / 1440 / 1510 / 1550 / 1578 / 1630.
+- Runs from save points (cold-150mw-lineup-held-2026-12-22, cold-90mw-lineup-after-150-2026-12-22, legs L45b):
+  - 90 MW holds: SH, RH, SH spray, furnace DP pass; furnace exit 63/66 points (was 37/38).
+  - 150 MW does NOT hold: SH outlet 57/73 points (was 54/57), 535.5 at 100 % vs 541; furnace exit 34/73 (was 46/57); furnace DP 73/73 (was 27/57).
+  - Cause: the save inventory (145 t) is 1.10 x the new design inventory; the saves must be re-settled under the DCS ash drain loop (DPICFG108, SV 1475) before a judge, which is a long run.
+- Not adopted (rule: adopt only if 150 and 90 MW hold). Patch kept in project files (aoi-nozzle-dp-trial-2026-12-23.patch).
