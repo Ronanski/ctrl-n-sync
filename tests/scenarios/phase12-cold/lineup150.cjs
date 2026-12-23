@@ -15,6 +15,15 @@ const LINEUP = {
   auto: ['DITL-52', 'DITL-53', 'DITL-55', 'DITL-62', 'DITL-63', 'DITL-67', 'DITL-68', 'DITL-73', 'DITL-74', 'DITL-75', 'DITL-79', 'DITL-80', 'DITL-81',
     'DITL-83', 'DITL-88', 'DITL-89', 'DITL-94', 'DITL-95', 'DITL-96', 'DITL-97', 'DITL-98', 'DITL-99', 'DITL-100', 'DITL-101', 'DITL-102', 'DITL-103',
     'DITL-104', 'DITL-105', 'DITL-106', 'DITL-107', 'DITL-108', 'DITL-109', 'DITL-110', 'DITL-116', 'DITL-121'],
+  /* the standby pumps whose CRT AUTO is a memory row with no MANUAL output on the sheet: the BFWP auxiliary lube oil pumps (DITL-22, A / B of
+     each BFWP; M.1082 / 1092 / 1052 / 1062 AUTO MODE SELECTED, all four AUTO in the 150 MW start). The Cold chain had them MANUAL: a trip of
+     BFWP A AUX. LOP A left LOP B stopped, BFWP A LUB. OIL PRESS. LOW tripped BFWP A in 6 s (KANA trip test 2026-12-23) */
+  stby: ['DITL-22', 'DITL-22 #B', 'DITL-22 #C', 'DITL-22 #D'],
+  /* the pump groups that run two at load: the seawater pumps (Sea Water Mass Balance K1AU3-MB-020: 2 x 18,900 m3/h = the 37,800 m3/h normal
+     flow; the 150 MW start runs two). The Cold chain ran SWP A alone: its trip stopped the seawater booster pump too (no SWP RUNNING in
+     the scan, DITL-30 rows 17 ~ 19) and no booster took over (KANA trip test 2026-12-23). The operator puts the next stopped pump in
+     MANUAL and starts it (the DCS START P.B. is taken only in MANUAL), the one left stopped goes to AUTO as the standby */
+  two: [['DITL-29A', 'DITL-29A #B', 'DITL-29A #C']],
   /* the MOVs normal running has OPEN that the Cold chain left shut (DITL-38 OPEN P.B.): the standby BFWP B discharge MV-FW1002 (shut, the
      standby pump starts on a BFWP A trip but gives no water: drum LOW-LOW MFT in 40 s, KANA trip test 2026-12-23) and the continuous
      blowdown MV-BD1002 (open in the 150 MW start) */
@@ -39,10 +48,10 @@ function lineup150(L) {
     for (let r = 0; r < a.rows.length; r++) if (/\bREMOTE( MODE)?( SELECTED)?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r)) && !rv(a, r)) { field(a, r); out.push(t + ' r' + (r + 1) + ' REMOTE'); }
   }
   WORLD.tick && WORLD.tick(0.5);
-  for (const t of L.auto) {
+  for (const t of L.auto.concat(L.stby || [])) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }
-    const man = (DUI.outs(a) || []).some(o => /MANUAL (MODE )?SELECTED/.test(o.name) && DUI.outVal(a, o.row));
+    const man = (L.stby || []).includes(t) || (DUI.outs(a) || []).some(o => /MANUAL (MODE )?SELECTED/.test(o.name) && DUI.outVal(a, o.row));
     if (!man) continue;
     /* the CRT AUTO selection is a memory row (M.xxxx "... AUTO MODE SELECTED", the AUTO PB row is the same address): the faceplate AUTO
        sets it and it stays (op-api.js dsel / amRow), a pulse of the AUTO PB row alone does not hold it */
@@ -54,6 +63,20 @@ function lineup150(L) {
       }
   }
   WORLD.tick && WORLD.tick(0.5);
+  const run = a => (DUI.outs(a) || []).some(o => /RUNNING/.test(o.name) && !/NOT|STOP/.test(o.name) && DUI.outVal(a, o.row)),
+    autoRows = a => [...Array(a.rows.length).keys()].filter(r => /AUTO MODE SELECTED$/.test(svc(a, r)) && !/REMOTE|LOCAL/.test(svc(a, r))),
+    sel = (a, r, v, why) => (typeof LS_OP !== 'undefined' && LS_OP.dsel ? LS_OP.dsel(a.name, r, v, why) : ((a.sig = a.sig || {})[r + ':S'] = !!v));
+  for (const g of L.two || []) {
+    const P = g.map(sh).filter(Boolean);
+    if (P.filter(run).length >= 2) continue;
+    const a = P.find(x => !run(x));
+    if (!a) continue;
+    for (const r of autoRows(a)) sel(a, r, 0, 'MANUAL (on-load line-up: second pump)');
+    WORLD.tick && WORLD.tick(0.5);
+    for (let r = 0; r < a.rows.length; r++) if (/START P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { WORLD.dpress(a.name, r); out.push(a.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' START'); break; }
+    WORLD.tick && WORLD.tick(0.5);
+    for (const b of P) if (b !== a && !run(b)) for (const r of autoRows(b)) if (!rv(b, r)) { sel(b, r, 1, 'AUTO (on-load line-up: standby)'); out.push(b.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' AUTO'); }
+  }
   for (const t of L.open || []) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }

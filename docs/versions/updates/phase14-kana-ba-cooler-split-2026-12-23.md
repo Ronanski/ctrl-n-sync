@@ -15,3 +15,35 @@ header stays 348 ~ 351 C. TICAS1001 winds up, as drawn (ABC-033: the PID has no 
 phase14/cold-150mw-lineup-held-2026-12-22, headless 8 min.
 
 Tests: `node tools/check/no-source.cjs` PASS 110. No plant behaviour changed, so no scenario run.
+
+## Standby pump trip check (same PR, KANA 2026-12-23 evening)
+
+Save point: phase14/cold-150mw-lineup-held-2026-12-22, headless, one field trip of the running machine (ELECTRIC TROUBLE flag of its
+sheet, as the Faults menu), 60 ~ 90 s each. With the on-load line-up of `tests/scenarios/phase12-cold/lineup150.cjs`:
+
+| Running machine tripped | Standby start | Held |
+| --- | --- | --- |
+| BFWP A aux. lube oil pump A (DITL-22) | before: none, BFWP A tripped at 6 s on LUB. OIL PRESS. LOW, BFWP B started 7 s; after the fix: LOP B 1 s | yes, BFWP A stays |
+| PAF lube oil pump A (DITL-24) | B 1 s | yes |
+| Seawater booster pump A (DITL-30) | B 1 s | yes |
+| Diesel oil pump A (DITL-31) | B 1 s | yes |
+| Make-up water pump A (DITL-112) | B 1 s | yes |
+| FA blower A (DITL-28A) | B 1 s | yes, 148.7 MW |
+| Seawater pump A (DITL-29A) | before: B 1 s, but the booster pump A stopped (no SWP RUNNING in that scan, DITL-30 rows 17 ~ 19) and no booster took over; after the fix (two SWP running): C 1 s, booster stays | yes |
+| CEP A, BFWP A, ACWP A, MOP-A (earlier today) | 1 / 2 / 1 / 2 s (EOP) | yes |
+
+Fixed in the line-up (test operator):
+- `stby`: the four BFWP auxiliary lube oil pumps to AUTO (M.1082 / 1092 / 1052 / 1062; all four AUTO in the 150 MW start).
+- `two`: the seawater pumps run two at load (Sea Water Mass Balance K1AU3-MB-020: 2 x 18,900 m3/h = 37,800 m3/h normal; the 150 MW start
+  runs two). The next stopped pump goes to MANUAL and START (the DCS START is taken only in MANUAL), the last one to AUTO. With two
+  pumps the unit gives about 0.7 MW more (149.0 -> 149.7 MW, condenser).
+
+Not a line-up gap:
+- Control oil pump A: the TCS sheet TCE305 starts COP-B on COP-A discharge LOW while A runs, or on COP-A MOTOR ELECTRICAL TROUBLE. The
+  model has no single-pump fault for the TCS pumps (only the black-out); a forced stop without that signal leaves B stopped and the
+  turbine trips on control oil. Listed for the turbine owner, not changed here.
+- No vacuum pumps (steam jet air ejectors) and no generator seal oil in this plant model; the gland steam exhauster is a single machine.
+
+Warm and Hot saves (src/data/stwarm.txt, sthot.txt) and the 150 MW start: the same MOV sheets in MANUAL and the TCS standby pumps in
+MANUAL; the BFWP lube oil pumps and the seawater pumps are already right there. The Warm / Hot chain runs the same on-load step of
+base.cjs (above 40 MW with coal), so it gets the same line-up.
