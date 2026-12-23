@@ -6,8 +6,8 @@
    THE ADDRESS: the lists write the Modbus address as a number, so 40001.1 is bit 10 and 40001.01 bit 1 (Excel drops the zero). The CTCS
    list numbers its points 1 ~ 18 instead: 16 bits a word, point n = word (n - 1) >> 4, bit (n - 1) & 15 (SI5800 bit 0 ~ 15, SI5801 bit 0).
    THE WATCHDOG (list sheet "Detection of correct communication"): the PLC returns the bit it received, the DCS sends it back inverted, so
-   the bit changes every exchange; no change for 10 s = COMMUNICATION ERROR on both sides. The exchange period is not in the lists
-   (NO-SOURCE): one exchange per engine scan here. */
+   the bit changes every exchange; no change for 10 s = COMMUNICATION ERROR on both sides. The exchange period is not in the lists;
+   it changes no outcome while it is under the 10 s watchdog (any healthy link), so none is modelled: one exchange per engine scan. */
 const PKG = {
   /* CTCS (CT-CP): drive travel, normal (a drive slower than 16 s valve / 25 s screen is a SEQUENCE FAILURE, CT-CP 8.0) */
   ct: { tv: 12, tsc: 22, water: 300, run: 8 * 3600, coll: 1800, idle: 16 * 3600, dpClean: 30, dpN: 40, dpE: 50 },
