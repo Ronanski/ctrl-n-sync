@@ -407,6 +407,11 @@ const judge = (v, tg, tol, kind) => {
     /* AOI 2026-12-22: the RH outlet set point is ABC-020 S2-LN6 through the SV switch of TICHR1002A on its REMOTE leg; a force manual
        leaves it LOCAL until the operator selects REMOTE (plant.js), so the operator selects R at the start of every leg too */
     await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('TICHR1002A')) === 'AUTO') TOP.rem('TICHR1002A'); });
+    /* AOI 2026-12-23 (coordinator, fair 90 MW comparison): the O2 trim AICFG112 (ABC-002) is forced MANUAL only below 220 T/H main
+       steam (M.0102 / M.0103) and does not return to AUTO by itself (.MAN holds, CLAUDE.md 2). A save made after a start-up (the Cold chain
+       90 MW saves) keeps it MANUAL at 50 % above 220 T/H, which held 33 T/H more SA than the trim in AUTO and moved the 90 MW bed and exit.
+       So at every leg start above 220 T/H the operator puts the trim back to A (then R below), the same line-up as the 150 MW start */
+    await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'MAN' && +AN.unit.ms > 220) TOP.auto('AICFG112'); });
     await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'AUTO') TOP.rem('AICFG112'); }) /* MARIA 2026-11-29: ABC-002 AMT #11 is the SV switch of AICFG112: REMOTE = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 =
        S1-LN16 BM -> O2 demand + LN17 HS-O2 bias), LOCAL = the faceplate COS. In LOCAL the drawn O2 curve LN16 reaches nothing, so with the
        trim in AUTO the operator selects R once at the start of every leg (also the 150 MW start), before the first scan */;

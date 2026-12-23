@@ -1,0 +1,273 @@
+/* LIVE RUN driver (Part 3 of docs/ACCEPTANCE.md, RULES.md 7: "the real app, visible human-like clicks, watched live by the user, judged by
+   physics; JS only reads"). YUI 2026-12-23. The app is the real one: the Operator Station page (the Beta site, or a station build), with
+   its Worker, opened at 1920 x 1080. Every action is a mouse move and a click on what the operator sees: the page list on the left, the
+   equipment on the page, the buttons of its faceplate, the Plant menu, the Speed and Paused / Running buttons. A visible cursor (a dot
+   that follows the mouse, with a ring on each click) is drawn over the page so the user sees where each click lands. JS is used only to
+   read: where an element is, a value, a mode, the plant clock. An action with no path on the screen is NOT done another way: it is
+   logged as "NO HMI PATH" so the app can be given the missing button.
+   Usage (module): const L = await require('./live.cjs')({ url, save, speed, shots, video, headed }); then L.loop(tag).mode('AUTO'),
+   L.loopSet(tag, value), L.crt(port), L.wait(s), L.shot(name), L.close(). */
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || '/opt/node22/lib/node_modules/playwright');
+const fs = require('fs'),
+  path = require('path');
+/* the cursor the user watches: a dot on top of everything, moved by the real mouse events (pointer-events none: it never takes a click) */
+const CURSOR = () => {
+  const put = () => {
+    if (document.getElementById('livecur')) return;
+    const c = document.createElement('div');
+    c.id = 'livecur';
+    c.style.cssText =
+      'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,214,0,.9);' +
+      'border:2px solid #000;z-index:2147483647;pointer-events:none;transition:transform .08s';
+    document.documentElement.append(c);
+    addEventListener('mousemove', e => (c.style.left = e.clientX + 'px', c.style.top = e.clientY + 'px'), true);
+    addEventListener('mousedown', e => {
+      c.style.transform = 'scale(.6)';
+      const r = document.createElement('div');
+      r.style.cssText = `position:fixed;left:${e.clientX - 22}px;top:${e.clientY - 22}px;width:44px;height:44px;border-radius:50%;` +
+        'border:3px solid rgba(255,214,0,.95);z-index:2147483646;pointer-events:none;transition:all .6s;opacity:1';
+      document.documentElement.append(r);
+      requestAnimationFrame(() => ((r.style.transform = 'scale(1.8)'), (r.style.opacity = '0')));
+      setTimeout(() => r.remove(), 700);
+    }, true);
+    addEventListener('mouseup', () => (c.style.transform = ''), true);
+  };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', put) : put();
+};
+module.exports = async o => {
+  const W = 1920, H = 1080;
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', headless: !o.headed });
+  const ctx = await b.newContext({ viewport: { width: W, height: H }, ...(o.video ? { recordVideo: { dir: o.video, size: { width: W, height: H } } } : {}) });
+  await ctx.addInitScript(CURSOR);
+  const p = await ctx.newPage();
+  const errs = [], acts = [];
+  p.on('pageerror', e => errs.push(e.message));
+  p.on('dialog', d => (errs.push('dialog: ' + d.message()), d.dismiss()));
+  const nap = ms => p.waitForTimeout(ms);
+  const t0 = Date.now();
+  const stamp = async () => { const t = await p.evaluate(() => (window.AN && AN.unit ? AN.unit.t : 0)).catch(() => 0); return 'plant ' + (t / 60).toFixed(1) + ' min, wall ' + ((Date.now() - t0) / 60000).toFixed(1) + ' min'; };
+  const log = async (...a) => { const s = (await stamp()) + ' | ' + a.join(' '); acts.push(s); console.log(s); };
+  let mx = W / 2, my = H / 2, nShot = 0;
+  /* a human move: a curve of small steps, then the press */
+  const moveTo = async (x, y) => { const n = Math.max(8, Math.min(30, Math.round(Math.hypot(x - mx, y - my) / 40))); await p.mouse.move(x, y, { steps: n }); mx = x; my = y; await nap(120); };
+  const clickAt = async (x, y) => { await moveTo(x, y); await p.mouse.down(); await nap(70); await p.mouse.up(); await nap(250); };
+  /* the centre of the first visible element that matches (JS reads where it is); a part outside the view is wheeled into it by the mouse */
+  /* Playwright locators read through the shadow roots of the station frame and know what is really visible (not covered, not hidden);
+     of the matches the smallest box is taken (a row, not the list around it) */
+  const where = async (sel, txt) => {
+    let L = p.locator(sel);
+    if (txt) L = L.filter({ hasText: new RegExp(txt) });
+    const n = Math.min(await L.count(), 60);
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const e = L.nth(i);
+      if (!(await e.isVisible().catch(() => false))) continue;
+      if (txt && !new RegExp(txt).test(((await e.textContent().catch(() => '')) || '').trim())) continue;
+      const r = await e.boundingBox().catch(() => null);
+      if (!r || r.width < 3 || r.height < 3) continue;
+      if (!best || r.width * r.height < best.w * best.h) best = { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height };
+    }
+    return best;
+  };
+  const click = async (sel, txt, what) => {
+    let q = await where(sel, txt);
+    for (let k = 0; q && k < 12 && (q.y > H - 60 || q.y < 50 || q.x > W - 20 || q.x < 180); k++) {
+      await moveTo(Math.min(W - 300, Math.max(400, q.x)), Math.min(H - 120, Math.max(150, q.y)));
+      await p.mouse.wheel(q.x > W - 20 ? 300 : q.x < 180 ? -300 : 0, q.y > H - 60 ? 300 : q.y < 50 ? -300 : 0); await nap(250); q = await where(sel, txt); }
+    if (!q) { await log('NOT FOUND on the screen:', what || sel + (txt ? ' ' + txt : '')); return false; }
+    await clickAt(q.x, q.y);
+    return true;
+  };
+  const shot = async n => { if (!o.shots) return; fs.mkdirSync(o.shots, { recursive: true }); const f = path.join(o.shots, String(++nShot).padStart(3, '0') + '-' + n.replace(/[^\w.-]+/g, '_') + '.png'); await p.screenshot({ path: f }); return f; };
+  /* ---- start: the start screen, then the save point through the Plant menu (Open file..., Load) ---- */
+  await p.goto(o.url);
+  await p.locator('button,div', { hasText: /^\s*150 MW\s*Normal operation/ }).last().waitFor({ timeout: 180000 });
+  await nap(800);
+  /* the start chooser of the station is in a shadow root: its row is found by the Playwright locator (it reads through it) */
+  { const bx = await p.locator('button,div', { hasText: /^\s*150 MW\s*Normal operation/ }).last().boundingBox(); await clickAt(bx.x + bx.width / 2, bx.y + bx.height / 2); }
+  await p.waitForFunction(() => window.AN && AN.startState && !AN._loading, null, { timeout: 240000 });
+  await nap(2500);
+  const plantMenu = async () => { if (!(await where('button', '^Load$'))) await click('button', '^Plant menu$'); await nap(700); };
+  if (o.save) {
+    await plantMenu();
+    await p.locator('button', { hasText: /^\s*Open file/ }).first().waitFor({ state: 'visible', timeout: 20000 });
+    await nap(800);
+    let fc = null;
+    for (let k = 0; k < 3 && !fc; k++) {
+      const q = await where('button', '^Open file');
+      await moveTo(q.x, q.y);
+      [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null), p.mouse.click(q.x, q.y)]);
+      if (!fc) { await shot('open-file-no-dialog-' + k); await nap(1500); }
+    }
+    if (!fc) throw new Error('the Open file... button opened no file dialog');
+    await nap(600);
+    await fc.setFiles(o.save);
+    await nap(2500);
+    /* the imported save point is the row named "imported" (app.js lsSaves.imp): its Load */
+    const lb = await p.locator('div,li,tr', { hasText: /^\s*imported/ }).locator('button', { hasText: /^\s*Load\s*$/ }).last().boundingBox(),
+      ld = { x: lb.x + lb.width / 2, y: lb.y + lb.height / 2 };
+    await clickAt(ld.x, ld.y);
+    /* the app asks for a second press ("Press again: Load") before it replaces the running plant */
+    await nap(600);
+    const again = await where('button', '^Press again');
+    if (again) { await shot('press-again-load'); await clickAt(again.x, again.y); }
+    await nap(1500);
+    await p.waitForFunction(() => !AN._loading, null, { timeout: 240000 });
+    await nap(4000);
+    await log('save point loaded:', path.basename(o.save));
+    if (await where('button', '^Load$')) await click('button', '^×$|^✕$', 'close the Plant menu');
+  }
+  /* ---- the plant clock: speed and run, by their buttons ---- */
+  const speed = async x => { await click('button', '^Speed ×'); await nap(400); if (!(await click('button,[role=menuitem],li', '^×' + x + '$', 'speed ×' + x))) return; await log('speed ×' + x); };
+  const running = () => p.evaluate(() => !!(AN.run && !AN.view));
+  const run = async () => { if (await running()) return; await click('button', '^Paused$', 'Paused (press = run)'); await nap(800); await log('RUN', (await running()) ? 'running' : 'NOT RUNNING'); };
+  const pause = async () => { if (!(await running())) return; await click('button', '^Running$|^Paused$', 'Running (press = pause)'); await nap(500); };
+  /* wait s seconds of plant time on the app's own clock (the plant runs on its own; JS reads the clock) */
+  const wait = async (s, every, fn) => { const tA = await p.evaluate(() => AN.unit.t); let next = tA + (every || 1e9);
+    for (;;) { const t = await p.evaluate(() => AN.unit.t); if (t - tA >= s) return; if (fn && t >= next) { next += every; await fn(t - tA); } await nap(500); } };
+  /* ---- pages: the page list on the left ---- */
+  const curPage = () => p.evaluate(() => { const h = document.querySelector('header h1, .st-title, .st-top h1'); return h ? h.textContent.trim() : ''; });
+  const page = async title => {
+    if (await where('#plantws .hx-page') && (await p.evaluate(t => [...document.querySelectorAll('nav *, aside *')].some(e => e.getAttribute && e.getAttribute('aria-current') && e.textContent.trim() === t), title))) return true;
+    const ok = await click('nav a, nav button, aside a, aside button, aside li, aside div', '^' + title.replace(/[()]/g, '.') + '$', 'page ' + title);
+    await nap(2200);
+    return ok;
+  };
+  /* ---- a control loop: its symbol on the page, then its faceplate (#plfp) ---- */
+  const PG = { feedwater: 'Feedwater', 'reheat-steam': 'Reheat steam and turbine bypass', coal: 'Coal, limestone and sand', 'turbine-oil': 'Turbine oil', 'drum-steam': 'Drum and superheaters',
+    overview: 'Unit overview', 'furnace-gas': 'Furnace and flue gas', 'purge-trip': 'Purge and trip', 'combustion-air': 'Combustion air', condensate: 'Condensate', turbine: 'Turbine start' };
+  const pageOfLoop = tag => p.evaluate(tag => { for (const d of HX.pages) { const all = d.plan ? d.plan.items : (d.lanes || []).flatMap(L => L.items.flatMap(c => (Array.isArray(c) ? c : [c]))); if (all.some(it => it && it.k === 'loop' && it.loop === tag)) return [d.id, d.title]; } return null; }, tag);
+  const fp = () => p.evaluate(() => { const f = document.getElementById('plfp'); return f && f.getBoundingClientRect().width > 0 ? f.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
+  const openLoop = async tag => {
+    const t = await p.evaluate(t => (window.LS_LIVE && LS_LIVE.ctlTag && LS_LIVE.ctlTag(t)) || t, tag);
+    if ((await fp()).includes(t)) return t;
+    const pg = await pageOfLoop(t);
+    if (!pg) { await log('NO HMI PATH: loop', t, 'is on no page'); return null; }
+    if (!(await where(`#plantws [data-open="loop:${t}"]`))) await page(pg[1]);
+    if (!(await click(`#plantws [data-open="loop:${t}"]`, '', 'loop ' + t))) return null;
+    await nap(900);
+    return t;
+  };
+  const read = tag => p.evaluate(t => { const f = LS_LIVE.fp(t); return { pv: +LS_LIVE.pvOf(f), sv: +LS_LIVE.svOf(f), mv: +LS_LIVE.mvOf(f), mode: LS_LIVE.modeOf(f) }; }, tag);
+  const MODE = { MAN: '^(M|MAN)$', AUTO: '^(A|AUTO)$', REM: '^(R|REM|C|CAS)$' };
+  const mode = async (tag, m) => { const t = await openLoop(tag); if (!t) return false; const r0 = await read(t); if (new RegExp(m.slice(0, 3)).test(r0.mode)) return true;
+    const ok = await click('#plfp button', MODE[m], tag + ' ' + m); await nap(1200); const r1 = await read(t); await log(tag, m, ok ? 'pressed' : 'NO BUTTON', '->', r1.mode); return ok; };
+  /* a value by the arrow buttons of the faceplate (the box itself takes no keys): the big arrow while far, the small one near; the
+     step of each arrow is in its title ("+5 MW") */
+  const setVal = async (tag, x, which) => { const t = await openLoop(tag); if (!t) return false;
+    /* the step of each arrow: its own title on a MAN station ("+5 MW"), the row title on a controller ("MV: ▲ 1 · ▲▲ 5 % per press") */
+    const steps = await p.evaluate(() => [...document.querySelectorAll('#plfp button.stp')].filter(b => b.getBoundingClientRect().width > 0).map(b => { const t = b.textContent.trim(), own = b.title.match(/[-+]?\d[\d.]*/),
+      row = (b.parentElement && b.parentElement.title) || '', m = row.match(t.length === 2 ? /▲▲\s*([\d.]+)/ : /▲\s*([\d.]+)/); return [t, Math.abs(parseFloat(own ? own[0] : m ? m[1] : NaN))]; }));
+    const sz = (k, d) => { const q = steps.find(s => s[0] === k); return q && q[1] > 0 ? q[1] : d; }, small = sz('▲', 1), big = sz('▲▲', small * 5);
+    let v0 = null, still = 0, dPrev = null, fine = false; const box = {};
+    for (let k = 0; k < 80; k++) { const r = await read(t); const v = which === 'mv' || !isFinite(r.sv) || r.sv === null ? r.mv : /MAN/.test(r.mode) ? r.mv : r.sv; const d = x - v;
+      if (Math.abs(d) < small * 0.6) break;
+      /* the value does not answer the arrows (a tracking station, a held output): said, not forced another way */
+      if (v0 !== null && Math.abs(v - v0) < small * 0.1) { if (++still >= 4) { await log(tag, 'the arrows do not move it (held / tracking):', JSON.stringify(r)); return false; } } else still = 0;
+      v0 = v;
+      /* the big arrow only while far and still going the same way (a flip of the sign = it went past: the small arrow from then on) */
+      if (dPrev !== null && Math.sign(d) !== Math.sign(dPrev)) fine = true; dPrev = d;
+      const a = !fine && Math.abs(d) >= big ? (d > 0 ? '▲▲' : '▼▼') : d > 0 ? '▲' : '▼';
+      /* the four arrows are found once per faceplate (a locator search per press took ~8 s: rehearsal 2, 2026-12-23, the drum fell to L.L.
+         while the operator was still at the arrows); the presses are then mouse clicks on those places, as an operator does */
+      if (!box[a]) { const q = await where('#plfp button.stp', '^' + a + '$'); if (!q) { await log('NOT FOUND on the screen:', tag, a); return false; } box[a] = q; }
+      await clickAt(box[a].x, box[a].y); if (k < 2 || k % 5 === 0) await log('click', tag, a);
+      /* the next look waits for the faceplate to show the press (the value read before it changed gave a second press: ▲▲ ▼▼ ▲▲ ...) */
+      for (let w = 0; w < 8; w++) { await nap(150); const r2 = await read(t); const v2 = which === 'mv' || !isFinite(r2.sv) || r2.sv === null ? r2.mv : /MAN/.test(r2.mode) ? r2.mv : r2.sv; if (Math.abs(v2 - v) >= small * 0.5) break; } }
+    const r = await read(t); await log(tag, 'set to', x, '->', JSON.stringify(r)); return true; };
+  /* a TCS CRT push button drawn on a turbine page (a hook 'crt:<port>') */
+  const crt = async (port, title) => { const sel = `#plantws [data-hook="crt:${port}"]`; if (!(await where(sel))) await page(title || 'Turbine operation'); const ok = await click(sel, '', 'CRT ' + port); await log('CRT', port, ok ? 'pressed' : 'NO HMI PATH'); return ok; };
+  const closeFp = async () => { if (await fp()) await click('#plfp button', '^✕$', 'close faceplate'); };
+  /* ---- the operator primitives of the test operator (base.cjs), done by clicks ---- */
+  /* T('man' | 'auto' | 'rem', tag, value): the loop faceplate (M / A / R, then the arrows) */
+  const T = async (k, tag, x) => {
+    if (k === 'motor') return press(tag, null, x ? 'START' : 'STOP');
+    if (k === 'tcs') return tcs(tag, x);
+    const m = { man: 'MAN', auto: 'AUTO', rem: 'REM', loc: 'LOC' }[k];
+    if (!m) { await log('NO HMI PATH: T', k, tag); return 'no ' + k; }
+    if (!(await mode(tag, m))) return 'no ' + m + ' button';
+    if (x != null && isFinite(x) && k !== 'rem') await setVal(tag, x, k === 'man' ? 'mv' : 'sv');
+    return '';
+  };
+  /* the faceplate of the machine or valve that a DITL sheet drives: the page item whose registry binding is that sheet */
+  const itemOf = (sheet, row) => p.evaluate(([sheet, row]) => { const cand = [];
+    const nm = String(sheet).replace(/^\(\w+\)\s*/, '').replace(/^#\d+\s*/, '');
+    for (const d of HX.pages) { const all = d.plan ? d.plan.items : (d.lanes || []).flatMap(L => L.items.flatMap(c => (Array.isArray(c) ? c : [c])));
+      const hit = v => typeof v === 'string' && /^DITL/.test(v) && (v === nm || v.endsWith(' ' + nm) || nm.endsWith(v));
+      for (const it of all) { if (!it) continue;
+        if (it.k === 'mach') { const m = HXREG.machines[it.mach]; if (m && Object.values(m.bind || {}).some(hit)) cand.push({ page: d.title, open: 'mach:' + it.mach, m }); }
+        /* a valve: hx-app.js bindOf (the machine registry, else HXREG.sample.valves[tag].bind) */
+        if (it.k === 'valve') { const m = HXREG.machines[it.valve], v = HXREG.sample && HXREG.sample.valves && HXREG.sample.valves[it.valve];
+          if ((m && m.bind && hit(m.bind.mov)) || (v && hit(v.bind))) cand.push({ page: d.title, open: 'valve:' + it.valve, m: m || v }); } } }
+    /* two machines on one sheet (debris filters S-1502 / S-1504 on DITL-39): the one whose push buttons list the row */
+    const own = cand.find(c => row != null && c.m && c.m.bind && c.m.bind.df && (c.m.bind.df.pbs || []).some(q => q[1] === row));
+    const c = own || cand[0]; return c ? { page: c.page, open: c.open } : null; }, [sheet, row]);
+  const rowName = (sheet, row) => p.evaluate(([sh, r]) => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); try { return DREAD.inName(a, r).replace(/^Input row \d+ · /, ''); } catch (e) { return ''; } }, [sheet, row]);
+  const fpButtons = () => p.evaluate(() => { const f = [...document.querySelectorAll('#fpop,#fpop2,.fpo-box,#plfp')].filter(x => x.getBoundingClientRect().width > 0);
+    return f.flatMap(x => [...x.querySelectorAll('button')].filter(b => b.getBoundingClientRect().width > 0 && !b.disabled).map(b => b.textContent.trim())); });
+  const WORDS = ['START', 'STOP', 'OPEN', 'CLOSE', 'AUTO', 'MAN', 'REMOTE', 'LOCAL', 'RESET', 'ON', 'OFF', 'RUN'];
+  const press = async (sheet, row, want) => {
+    const nm = row == null ? want : await rowName(sheet, row);
+    const it = await itemOf(sheet, row);
+    if (!it) { await log('NO HMI PATH: no page item drives', sheet, 'row', row, nm); return 'NO HMI PATH'; }
+    if (!(await where(`#plantws [data-open="${it.open}"]`))) await page(it.page);
+    if (!(await click(`#plantws [data-open="${it.open}"]`, '', it.open))) return 'NOT FOUND';
+    await nap(900);
+    const bs = await fpButtons();
+    const u = String(nm).toUpperCase();
+    /* the faceplate button named by the row (a whole-word match, the longest first: REMOTE AUTO START -> START is not taken over AUTO START) */
+    /* the faceplate button whose words are all in the row name ("BURNER C "ON" P.B." -> BURNER ON, not IGNITER ON), the most words first */
+    const uw = u.replace(/"/g, ' ').split(/[^A-Z0-9]+/).filter(Boolean);
+    const pick = bs.filter(b => { const w = b.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean); return w.length && w.every(x => uw.includes(x)) && w.some(x => WORDS.includes(x)); })
+      .sort((a, b) => b.split(/\s+/).length - a.split(/\s+/).length || b.length - a.length)[0];
+    if (!pick) { await log('NO HMI PATH: faceplate', it.open, 'has no button for', sheet, 'row', row, nm, '| buttons:', bs.join(',')); await closeAny(); return 'NO HMI PATH'; }
+    await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + pick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', pick);
+    await nap(500);
+    if (await where('button', '^EXECUTE$')) await click('button', '^EXECUTE$', 'EXECUTE');
+    await nap(800);
+    await log('press', sheet, 'row', row, nm, '->', it.open, pick);
+    await closeAny();
+    return '';
+  };
+  const closeAny = async () => { for (let k = 0; k < 3; k++) { const q = await where('#fpop button.fpo-x,#fpop2 button.fpo-x,#plfp button', '^✕$'); if (!q) return; await clickAt(q.x, q.y); await nap(300); } };
+  /* TCS commands: the push buttons of the Turbine start page (data-tpb) and the CRT of the Turbine operation page */
+  const TPB = { tripreset: 1, holdoff: 1, trip: 1, shutdown: 1, roll: 1, excite: 1, sync: 1, loadup: 1, normal: 1, warm: 'roll', prep: 'roll', rub: 'roll', accel: 'roll' };
+  const tcs = async (cmd, arg) => {
+    if (cmd === 'tce') return (await crt(arg && arg.port)) ? '' : 'NO HMI PATH';
+    if (cmd === 'auto') { const ok = await crtLabel('Automatic turbine start-up', arg ? 'Auto' : 'Off'); return ok ? '' : 'NO HMI PATH'; }
+    if (cmd === 'gen' && arg && arg.op === 'reset86') { await page('Generator panel'); const ok = await click('button', '^Reset lockout relays', 'Reset lockout relays'); await log('generator panel: Reset lockout relays', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
+    const b = TPB[cmd];
+    if (!b) { await log('NO HMI PATH: TCS', cmd, JSON.stringify(arg)); return 'NO HMI PATH'; }
+    const k = b === 1 ? cmd : b, sel = `#plantws [data-hook='data-tpb="${k}"']`;
+    if (!(await where(sel))) await page('Turbine start');
+    const ok = await click(sel, '', 'TCS ' + k);
+    await log('TCS', cmd, '->', k, ok ? 'pressed' : 'NOT FOUND');
+    if (!ok) return 'NOT FOUND';
+    /* LOAD UP asks the target load (MW) and the rate (%/min) in the app's question box (hmi-mock.js, lsAskText; not in DCS control
+       mode): the operator types them, as on the TCS panel. The load down of AOI 2026-12-23 (PR 900: 0.6 MW a minute) is this press
+       with a lower target each minute */
+    if (k === 'loadup' && arg != null) {
+      const mw = typeof arg === 'object' ? arg.mw : arg, rate = Math.max(0.5, Math.min(5, (typeof arg === 'object' && arg.rate) || 2));
+      for (const [what, x] of [['target load', mw], ['rate', rate]]) {
+        await nap(700);
+        const box = p.locator('input:not([readonly]):visible');
+        if (!(await box.count().catch(() => 0))) { await log('LOAD UP: no question box (DCS control mode: the TCS follows the DCS)'); break; }
+        await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250);
+        if (!(await click('button', '^OK$', 'OK'))) await p.keyboard.press('Enter');
+        await log('LOAD UP:', what, x);
+      }
+    }
+    return '';
+  };
+  /* a CRT button by its card title and label on the Turbine operation page */
+  const crtLabel = async (card, label) => {
+    await page('Turbine operation');
+    const q = await p.evaluate(([card, label]) => { const t = [...document.querySelectorAll('#plantws text')].find(x => x.textContent.trim() === card); if (!t) return null; const tr = t.getBoundingClientRect();
+      const bs = [...document.querySelectorAll('#plantws [data-hook^="crt:"]')].map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => e.textContent.trim().startsWith(label) && r.y > tr.y && r.y < tr.y + 60 && Math.abs(r.x - tr.x) < 420).sort((a, b) => a[1].y - b[1].y);
+      if (!bs.length) return null; const r = bs[0][1]; return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, [card, label]);
+    if (!q) { await log('NO HMI PATH: CRT', card, label); return false; }
+    await clickAt(q.x, q.y); await log('CRT', card, label, 'pressed'); return true;
+  };
+  return { page: p, b, ctx, errs, acts, log, shot, click, clickAt, moveTo, where, speed, run, pause, wait, pageTo: page, openLoop, read, mode, setVal, crt, closeFp, plantMenu, T, press, tcs, crtLabel, closeAny,
+    close: async () => { await ctx.close(); await b.close(); } };
+};
