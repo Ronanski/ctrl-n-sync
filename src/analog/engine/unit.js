@@ -380,7 +380,8 @@ const AN_UNIT = {
   /* 3.2.0-beta.15 (phase B, utilities): CONDENSER VACUUM. The turbine exhausts to the condenser, cooled by the seawater pumps (SWP-A ~ C
      M.3353 ~ M.3355) with the condensate pumps (CP-A / B M.3350 / M.3351) taking the water out (the TCS roll permissive asks the
      vacuum, below). The vacuum (share 0 ~ 1) rises in vacUp s once a SWP and a CEP run (vacUp below, ED 066 p15) and is
-     lost in vacDn s when they stop (1 min, NO-SOURCE: no vacuum decay curve in the docs). The turbine cannot be rolled below 90 %; a
+     lost when they stop. vacDn is history (KANA 2026-12-23): nothing reads it since 3.2.3 / Mina beta.136; the condenser pressure is
+     the air mass balance of anAuxStep / anCondStep (air in-leakage, ejectors), see the vacuum step below. The turbine cannot be rolled below 90 %; a
      turning or loaded turbine is tripped by the TCS below 60 % (LOW VACUUM TRIP -> ABC-050 I.0400 TURBINE TRIP) */
   /* Phase 11 gate (AOI 2026-12-05, one path per value): the containers and the defaults the step functions created when a state had
      none are made here once (a Reset takes them back; a save without them gets them on load, state.js anStateInto) */
@@ -1488,11 +1489,12 @@ function anCdStrDp(q) {
    solved by a fixed point (4 passes, it moves < 0.01 A after 3). The two splits:
      i0   0.30 pu no-load (magnetising) current: Q_0 = sqrt3 x 6.6 x 0.30 x 31.56 = 108.2 kvar, so Q_L,fl = 171.34 - 108.2 = 63.1 kvar =
           0.175 pu leakage reactance, inside the usual 0.15 ~ 0.20 pu of a 4-pole MV motor (the check that the split holds);
-          NO-SOURCE: 0.30 pu is the usual value of a 6.6 kV 4-pole motor of 300 kW (the range 0.25 ~ 0.35 of the PC read, general motor
-          knowledge, not a plant document);
+          STANDARD / TEXTBOOK (typical, not plant data): EASA "No-load current basics: practical guidelines for assessment" (about one
+          third of rated current at rated voltage); 0.30 pu is inside the range 0.25 ~ 0.35 of the PC read (no motor test record);
      fix  0.36 of the full-load losses (19.05 kW) are fixed: the efficiency is highest where copper = fixed losses, at 75 % load for a
-          motor of this class (0.75^2 = 0.5625 = fixed / copper -> fixed = 0.5625 / 1.5625 = 0.36); NO-SOURCE: the 75 % maximum, the usual
-          design of a standard induction motor.
+          motor of this class (0.75^2 = 0.5625 = fixed / copper -> fixed = 0.5625 / 1.5625 = 0.36); STANDARD / TEXTBOOK (typical, not plant data) for the
+          75 % maximum: US DOE Motor Challenge fact sheet "Determining Electric Motor Load and Efficiency" (DOE/GO-10097-517): standard
+          and energy-efficient motors peak near 75 % of full load.
    At the design point the balance gives 31.56 A exactly; at the KSB duty 252 kW 27.0 A; at shut-off (105 kW) 14.6 A.
    DESIGN-SRC: K1AU3-E1-0-302 Rev A, induction motor equivalent circuit */
 const AN_CD_M = { V: 6.6, P: 298.4, eff: 0.94, pf: 0.88, i0: 0.3, fix: 0.36 };
@@ -2340,8 +2342,8 @@ const AN_AS = {
      260 C = 0.424, 6" 197.6 at 337 = 0.654, 8" 244.8 at 369 = 0.733 W/m K, other sizes linear in the outside diameter (12" 0.895,
      4" 0.497, 14" 0.944). The FHI aux steam insulation thickness is NOT IN DOCS (isometric field blank): the same MHPS design basis
      (surface <= 60 C at 35 C) is used for those lines. G17 (the TT-AS1017 pipe coupling to the gland header while PV-GS1031 is
-     shut) is NO-SOURCE: pipe wall conduction k A / L (8" S40) gives ~0.02 W/K per 10 m, so the coupling depends on where TT-AS1017
-     sits against PV-GS1031 and the header. YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
+     shut): wall conduction k A / L (8" S40) gives only ~0.02 W/K per 10 m, so it is the steam path below; its one missing value, the
+     RO orifice bore, carries the mark once, at G17 in the constants. YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
      GS-n-021 8" 1.2 m to the header GS-n-001 8" 10.1 m, one drain GS-n-004 2" / orifice 5 mm at the tie-in, no vent; the TT-AS1017
      location (AOI PC read 2026-12-22, project file phase14/pc-reads-2026-12-22/tilde/yui-tilde-reads-2026-12-22.md 4): instrument
      location plan K1AU3-E2-0-102 TG Area p17 item 29 TE-AS1017 at GL.+18650 on AS-1-013-DB1W-3"-HW3; P&ID K1AU3-PD-014 Rev 2: after the
@@ -2731,7 +2733,7 @@ const AN_MT = {
     ['ACWP-B', 'DITL-77', 'CW1108-B', ['3', '4'], [], 1.8],
     ['IDF', 'IDF', 'FG1056-', ['1', '2', '3', '4'], ['1', '2', '3', '4'], 2.2],
     /* 3.2.1 (IRENE, SEULGI finding): PAF / SAF (DITL-26B / 27B rows 5 ~ 15) and the FA blowers A / B (DITL-28B and its #B, rows 1 ~ 14):
-       motor and fan bearings 1 ~ 4, windings U / V / W, vibration 1 ~ 4; the same NO-SOURCE running values as the IDF (no design or
+       motor and fan bearings 1 ~ 4, windings U / V / W, vibration 1 ~ 4; the same running values as the IDF (their mark is on the IDF lines above, once) (no design or
        vendor value of these temperatures in the repository; the DITL comparators: bearing 90 / 95, winding 145 C, FA blower 110 / 120 /
        155 C) */
     ['PAF', 'DITL-26A', 'FA1053-', ['1', '2', '3', '4'], ['1', '2', '3', '4'], 2.2],
@@ -2987,13 +2989,13 @@ const AN_AIR = {
    water wall leak boils in the bed (the bed balance takes it from saturated water to steam at the bed temperature, IF97) and the steam
    joins the flue gas (U.mG, the ID fan sees it as gas volume, 28.9 / 18 per kg against air). The economizer leak flashes in the
    backpass and cools the gas ahead of the No.1 economizer (hx.js, I.mL). U.tlW / U.tlE T/H */
-const AN_TL = { d: 0.01 /* m, TRAINER SETTING (above) */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */, mcr: 460, t2: 600 /* s, TRAINER SETTING (below) */, tw: 0.006 /* m, NO-SOURCE */, odW: 0.0635, odE: 0.0572 };
+const AN_TL = { d: 0.01 /* m, TRAINER SETTING (above) */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */, mcr: 460, t2: 600 /* s, TRAINER SETTING (below) */, twW: 0.00508 /* m, furnace wall 2.5" x 5.08 MW SA-210 Gr.C, K1AU3-B-0-001 R2 dwg K1AU3A-202 Rev 1 p.4 (PC read 2026-12-23) */, twE: 0.0042 /* m, economizer 2" / 2.25" x 4.2 MW, same p.4, K1AU3-B-0-005 R0 p.3 */, odW: 0.0635, odE: 0.0572 };
 /* 3.2.4-beta.16 (JENNIE, tube leak grows): FHI T9 p29 (plant-study 03): the leak erodes the tubes next to it. The jet of steam and water
    cuts the next tube, which leaks too, so the open area grows with itself: the area of the hole doubles each t2 = 10 min of plant time
    (TRAINER SETTING: headless 150 MW, the leak 11 T/H, 22 after 10 min, 44 after 20 min, 78 at 28 min when the feedwater, 627 T/H against a transmitter span of 550, overfills the drum to +270 mm and the logic trips the boiler).
    It stops at a rupture: one tube cut through, both ends open. Tubes: water wall 63.5 mm OD (FHI P2S5 p2-5-2, plant-study 03 C-4 / C-9 /
-   C-12), economizer 57.2 mm OD (Eco 2, E-7 / E-10); wall thickness 6 mm (NO-SOURCE): water wall bore 51.5 mm, 2 ends = 53 x the 10 mm
-   hole. At a rupture the feedwater cannot keep up, the drum level falls and the logic trips the boiler. Clearing the fault (the tube
+   C-12), economizer 57.2 mm OD (Eco 2, E-7 / E-10); wall 5.08 mm water wall / 4.2 mm economizer (minimum wall, K1AU3-B-0-001 R2 p.4; was 6 mm, history): water wall bore 53.3 mm,
+   2 ends = 57 x the 10 mm hole. At a rupture the feedwater cannot keep up, the drum level falls and the logic trips the boiler. Clearing the fault (the tube
    repaired) puts the hole back to 10 mm. U.tlAw / U.tlAe = the open area / the 10 mm hole */
 /* 3.2.4-beta.13 (JENNIE, priority list item: coal quality): the trainer fault 'cf.wet' (world.js): wet coal. Performance coal, FHI P2S7
    Tab 2 / Tab 3: H 2.75 %, water 33.96 %, HHV 4,008 / LHV 3,662 kcal/kg. The two heating values differ by the heat of the water that leaves
@@ -3022,7 +3024,8 @@ const AN_TL = { d: 0.01 /* m, TRAINER SETTING (above) */, dpE: 3.5 /* kg/cm2 at 
    deleted). No design document gives the lot-to-lot spread of belt load or moisture: the Yamato accuracy (+/- 0.5 % of the totalized coal,
    CFC-201) is a long-term total, not a spread, and its page is not in the repo. FHI P2S7 Tab 2 gives the design coal, not a spread.
    The lot law stays (a spread can come in from a design source later), and with 0 the coal stream is the feeder demand. The lot sizes
-   and the speed loop time are NO-SOURCE */
+   and the speed loop time are TRAINER SETTING (KANA 2026-12-23): with both spreads 0 they move nothing (clDt = clM = 0, so the lags
+   follow 0); they act only when an instructor sets a spread, and then they are the trainer's choice, not plant values */
 const AN_CLOT = { clLd: 1.25, clSd: 0, clTb: 20, clTs: 60, clLm: 30, clSm: 0, clTm: 300 };
 function anClRnd(U) {
   /* two normal deviates (Box-Muller) from the generator; U.clS is an integer below 2^31 */
@@ -3085,10 +3088,10 @@ function anTubeLeak(U, dt) {
   const W = typeof window !== 'undefined' ? window.WORLD : null,
     on = k => !!(W && W.ft && W.ft.has(k)),
     K = AN_TL,
-    cap = od => (2 * Math.pow(od - 2 * K.tw, 2)) / (K.d * K.d),
-    grow = (k, f, od) => (U[k] = f ? Math.min(cap(od), (U[k] > 1 ? U[k] : 1) * Math.pow(2, (dt > 0 ? dt : 0) / K.t2)) : 1);
-  grow('tlAw', on('tl.ww'), K.odW);
-  grow('tlAe', on('tl.eco'), K.odE);
+    cap = (od, tw) => (2 * Math.pow(od - 2 * tw, 2)) / (K.d * K.d),
+    grow = (k, f, od, tw) => (U[k] = f ? Math.min(cap(od, tw), (U[k] > 1 ? U[k] : 1) * Math.pow(2, (dt > 0 ? dt : 0) / K.t2)) : 1);
+  grow('tlAw', on('tl.ww'), K.odW, K.twW);
+  grow('tlAe', on('tl.eco'), K.odE, K.twE);
   const A = (Math.PI * K.d * K.d) / 4,
     G = (P, T) => (typeof anFlashG === 'function' ? anFlashG(P, T, 0) : 0);
   U.tlW = on('tl.ww') && U.Pd > 0 ? (G(U.Pd, U.Tw) * A * U.tlAw * 3600) / 1000 : 0;
@@ -4657,8 +4660,8 @@ function anUnitStep0(dt) {
   /* 3.2.0-beta.23 / Phase 11 rule 0 (SUZU 2026-11-28): the furnace, cyclone and seal pot thermocouples (TIFG1090 / 1091 lower layer under /
      above, TIFG1095 / 1096 cyclone outlet, TIFG1009 seal pot) read the solids loop. A circulating bed is well mixed: every bed
      thermocouple reads the bed temperature U.Tb, the seal pot returns the same circulating ash at the bed temperature, the cyclone
-     outlet reads the gas leaving the cyclones (anHxRun U.gCy, first principles there). A spread between the thermocouples has no design
-     source (NO-SOURCE); before, each kept its own value of the old screen table. In Cold the bed is at the ambient, so ABC-027 SI0122
+     outlet reads the gas leaving the cyclones (anHxRun U.gCy, first principles there). No spread between the thermocouples is applied
+     (first principles: one well-mixed bubbling bed and one circulating stream; a spread would need a design source, none is in the docs); before, each kept its own value of the old screen table. In Cold the bed is at the ambient, so ABC-027 SI0122
      > 700 C (M.2504 PURGE BY-PASS) stays 0 on a cold boiler. U.gFu / U.gFl = the lower layer above / under the page shows as one value,
      U.gSp the seal pots. Numbers only on U (SAVE keeps U as JSON) */
   {
@@ -4942,8 +4945,9 @@ function anUnitStep0(dt) {
        plenum / lower (DPT-FG1084 / 1184) loses what is lifted. Anchors (Phase 11 AOI 2026-11-28, Rule 0; were the HMI snapshot 1016 /
        1014 and 70 / 41 mmH2O): the FHI P2S7 Fig 9 split of the MCR furnace DP, CALC (/mnt/project-files/phase11/aoi-kkl-from-fig9-
        2026-11-28.md, least squares over 60 ~ 100 % MCR, rms 4 mmH2O): dense bed B 1,029 and suspension A 604 mmH2O, B + A = 1,633 ~
-       AN_BI.dp0 1,630. The taps are taken at the top of the dense bed and at the furnace roof: their heights are NO-SOURCE (P&ID gives
-       no elevation), both sides (A / B) the same.
+       AN_BI.dp0 1,630. The taps (instrument location plan K1AU3-E2-0-102 As Built, PC read 2026-12-23): plenum / lower DPT-FG1084 / 1184
+       GL+12600 / GL+16514 (p.11 / p.9), lower / upper DPT-FG1083 / 1183 GL+20782 / GL+50000 (p.42), both sides (A / B) the same; the
+       split above is the Fig 9 one, the heights only say where each DP is read.
        More gas (load up, more air, a tube leak's steam) lifts more: the upper DP rises, the bed DP falls, the total stays. Not on any
        DCS logic sheet (display only): U.dpLo / U.dpUp, read by the HMI page (hmi2.js) */
     {

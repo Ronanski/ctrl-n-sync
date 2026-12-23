@@ -388,7 +388,8 @@ function anHxStep(U, I, dt) {
     /* 3.2.4 (JENNIE): an economizer tube leak (unit.js anTubeLeak, U.tlE) sprays the feedwater into the gas ahead of the No.1
        economizer: the water (liquid at the No.2 HP heater outlet temperature) flashes and is heated to steam at the gas temperature
        (IF97 steamH at the backpass, about 0 kg/cm2 G), and the gas gives that heat: mG cp dT = mL (h steam - h water). Energy balance,
-       no fit. The bank where the tube breaks is not known (NO-SOURCE): the gas mixed ahead of the No.1 economizer is used */
+       no fit. The bank where the tube breaks is a TRAINER SETTING (the instructor's economizer leak fault, AN_TL): the gas mixed ahead of the
+       No.1 economizer is used */
     mL = Math.max(0, +I.mL || 0),
     tE1 = mL > 0 && mG > 0.01 ? Math.max(+I.Tfw > 0 ? +I.Tfw : 0, tMix - (mL * Math.max(0, steamH(0, tMix) - anHxHw(+I.Tfw || 0))) / (mG * anHxCp(tMix))) : tMix,
     /* 1.0.0-beta.14: the flashed leak water is gas from here on: the No.1 economizer carries the flue gas plus the leak */

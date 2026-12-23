@@ -642,7 +642,10 @@ const AN_HD = {
   F0: 458.684,
   /* the HP heaters (Phase 11 NANA 2026-11-28): the water surface is the chord of the shell at the level, the normal water level
      0.480 (No.2) / 0.455 (No.1) m below the shell CL, K1AU3-D1-0-036 p6 / p3 (YUA PC read 2026-11-28); the tubes through the surface
-     are not taken off (NO-SOURCE: the tube layout was not read) */
+     are not taken off, DERIVED from the tube layout (O&M p.50 dwg K2MC2A-003 / K2MC2B-003, PC read 2026-12-23): H-1105 660 U-tubes,
+     35 rows per half up to 393.6 mm from the CL, H-1106 724 tubes, 37 rows up to 414.4 mm; the lowest row lies 53 / 58 mm above the normal
+     level, so at the normal and low levels no tube is in the surface; only above normal (very high 315 / 330 mm: 8 / 9 rows) the chord
+     over-states the water area, where the level already alarms */
   wl: { H6: 0.48, H5: 0.455, H1: 0.435, H2: 0.415, H3: 0.4 },
   /* the LP heaters (YUI 2026-12-19; was a surface of 0.7 x diameter, NO-SOURCE): W.L. below the shell CL, K1AU3-D1-037 R0 LP heater
      assembly drawings (YUA PC read, project file mei-lph-flash-reads-2026-11-28.md): LP1 No.6 (H1) p3 section C-C 435 mm and LP2
