@@ -117,6 +117,14 @@ const anSteps = dt => {
   return Math.max(1, Math.min(want, Math.max(fit, Math.ceil(dt / AN_STEP_MAX))));
 };
 AN.anSteps = anSteps;
+/* KANA 2026-12-24 (status_clock failed on CI, PRs 899 / 903 / 904): a step never longer than AN_STEP_MAX also made a tick at least
+   dt / AN_STEP_MAX steps whatever the PC could give: at x10 a tick is 20 s of plant = 20 steps, and where a step costs 400 ms (CI, a
+   slow PC) one tick held the page 8 ~ 17 s: the clock, the buttons and the faceplates stood that long (measured with the CPU slowed 2x:
+   plant 20 s a tick, the clock painted every 17 s). The plant time of a tick is now what fits in AN_TICK_MS of steps of at most
+   AN_STEP_MAX: above it the real speed is lower (the speed button says it), as the note above says, and the page answers between ticks */
+const AN_TICK_MS = 250; /* ms, the longest a plant tick holds the page (the clock paints every 500 ms) */
+const anCap = dt => Math.min(dt, Math.max(1, Math.floor(AN_TICK_MS / (AN._ms > 0 ? AN._ms : 2))) * AN_STEP_MAX);
+AN.anCap = anCap;
 /* Jennie 2026-11-18 (F-AN, live x60 at 85 MW, sand system of DITL-771 / 774 / 777): the plant tick of x60 went 6 s and the world job
    after it scanned up to 12 s of DITL against field contacts the plant had worked out BEFORE the command (one world = one time, but
    the plant led by a whole frame). A START of the sand system: BA21 vent filter run command and inlet dome valve OPEN given in the first
@@ -177,7 +185,7 @@ setInterval(() => {
      for the logic (the real speed is lower) and a press of the dock or the guide is seen by the logic at the time of the plant */
   const Wd = window.WORLD,
     lag = Wd && Wd.on && Wd.live && AN.cat === 'an' ? +Wd._owe || 0 : 0,
-    dt = Math.min(anTick(), Math.max(0, 60 - lag));
+    dt = anCap(Math.min(anTick(), Math.max(0, 60 - lag)));
   if (!(dt > 0)) return;
   const n = anSteps(dt);
   histRec(sh, 1);
