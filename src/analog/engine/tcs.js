@@ -889,7 +889,12 @@ function tcsStep(U, dt) {
     case 4 /* EXCITATION (page 23): AVR start, generator voltage OK */:
       {
         const g = tcsGen(U);
-        g.ex = true;
+        /* Phase 14 (YUI 2026-12-24, live run at speed x1): the EXCITATION AUTO START is a pulse of ATS step 4 (G-4), so the field breaker
+           request waits for the sheet's STEP 4 EXECUTING (TCA524 STEP CONTROL MD). Before, it went out as soon as the model stepped in:
+           the voltage came up before the sheet took the step 4 select, the select is refused while criteria D4 already stand
+           (310SC90-795 sheet 8: SELECTED set "not criteria Dn") and the ATS waited at EXCITATION for good (seen at x1, not at x5) */
+        const shEx = typeof tcsShNet === 'function' ? +tcsShNet('TCA524:md.EXEC') : NaN;
+        if (!isFinite(shEx) || shEx > 0.5) g.ex = true;
         c.exc = g.f41;
         /* beta.236: the voltage comes from the field physics (tcs-gen.js): GENERATOR VOLTAGE OK = inside the ASD window, 2 % */
 
