@@ -277,7 +277,10 @@
      - the sand silo level on the bottom ash drawings (DITL-BA63 row 11, BA65 rows 10 / 11 LISD1800.PV, the set points written on the
        rows: < 60 %, > 80 %): the silo of the sand model (boiler.js AN_SD, LT-SD1800, 20.PNG 50.1 %)
      - the running contacts of the vibrating screens S-1092-A / B (DITL-BA59 rows 11 / 13 MIR-S-1092-A / B): made while their MCC start
-       command is on (DITL-BA63 outputs VIBRATING SCREEN-A / -B ON COMMAND); the delay of the motor contact is NO-SOURCE (none) */
+       command is on (DITL-BA63 outputs VIBRATING SCREEN-A / -B ON COMMAND); no delay (12-23 YUI, AOI PC read phase14/pc-reads-2026-12-22/yui-batch-answers-2026-12-23.md 16:
+       the BA-63 logic 130225C-BA63 Rev 1 has no start delay, A and B ON together). MODEL SCOPE: the pick-up of the contactor itself
+       (the MCC panel drawing was not found; K1AU3-D2-0-103 R0 p.5 starts motors under 30 kW direct on line, from 30 kW Y-delta, and the
+       screen motor rating was not read) is not modelled */
   L.push(['MIL-M1301', baSw('rem'), 0.5, 'hi', 0, 0, null, BAS]);
   L.push(['REMOTE', baSw('rem'), 0.5, 'hi', 0, 0, /^REMOTE$/, /\)DITL-774$/]); /* the drawing reads "I.0572 REMOTE", the row text "REMOTE" */
   /* 3.2.1 (LISA, Mina fresh 150 MW: header SYSTEM TRIP DITL-777): the sand injection system remote selector SIL-SD1300 (I/O list STN103 I.057A

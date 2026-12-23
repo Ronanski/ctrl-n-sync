@@ -689,7 +689,8 @@ function tbCrh(U, Pg) {
 }
 /* the full stroke times of the bypass valves (s): PCV-MS1020 and PCV-HR1010 sheets (K1AU3-D1-0-043 R0 p11 / p9, rev 01 / 02): "< 2 s"
    trip open on the 24 VDC solenoid (energise to open), "< 5 s" on the 4-20 mA positioner. The vendor gives upper limits only: the
-   valve here takes the full limit (the slowest the sheet allows), NO-SOURCE for the actual commissioning time */
+   valve here takes the full limit (the slowest the sheet allows): VENDOR LIMIT, DESIGN-SRC the sheets above. The measured commissioning
+   time is not in the docs (PC read 12-23: the Unit 4 TS-18-S030 R2 p.7-8 gives limits for MSV / CV / RSV / ICV only, no bypass result) */
 AN_VLV.tQ = 2;
 AN_VLV.tA = 5;
 /* the lift (%) of bypass valve k moving to the command c (%) at its stroke rate: the solenoid trip open (q) at 100 % / tQ, the

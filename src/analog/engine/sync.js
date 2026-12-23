@@ -396,6 +396,12 @@ function anSyncApply(p, skip) {
       if (o) for (const [f, v, t] of JSON.parse(j.slice(1))) t === 2 ? delete o[f] : (o[f] = t === 1 ? Number(v) : v);
       Y2.last.delete(k); /* the whole state goes back with the next patch of this side */
     } else {
+      /* 12-23 (YUI, worker_cat on CI): the page writes between the slices of a long patch (eng.js yieldNow): a switch of the page
+         (setCat: AN.cat, AN.run) made after the flush of this patch is not in skip. Put in, the engine's older flags overwrote AN.run, and
+         `last` then took the page's new JSON as sent, so the engine never got the new category (the ABC page stayed stopped, cat 'dig'
+         in the engine). On the page a writable slot changed since it was last sent is the operator's: it wins and goes with the next
+         patch of the page (as skip) */
+      if (typeof document !== 'undefined' && s.w && !s.fast && Y2.last.has(k) && Y2.last.get(k) !== anSyncJ(s, Y2)) continue;
       s.put(s.raw ? JSON.parse(j) : j[0] === '#' ? JSON.parse(j.slice(1)) : anStateDec(JSON.parse(j), s.get()));
       /* as this side writes it now (the keys of an object put in place can come in another order): needed only where the operator's
          writes are found by the JSON itself (a writable slot with no quick look); elsewhere the JSON that came is enough */

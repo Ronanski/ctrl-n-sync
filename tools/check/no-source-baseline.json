@@ -1,17 +1,14 @@
 {
- "src/analog/engine/boiler.js": 18,
- "src/analog/engine/cfb.js": 8,
+ "src/analog/engine/boiler.js": 17,
+ "src/analog/engine/cfb.js": 6,
  "src/analog/engine/compile-step.js": 1,
- "src/analog/engine/elec.js": 1,
- "src/analog/engine/gen-panel.js": 1,
  "src/analog/engine/model/cooling.js": 9,
  "src/analog/engine/pkg.js": 1,
  "src/analog/engine/plant.js": 6,
  "src/analog/engine/source.js": 1,
- "src/analog/engine/tcs-gen.js": 5,
  "src/analog/engine/tcs.js": 6,
- "src/analog/engine/turbine.js": 3,
- "src/analog/engine/unit.js": 43,
+ "src/analog/engine/turbine.js": 2,
+ "src/analog/engine/unit.js": 40,
  "src/digital/parts/03b-sim.js": 1,
- "src/world/plantsw.js": 6
+ "src/world/plantsw.js": 5
 }

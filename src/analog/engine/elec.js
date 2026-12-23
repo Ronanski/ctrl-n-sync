@@ -208,7 +208,9 @@ function anElecBoStep(U, dt) {
      81U      1st step <= 57.40 Hz, 2nd step <= 57.20 Hz; 81O 1st step >= 62.60 Hz, 2nd step >= 62.80 Hz (p.34).
    The relay's own alarm delays are in the relay test record GEE-2015-0173 R1 (24 1st step "Time Delay 120 cycles (2.0 s)", PDF p.14;
    Phase 14 YUI 2026-12-19 PC read) but the drawing does not draw them (the 81 / 59 / 27 times are the sheet's timers), so the
-   contact here is the pick-up (sheet 1:1); the relay's dropout ratio is not in that record either (NO-SOURCE). Not fed (no state in the model): 87G, 59GN, 40 zones 1 / 2,
+   contact here is the pick-up (sheet 1:1). MODEL SCOPE: it drops out at the same value (no hysteresis): the M-3425A dropout ratio is
+   written nowhere (AOI PC read 12-23, yui-gen-reads-2026-12-23.md 4: not in the instruction book LM2-DBE-17-0201, pick-up accuracy 1 %
+   only; "reset rate 30 s" is the decay of the inverse timer, not a dropout). Not fed (no state in the model): 87G, 59GN, 40 zones 1 / 2,
    46, 51V, 50, 78, 60FL.
      32 reverse power P = the generator MW with 52G closed / 176.5 MVA (1 pu = 115 V x 3.69 A secondary, taken as the rating, AN_GEN.S):
               1st step (#1 alarm) <= -0.008 pu (-1.4 MW), 2nd step (#2 trip) <= -0.013 pu (-2.3 MW) (p.16); its 10 s of the 2nd step is

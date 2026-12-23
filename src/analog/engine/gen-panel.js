@@ -15,7 +15,7 @@
      32, 59; elec.js anGenRelay) and 86T (the transformer protections behind it are not in these papers: the instructor operates 86T,
      world.js 'gen.86t'). 87G, 40, 46, 51V, 50, 59GN have no state in the model.
    - The lockout relays are hand reset (RESET of the relay, here AN.turbine('gen', { op: 'reset86' })), refused while the cause stands.
-     The TURBINE RESET also resets them, as before (NO-SOURCE, kept: the panel reset is not on every page yet).
+     Only this reset: the TURBINE RESET no longer resets them (12-23; tcs-trip.js tcsTripReset, one path per action).
    AN.turbine('gen', { op, v }): op 'syn' v 'AUTO' | 'MAN'; 'avr' v 'AUTO' | 'MAN'; 'v+' / 'v-' (7-90R); 'n+' / 'n-' (7-65); 'close52g'; 'close41' / 'open41' (TCA587);
    'reset86'. Returns '' or why it was refused.
    AN.genPanel() -> the panel (AN.gen() is the meters of the generator, api.js): syn, avr, f41, c52g, kV, hz, gridHz, slip (Hz), dv (%), th (deg, the synchroscope), r25 (25 operated now),

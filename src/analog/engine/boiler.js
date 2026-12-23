@@ -1451,8 +1451,10 @@ function baPub(U) {
    Dilution (CALC, replaces the NO-SOURCE scale min(1.1, coal / coal at start)): SO2 in ppm = the SO2 of the coal that burns over the
    flue gas. The model O2 is 21 x (1 - stoichiometric air / total air) (unit.js), so 21 - O2 is the fuel per air; at the design excess
    air 20 % (Tab 3) O2 = 21 x (1 - 1 / 1.2) = 3.5 %. SO2 = raw x capture x (21 - O2) / 17.5 x (coal burnt / all fuel burnt as coal
-   equivalent: U.burn x coal over U.burn x coal + 2.55 x oil, PR-OPE-5002 4.3.x). No coal burning = 0 (the oil sulphur is not counted:
-   NO-SOURCE, the diesel analysis is not in the docs). */
+   equivalent: U.burn x coal over U.burn x coal + 2.55 x oil, PR-OPE-5002 4.3.x). No coal burning = 0. MODEL SCOPE: the oil sulphur is
+   not counted (12-23 YUI: no diesel analysis in the FHI / burner documents read; the grade bought, automotive PNS/DOE QS 004 or
+   industrial PNS/DOE QS 013:2017, is not in the docs, and the DOE standard PDFs did not open here, legacy.doe.gov.ph CONNECT 502; the
+   No. 2 fuel oil textbook table gives only a range, S 0.4 ~ 0.7 %). */
 /* NOx at the stack analyzer AT-FG1057-2 (see the AN.unit.tt note): FHI guarantee x Ft x Fea, K1AU3-R3-0-001 Rev 2 section 3.6 */
 const AN_NOX = {
   g: 180 /* ppm dry at 6 % O2, design coal; DESIGN-SRC: FHI K1AU3-R3-0-001 Rev 2 p15 */,
