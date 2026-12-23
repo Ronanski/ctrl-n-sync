@@ -242,7 +242,22 @@ module.exports = async o => {
     if (!(await where(sel))) await page('Turbine start');
     const ok = await click(sel, '', 'TCS ' + k);
     await log('TCS', cmd, '->', k, ok ? 'pressed' : 'NOT FOUND');
-    return ok ? '' : 'NOT FOUND';
+    if (!ok) return 'NOT FOUND';
+    /* LOAD UP asks the target load (MW) and the rate (%/min) in the app's question box (hmi-mock.js, lsAskText; not in DCS control
+       mode): the operator types them, as on the TCS panel. The load down of AOI 2026-12-23 (PR 900: 0.6 MW a minute) is this press
+       with a lower target each minute */
+    if (k === 'loadup' && arg != null) {
+      const mw = typeof arg === 'object' ? arg.mw : arg, rate = Math.max(0.5, Math.min(5, (typeof arg === 'object' && arg.rate) || 2));
+      for (const [what, x] of [['target load', mw], ['rate', rate]]) {
+        await nap(700);
+        const box = p.locator('input:not([readonly]):visible');
+        if (!(await box.count().catch(() => 0))) { await log('LOAD UP: no question box (DCS control mode: the TCS follows the DCS)'); break; }
+        await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250);
+        if (!(await click('button', '^OK$', 'OK'))) await p.keyboard.press('Enter');
+        await log('LOAD UP:', what, x);
+      }
+    }
+    return '';
   };
   /* a CRT button by its card title and label on the Turbine operation page */
   const crtLabel = async (card, label) => {
