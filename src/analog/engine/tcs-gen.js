@@ -23,8 +23,12 @@
      limit stays the exciter field forcing of E33 (ceiling 17.6 / no load 4.5 A = 3.9 pu, not VAmax 6) and the lower limit is 0
      (the rotating diodes pass no negative field current): the static-exciter limits VAmax 6 / VAmin -5.1 do not apply here. Not modelled: KIR +0.05
      (reactive compensation; MODEL SCOPE: the grid is a stiff 1.0 pu bus here, so no compensation value is used), the PSS2B (proposed PSSEnable 0), the limiters.
-     NO-SOURCE: the exciter time constant (te: "Project related, N.A." in the same report), the AVR set point rate during a raise /
-     lower pulse (vrr).
+     The exciter time constant te 0.94 s: SISTER UNIT SETTING, not this unit's record: Unit 3 site report DBE-19-0168 R1 p.34 table 1.1
+     Generator, Settings column, "Exciter time constant (UN6080)" (AOI PC read 12-23, project file phase14/pc-reads-2026-12-22/
+     yui-batch-answers-2026-12-23.md 18 / Y1); Units 1 and 3 have the same UNITROL 6080 cubicle A6T-O/D1N3-F30 and Unit 1 a brushless
+     exciter (2-5 GENERATOR_R0 p.48 Sect 9); "Project related, N.A." in 3BHS823069 E62, and this unit's own value is not on the PC.
+     Was 0.4 s, NO-SOURCE. NO-SOURCE: the AVR set point rate during a raise / lower pulse (vrr; DBE-15-0021 p.38 gives only the 60 s
+     travel of the Q set point).
    - synchronizing: ASD1 Daiichi ASY-96-S7 for 52G (GEE-2015-0141 p.20): dV 2 %, dF 0.1 Hz, dTheta 15 deg, advance 130 ms, voltage pulse
      0.2 s every 2.0 s, speed pulse 0.5 s; check synchronizing relay 25 CSY-96-S2 (p.26): dV 5 %, dF 0.15 Hz, dTheta 10 deg; 52G closes
      only while 25 is operated (Generator Logic.pdf p.4); GCB closing time 85 ~ 100 ms (Alstom FKG1N manual p.175), 0.1 s here.
@@ -37,7 +41,7 @@ const TCS_GEN = {
   tqo: 1.0 /* s, T'qo (Hitachi GDR Annex A p1-2) */,
   tdo: 8.6 /* s, Hitachi GDR Annex A p1 item 15a (was 7.69, GAE-2013-0136 R2 p2), header */,
   ceil: 17.6 / 4.5,
-  te: 0.4 /* s, NO-SOURCE */,
+  te: 0.94 /* s, SISTER UNIT SETTING: Unit 3 DBE-19-0168 R1 p.34 (header) */,
   kr: 200 /* AVR steady-state gain KR1 (ABB 3BHS823069 E62 p8, proposed) */,
   tc: 1 /* s, lead TC11 (same) */,
   tb: 5 /* s, lag TB11 (same) */,

@@ -151,15 +151,22 @@ const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the 
      dense alumina class like CAST 50 A) = 14.1 t + mortar 0.5 t (printed MT) = 77.9 t.
    - Back mB: CAST XL 110 T 53.18 m3, density NOT IN DOCS. Bracket from the A6 total 107.9 ~ 173.6 t less the hot face 77.9 t =
      30.0 ~ 95.7 t (0.56 ~ 1.80 t/m3); the centre 62.9 t is used (as mCy uses the A6 centre).
-   - cp 1.0 kJ/kg K (NO-SOURCE, textbook refractory; cp NOT IN DOCS for any product, the same as mRef / mCy).
+   - cp, hot face: 1.21 kJ/kg K at 850 C (DERIVED 12-23 YUI: no cp in any refractory doc, so it is the oxide sum (Neumann-Kopp) of the
+     CAST 50 A composition, Calderys TDS in FHI training L05 Refractory p50 (AOI PC read, project file phase14/pc-reads-2026-12-22/
+     yui-batch-answers-2026-12-23.md 22): Al2O3 51.2, SiO2 44.5, CaO 1.5 % (Fe2O3 0.90 and the rest left out, the three normalised to
+     100), each with its NIST Chemistry WebBook SRD 69 Shomate equation (Chase 1998, NIST-JANAF): corundum alpha 298-2327 K, quartz
+     (alpha / beta at 847 K, as anBedCp), CaO 298-3200 K. It gives 0.76 at 25 C, 1.13 at 400, 1.16 at 600, 1.21 at 850, 1.23 at
+     1000 C: the hot face runs near the solids (bed ~850 ~ 900 C at load), so 1.21 is taken as one constant (CALC). FLOW LF 50 A and the
+     bricks take the same, as for their density. Was 1.0 (textbook room refractory).
+     Back: 1.0 kJ/kg K (NO-SOURCE: no composition or cp of CAST XL 110 T in the docs, only CAST 50 A is in L05).
    - Solids to the hot-face centre: dense solids film 300 W/m2 K (textbook, the bed film of uaBR) in series with 75 mm of castable at
      k 1.5 W/m K (13-thermal-masses, the castable of uaBR): 1 / (1/300 + 0.075/1.5) = 18.75 W/m2 K x 241 = 4.52 kW/K; it acts only
      while the solids circulate (x min(1, phi), the share of the bed balance).
    - Hot-face centre to back centre: 175 mm at k 1.5 (NO-SOURCE: the k of CAST XL 110 T is NOT IN DOCS; an insulating castable conducts
      less, so this is the fastest the back can follow) = 8.57 W/m2 K x 241 = 2.07 kW/K.
-   Time constants: hot face 77.9 MJ/K / 4.52 = 4.8 h, back 62.9 / 2.07 = 8.4 h. Solids temperature = the bed U.Tb (the loop is closed
+   Time constants: hot face 77.9 t x 1.21 = 94.3 MJ/K / 4.52 = 5.8 h, back 62.9 / 2.07 = 8.4 h. Solids temperature = the bed U.Tb (the loop is closed
    through the bed: the heat the lining takes from the solids leaves the bed) */
-const AN_SP = { mF: 77.9e3, mB: 62.9e3, hA: 4.52, kAB: 2.07 };
+const AN_SP = { mF: 77.9e3 * 1.21 /* kJ/K, cp CAST 50 A at 850 C, DERIVED above */, mB: 62.9e3, hA: 4.52, kAB: 2.07 };
 const AN_BB = {
   lhvC: (3662 * 4.1868) / 3.6,
   /* 3.2.3-beta.271 (Jennie, physics audit 2026-11-15 MISSING item): the coal heat that never reaches the bed, gas or water: carbon
