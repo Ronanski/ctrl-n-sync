@@ -46,7 +46,11 @@
  let rb = 85, lpOn = 1, roll = null, exc = null, sync = null, load = null, cl = parseFloat((await H.g('FICCL1061A')).split('/')[2]) || 10, lvA = onA ? 1 : 0;
  /* Warm / Hot (from a 150 MW trip): the turbine trip of that trip is still latched (U.tc.trip) and the ATS AUTO does not stay on; the
     operator presses TURBINE RESET (TCS TA-1 RESET P.B., AN.turbine('tripreset')) once the trip inputs are clear */
- const rst = async () => { const t = await H.page.evaluate(() => (AN.unit.tc || {}).trip || ''); if (!t) return; console.log('turbine trip latched:', t, '-> TURBINE RESET', JSON.stringify(await H.page.evaluate(() => AN.turbine('tripreset')))); await H.run(5); console.log('  after reset:', JSON.stringify(await H.page.evaluate(() => (AN.unit.tc || {}).trip || 'none')), JSON.stringify(await H.page.evaluate(() => (typeof tcsTripState === 'function' ? tcsTripState(AN.unit).held : null)))); };
+ const rst = async () => { const t = await H.page.evaluate(() => (AN.unit.tc || {}).trip || ''); if (!t) return;
+   /* 12-23: a lockout relay 86G / 86T left operated is reset by hand on the generator panel first (TURBINE RESET does not reset it) */
+   const lo = await H.page.evaluate(() => { const L = AN.unit.lo86 || {}; return L.a || L.b || L.t ? AN.turbine('gen', { op: 'reset86' }) || 'reset' : ''; });
+   if (lo) console.log('lockout relays -> RESET on the generator panel:', lo);
+   console.log('turbine trip latched:', t, '-> TURBINE RESET', JSON.stringify(await H.page.evaluate(() => AN.turbine('tripreset')))); await H.run(5); console.log('  after reset:', JSON.stringify(await H.page.evaluate(() => (AN.unit.tc || {}).trip || 'none')), JSON.stringify(await H.page.evaluate(() => (typeof tcsTripState === 'function' ? tcsTripState(AN.unit).held : null)))); };
  for (let m = 1; m <= 900; m++) { if (!(await go(60))) await stop('D' + m); await cep(); if (m <= 3 || m % 10 === 0) await rst();
    const u = await U();
    if (!lpOn && u.cdP < 0.16 || (m === 1)) { await H.T('auto', 'PICHR1003', 7.6); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }

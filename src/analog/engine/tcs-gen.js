@@ -12,8 +12,9 @@
      saturation curve of the field flux (TCS_GEN_OCC below, MHPS 310SD23-268 R1 As Built curve B; was linear, NO-SOURCE, until 2026-12-22). Brushless exciter fed by the UNITROL 6080 (GEE-2015-0152 p.7): exciter field no load
      4.5 A / 28 V, ceiling 17.6 A / 109.8 V, so the field forcing ceiling is 17.6 / 4.5 = 3.9 times the no-load field.
      AVR (Phase 11 YUI 2026-11-28): the UNITROL 6000 voltage regulator of ABB 3BHS823069 E62 "Computer Models Excitation System"
-     (407_DBE-15-0115 R1, 2015-12-17, printed p8 1.2; read by YUA, /mnt/project-files/yui-reads-3.md c): ABB PROPOSED settings; the
-     as-set values are NO-SOURCE unless a commissioning record confirms them (the E33 site pages are blank, LM-GEE-2015-0152 R0 is the
+     (407_DBE-15-0115 R1, 2015-12-17, printed p8 1.2; read by YUA, /mnt/project-files/yui-reads-3.md c): ABB PROPOSED settings (PROPOSED
+     SETTING, the design basis of the AVR model; no Unit 1 as-set record exists on the PC, AOI read 12-23 yui-gen-reads-2026-12-23.md 5,
+     so the as-set values are not confirmed; the E33 site pages are blank, LM-GEE-2015-0152 R0 is the
      procedure only, yui-reads-2.md 2; MARIA review 2026-11-28). The
      transfer function of its default structure: VA = KR1 (1 + s TC11) / (1 + s TB11) x (1 + s TC21) / (1 + s TB21) x (Vref - Vm),
      KR1 200 (steady-state gain), TC11 1 s / TB11 5 s, TC21 = TB21 = 0.1 s (that stage is flat: left out), the measuring filter TR 0.01 s
@@ -23,25 +24,35 @@
      limit stays the exciter field forcing of E33 (ceiling 17.6 / no load 4.5 A = 3.9 pu, not VAmax 6) and the lower limit is 0
      (the rotating diodes pass no negative field current): the static-exciter limits VAmax 6 / VAmin -5.1 do not apply here. Not modelled: KIR +0.05
      (reactive compensation; MODEL SCOPE: the grid is a stiff 1.0 pu bus here, so no compensation value is used), the PSS2B (proposed PSSEnable 0), the limiters.
-     NO-SOURCE: the exciter time constant (te: "Project related, N.A." in the same report), the AVR set point rate during a raise /
-     lower pulse (vrr).
+     The exciter time constant te 0.94 s: SISTER UNIT SETTING, not this unit's record: Unit 3 site report DBE-19-0168 R1 p.34 table 1.1
+     Generator, Settings column, "Exciter time constant (UN6080)" (AOI PC read 12-23, project file phase14/pc-reads-2026-12-22/
+     yui-batch-answers-2026-12-23.md 18 / Y1); Units 1 and 3 have the same UNITROL 6080 cubicle A6T-O/D1N3-F30 and Unit 1 a brushless
+     exciter (2-5 GENERATOR_R0 p.48 Sect 9); "Project related, N.A." in 3BHS823069 E62, and this unit's own value is not on the PC.
+     Was 0.4 s, NO-SOURCE. The AVR set point rate during a raise / lower pulse vrr = (200 / 6600) / 6 s = 0.00505 pu/s: MAKER DEFAULT /
+     MANUAL, no Unit 1 record. Daiichi ASY-209-280 sect 7.6.2 (LM2-DBE-17-0201 R0 p.584): "Voltage control resolution (voltage change
+     per pulse) will be 200V x 0.5s/6s=16.7V/pulse, when advance time is 6s/200V" on its 6600 V example, i.e. the AVR advance rate the
+     ASD maker assumes when it sets the pulse width (AOI PC read 12-23, yui-gen-reads-2-2026-12-23.md). This unit's own rate is the
+     UNITROL RUNTIME1 / 2 setting ("time from MIN to MAX"), named with no value in DBE-15-0021 R1 p.22 / p.43 and in no Unit 1 / 3
+     record on the PC (its UN6080 parameter list is not there); the generator sheets G-1B / G-3 carry only the RAISE / LOWER contacts.
    - synchronizing: ASD1 Daiichi ASY-96-S7 for 52G (GEE-2015-0141 p.20): dV 2 %, dF 0.1 Hz, dTheta 15 deg, advance 130 ms, voltage pulse
      0.2 s every 2.0 s, speed pulse 0.5 s; check synchronizing relay 25 CSY-96-S2 (p.26): dV 5 %, dF 0.15 Hz, dTheta 10 deg; 52G closes
      only while 25 is operated (Generator Logic.pdf p.4); GCB closing time 85 ~ 100 ms (Alstom FKG1N manual p.175), 0.1 s here.
      The ASD 15R / 15L pulses go to the TCS speed set, 60R / 60L to the AVR (GEE-2015-0141 p.8, Generator Logic.pdf p.11).
-     The grid: rated 60 Hz and the 230 kV bus at 1.0 pu (nominal, GAE-2013-0136 R2 / TR 2310 K1AU3E1-0003). NO-SOURCE: the speed pulse
-     interval (2.0 s as the voltage pulse). The 84 level: TCS_GEN.v84 below. */
+     The grid: rated 60 Hz and the 230 kV bus at 1.0 pu (nominal, GAE-2013-0136 R2 / TR 2310 K1AU3E1-0003). The speed pulse interval is
+     not a setting: one 15R / 15L pulse per slip cycle, 1 / dF seconds (MAKER MANUAL: ASY-96-S7 manual ASY-209-280 sect 7.6.2 item 4, in
+     LM2-DBE-17-0201 R0 p.584, same model; AOI PC read 12-23, project file phase14/pc-reads-2026-12-22/yui-gen-reads-2026-12-23.md 1;
+     Unit 1 settings LM-GEE-2015-0059 R1 p.82 / 85 = the values above). Was 2.0 s as the voltage pulse, NO-SOURCE. The 84 level: TCS_GEN.v84 below. */
 const TCS_GEN = {
   x3: 3 /* G-1B */,
   to: 300 /* G-1B 5 min */,
   tqo: 1.0 /* s, T'qo (Hitachi GDR Annex A p1-2) */,
   tdo: 8.6 /* s, Hitachi GDR Annex A p1 item 15a (was 7.69, GAE-2013-0136 R2 p2), header */,
   ceil: 17.6 / 4.5,
-  te: 0.4 /* s, NO-SOURCE */,
+  te: 0.94 /* s, SISTER UNIT SETTING: Unit 3 DBE-19-0168 R1 p.34 (header) */,
   kr: 200 /* AVR steady-state gain KR1 (ABB 3BHS823069 E62 p8, proposed) */,
   tc: 1 /* s, lead TC11 (same) */,
   tb: 5 /* s, lag TB11 (same) */,
-  vrr: 0.01 /* pu/s, NO-SOURCE */,
+  vrr: 200 / 6600 / 6 /* pu/s, MAKER DEFAULT / MANUAL (ASY-209-280 7.6.2 advance time 6 s / 200 V of 6600 V), no Unit 1 record */,
   dV: 0.02,
   dF: 0.1,
   dTh: 15,
@@ -313,19 +324,22 @@ function tcsGenStep(U, dt) {
     g.start = false;
     g.last = 'Auto synchronizing timed out (5 min): start it again';
   }
-  /* ASD matching pulses: voltage 60R / 60L (0.2 s every 2 s) to the AVR set, speed 15R / 15L (0.5 s every 2 s) to the TCS speed set */
+  /* ASD matching pulses: voltage 60R / 60L (0.2 s every 2 s) to the AVR set, speed 15R / 15L (0.5 s once per slip cycle, 1 / dF s) to
+     the TCS speed set (header) */
   g.pV = Math.max(0, (g.pV || 0) - dt);
   g.pR = Math.max(0, (g.pR || 0) - dt);
   g.pL = Math.max(0, (g.pL || 0) - dt);
   g.pT = Math.max(0, (g.pT || 0) - dt);
-  if (y1 && g.pT <= 0) {
-    if (Math.abs(g.dv) > K.dV) {
-      g.pV = K.vpw;
-      g.vs = g.dv > 0 ? -1 : 1;
-    }
-    if (g.slip > K.dF) g.pL = K.fpw;
-    else if (g.slip < -K.dF) g.pR = K.fpw;
-    if (g.pV > 0 || g.pR > 0 || g.pL > 0) g.pT = K.vpi;
+  g.pS = Math.max(0, (g.pS || 0) - dt);
+  if (y1 && g.pT <= 0 && Math.abs(g.dv) > K.dV) {
+    g.pV = K.vpw;
+    g.vs = g.dv > 0 ? -1 : 1;
+    g.pT = K.vpi;
+  }
+  if (y1 && g.pS <= 0 && Math.abs(g.slip) > K.dF) {
+    if (g.slip > 0) g.pL = K.fpw;
+    else g.pR = K.fpw;
+    g.pS = 1 / Math.abs(g.slip);
   }
   if (g.pV > 0) g.vr = Math.max(0.9, Math.min(1.1, g.vr + g.vs * K.vrr * dt));
   /* the close command at the advance angle (the phase angle 130 ms before 0) with dV and dF inside the ASD and the 25 relay windows; the

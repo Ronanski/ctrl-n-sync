@@ -1090,7 +1090,8 @@ function anUnitStart() {
   U.hxM = null; /* beta.258: the heat transfer chain (hx.js) starts at the design metal, settled on the plant */
   U.hxT0 = NaN;
   /* 3.2.3 live Cold start: the aux steam / gland / condenser air volumes (AN_AS) start from their transmitters */
-  U.asP = U.gsP = U.gsY = U.cdAirP = NaN;
+  U.asP = U.gsP = U.cdAirP = NaN;
+  U.gsY = [NaN, NaN];
   U.asT1 = U.asT3 = U.asT17 = NaN;
   U.asTAI = null;
   U.tco = null; /* 3.2.0-beta.66: the oil-only state of the start (tcs.js tcsOilState) starts again */
@@ -1172,7 +1173,8 @@ function anUnitCold() {
   U.hxT0 = U.Tamb;
   U.TpR = U.Tamb;
   /* 3.2.3 live Cold start (AN_AS): aux steam and gland headers empty at the atmosphere, the condenser full of air */
-  U.asP = U.gsP = U.gsY = 0;
+  U.asP = U.gsP = 0;
+  U.gsY = [0, 0];
   U.asT1 = U.asT3 = U.asT17 = U.Tamb;
   U.cdAirP = NaN;
   /* 3.2.0 roadmap 3: the temperatures of anUnitStepX start at their cold value (no lag from the 150 MW anchor) */
@@ -2249,10 +2251,10 @@ function anAsTagStep(U, dt) {
                       start-up ejector MV-AS1395 (DITL-54) 1477 kg/h at 11 kg/cm2 G (ED 066 p6 / p9), a choked nozzle: x (P / 12.03 abs);
                       the steam seal feed valve PV-GS1031; the volume 5.5 m3 of the isometrics (AN_AS.Va); the header steam at 350 C (MB-014 items 2 / 5 operating 11 kg/cm2 G, 350 C);
      gland header     PV-GS1031 Cv 75 linear DN80 (TG maintenance manual p2385 ~ 2394) from the aux header, PV-GS1034 unloading Cv 375
-                      equal % (p2395 ~ 2404) to the No.1 LP heater; one PI on PT-GS1001 (p103: feed at vacuum up / low load, unloading
-                      spills the surplus on load), split at 0; set point = the PV-GS1031 sheet NOR outlet
+                      equal % (p2395 ~ 2404) to the No.1 LP heater; two PIs on PT-GS1001 (p103: feed at vacuum up / low load, unloading
+                      spills the surplus on load; TCS sheets TCA740 / TCA741, see AN_AS.gKp); set point = the PV-GS1031 sheet NOR outlet
                       1.31 kg/cm2 A = 0.28 G (Phase 11 SUZU 2026-11-28, user rule 0: was 0.32 read from the plant; the gland PI set
-                      point is not on a DCS / TCS sheet read yet); PI gains NO-SOURCE; the glands take K sqrt(P^2 - Pc^2) (labyrinth), K from the NOR case
+                      point: TCA740 SG A039 0.28 kg/cm2 G, the same); PI gains TCA740 / TCA741 (AN_AS.gKp); the glands take K sqrt(P^2 - Pc^2) (labyrinth), K from the NOR case
                       2170 kg/h at 1.31 abs into a condenser at 0.07 abs; on load the HP / IP packing leaks into the header with the cold
                       reheat pressure (Hitachi HB case 1: 1,820 kg/h at 150 MW, AN_AS.Whp0); volume 0.45 m3 (AN_AS.Vg); "in service" (ATS 1.10) = header >= 0.10 kg/cm2 G (IBD TD-3 LOW alarm);
      condenser air    the evacuated volume 338 m3 (ED 066 p15) at the condenser temperature; in: the air in-leakage, an orifice that passes
@@ -2290,8 +2292,13 @@ const AN_AS = {
   cvGu: 375,
   ej: { sjae: 425, start: 1477, Pm: 12.0332 },
   gSv: 1.31 - 1.0332 /* kg/cm2 G, PV-GS1031 sheet NOR outlet 1.31 A (see the head) */,
-  gKp: 60 /* % per kg/cm2, NO-SOURCE */,
-  gTi: 15 /* s, NO-SOURCE */,
+  /* the two gland PIs of the TCS sheets (12-23 YUI; app sheets TCA740 / TCA741 = 331DM09788 p178 / 179, typed 1:1; AOI PC read of the
+     same pages, project file phase14/pc-reads-2026-12-22/yui-batch-answers-2026-12-23.md 4): feed PV-GS1031 set 0.28 kg/cm2 G (SG A039),
+     unloading PV-GS1034 set 0.31 (SG A033); X = 33.334 % per kg/cm2 x the error (G A057 K -33.334 / G A050 K 33.334), PIF G 1.0,
+     TI 20 s (Y = G X + 1/TI int X dt, TCA eq p9), HL 105 / LL -5 %. Was one PI split at 0, Kp 60 / Ti 15 s, NO-SOURCE */
+  gSvU: 0.31,
+  gKp: 33.334,
+  gTi: 20,
   Kseal: 2170 / Math.sqrt(1.31 * 1.31 - 0.07 * 0.07),
   /* Phase 11 (SUZU 2026-11-27, Rule 0; was Whp0 2694 = 2243 + 451, a plant FIT, NO-FIT-OK: history). Hitachi heat balance
      PPE-14-0725 R1 case 1 (150 MW, 310SD07-485, YUA read suzu-gland-2026-11-27.md 3): the HP packings put 403 kg/h (inlet end, outer,
@@ -2456,7 +2463,14 @@ function anAuxStep(U, dt) {
   if (c && c.gsOn == null) c.gsOn = gsOn;
   if (!isFinite(U.gsP)) U.gsP = gsOn ? K.gSv : 0;
   /* Phase 11 (SUZU 2026-11-27, NO-FIT-OK: history; was -42.6 % x MW / 150, a plant fit): the gland PI starts at rest; a save (st150) brings its state */
-  if (!isFinite(U.gsY)) U.gsY = 0;
+  /* U.gsY = [TCA740 feed, TCA741 unloading] integrals, % (one key: a state key added at run time is a new field for the page / Worker
+     sync). A save of before 12-23 holds one number, the split PI (< 0 = the unloading valve open): its share goes to TCA741 */
+  if (!Array.isArray(U.gsY)) {
+    const y = isFinite(U.gsY) ? U.gsY : 0;
+    U.gsY = [Math.max(-5, y), y < 0 ? Math.min(105, -y) : 0];
+  }
+  if (!isFinite(U.gsY[0])) U.gsY[0] = 0;
+  if (!isFinite(U.gsY[1])) U.gsY[1] = 0;
   const Tc = isFinite(U.cdTs) ? U.cdTs : isFinite(U.Tamb) ? U.Tamb : 30,
     Psc = Math.min(1.033, anPsat(Tc));
   if (!isFinite(U.cdAirP))
@@ -2498,13 +2512,17 @@ function anAuxStep(U, dt) {
       w1020 = anStmW(K.cv1020[0] * o1020[0] + K.cv1020[1] * o1020[1], Pcr, Pa, Tcr),
       w1030 = anStmW(K.cv1030 * anAsTab(K.ch1030, 100 * o1030), Pa, Pdea, K.Ta),
       wej = (K.ej.sjae * m1396 + K.ej.start * m1395) * fm,
-      /* gland PI (split range at 0: + opens the feed valve, - opens the unloading valve) */
-      e = K.gSv - Pg;
-    if (gsOn) U.gsY = Math.max(-100, Math.min(100, U.gsY + (K.gKp * e * h) / K.gTi));
-    else U.gsY = 0;
-    const yP = gsOn ? Math.max(-100, Math.min(100, U.gsY + K.gKp * e)) : 0,
-      oF = Math.max(0, yP) / 100,
-      oU = Math.max(0, -yP) / 100,
+      /* the gland PIs of TCA740 (feed) / TCA741 (unloading), see K.gKp: integral state clamped to HL 105 / LL -5 % */
+      xF = K.gKp * (K.gSv - Pg),
+      xU = K.gKp * (Pg - K.gSvU);
+    if (gsOn) {
+      U.gsY[0] = Math.max(-5, Math.min(105, U.gsY[0] + (xF * h) / K.gTi));
+      U.gsY[1] = Math.max(-5, Math.min(105, U.gsY[1] + (xU * h) / K.gTi));
+    } else U.gsY[0] = U.gsY[1] = 0;
+    const yF = gsOn ? Math.max(-5, Math.min(105, U.gsY[0] + xF)) : 0,
+      yU = gsOn ? Math.max(-5, Math.min(105, U.gsY[1] + xU)) : 0,
+      oF = Math.max(0, Math.min(100, yF)) / 100,
+      oU = Math.max(0, Math.min(100, yU)) / 100,
       wGf = anStmW(K.cvGf * oF, Pa, Pg, K.Tg),
       Pga = Pg + 1.0332,
       Pc = anCdP(Tc, U.cdAirP),
@@ -2919,7 +2937,10 @@ function anMotorStep(U, dt) {
                   so the floor = that current as power (AN_AIR_BOV): Ibov x kW100 / I100 / kW = PA 42.0 x 671 / 69.9 / 600 = 0.672, IA 192.5 x 190 /
                   286 / 176 = 0.727 (CALC; the 70 % before was NO-SOURCE); 100 % = PA 600 kW (TRE60-600kW), IA 176 kW (above);
      current      the motor current at 100 % times kW / kW 100 % (PA 69.9 A at 671 kW = 900 HP; IA 286 A at 190 kW); start: PA soft start
-                  3 x 69.9 A for 10 s (NO-SOURCE: the current limit of the soft starter), IA 532 % x 286 A for 3 s (NO-SOURCE: the time);
+                  4 x 69.9 A for 10 s (MAKER DEFAULT, not a plant setting: the soft starter HRVS-DN manual p.62-63, factory default current
+                  limit 400 % FLA (range 100 ~ 400) and acceleration time 10 s (1 ~ 30); the plant's own setting is not in the O&M, AOI PC
+                  read 12-23, project file phase14/pc-reads-2026-12-22/yui-batch-answers-2026-12-23.md 13; was 3 x, NO-SOURCE; the
+                  IT-C070xx range caps the reading at 140 A either way), IA 532 % x 286 A for 3 s (NO-SOURCE: the time);
      winding T    PA motor (TE-M0703-x1, I/O list): 30 C + 80 C x (I / 69.9)^2 (the rise limit of the spec at full load), 10 min;
      unit header  the tank pressure less 0.2 kg/cm2 at the design use (NO-SOURCE), with the use squared;
      dryer outlet the tank pressure plus 0.15 kg/cm2 at the design use (NO-SOURCE), with the flow squared; flow over the dryers in
@@ -2959,8 +2980,8 @@ const AN_AIR = {
       kW: 600,
       I100: 69.9,
       kW100: 671,
-      Ist: 3 * 69.9,
-      tSt: 10,
+      Ist: 4 * 69.9 /* HRVS-DN factory default 400 % FLA, see above */,
+      tSt: 10 /* HRVS-DN factory default acceleration time */,
       Imax: 140
     }
   },
