@@ -441,13 +441,6 @@ const judge = (v, tg, tol, kind) => {
           console.log('drain END (coolers back to AUTO sequence) at furnace DP ' + dp.toFixed(0) + ', plant minute ' + gm.toFixed(0));
         }
       };
-      if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await run(1); await operate(); await drainOp(); await onMinute(); }
-      if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
-      if (at('settle90')) await runL(SETTLE);
-      if (at('win90')) { R[90] = await win(); at('press45'); }
-      if (at('press45')) R.t45 = await press(45);
-      OP.aim = 45;
-      /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
       /* the operator slides the PIC-COBM SV with the load on the HB sliding pressure line (PPE-14-0725: 126 ata from 60 % load down to
          98.9 ata at 30 %), during the ramp too (the sweep judges every minute). HB is ATA, the SV is gauge (- 1.0332); before 2026-11-27
          the SV went to 98.9 gauge after the ramp. Rate limit: no design pressure-rate or load-rate spec exists (FHI P2 Sect 7 / Sect 8
@@ -466,10 +459,22 @@ const judge = (v, tg, tol, kind) => {
         /* rule 9 (2026-12-07, 45 MW too 2026-12-18): the SV that PIC-COBM holds at the SH outlet = the HB pressure at the MSVs + the main
            steam line drop of this minute (unit.js anMsDrop, msv), as at 150 MW (126.58); before 2026-12-18 the SV was the HB pressure alone */
         const drop = await page.evaluate(() => (typeof anMsDrop === 'function' ? anMsDrop(AN.unit, AN.unit.ms, AN.unit.mhp).msv : (+AN.unit.kln || 0) * AN.unit.ms * AN.unit.ms));
-        const goal = y - 1.0332 + (isFinite(drop) ? drop : 0), sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
-        if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
-        return sv <= goal + 1e-6;
+        /* AOI 2026-12-23 (coordinator: trace the 90 MW pressure SV): the SV goes to the goal from BELOW too. The Cold-chain saves carry
+           the PIC-COBM SV 123.0 of the Cold test operator (an SV with no design source), so a leg from them held 90 MW and 150 MW at
+           123.0 against the HB + line drop 125.6 / 126.6. Rising: no design rate in the docs (FHI P2 Sect 7 / 8), so the same derived
+           2.1 kg/cm2 a minute as falling */
+        const goal = y - 1.0332 + (isFinite(drop) ? drop : 0),
+          sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : Math.min(goal, s.sv + PMS_FALL);
+        if (Math.abs(sv - s.sv) > 1e-3) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
+        return Math.abs(sv - goal) <= 1e-6;
       };
+      if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await slide(150); await run(1); await operate(); await drainOp(); await onMinute(); }
+      if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
+      if (at('settle90')) { while (!(await slide(90))) { await run(1); await onMinute(); } await runL(SETTLE); }
+      if (at('win90')) { R[90] = await win(); at('press45'); }
+      if (at('press45')) R.t45 = await press(45);
+      OP.aim = 45;
+      /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
       if (at('ramp45')) for (let m = done; m < 120 && Math.abs((await st()).MW - OP.aim) > 1; m++) { await slide(); await run(1); await operate(); await onMinute(); }
       /* 1.0.0-beta.356 (D15, user 2026-11-24 "Ang design ang masusunod"): the design main steam pressure of the 45 MW point is the HB
          case 7 sliding pressure (PPE-14-0725, 98.9, the Pms target of this column). The operator slides
