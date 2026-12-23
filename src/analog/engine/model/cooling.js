@@ -313,6 +313,25 @@ function swSolve(st) {
   r.dpF = dpF(Qt);
   return r;
 }
+/* THE NORMAL LINE-UP of the condenser outlet valves (Phase 14 KANA 2026-12-23, coordinator: the DCS limit wins over the design flow,
+   an operator does not leave a standing alarm): the largest whole-% opening at which the outlet taps PT-SW1110-A2 / B2 stay at or above
+   their alarm list LOW 0.3 kg/cm2 (src/data/alarms/sea-water.json) with 2 SWP and 2 SWBP at full speed, all other valves open, and
+   the debris filter S-1502 at its backwash DP (dirt = dirtBw: the worst point of the filter cycle, so the alarm does not come in
+   between two flushes). About 35 %, about 3 % less seawater than the design-flow opening c.oDes (39 %). An operator line-up, not a
+   loss: the physics is the same at any opening. */
+let swLineupC = null;
+function swLineup() {
+  if (swLineupC != null) return swLineupC;
+  const K = AN_SW,
+    G = AN_SW_GEO,
+    rd = o => {
+      const r = swSolve({ s: [1, 1, 0], sb: [1, 1, 0], vd: [100, 100, 100], vi: [100, 100], vo: [o, o], vb: [100, 100, 100], L: AN_SW_DP.L, dirt: K.dirtBw });
+      return r.pout[0] + K.kP * (G.zRef - G.zTo);
+    };
+  let o = 100;
+  while (o > 1 && rd(o) < 0.3) o--;
+  return (swLineupC = o);
+}
 /* the field valves of the seawater system (no DCS signal): opening in %, set by the field operator; the line-up of the start state
    (discharge valves open, condenser inlet 100 %, outlet 40 %) */
 function anSeawaterStep(U, dt) {

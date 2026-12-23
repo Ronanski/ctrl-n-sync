@@ -1372,9 +1372,10 @@ const AN_SW_V0 = {
   'V-SW1006': 100,
   'V-SW1007': 100,
   'V-SW1008': 100,
-  /* the condenser outlet valves at the opening of the design point (cooling.js swCal c.oDes, DERIVED) */
-  'V-SW1009': Math.round(swCal().oDes * 10) / 10,
-  'V-SW1010': Math.round(swCal().oDes * 10) / 10,
+  /* the condenser outlet valves at the normal line-up (cooling.js swLineup: the outlet taps above their LOW alarm; was the design-flow
+     opening c.oDes, history) */
+  'V-SW1009': swLineup(),
+  'V-SW1010': swLineup(),
   'V-SW1016': 100,
   'V-SW1018': 100,
   'V-SW1020': 100

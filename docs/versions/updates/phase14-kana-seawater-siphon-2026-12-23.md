@@ -20,8 +20,12 @@ height itself is not in the docs (a transmitter below its tap reads higher, 0.1 
 Nothing moves during the hold: the first reading 0.40 was the old-reference value of the save, the 2 s transmitter lag takes it to
 0.19 in seconds; valve 39.1 %, flow and the pit weir stay. The outlet valves are field (manual) valves with no DCS signal, so no logic
 holds that pressure. If the field operator throttles them (Crane model above): 37 % = 0.26 kg/cm2 at 37,262 m3/h, 35 % = 0.33 at
-36,611 m3/h (-3 % seawater). Left at the design-flow opening (team decision 2026-11-28: MB-020 is the design flow); the standing
-LOW alarm at 150 MW is the finding.
+36,611 m3/h (-3 % seawater). DECIDED (coordinator 2026-12-23, project rule "DCS wins over FHI": the alarm limit is the plant's own, an operator does not leave a
+standing alarm): the NORMAL LINE-UP of the outlet valves is cooling.js swLineup = the largest whole-% opening that keeps the outlet taps
+at or above the LOW 0.3 with 2 SWP + 2 SWBP and S-1502 at its backwash DP = 35 % (AN_SW_V0; the 150 MW start re-settled 10 min more,
+39 -> 35 % at 2 %/min). At 150 MW: seawater 36,428 m3/h = 3.6 % below the 37,800 design (written down here), condenser 34,347 m3/h,
+SWBP 2,081 m3/h, outlet 0.32 kg/cm2 (no alarm), vacuum 0.0677 ata (PT-CD1110 HIGH 0.1), outlet water 35.0 C (TE-SW1110 HIGH 46),
+closed cooling water 30.7 C (TE-CW1153 HIGH 40); steady over a 5 min hold. The physics is the same at any opening.
 Tested: tests/regress/cw_model.js ALL PASS (150 MW start: 2 SWP 18,801 m3/h each, PG 1.86, condenser in 0.672 / out 0.192 kg/cm2,
 outlet 40 -> 22 % = inlet up / flow down, all SWP stopped = no flow, inlet -0.311 (the standing siphon column at the tap), SWP B soft
 start 1,040 A, discharge valve 10 % / 100 %). Headless world from the 150 MW save point, 10 min hold: 151 MW, seawater 37,595 m3/h,
@@ -33,3 +37,6 @@ vacuum 0.067 ata, steady; all SWP stopped: no flow, siphon top 2.48 m absolute (
 - DERIVED: fan motor winding time constants from the TECO time-current curves (200 % point) through the IEC 60255-8 cold form:
   IDF 1,356, PAF 1,078, SAF 1,043 s (was 900 s). Closed cooling water share rule: parallel users with fixed losses (first principles).
 - Count: no-source 118 -> 113.
+The Warm / Hot starts (src/data/stwarm.txt / sthot.txt, made by real clicks, tools/startsaves) carry 40 % from their own runs and
+are not changed here: at 40 % the outlet reads below 0.3 at full seawater flow, so the field operator sets 35 % on the way to load.
+tests/regress/cw_model.js at 35 %: ALL PASS (2 SWP 18,214 m3/h each, PG 1.92, in 0.759 / out 0.321 kg/cm2).
