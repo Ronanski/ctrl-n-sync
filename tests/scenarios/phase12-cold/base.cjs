@@ -4,6 +4,7 @@
 // shared browser harness: load a save, expose run/T/outs/state
 const fs = require('fs');
 const { open } = require('/home/user/ctrl-n-sync/tests/regress/lib.js');
+const { LINEUP, lineup150 } = require('./lineup150.cjs');
 module.exports = async (html, sp) => {
   const { browser, page, errs } = await open(html);
   await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx && window.DITL150, null, { timeout: 180000 });
@@ -66,7 +67,16 @@ module.exports = async (html, sp) => {
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
       else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
-    await airGuard(); await solids(); await dfGuard(); };
+    await airGuard(); await solids(); await dfGuard(); await onLoad(); };
+  /* the on-load line-up (KANA 2026-12-23, lineup150.cjs): once on load (> 40 MW, coal in), the selectors to REMOTE, the MOV AUTO push
+     buttons, the TCS standby oil pumps to AUTO, the oil purifier and six ABC stations to AUTO that the chain never put in */
+  let luDone = 0;
+  const onLoad = async () => { if (luDone) return;
+    if (!(await page.evaluate(() => (AN.unit.MW || 0) > 40 && (AN.unit.Fc || 0) > 5))) return;
+    luDone = 1;
+    const r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, lineup150.toString()]);
+    for (const t of LINEUP.abc) await T('auto', t);
+    console.log('on-load line-up: ' + r.join(', ') + ', AUTO ' + LINEUP.abc.join(' / ')); };
   let cepN = 0;
   /* seawater debris filters (KANA 2026-12-23): the S-1502 / S-1504 panels of DITL-39 start NOT IN OPERATION after a Cold start and drop out
      with no seawater pump running (03b-sim.js FD, row 1 ANY SEAWATER PUMP RUNNING), so with the pumps back the filters never backwashed: the
