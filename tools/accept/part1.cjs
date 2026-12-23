@@ -85,6 +85,24 @@ const judge = (v, tg, tol, kind) => {
       }
       if (Math.abs(y - s.sv) >= 1) await page.evaluate(v => TOP.auto('DPICFG108', v), y);
     };
+    /* the sand make-up (Phase 14 AOI 2026-12-23): the same operator rule as the Cold chain (tests/scenarios/phase12-cold/base.cjs
+       solids): sand runs while the overall furnace DP (DPICFG108 PV) is under the design 1630 mmH2O and is stopped above it
+       (DITL-771 row 2 START / row 3 STOP). A leg from a save point carries the sand state of the save, so the first minute sets it */
+    let sandOn = null;
+    const sandOp = async () => {
+      const dp = await page.evaluate(() => { const L = window.LS_LIVE; return +L.pvOf(L.fp('DPICFG108')); });
+      if (!isFinite(dp)) return;
+      const want = dp < 1630;
+      if (sandOn === want) return;
+      sandOn = want;
+      const sp = (sh, r) => page.evaluate(([sh, r]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, r); }, [sh, r]);
+      /* a STOP leaves the vent filter and the isolating valves down (DITL-771 -M.0881 SYSTEM READY = 0, DITL-776 ROUTE OK = 0): before a
+         START the operator puts them on again, the same line-up as the Cold chain (base.cjs: DITL-774 rows 5 / 6, DITL-776 rows 3 / 2) */
+      if (want && (await page.evaluate(() => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith('DITL-771')); return DUI.rowVal(a, 1); })) !== 1)
+        for (const [sh, r] of [['DITL-774', 5], ['DITL-774', 6], ['DITL-776', 3], ['DITL-776', 2]]) { await sp(sh, r); await run(20 / 60); }
+      await sp('DITL-771', want ? 2 : 3);
+      console.log('sand ' + (want ? 'START' : 'STOP') + ' at furnace DP ' + dp.toFixed(0) + ' (plant minute ' + gm.toFixed(0) + ')');
+    };
     /* one plant minute at a time, so the sweep has a sample every minute also inside run(SETTLE) (before 2026-11-28 a run(60) gave ONE
        sample after 60 min: the 150 -> 90 MW ramp was not sampled and read as a one-minute load drop) */
     const run = async m => {
@@ -93,7 +111,7 @@ const judge = (v, tg, tol, kind) => {
         await run1(d);
         gm += d;
         dpAcc += d;
-        if (dpAcc >= 1) { dpAcc = 0; await bedDp(); }
+        if (dpAcc >= 1) { dpAcc = 0; await bedDp(); await sandOp(); }
         if (!SWEEP) continue;
         swAcc += d;
         if (swAcc >= 1) {
@@ -143,7 +161,7 @@ const judge = (v, tg, tol, kind) => {
            U.tbS.P, ata): No.6 = cold reheat, No.5, deaerator, No.3 / 2 / 1 LP heaters; logged, judged in the Part 2 report */
         Px6: U.tbS && U.tbS.P ? U.tbS.P.crh : NaN, Px5: U.tbS && U.tbS.P ? U.tbS.P.x5 : NaN, Pxd: U.tbS && U.tbS.P ? U.tbS.P.da : NaN,
         Px3: U.tbS && U.tbS.P ? U.tbS.P.l3 : NaN, Px2: U.tbS && U.tbS.P ? U.tbS.P.l2 : NaN, Px1: U.tbS && U.tbS.P ? U.tbS.P.l1 : NaN,
-        bed: U.Tb, Tu: U.Tu, tgF: U.tgF /* the furnace outlet gas, FHI Fig 8 */, phi: U.phi, uRel: U.uRelC, bedI: U.bedI /* the bed balance terms (cfb.js J&L solids share, gas velocity over MCR, inventory t): logged, not judged */, dp: pv('DPICFG108'), ahGi: U.aphGi, ahGo: U.aphGo, coal: U.Fc, lime: U.lm ? U.lm.q : NaN, air: air.reduce((a, b) => a + (b || 0), 0), PA: air[0], SA: air[1],
+        bed: U.Tb, Tu: U.Tu, tgF: U.tgF /* the furnace outlet gas, FHI Fig 8 */, phi: U.phi, uRel: U.uRelC, sdQ: U.sdQ, bOut: U.bedOut /* sand in and ash coolers out, T/H (AOI 2026-12-23, logged) */, bedI: U.bedI /* the bed balance terms (cfb.js J&L solids share, gas velocity over MCR, inventory t): logged, not judged */, dp: pv('DPICFG108'), ahGi: U.aphGi, ahGo: U.aphGo, coal: U.Fc, lime: U.lm ? U.lm.q : NaN, air: air.reduce((a, b) => a + (b || 0), 0), PA: air[0], SA: air[1],
         Psv: sv('PIC-COBM') + 1.0332 /* the main steam pressure SV, ata */, dpSv: sv('DPICFG108'), drum: (() => { let q = null; for (const sh of AN.sheets) for (const b of (sh.S && sh.S.procs) || []) if ((b.txt || [])[1] === 'LICBR1001' && sh.S.rt.pm && sh.S.rt.pm[b.id]) q = sh.S.rt.pm[b.id]; return q && typeof AN_CYC !== 'undefined' ? { y: +q.y, kgmm: +AN_CYC.kgmm.dr(q.y), vw: +q.vw /* m3 of drum WATER, the mass integrator (plant.js; q.y also carries the riser swell) */, mS: +q.mS /* t of steam the boiler holds (hx.js anKanaSteam): plant.js takes its change out of the drum water (Phase 11 balance, YUI 2026-12-05) */, rho: typeof anWaterRho === 'function' && isFinite(U.Tw) ? anWaterRho(U.Tw) / 1000 : NaN /* t/m3 at the drum water */, mo: typeof AN_THERM !== 'undefined' && isFinite(AN_THERM.mo) ? AN_THERM.mo : NaN /* KANA: the water outside the drum (plant.js anThermMass: loop at the drum saturation, economizer at its own water, FHI Tab 2), kg */ } : null; })() /* KANA: the boiler water inventory as drum level q.y (mm, the mass integrator; the swell q.sw moves no mass) and kg per mm */, dpMd: (() => { try { return L.modeOf(L.fp('DPICFG108')); } catch (e) { return null; } })(), cdP: U.cdP /* condenser pressure, kg/cm2 abs (RIN: the heat rate split) */, st: (() => {
           /* MEI 2026-11-28 (stored heat of the feed heating train, for the heat rate row of sweep-judge.cjs): [C kJ/K, T C] of each vessel,
              the same C the model integrates: LP heater shell water V rho cp (unit.js AN_LPF V, D1-037; T = U.lpSh), deaerator water
@@ -342,7 +360,7 @@ const judge = (v, tg, tol, kind) => {
        (no leg state) starts at the stage FROM_STAGE, plant minute 0 of that leg */
     if (FROM && !FROM.leg && process.env.FROM_STAGE) FROM.leg = { stage: process.env.FROM_STAGE, done: 0, gm: 0, OP: {}, R: {} };
     if (FROM && !(FROM.leg && isFinite(FROM.leg.gm))) throw new Error(process.env.FROM + ': a save point without the plant minute (made before 2026-11-29); remake it with sweep-legs.cjs make');
-    const ORDER = ['win150', 'settle90', 'win90', 'press45', 'ramp45', 'slide45', 'settle45', 'win45'];
+    const ORDER = ['hold150', 'win150', 'settle90', 'win90', 'press45', 'ramp45', 'slide45', 'settle45', 'win45'];
     /* START=<stage> (no FROM): from the 150 MW start of the build go straight to that stage (START=press45 = the 150 -> 45 MW load-down and
        the 45 MW settle only, for a 45 MW judge without the 150 / 90 MW windows) */
     let stage = FROM ? FROM.leg.stage : ORDER.includes(process.env.START) ? process.env.START : 'win150', done = FROM ? FROM.leg.done : 0;
@@ -388,6 +406,35 @@ const judge = (v, tg, tol, kind) => {
     const runL = async n => { STEADY.length = 0; for (let m = done; m < n; m++) { await run(1); await onMinute(); if (await steady()) { console.log('settled at', stage, 'minute', done); break; } } };
     const runOpL = async n => { STEADY.length = 0; for (let m = done; m < n; m++) { await run(1); await operate(); await onMinute(); if (await steady()) { console.log('settled at', stage, 'minute', done); break; } } };
     try {
+      /* HOLD150=<plant min> (AOI 2026-12-23, bed inventory settle): the plant held at 150 MW with the operator before the window, so the
+         bed ash coolers' DCS band (DITL-21C / 21D: STOP < 1400, CYCLE > 1500, SPEED CONTROL > 1900 back < 1600 mmH2O) moves the inventory
+         by itself; legs of at most 2 h chained by SAVE_DIR / STOP_GM / FROM (save point rule) */
+      /* DRAIN_TO=<mmH2O> (AOI 2026-12-23, coordinator step A): the operator drains the bed from the CRT with the controls the sheets
+         give him: each screw cooler to MANUAL (DITL-21B row 4 "MANUAL SELECTED", CRT), START (DITL-21A row 3 "FORWARD / START P.B.", CRT)
+         and the speed station SICL1060A ~ D in MANUAL at 4 rpm (ABC-009A, 0 ~ 5 rpm, its own manual ramp); at the DP DRAIN_TO the coolers
+         go back to the auto sequence (DITL-21B row 2 "AUTO SELECTED") and the speed MV back to the 0.6 rpm of the line-up */
+      const CL = ['', ' #B', ' #C', ' #D'], SC = ['SICL1060A', 'SICL1060B', 'SICL1060C', 'SICL1060D'];
+      const dpNow = () => page.evaluate(() => { const L = window.LS_LIVE; return +L.pvOf(L.fp('DPICFG108')); });
+      const dpress = (sh, r) => page.evaluate(([sh, r]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, r); }, [sh, r]);
+      const drainOp = async () => {
+        const to = +process.env.DRAIN_TO || 0;
+        if (!to || OP.drain === 'done') return;
+        const dp = await dpNow();
+        if (!OP.drain && dp > to + 5) {
+          for (const x of CL) { await dpress('DITL-21B' + x, 3); await run(10 / 60); }
+          for (const x of CL) { await dpress('DITL-21A' + x, 2); await run(10 / 60); }
+          for (const t of SC) await page.evaluate(t => TOP.man(t, 4), t);
+          OP.drain = 'on';
+          console.log('drain START (coolers MANUAL 4 rpm) at furnace DP ' + dp.toFixed(0) + ', plant minute ' + gm.toFixed(0));
+        } else if (OP.drain === 'on' && dp <= to) {
+          for (const x of CL) { await dpress('DITL-21B' + x, 1); await run(10 / 60); }
+          for (const t of SC) await page.evaluate(t => TOP.man(t, 0.6), t);
+          OP.drain = 'done';
+          OP.drainGm = gm;
+          console.log('drain END (coolers back to AUTO sequence) at furnace DP ' + dp.toFixed(0) + ', plant minute ' + gm.toFixed(0));
+        }
+      };
+      if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await run(1); await operate(); await drainOp(); await onMinute(); }
       if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
       if (at('settle90')) await runL(SETTLE);
       if (at('win90')) { R[90] = await win(); at('press45'); }
@@ -432,6 +479,13 @@ const judge = (v, tg, tol, kind) => {
     }
     if (process.env.SAVE_DIR) fs.writeFileSync(path.join(process.env.SAVE_DIR, 'index.json'), JSON.stringify({ total: { gm, wall: Date.now() - T0 }, saves: IDX }, null, 1));
     const LEG = !!(FROM || STOP); /* one leg: the three-load table below needs all three windows; a leg fills the missing ones from those it has */
+    /* a hold-only leg (HOLD150, no window): only the minute samples, no table */
+    if (!R[150] && !R[90] && !R[45]) {
+      fs.writeFileSync(process.env.OUT_SWEEP || 'sweep.json', JSON.stringify({ date: new Date().toISOString().slice(0, 10), SW }));
+      console.log('hold leg: ' + SW.length + ' minute samples, no window');
+      await browser.close();
+      process.exit(0);
+    }
     for (const L of [150, 90, 45]) if (!R[L]) R[L] = R[45] || R[90] || R[150];
     if (LEG) console.log('leg', FROM ? 'from ' + process.env.FROM : '150 MW start', '->', STOP || 45, ': the table below is not a judge (use the joined sweep)');
     const f = x => (isFinite(x) ? (Math.abs(x) >= 100 ? x.toFixed(1) : x.toFixed(2)) : '-');
