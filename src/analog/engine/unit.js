@@ -1090,7 +1090,8 @@ function anUnitStart() {
   U.hxM = null; /* beta.258: the heat transfer chain (hx.js) starts at the design metal, settled on the plant */
   U.hxT0 = NaN;
   /* 3.2.3 live Cold start: the aux steam / gland / condenser air volumes (AN_AS) start from their transmitters */
-  U.asP = U.gsP = U.gsY = U.gsYu = U.cdAirP = NaN;
+  U.asP = U.gsP = U.cdAirP = NaN;
+  U.gsY = [NaN, NaN];
   U.asT1 = U.asT3 = U.asT17 = NaN;
   U.asTAI = null;
   U.tco = null; /* 3.2.0-beta.66: the oil-only state of the start (tcs.js tcsOilState) starts again */
@@ -1172,7 +1173,8 @@ function anUnitCold() {
   U.hxT0 = U.Tamb;
   U.TpR = U.Tamb;
   /* 3.2.3 live Cold start (AN_AS): aux steam and gland headers empty at the atmosphere, the condenser full of air */
-  U.asP = U.gsP = U.gsY = U.gsYu = 0;
+  U.asP = U.gsP = 0;
+  U.gsY = [0, 0];
   U.asT1 = U.asT3 = U.asT17 = U.Tamb;
   U.cdAirP = NaN;
   /* 3.2.0 roadmap 3: the temperatures of anUnitStepX start at their cold value (no lag from the 150 MW anchor) */
@@ -2443,12 +2445,14 @@ function anAuxStep(U, dt) {
   if (c && c.gsOn == null) c.gsOn = gsOn;
   if (!isFinite(U.gsP)) U.gsP = gsOn ? K.gSv : 0;
   /* Phase 11 (SUZU 2026-11-27, NO-FIT-OK: history; was -42.6 % x MW / 150, a plant fit): the gland PI starts at rest; a save (st150) brings its state */
-  if (!isFinite(U.gsY)) U.gsY = 0;
-  /* a save of before 12-23 holds the one split PI (gsY < 0 = the unloading valve open): its share goes to the TCA741 integral */
-  if (!isFinite(U.gsYu)) {
-    U.gsYu = U.gsY < 0 ? Math.min(105, -U.gsY) : 0;
-    U.gsY = Math.max(-5, U.gsY);
+  /* U.gsY = [TCA740 feed, TCA741 unloading] integrals, % (one key: a state key added at run time is a new field for the page / Worker
+     sync). A save of before 12-23 holds one number, the split PI (< 0 = the unloading valve open): its share goes to TCA741 */
+  if (!Array.isArray(U.gsY)) {
+    const y = isFinite(U.gsY) ? U.gsY : 0;
+    U.gsY = [Math.max(-5, y), y < 0 ? Math.min(105, -y) : 0];
   }
+  if (!isFinite(U.gsY[0])) U.gsY[0] = 0;
+  if (!isFinite(U.gsY[1])) U.gsY[1] = 0;
   const Tc = isFinite(U.cdTs) ? U.cdTs : isFinite(U.Tamb) ? U.Tamb : 30,
     Psc = Math.min(1.033, anPsat(Tc));
   if (!isFinite(U.cdAirP))
@@ -2494,11 +2498,11 @@ function anAuxStep(U, dt) {
       xF = K.gKp * (K.gSv - Pg),
       xU = K.gKp * (Pg - K.gSvU);
     if (gsOn) {
-      U.gsY = Math.max(-5, Math.min(105, U.gsY + (xF * h) / K.gTi));
-      U.gsYu = Math.max(-5, Math.min(105, (isFinite(U.gsYu) ? U.gsYu : 0) + (xU * h) / K.gTi));
-    } else U.gsY = U.gsYu = 0;
-    const yF = gsOn ? Math.max(-5, Math.min(105, U.gsY + xF)) : 0,
-      yU = gsOn ? Math.max(-5, Math.min(105, U.gsYu + xU)) : 0,
+      U.gsY[0] = Math.max(-5, Math.min(105, U.gsY[0] + (xF * h) / K.gTi));
+      U.gsY[1] = Math.max(-5, Math.min(105, U.gsY[1] + (xU * h) / K.gTi));
+    } else U.gsY[0] = U.gsY[1] = 0;
+    const yF = gsOn ? Math.max(-5, Math.min(105, U.gsY[0] + xF)) : 0,
+      yU = gsOn ? Math.max(-5, Math.min(105, U.gsY[1] + xU)) : 0,
       oF = Math.max(0, Math.min(100, yF)) / 100,
       oU = Math.max(0, Math.min(100, yU)) / 100,
       wGf = anStmW(K.cvGf * oF, Pa, Pg, K.Tg),

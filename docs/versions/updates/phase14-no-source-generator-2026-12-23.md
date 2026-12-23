@@ -35,3 +35,14 @@ Tested, lockout: from save point phase14/hot-45mw-2026-12-20.json, instructor 86
 - Panel RESET answered "", and all lockouts reset.
 - TURBINE RESET was then held by BOILER MFT only.
 - Not run: the boiler purge and the re-roll after it.
+
+## Page / Worker sync fix (found by tests/regress/worker_cat.js, lane 5 of PR 895)
+src/analog/engine/sync.js anSyncApply: on the page, a writable slot that the page changed after it last sent the slot now wins over
+the engine's copy. The page sends its own value with the next patch.
+
+Cause: the page applies a long engine patch in slices (eng.js yieldNow) and draws between them. A switch of page (setCat: AN.cat,
+AN.run) made between two slices was not in `skip`. The engine's older flags then overwrote AN.run, and `last` took the page's new JSON
+as already sent. So the engine never got the new category: the ABC page stayed stopped, with cat 'dig' in the engine.
+
+Before the fix, worker_cat failed 7 of 16 local runs on this build. After it, it passed 8 of 8, with the test unchanged.
+The gland PI state is one key, U.gsY = [feed, unloading], rather than a new key added at run time.
