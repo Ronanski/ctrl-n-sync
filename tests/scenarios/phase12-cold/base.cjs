@@ -68,7 +68,7 @@ module.exports = async (html, sp) => {
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
       else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
-    await airGuard(); await solids(); await dfGuard(); await onLoad(); await backGuard(); await mspGuard(); await draftGuard(); };
+    await airGuard(); await solids(); await dfGuard(); await onLoad(); await backGuard(); await mspGuard(); };
   /* the on-load line-up (KANA 2026-12-23, lineup150.cjs): once on load (> 40 MW, coal in), the selectors to REMOTE, the MOV AUTO push
      buttons, the TCS standby oil pumps to AUTO, the oil purifier and six ABC stations to AUTO that the chain never put in */
   let luDone = 0;
@@ -96,32 +96,8 @@ module.exports = async (html, sp) => {
     const g = MSP.goal(mw, drop), dt = mspT == null ? 0 : Math.min(1, (simT - mspT) / 60); mspT = simT; /* at most one minute of slide a round (a long guard step in between, e.g. the draft changeover, is no step of the SV) */
     const nx = MSP.next(sv, g, dt);
     if (Math.abs(nx - sv) > 1e-3) await page.evaluate(v => ((WORLD.live = true), TOP.auto('PIC-COBM', v)), nx); };
-  /* the furnace draft back to the hydraulic coupling (KANA 2026-12-23). ABC-008: flip-flop M.0202 = HYDRAULIC CONTROL (set by the CRT
-     push button M.0200 HYDRAULIC CONTROL SELECT, TPS 2 s, ANDed with |damper station - LN13 of the coupling MV| < 1 %), reset by M.0201
-     DAMPER CONTROL SELECT. In DAMPER the coupling PICFG108 is forced MANUAL (M.0205 = OR(..., NOT M.0202)); in HYDRAULIC the inlet damper
-     follows LN13 (wide open above 14 % coupling) and the coupling holds the furnace. Normal running is HYDRAULIC (OPERATOR_GUIDE 1.2 / 5.11,
-     the 150 MW start); the Warm / Hot light-off selects DAMPER for the ID fan start (w1, guide 9.1) and nothing selected HYDRAULIC again, so
-     the Warm / Hot 150 / 90 MW saves ran with the coupling MANUAL 70 %. Operator, once on load: damper PICFG108A to MAN, open it 1 % a step
-     while the furnace is within -30 ~ -2 mmH2O, the coupling (MAN) trims the furnace to its set point -16 (error / 8 %, at most 2 % a step);
-     at 100 % (= LN13 of the coupling) press HYDRAULIC CONTROL, then PICFG108 A. Prototype from the Hot 150 MW save: furnace -48 ~ -1 mmH2O
-     (alarm L -65), no trip, PICFG108 AUTO at -16 */
-  let drN = 0, drDone = 0;
-  const draftGuard = async () => { if (drDone || drN-- > 0) return; drN = 6;
-    const x0 = await page.evaluate(() => { const c = CHECK.H(); return { mw: +AN.unit.MW, idf: c.bit('ABC-008', 'M.3304'), sel: c.bit('ABC-008', 'M.0202') }; });
-    if (!(x0.mw > 40) || !(x0.idf > 0.5)) return;
-    if (x0.sel > 0.5) { drDone = 1; return; }
-    const s = () => page.evaluate(() => { const c = CHECK.H(); return { fp: c.FP(), hc: c.mv('ABC-008', 'PICFG108'), dm: c.mv('ABC-008', 'PICFG108A') }; });
-    let x = await s(), lo = x.fp, hi = x.fp;
-    await T('man', 'PICFG108A', x.dm);
-    for (let k = 0; k < 400 && x.dm < 99.5; k++) {
-      if (x.fp > -30 && x.fp < -2) await T('man', 'PICFG108A', Math.min(100, x.dm + 1));
-      await run(10); x = await s(); lo = Math.min(lo, x.fp); hi = Math.max(hi, x.fp);
-      const d = Math.max(-2, Math.min(2, Math.round((x.fp + 16) / 8)));
-      if (d) await T('man', 'PICFG108', x.hc + d);
-      await run(10); x = await s(); lo = Math.min(lo, x.fp); hi = Math.max(hi, x.fp); }
-    await page.evaluate(() => ((WORLD.live = true), CHECK.H().setx('ABC-008', 'M.0200', 1))); await run(3); await page.evaluate(() => CHECK.H().setx('ABC-008', 'M.0200', 0)); await run(2);
-    await T('auto', 'PICFG108'); drDone = 1;
-    console.log('furnace draft to HYDRAULIC CONTROL:', await g('PICFG108'), '|', await g('PICFG108A'), '| furnace', lo.toFixed(0), '~', hi.toFixed(0), 'mmH2O'); };
+  /* furnace draft HYDRAULIC CONTROL select (ABC-008 M.0200 / M.0202): NOT scripted yet, findings 2026-12-24 in
+     docs/versions/updates/phase14-kana-typed-numbers-audit-2026-12-24.md section 1 */
   let cepN = 0;
   /* seawater debris filters (KANA 2026-12-23): the S-1502 / S-1504 panels of DITL-39 start NOT IN OPERATION after a Cold start and drop out
      with no seawater pump running (03b-sim.js FD, row 1 ANY SEAWATER PUMP RUNNING), so with the pumps back the filters never backwashed: the

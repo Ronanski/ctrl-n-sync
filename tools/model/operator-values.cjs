@@ -1,0 +1,51 @@
+'use strict';
+/* ONE PLACE FOR THE NUMBERS THE TEST OPERATORS TYPE (coordinator 2026-12-24, KANA audit: "every number the Cold, Warm and Hot test
+   operators type in, one shared place per value, its source beside it"). The Cold (1 ~ 6) and Warm / Hot (w1) operators in
+   tests/scenarios/phase12-cold read their typed set points, valve positions and manual outputs from here; tools/check/operator-numbers.cjs
+   fails when an operator script types a bare number into a station. Full table with the old value, where used and what it should be:
+   docs/versions/updates/phase14-kana-typed-numbers-audit-2026-12-24.md.
+   Source kinds:
+   DESIGN    a design document (FHI manual / test procedure, Hitachi heat balance, alarm list), page cited
+   LOGIC     the DCS / TCS sheet itself (a curve, a limit, a neutral point)
+   TEST      the load point the test is defined at (ACCEPTANCE 150 / 90 / 45 MW)
+   OPERATION a valve fully open / shut, or the first position of a step the operator's own loop then moves (no plant value)
+   NO-SOURCE no design source found yet; "should" says what would give it */
+const V = {
+  DRUM_LVL_SV: [0, 'DESIGN', 'drum normal water level = 0 mm of the drum level scale; alarm list LSH-BR1001 H 127 mm / LSL-BR1001 L -100 mm around it (Alarm List 2016-09-12 sheet LS, PD-019)'],
+  FURNACE_P_SV: [-15, 'DESIGN', 'upper furnace -15 mmH2O at the test load (Performance Test Procedure K1AU3-R3-0-001 Tab 2.2 p.8); PICFG108 reads PT-FG1085 ~ 1087 at GL+50000, the furnace top (Instrument Location Plan K1AU3-E2-0-102 p.40). Was -16 (no source)'],
+  IDF_COUPLING_ABOVE_FM: [25, 'LOGIC', 'any coupling MV above the ABC-008 M.0205 force-manual limit MV < 14 % (S1-LN-13 break point 14 %); the PICFG108 loop moves it once in AUTO'],
+  IDF_COUPLING_START: [13, 'OPERATION', 'PICFG108 hydraulic coupling start position for the ID fan start (DAMPER CONTROL selected, the furnace on PICFG108A); the draft hand-over moves it'],
+  COAL_CAL_CORR: [50, 'LOGIC', 'HS-COAL MV 50 % = ABC-004A S1-LN-03 COAL CALORIE CORRECTION 1.0 (0 % -> 0.8, 50 % -> 1.0, 100 % -> 1.2): the model burns the design coal (LHV 3,662 kcal/kg, cfb.js lhvC). Was 33.1 % = a control room screen value (Rule 0)'],
+  O2_TRIM_NEUTRAL: [50, 'LOGIC', 'AICFG112 MV 50 % = ABC-002 S1-LN-15 O2 Corr. Constant 1.0 (0.8 ~ 1.2): no trim while it is force-manual below 220 T/H'],
+  RH_OUT_SV: [541, 'DESIGN', 'TICHR1002 RH outlet 541 C at MCR (FHI MAN P2S7 Tab 3, RH 370 -> 541 C)'],
+  SH_OUT_SV: [541, 'DESIGN', 'TICMS1004 SH outlet 541 C at MCR (FHI MAN P2S7 Tab 3, SH 129 kg/cm2 / 541 C)'],
+  SH_PANEL2_OUT_SV: [462, 'NO-SOURCE', 'TICBR1140 SH panel #2 outlet LOCAL SV (ABC-011 has no SV curve or REMOTE leg for it). 462 is a control room screen value (Rule 0). FHI read 2026-12-24 (AOI): NOT IN DOCS, P2S7 Tab 3-1 has no stage temperatures; E2-0-201 sh. 61-62 gives only the instrument design limit 521 C, not an operating value. Should: an SH stage heat balance from FHI design duties, or a vendor stage temperature'],
+  LP_BYP_SV: [7.6, 'NO-SOURCE', 'PICHR1003 LP bypass LOCAL SV before the sync (after the sync the drawing gives REMOTE = first stage + 5.1, ABC-052). Should: the Hitachi start-up reheat pressure (cold start curve), PC read'],
+  LUBE_OIL_SV: [46, 'NO-SOURCE', 'TICLO1002 turbine lube oil temperature SV. Should: Hitachi turbine lube oil supply temperature (turbine O&M manual), PC read'],
+  AUX_STEAM_SV: [10, 'NO-SOURCE', 'PICAS1004 aux steam header SV (the 150 MW start holds 9.4, a control room screen value). Should: aux steam header design pressure (P&ID / line list), PC read'],
+  AUX_STEAM_OPEN: [20, 'OPERATION', 'PICAS1004 first opening to warm the aux steam header, 2 min, then AUTO'],
+  RH_BLOWOFF_SV: [35.5, 'NO-SOURCE', 'PICHR1391 RH blow-off SV in AUTO at load (ABC-054 has no REMOTE leg). Near the FHI RH outlet 35.1 / inlet 36.6 kg/cm2 at MCR (MAN P2S7 Tab 3) but not equal to either. Should: the blow-off set pressure on the RH P&ID / valve data sheet, PC read'],
+  MSP_HOLD: [123, 'NO-SOURCE', 'main steam pressure the operator holds from the bypass to the boiler master AUTO (HP bypass PICMS1006 SV, coal by hand, the PIC-COBM hand-over gate). Should: the Hitachi start-up roll / initial load pressure (cold start curve); at load the SV is tools/model/msp-sv.cjs (HB + line drop), which the hand-over then follows'],
+  MSP_HAND_BAND: [3, 'OPERATION', 'the hand-over window around MSP_HOLD (+-3 kg/cm2) the operator waits for before the next master goes AUTO'],
+  LOAD_RATE: [3, 'NO-SOURCE', 'HIC-MWRL load rate 3 MW/min (2 %/min). Should: the FHI boiler load change rate (MAN Part 2 Sect 7 / 8) or the Hitachi turbine load rate, PC read'],
+  LOAD_150: [150, 'TEST', 'ACCEPTANCE load point 150 MW (MCR)'],
+  LOAD_90: [90, 'TEST', 'ACCEPTANCE load point 90 MW'],
+  LOAD_45: [45, 'TEST', 'ACCEPTANCE load point 45 MW'],
+  BYP_HP_WARM: [15, 'OPERATION', 'PICMS1006 HP bypass first opening for the reheater steam before the vacuum; the pressure loop takes it after'],
+  BYP_RH_WARM: [20, 'OPERATION', 'PICHR1391 RH blow-off first opening for the RH warming flow; closed by hand at load'],
+  FEEDER_FIRST: [10, 'OPERATION', 'FICCL1061A first speed at the feeder start; the bed temperature loop of the operator moves it (+-1 % a minute, 720 / 800 C)'],
+  IDF_DAMP_START: [0, 'OPERATION', 'PICFG108A inlet damper shut for the ID fan start'],
+  GAS_BIAS_START: [100, 'OPERATION', 'HICHR1002A / B gas bias dampers fully open for the ID fan start, AUTO once it runs'],
+  AIR_FULL: [100, 'OPERATION', 'FICFA1071 / FICFA1081 fully open for the ID fan start (air path open for the purge)'],
+  FAN_VANE_START: [0, 'OPERATION', 'PAF / SAF inlet vane shut for the fan start'],
+  FA_BLOWER_START: [25, 'OPERATION', 'FICFA1055A first opening for the FA blower start; AUTO once the flow is in (lineup150.cjs)'],
+  SAF_IGNITION: [16, 'OPERATION', 'FICFA1081 SAF vane for the burner light-off; the operator raises it until FICFA1081 >= 230 T/H (OPERATOR_GUIDE 9.6)'],
+  OIL_PRESS_VALVE: [50, 'OPERATION', 'HICDO1012 oil supply FCV half open for the burner light-off; PICDO1008 AUTO holds the pressure'],
+  STARTUP_VALVE_FILL: [30, 'OPERATION', 'LICBR1001B start-up valve for the drum fill until DRUM LEVEL L.L. clears (DITL-03A row 10)'],
+  SHUT: [0, 'OPERATION', 'valve shut / output 0 (blow-off PICMS1002, feed FICFW1007 with LICBR1001A, LP bypass and RH blow-off at the end of their steps, HICHR1002A AUTO from 0)']
+};
+const v = k => {
+  if (!(k in V)) throw new Error('operator-values: no value ' + k);
+  return V[k][0];
+};
+module.exports = { V, v };
