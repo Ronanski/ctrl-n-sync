@@ -1716,7 +1716,13 @@ function anCondStep(U, dt) {
      GSC / EJ   the gland steam condenser and the ejector condenser between the hotwell and the No.1 LPH: their duty is that of the
                 design point, 362.594 t/h x (h(40) - h(38.65)) = 568 kW (condenser O&M L15-1 p16 38.65 C, No.1 LPH O&M 40 C), on the
                 whole CEP flow (U.cdQt) while the condenser holds its vacuum (cdP < 0.5 ata: the gland seal and the ejectors are in).
-     lag 120 s on the tube outlet (NO-SOURCE, as AN_HP: the tube metal and water box). NO-SOURCE: no pipe heat loss to the deaerator. DESIGN-SRC: FHI heater O&M L15-5 ~ 7,
+     lag        the tube outlet, DERIVED per heater: C / (m_tube cp), C = water side + tubes (LP1 / 2 / 3 water 1.88 / 2.75 / 1.56 m3,
+                tubes 394 x 2 pass U OD 16 x 0.889 mm SA688-304 of 481 / 371 / 370 m2 outside: length = area / (pi OD), steel 8000 kg/m3,
+                cp 0.477 kJ/kg K (Incropera Table A.1 AISI 304, 300 K); O&M V15-5 / 6 / 7 p.13, D1-0-037 R0, PC read 2026-12-23); the
+                water box metal is not in that data (left out: a lower bound). About 22 / 29 / 18 s at 362.6 t/h; no tube flow = the
+                outlet holds (was one 120 s, history). The gland steam / ejector condenser rise has no lag (its holdup is not in the
+                docs; the rise is 1.35 C at the design flow).
+     NO-SOURCE: no pipe heat loss to the deaerator. DESIGN-SRC: FHI heater O&M L15-5 ~ 7,
      HB PPE-14-0725 R1 case 1, IAPWS-IF97 */
 const AN_LP = {
   F0: 458.684,
@@ -1728,7 +1734,12 @@ const AN_LP = {
     ['H3', 1.818, 90.7, 114.9, 5.62, 'DITL-97', 'ext.lp3', 'lp3', 1.914, 15246, 'ex4']
   ],
   Fd: 362.594 /* t/h, condensate of the O&M design point */,
-  tau: 120
+  /* the heat capacity of each heater's water side + tubes, kJ/K (the lag above): rho at the mean design water temperature, cp 4.18 */
+  cap: {
+    H1: 1.88 * 985.7 * 4.18 + (481 / (Math.PI * 0.016)) * Math.PI * (0.016 - 0.000889) * 0.000889 * 8000 * 0.477,
+    H2: 2.75 * 971.3 * 4.18 + (371 / (Math.PI * 0.016)) * Math.PI * (0.016 - 0.000889) * 0.000889 * 8000 * 0.477,
+    H3: 1.56 * 956.6 * 4.18 + (370 / (Math.PI * 0.016)) * Math.PI * (0.016 - 0.00089) * 0.00089 * 8000 * 0.477
+  }
 };
 /* Phase 11 (MEI): the LP heater SHELL WATER (anLphStep, the one shell state). Each shell holds saturated water at its normal level;
    when the extraction stage falls under the shell (load rejection, trip) the water flashes and its steam goes BACK to the turbine
@@ -1759,7 +1770,10 @@ function anLphStep(U, dt) {
     },
     thr = p => Math.max(0, Math.min(1, p / 20)),
     L = U.lpT || (U.lpT = {}),
-    lag = (k, x) => (L[k] = isFinite(L[k]) && dt > 0 ? L[k] + ((x - L[k]) * Math.min(dt, K.tau)) / K.tau : x),
+    lagH = (k, x, mk) => {
+      const tau = mk > 0 ? K.cap[k] / (mk * 4.18) : Infinity;
+      return (L[k] = isFinite(L[k]) && dt > 0 ? (tau < Infinity ? L[k] + ((x - L[k]) * Math.min(dt, tau)) / tau : L[k]) : x);
+    },
     hw = isFinite(U.cdT) ? U.cdT : isFinite(U.Tamb) ? U.Tamb : 30,
     r1 = x => Math.round(10 * x) / 10,
     hd = U.hd || [];
@@ -1788,7 +1802,7 @@ function anLphStep(U, dt) {
   const qGs = (K.Fd / 3.6) * (anCdHw(40) - anCdHw(38.65)),
     mCep = Math.max(0, +U.cdQt || 0) * 0.9926;
   U.lpRise = mCep > 1 && U.cdP < 0.5 ? qGs / ((mCep / 3.6) * ((anCdHw(hw + 1) - anCdHw(hw - 1)) / 2)) : 0;
-  let tin = lag('in', hw + U.lpRise);
+  let tin = hw + U.lpRise;
   const t = { in1: tin },
     fl = typeof anCycFlows === 'function' ? anCycFlows(0) : null,
     m = fl ? Math.max(0, +fl.fda || 0) : 0,
@@ -1910,7 +1924,8 @@ function anLphStep(U, dt) {
     }
     SH[k] = Ts;
     const w = flow(Ts),
-      tout = lag(k, tin + sh * (tt(Ts) - tin)),
+      mtb = (m * sh) / 3.6 /* kg/s through the tubes */,
+      tout = lagH(k, tin + sh * (tt(Ts) - tin), mtb),
       dr = Td(Ts);
     W.x[q] = w; /* the signed extraction draw (port ext.w_lp) */
     W[q] = Math.max(0, w) + msk; /* the steam that condenses in the shell: what the drain system takes in (fw.js) */
@@ -2775,17 +2790,21 @@ const AN_MT = {
        oil       return (cooler inlet) = water inlet + 13.65 / (eff x Cmin), supply = return - 13.65 / Coil: at the design water 37 C this
                  gives 65 / 50 C (the data sheet);
        bearings  the RTD = the oil leaving the bearing = the return (NO-SOURCE: the metal above the drain oil is not in the docs), +0.5 C
-                 per element so that two elements are not one number; time constant tauB (the reservoir, NO-SOURCE);
+                 per element so that two elements are not one number; time constant = the oil tank on the cooler, DERIVED: M cp /
+                 (eff x Cmin) of the cooler at the water share, tank 525 L (KSB LOS O&M p.12 ~ 14, PC read 2026-12-23) x s.g. 0.87
+                 x cp 2.035 kJ/kg K (STANDARD / TEXTBOOK: Incropera Table A.5, engine oil at 330 K) = 929.5 kJ/K; at the design water
+                 eff x Cmin = 0.488 kW/K -> 1,905 s (was tauB 1800 s, history);
        stopped   no heat: the oil goes to the water (ACW flowing) or to the room. */
   los: { 'BFWP-A': 1, 'BFWP-B': 1 },
   losQ: 13.65,
   losCo: 0.91,
   losCw: 6.825,
   losUA: 0.7277,
-  losMax: 150
+  losMax: 150,
+  losMcp: 525 * 0.87 * 2.035 /* kJ/K, the LOS oil tank (above) */
 };
-/* the oil leaving the bearings of a running pump on its LOS (AN_MT.los); water inlet Tc, ACW flow share fq */
-function anLosRet(Tc, fq) {
+/* eff x Cmin of the LOS oil cooler, kW/K, at the ACW flow share fq (counter flow, effectiveness-NTU) */
+function anLosEC(fq) {
   const K = AN_MT,
     co = K.losCo,
     cw = K.losCw * fq,
@@ -2793,7 +2812,12 @@ function anLosRet(Tc, fq) {
     cr = cmin / Math.max(co, cw),
     ntu = K.losUA / cmin,
     e = cr < 0.999 ? (1 - Math.exp(-ntu * (1 - cr))) / (1 - cr * Math.exp(-ntu * (1 - cr))) : ntu / (1 + ntu);
-  return Math.min(K.losMax, Tc + K.losQ / (e * cmin));
+  return e * cmin;
+}
+/* the oil leaving the bearings of a running pump on its LOS (AN_MT.los); water inlet Tc, ACW flow share fq */
+function anLosRet(Tc, fq) {
+  const K = AN_MT;
+  return Math.min(K.losMax, Tc + K.losQ / anLosEC(fq));
 }
 function anMotorStep(U, dt) {
   const K = AN_MT,
@@ -2821,7 +2845,7 @@ function anMotorStep(U, dt) {
           : K.Tw;
     brg.forEach((e, i) =>
       K.los[id]
-        ? lag('TT-' + base + e, (run ? anLosRet(Tc, fq) : (+U.acQ || 0) > 0 ? Tc : T0) + 0.5 * i, K.tauB)
+        ? lag('TT-' + base + e, (run ? anLosRet(Tc, fq) : (+U.acQ || 0) > 0 ? Tc : T0) + 0.5 * i, K.losMcp / anLosEC(fq))
         : mo && i >= 2
           ? lag('TT-' + base + e, run ? T0 + K.rB + 1.2 * (i - 2) : T0, run ? K.tauMB : 2 * K.tauMB)
           : lag('TT-' + base + e, run ? K.Tb + 1.2 * i : T0, run ? K.tauB : 2 * K.tauB)
