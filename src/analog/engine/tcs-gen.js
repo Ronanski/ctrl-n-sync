@@ -28,13 +28,18 @@
      yui-batch-answers-2026-12-23.md 18 / Y1); Units 1 and 3 have the same UNITROL 6080 cubicle A6T-O/D1N3-F30 and Unit 1 a brushless
      exciter (2-5 GENERATOR_R0 p.48 Sect 9); "Project related, N.A." in 3BHS823069 E62, and this unit's own value is not on the PC.
      Was 0.4 s, NO-SOURCE. NO-SOURCE: the AVR set point rate during a raise / lower pulse (vrr; DBE-15-0021 p.38 gives only the 60 s
-     travel of the Q set point).
+     travel of the Q set point). vrr 0.0025 pu/s: SISTER UNIT SITE TEST, not a design value and not Unit 1: Unit 4 DBE-19-0169 R1 p.49
+     recording 2.15, AUTO set point 1.001 -> 1.040 pu in ~15.4 s and 1.030 -> 1.001 in ~11.5 s, ~0.25 %/s both ways (graph read, AOI PC
+     read 12-23, yui-gen-reads-2026-12-23.md 2); the RUNTIME1 / 2 setting has no value in DBE-15-0021 R1 p.22 or any Unit 1 / 3 record.
+     Was 0.01 pu/s, NO-SOURCE.
    - synchronizing: ASD1 Daiichi ASY-96-S7 for 52G (GEE-2015-0141 p.20): dV 2 %, dF 0.1 Hz, dTheta 15 deg, advance 130 ms, voltage pulse
      0.2 s every 2.0 s, speed pulse 0.5 s; check synchronizing relay 25 CSY-96-S2 (p.26): dV 5 %, dF 0.15 Hz, dTheta 10 deg; 52G closes
      only while 25 is operated (Generator Logic.pdf p.4); GCB closing time 85 ~ 100 ms (Alstom FKG1N manual p.175), 0.1 s here.
      The ASD 15R / 15L pulses go to the TCS speed set, 60R / 60L to the AVR (GEE-2015-0141 p.8, Generator Logic.pdf p.11).
-     The grid: rated 60 Hz and the 230 kV bus at 1.0 pu (nominal, GAE-2013-0136 R2 / TR 2310 K1AU3E1-0003). NO-SOURCE: the speed pulse
-     interval (2.0 s as the voltage pulse). The 84 level: TCS_GEN.v84 below. */
+     The grid: rated 60 Hz and the 230 kV bus at 1.0 pu (nominal, GAE-2013-0136 R2 / TR 2310 K1AU3E1-0003). The speed pulse interval is
+     not a setting: one 15R / 15L pulse per slip cycle, 1 / dF seconds (MAKER MANUAL: ASY-96-S7 manual ASY-209-280 sect 7.6.2 item 4, in
+     LM2-DBE-17-0201 R0 p.584, same model; AOI PC read 12-23, project file phase14/pc-reads-2026-12-22/yui-gen-reads-2026-12-23.md 1;
+     Unit 1 settings LM-GEE-2015-0059 R1 p.82 / 85 = the values above). Was 2.0 s as the voltage pulse, NO-SOURCE. The 84 level: TCS_GEN.v84 below. */
 const TCS_GEN = {
   x3: 3 /* G-1B */,
   to: 300 /* G-1B 5 min */,
@@ -45,7 +50,7 @@ const TCS_GEN = {
   kr: 200 /* AVR steady-state gain KR1 (ABB 3BHS823069 E62 p8, proposed) */,
   tc: 1 /* s, lead TC11 (same) */,
   tb: 5 /* s, lag TB11 (same) */,
-  vrr: 0.01 /* pu/s, NO-SOURCE */,
+  vrr: 0.0025 /* pu/s, SISTER UNIT SITE TEST: Unit 4 DBE-19-0169 R1 p.49 (header) */,
   dV: 0.02,
   dF: 0.1,
   dTh: 15,
@@ -317,19 +322,22 @@ function tcsGenStep(U, dt) {
     g.start = false;
     g.last = 'Auto synchronizing timed out (5 min): start it again';
   }
-  /* ASD matching pulses: voltage 60R / 60L (0.2 s every 2 s) to the AVR set, speed 15R / 15L (0.5 s every 2 s) to the TCS speed set */
+  /* ASD matching pulses: voltage 60R / 60L (0.2 s every 2 s) to the AVR set, speed 15R / 15L (0.5 s once per slip cycle, 1 / dF s) to
+     the TCS speed set (header) */
   g.pV = Math.max(0, (g.pV || 0) - dt);
   g.pR = Math.max(0, (g.pR || 0) - dt);
   g.pL = Math.max(0, (g.pL || 0) - dt);
   g.pT = Math.max(0, (g.pT || 0) - dt);
-  if (y1 && g.pT <= 0) {
-    if (Math.abs(g.dv) > K.dV) {
-      g.pV = K.vpw;
-      g.vs = g.dv > 0 ? -1 : 1;
-    }
-    if (g.slip > K.dF) g.pL = K.fpw;
-    else if (g.slip < -K.dF) g.pR = K.fpw;
-    if (g.pV > 0 || g.pR > 0 || g.pL > 0) g.pT = K.vpi;
+  g.pS = Math.max(0, (g.pS || 0) - dt);
+  if (y1 && g.pT <= 0 && Math.abs(g.dv) > K.dV) {
+    g.pV = K.vpw;
+    g.vs = g.dv > 0 ? -1 : 1;
+    g.pT = K.vpi;
+  }
+  if (y1 && g.pS <= 0 && Math.abs(g.slip) > K.dF) {
+    if (g.slip > 0) g.pL = K.fpw;
+    else g.pR = K.fpw;
+    g.pS = 1 / Math.abs(g.slip);
   }
   if (g.pV > 0) g.vr = Math.max(0.9, Math.min(1.1, g.vr + g.vs * K.vrr * dt));
   /* the close command at the advance angle (the phase angle 130 ms before 0) with dV and dF inside the ASD and the 25 relay windows; the
