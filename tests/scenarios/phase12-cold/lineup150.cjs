@@ -15,6 +15,10 @@ const LINEUP = {
   auto: ['DITL-52', 'DITL-53', 'DITL-55', 'DITL-62', 'DITL-63', 'DITL-67', 'DITL-68', 'DITL-73', 'DITL-74', 'DITL-75', 'DITL-79', 'DITL-80', 'DITL-81',
     'DITL-83', 'DITL-88', 'DITL-89', 'DITL-94', 'DITL-95', 'DITL-96', 'DITL-97', 'DITL-98', 'DITL-99', 'DITL-100', 'DITL-101', 'DITL-102', 'DITL-103',
     'DITL-104', 'DITL-105', 'DITL-106', 'DITL-107', 'DITL-108', 'DITL-109', 'DITL-110', 'DITL-116', 'DITL-121'],
+  /* the MOVs normal running has OPEN that the Cold chain left shut (DITL-38 OPEN P.B.): the standby BFWP B discharge MV-FW1002 (shut, the
+     standby pump starts on a BFWP A trip but gives no water: drum LOW-LOW MFT in 40 s, KANA trip test 2026-12-23) and the continuous
+     blowdown MV-BD1002 (open in the 150 MW start) */
+  open: ['DITL-38 #MV-FW1002', 'DITL-38 #MV-BD1002'],
   /* the ABC stations (faceplate A) */
   abc: ['TICAS1001', 'TICAS1017', 'PICAS1005', 'PICDO1008', 'PICCD1104', 'HICBR1391'],
   /* the TCS standby oil pumps to AUTO (TCE300 / 305 / 310 CRT AUTO), the oil purifier P-1941 at its local panel */
@@ -48,6 +52,13 @@ function lineup150(L) {
         else (a.sig = a.sig || {})[r + ':S'] = true;
         out.push(t + ' r' + (r + 1) + ' AUTO');
       }
+  }
+  WORLD.tick && WORLD.tick(0.5);
+  for (const t of L.open || []) {
+    const a = sh(t);
+    if (!a) { out.push(t + ' missing'); continue; }
+    if (!(DUI.outs(a) || []).some(o => /FULL(Y)? CLOSED/.test(o.name) && DUI.outVal(a, o.row))) continue;
+    for (let r = 0; r < a.rows.length; r++) if (/OPEN P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { WORLD.dpress(a.name, r); out.push(t + ' r' + (r + 1) + ' OPEN'); break; }
   }
   for (const p of L.tcs) out.push(p + ' AUTO ' + (AN.turbine('oil', { p, op: 'auto' }) || 'ok'));
   if (AN.field) out.push('oil purifier START ' + AN.field('pur', true));

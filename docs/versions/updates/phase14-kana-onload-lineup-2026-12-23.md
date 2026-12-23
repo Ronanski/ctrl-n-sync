@@ -20,6 +20,8 @@ the logic what normal running needs and what it does, and add the missing operat
      68), HP bypass desuperheater spray (79): in AUTO they open with their control valve / bypass.
 3. TCS (TCE300 / 305 / 310): MOP-B, COP-B and EOP to AUTO (auto start on low oil pressure / AC loss); oil purifier P-1941 started at its
    panel. The Cold chain had all three standby pumps in MANUAL.
+3b. DITL-38 OPEN P.B.: the standby BFWP B discharge MV-FW1002 and the continuous blowdown MV-BD1002, both OPEN in the 150 MW start and
+   shut in the Cold chain save (see the trip check below: with MV-FW1002 shut a BFWP A trip ends in a drum LOW-LOW MFT).
 4. ABC stations to AUTO (faceplate A; force manual 0 in the save, so AUTO holds): TICAS1001 aux steam temperature (PV 474 C against SV 350
    C, spray at 0 %), TICAS1017 gland steam temperature, PICAS1005 aux steam pressure, PICDO1008 diesel oil header pressure, PICCD1104
    deaerator pegging, HICBR1391.
@@ -41,3 +43,17 @@ the logic what normal running needs and what it does, and add the missing operat
   (their AUTO keeps them as they are at load). What changes: aux steam temperature 474 -> 332 C (SV 350, spray block DITL-67 opened, still
   settling), gland steam spray MV 0 -> 11.5 % (PV 264.9, SV 259). No trip, no new alarm.
 - Not run: a Cold chain (needs the user).
+
+## Trip check (headless, same save, with / without the line-up)
+- Turbine trip (AN.turbine('trip')): with the line-up the drains open at 6 ~ 11 s (DITL-88 / 80 first, then the extraction drains 99 ~
+  108) and the extraction shut-off MOVs No.1 ~ 5 close one after the other at 32 / 42 / 55 / 76 / 89 s. Without it nothing moves: the
+  extraction stays open into the tripped turbine (the water induction protection of DITL-94 ~ 98 is off in MANUAL).
+- A STOP P.B. of a running pump does not start the standby, which is right by the drawing (DITL-61A #B: the auto start is A TRIP, or
+  outlet pressure LOW while A runs, or A strainer DP high). So the pumps were tested with the field trip faults of the app.
+- CEP A trip (mt.cepa): CEP B starts in 1 s, with or without the line-up (B was already AUTO / REMOTE in the save).
+- ACWP A trip: ACWP B starts in 1 s, both cases.
+- BFWP A trip (mt.bfwpa): BFWP B starts in 2 s in both cases. WITHOUT the line-up B runs against its shut discharge MV-FW1002: pump
+  flow at the minimum flow, discharge 211 kg/cm2, no feedwater, the drum level falls 9 mm/s, DRUM LEVEL L.L. MFT at 40 s. WITH the
+  line-up (MV-FW1002 open) B carries 512 T/H, the drum holds at +12 mm, 148.8 MW, no MFT.
+- Turbine oil: MOP-A stopped: with the line-up the EOP starts at 2 s (EOP AUTO); without it no oil pump starts. MOP-B / COP-B do not
+  start on a STOP command (their auto start is the running pump's discharge LOW while it runs, CPL A005; a STOP is not that).
