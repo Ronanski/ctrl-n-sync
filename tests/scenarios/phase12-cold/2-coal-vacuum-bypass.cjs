@@ -2,6 +2,7 @@
    extractor, turning gear), aux steam MV-AS1391 + PICAS1004, gland, SJAE, makeup bypass MV-MU1001 (DITL-60), condensate pump A restart
    after a hotwell low-low stop, then HP bypass AUTO (SV = MSP, +1 kg/cm2 a minute to 123), blow-off SV + 5, LP bypass 7.6, RH blow-off
    20 %. Ends at MSP 123 (save c-D.json). */
+const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
@@ -13,7 +14,7 @@
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
    const lp = H.lp ?? l; H.lp = l;
    if (l < -60 && l <= lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(5, (lp - l) / 5))); await H.T('man', 'LICBR1001B', H.mv); }
-   else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', 0); } };
+   else if (H.fm && l > lp) { H.fm = 0; await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); } };
  const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
  const say = async w => console.log(w + ' ' + await H.st() + ' | lvl ' + (await lv()).toFixed(0) + ' drn ' + (H.op||0) + ' ' + await H.g('PICFG108') + ' | lv ' + JSON.stringify(await H.page.evaluate(() => { const y = AN_CYC.levels(); for (const k in y) y[k] = Math.round(y[k]); return y; })) + ' fwQp ' + (await H.page.evaluate(() => AN.unit.fwQp.toFixed(0))) + ' | coalOK ' + ((await H.ins('DITL-19')).match(/15:[^|]*=(\d)/) || [])[1]);
  const stop = async w => { console.log('MFT during ' + w + ': ' + await fo() + ' | standing: ' + (await H.why()) + ' | ' + (await H.st())); await H.browser.close(); process.exit(1); };
@@ -22,7 +23,7 @@
  /* Warm / Hot (from w1-warm-hot-light-off.cjs): the four burners are already in service; a second ON press is not needed */
  const P0 = await H.page.evaluate(() => Math.max(40, Math.round(AN.unit.Pd)));
  await H.lightCD();
- await H.T('auto', 'LICBR1001B', 0); H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
+ await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
 
  /* Warm / Hot: the turbine is tripped (DITL-03H row 3) and the hot cyclone gas is above 535 C (03H r13). With the HP bypass shut (< 10 %,
     03H r20) that is CYCLONE OUTLET GAS TEMP. H.H. (NO REHEATER STEAM), an MFT after 5 s (DITL-03A row 16; Warm save 2026-12-20: MFT
@@ -34,11 +35,11 @@
  const spray = async () => { if (/AUTO MODE SELECTED · CRT=1/.test(await H.outs('DITL-79', 'AUTO MODE'))) return; console.log('HP bypass spray block valve AUTO', await H.press('DITL-79', 0)); };
  { const hh = async () => { const o = await H.outs('DITL-03H', 'TURBINE TRIP · SER|> 535|POS. < 10%'); return [/TURBINE TRIP · SER=1/, /> 535[^|]*=1/, /< 10%=1/].map(r => (r.test(o) ? 1 : 0)); };
    const v = await hh(); console.log('trip/gas>535/hpb<10', JSON.stringify(v));
-   if (v[0] && v[2]) { await spray(); await H.T('man', 'PICHR1391', 20); await H.T('man', 'PICMS1006', 15); await go(30); console.log('HP bypass for the reheater steam', await H.g('PICMS1006'), await H.g('PICHR1391'), '->', JSON.stringify(await hh())); } }
+   if (v[0] && v[2]) { await spray(); await H.T('man', 'PICHR1391', OV.v('BYP_RH_WARM')); await H.T('man', 'PICMS1006', OV.v('BYP_HP_WARM')); await go(30); console.log('HP bypass for the reheater steam', await H.g('PICMS1006'), await H.g('PICHR1391'), '->', JSON.stringify(await hh())); } }
  // C: coal feeder A
  await H.press('DITL-20', 5); await go(60); console.log('valve', await H.outs('DITL-20', 'OPENED'));
  await H.press('DITL-19', 6); await go(20); console.log('feeder', await H.outs('DITL-19', 'A RUNNING · CRT'));
- await H.T('man', 'FICCL1061A', 10); await go(30); console.log(await H.g('FICCL1061A'), await H.g('SICL1060A'));
+ await H.T('man', 'FICCL1061A', OV.v('FEEDER_FIRST')); await go(30); console.log(await H.g('FICCL1061A'), await H.g('SICL1060A'));
 
  await H.page.evaluate(() => { window.__aux = () => { const x = AN.tcs().aux || {}, on = { lop: x.lop, eh: x.eh, vex: x.vex, tg: x.tg, aux: x.asv, gland: x.ssfv && x.gse, vacuum: x.ej, hood: x.hsp };
    const P = { lop: () => AN.turbine('oil', { p: 'mopA', op: 'start' }), eh: () => AN.turbine('oil', { p: 'copA', op: 'start' }), vex: () => AN.turbine('ibd', { id: 'TB-12', pb: 'START' }), tg: () => AN.turbine('ibd', { id: 'TB-9', pb: 'START' }),
@@ -62,15 +63,15 @@
    { const tb = await H.page.evaluate(() => AN.unit.Tb), dt = tb - (H.tb0 ?? tb); H.tb0 = tb; H.cl = H.cl ?? 10;
      const c0 = H.cl; if (tb < 720 && dt <= 0 && H.cl < 30) H.cl += 1; else if (tb > 800 && H.cl > 10) H.cl -= 1;
      if (H.cl !== c0) await H.T('man', 'FICCL1061A', H.cl); }
-   if (!asDone && await H.page.evaluate(() => AN.tcs().aux.asv)) { asDone = 1; await H.T('man', 'PICAS1004', 20); await go(120); await H.T('auto', 'PICAS1004', 10); console.log('aux steam', await H.g('PICAS1004'), await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1))); }
+   if (!asDone && await H.page.evaluate(() => AN.tcs().aux.asv)) { asDone = 1; await H.T('man', 'PICAS1004', OV.v('AUX_STEAM_OPEN')); await go(120); await H.T('auto', 'PICAS1004', OV.v('AUX_STEAM_SV')); console.log('aux steam', await H.g('PICAS1004'), await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1))); }
    /* condensate pump A stops on hotwell low-low: the operator starts it again once the hotwell is back (DITL-61A START) */
    if (await H.page.evaluate(() => { const a = S.sheets.find(z => z.name.endsWith('DITL-61A')); return a && DUI.outVal(a, 5) === 0 && AN_CYC.levels().hw > -150; })) { console.log('CEP A restart', await H.page.evaluate(() => JSON.stringify(LS_OP.dmotor(S.sheets.find(z => z.name.endsWith('DITL-61A')).name, 1)))); }
    const ax = []; for (let j = 0; j < 3; j++) ax.push(await H.page.evaluate(() => window.__aux()));
    const vac = await H.page.evaluate(() => +AN.unit.vac);
    if (!H.byp && vac > 0.5) { H.byp = 1; const msp = await H.page.evaluate(() => Math.ceil(AN.unit.Pms)); H.hp = Math.max(50, msp);
-     await spray(); await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', 7.6); await H.T('man', 'PICHR1391', 20); console.log('BYPASS IN SERVICE at', msp); }
-   if (H.byp && m % 1 === 0) { const msp = await H.page.evaluate(() => AN.unit.Pms); if (msp >= H.hp - 1 && H.hp < 123) { H.hp += 1; await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); } }
+     await spray(); await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); await H.T('man', 'PICHR1391', OV.v('BYP_RH_WARM')); console.log('BYPASS IN SERVICE at', msp); }
+   if (H.byp && m % 1 === 0) { const msp = await H.page.evaluate(() => AN.unit.Pms); if (msp >= H.hp - 1 && H.hp < OV.v('MSP_HOLD')) { H.hp += 1; await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); } }
    if (m % 5 === 0) await say('C' + m + 'm ' + ax.join(';') + ' vac ' + vac.toFixed(2) + ' hp ' + (H.hp || '-') + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003') + ' vent ' + await H.g('PICMS1002') + ' oil ' + oil + ' ' + await H.g('LICCD1104') + ' Pa ' + await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1)));
    if (m % 20 === 0) await H.save('c-G.json');
-   if (H.hp >= 123 && await H.page.evaluate(() => AN.unit.Pms) > 120) { console.log('AT 123'); break; } }
+   if (H.hp >= OV.v('MSP_HOLD') && await H.page.evaluate(() => AN.unit.Pms) > 120) { console.log('AT ' + OV.v('MSP_HOLD')); break; } }
  await H.save('c-D.json'); console.log('DONE', H.errs.slice(0, 2)); await H.browser.close(); })();

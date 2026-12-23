@@ -5,6 +5,7 @@
 const fs = require('fs');
 const { open } = require('/home/user/ctrl-n-sync/tests/regress/lib.js');
 const { LINEUP, lineup150 } = require('./lineup150.cjs');
+const MSP = require('/home/user/ctrl-n-sync/tools/model/msp-sv.cjs');
 module.exports = async (html, sp) => {
   /* LIVE=1 (Part 3, live run; YUI 2026-12-23): the same operator, done by visible clicks in the real app (live.cjs): html is then the
      app's address (the Beta site or a station build), the save point is loaded through its Plant menu, time runs on the app's own
@@ -77,7 +78,7 @@ module.exports = async (html, sp) => {
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
       else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
-    await airGuard(); await solids(); await dfGuard(); await onLoad(); await backGuard(); };
+    await airGuard(); await solids(); await dfGuard(); await onLoad(); await backGuard(); await mspGuard(); };
   /* the on-load line-up (KANA 2026-12-23, lineup150.cjs): once on load (> 40 MW, coal in), the selectors to REMOTE, the MOV AUTO push
      buttons, the TCS standby oil pumps to AUTO, the oil purifier and six ABC stations to AUTO that the chain never put in */
   let luDone = 0;
@@ -93,8 +94,23 @@ module.exports = async (html, sp) => {
   let bkN = 0;
   const backGuard = async () => { if (bkN-- > 0) return; bkN = 6;
     if (!(await page.evaluate(() => +AN.unit.ms > 220))) return;
-    for (const t of LINEUP.back) if ((await page.evaluate(t => LS_LIVE.modeOf(LS_LIVE.fp(t)), t)) === 'MAN') { await T('auto', t); console.log('back to AUTO:', await g(t)); }
+    for (const t of LINEUP.back) { const [md, pv, sv] = await page.evaluate(t => { const f = LS_LIVE.fp(t); return [LS_LIVE.modeOf(f), +LS_LIVE.pvOf(f), +LS_LIVE.svOf(f)]; }, t);
+      /* A only with the PV at its SV (OPERATOR_GUIDE 5.11 "AICFG112 A ... kapag malapit sa SV ang O2"): the guard pressed the O2 trim A at
+         O2 11 % against its SV 3.5 at 68 MW (Cold stage 5, 2026-12-24) */
+      if (md === 'MAN' && Math.abs(pv - sv) <= Math.max(0.5, 0.02 * Math.abs(sv))) { await T('auto', t); console.log('back to AUTO:', await g(t)); } }
     for (const t of LINEUP.backRem) await page.evaluate(t => { if (LS_LIVE.modeOf(LS_LIVE.fp(t)) === 'AUTO') TOP.rem(t); }, t); };
+  /* the main steam pressure set point (KANA 2026-12-23, tools/model/msp-sv.cjs, the one place for every test operator): once PIC-COBM is
+     in AUTO, the operator moves its SV to the HB pressure at the MSVs + the line drop of the load (126.58 at 150 MW, 125.56 at 90 MW) at
+     2.1 kg/cm2 a minute, up or down, on every guard round (the load ramps too). Before: the Cold operator held SV 123, no design source */
+  let mspT = null;
+  const mspGuard = async () => {
+    const [md, sv, mw, drop] = await page.evaluate(d => { const f = LS_LIVE.fp('PIC-COBM'); return [LS_LIVE.modeOf(f), +LS_LIVE.svOf(f), +AN.unit.MW, (0, eval)(d)]; }, MSP.DROP_JS);
+    if (md !== 'AUTO' || !isFinite(sv)) { mspT = null; return; }
+    const g = MSP.goal(mw, drop), dt = mspT == null ? 0 : Math.min(1, (simT - mspT) / 60); mspT = simT; /* at most one minute of slide a round (a long guard step in between, e.g. the draft changeover, is no step of the SV) */
+    const nx = MSP.next(sv, g, dt);
+    if (Math.abs(nx - sv) > 1e-3) await page.evaluate(v => ((WORLD.live = true), TOP.auto('PIC-COBM', v)), nx); };
+  /* furnace draft HYDRAULIC CONTROL select (ABC-008 M.0200 / M.0202): NOT scripted yet, findings 2026-12-24 in
+     docs/versions/updates/phase14-kana-typed-numbers-audit-2026-12-24.md section 1 */
   let cepN = 0;
   /* seawater debris filters (KANA 2026-12-23): the S-1502 / S-1504 panels of DITL-39 start NOT IN OPERATION after a Cold start and drop out
      with no seawater pump running (03b-sim.js FD, row 1 ANY SEAWATER PUMP RUNNING), so with the pumps back the filters never backwashed: the
