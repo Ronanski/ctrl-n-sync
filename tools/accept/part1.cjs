@@ -294,7 +294,7 @@ const judge = (v, tg, tol, kind) => {
          TARGET LOAD of TCE194 is the CRT INC/DEC integrator and TCE195 ramps the load to it at the LOAD DWON RATE of TCE185 (= the ATS
          rate of TCA768A / TCA769, NORMAL 2.0 %/min, about 2 MW/min seen); the { rate } of AN.turbine only sets the panel read-back
          U.rateUp, which no sheet reads. One LOAD UP to 45 MW (before) so ran the load down at about 2 MW/min, not the 0.6 MW/min of
-         PR-OPE-5003, and the MSP rose to 130 while the SV slid. The operator now lowers the TARGET LOAD 0.6 MW a minute to the aim */
+         operator rate above, and the MSP rose to 130 while the SV slid. The operator now lowers the TARGET LOAD 0.6 MW a minute to the aim */
       if (s.tm === 'MAN' && (!OP.tcs || OP.tgt > OP.aim)) {
         const nx = Math.max(OP.aim, (OP.tcs ? OP.tgt : Math.min(s.MW, OP.tgt || s.MW)) - 0.6);
         const r = await page.evaluate(a => AN.turbine('loadup', { mw: a, rate: 0.4 }), nx);
