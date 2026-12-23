@@ -132,6 +132,31 @@ const AN_SW = {
 const AN_SWP_SS = { Ilim: 4.0 * 260 };
 /* SWBP motor TECO AEHLPA-WC1 100 HP 460 V (D1-0-034 R0 p10), for its current (see the head). Kept outside AN_SW (a save carries it) */
 const AN_SWB_M = { kV: 0.46, eff: 0.94, Im: 120 * Math.sin(Math.acos(0.835)) };
+/* Phase 14 KANA 2026-12-23: THE SEAWATER LINE HEIGHTS AND THE SIPHON (history: the outlet valve was the only loss after the water
+   box and the elevations were lumped in; both were marked as having no source). All the pressures of the network are gauge pressures referred
+   to one level, the SWP gauge GL +1.8 m (zRef): energy head E (m, GL) = P / kP + zRef, so the height of a point only enters where water
+   leaves the network. Geometry (PLANT DOCUMENTS, PC read 2026-12-23, private project files kana-nosource-pc-reads(-2)-2026-12-23.md):
+     condenser    nozzle flanges in / out GL +10.995, condenser centerline GL +12.895 (K1AU3-P2-0-001, R4 dwg M0-371 sect E-E p.24);
+                  the top of the siphon = the inside top of the water box GL +14.3 (inlet box K2MC3A-130, D1-0-039 R0 p.16; bottom
+                  inside GL +11.49);
+     taps         PT-SW1110-A1 / B1 (inlet) GL +9.70, PT-SW1110-A2 / B2 (outlet) GL +8.18 (M0-371 p.24, tags M0-370 p.23, 2014
+                  construction drawing; the transmitter itself sits on its tap line): the reading = the pressure at the tap height;
+     outlet line  per path 66" (SW-1-007 / 008, wall 19 mm, ID 1,638 mm; class ZA1W P1-0-002 R0 p.60) 8.035 m from the nozzle to the
+                  96" header, then 96" (SW-1-009, wall 25 mm, ID 2,388 mm) to the siphon pit: 211.2 m from the V-SW1010 branch, 213.8 m
+                  from V-SW1009 (M0-361 / 363 / 364 R5 p.14 / 16 / 17; PD-020 Rev 2), 3 elbows;
+     siphon pit   weir crest GL +6.65 m (R6 M0-372 sect H-H p.8): the water leaves the network there (the nappe over the crest is
+                  left out).
+   Losses (STANDARD / TEXTBOOK, Crane TP-410, as beta.312): pipe fT L / D with fT = 1 / (2 log10(3.7 D / e))^2, e 0.046 mm; elbow
+   14 fT (90 deg, r / d 1.5); exit into the pit K 1. At the design 35,700 m3/h the 96" line takes 0.54 m, the 66" 0.01 m.
+   Siphon: the water box top must stay above the vapour pressure: p_abs = pAtm + E_top - zTop > pV, pAtm 10.13 m of seawater
+   (1.0332 kg/cm2 / 1.02), pV 0.58 m (IAPWS saturation 0.0582 bar at the 35.6 C design outlet). With the weir 7.65 m below the top
+   the column stands at rest (7.65 < 10.13 - 0.58 = 9.55 m): a stop of the pumps does not break the siphon, a start finds the lines
+   full; a column that would need more (a closed outlet valve is the opposite case: no flow) separates at the top and the path flow is
+   then set by the inlet side alone. */
+const AN_SW_GEO = { zRef: 1.8, zW: 6.65, zTop: 14.3, zTi: 9.7, zTo: 8.18, D66: 1.638, L66: 8.035, D96: 2.388, L96: 211.2, L96A: 2.6, nEl: 3, pAtm: 1.0332 / 0.102, pV: (0.0582 * 1.01972) / 0.102 };
+const swFt = D => 1 / Math.pow(2 * Math.log10((3.7 * D) / 0.046e-3), 2);
+/* kg/cm2 per (m3/h)^2 of a pipe run with the loss coefficient K at diameter D */
+const swKpipe = (K, D) => (0.102 * K) / (2 * 9.80665 * Math.pow(((Math.PI / 4) * D * D) * 3600, 2));
 const AN_SW_DP = { L: -(6.37 + 9.78) / 2, dF: 2.8 - 2.5, rB: 4.0 - 2.5, kc: (0.47 * 1.01972) / Math.pow(31500 / 1.02 / 2, 2) };
 const swInterp = (X, Y, x) => {
   if (x <= X[0]) return Y[0] + ((Y[1] - Y[0]) * (x - X[0])) / (X[1] - X[0]);
@@ -196,13 +221,24 @@ function swCal() {
   c.qcD = q;
   c.ki = K.ki100 / (q * q);
   c.kc = D.kc;
-  /* the condenser outlet valve V-SW1009 / 1010, fully open: a butterfly as the inlet valve (Crane TP-410 25 fT, ki100), the only loss
-     after the water box (the discharge line to the siphon pit: NO-SOURCE). Its opening at the design point is DERIVED: the opening
-     whose loss takes the outlet water box pressure (inlet less the vendor tube loss) at the design flow, swVk(o) = Pout / (ko q^2) */
+  /* the outlet line and the siphon pit (AN_SW_GEO above) */
+  const G = AN_SW_GEO,
+    f96 = swFt(G.D96),
+    f66 = swFt(G.D66);
+  c.k96 = swKpipe((f96 * G.L96) / G.D96 + G.nEl * 14 * f96 + 1, G.D96) /* both paths, to the pit */;
+  c.k96A = swKpipe((f96 * G.L96A) / G.D96, G.D96) /* path A only: V-SW1009 branch to the V-SW1010 branch */;
+  c.k66 = swKpipe((f66 * G.L66) / G.D66, G.D66);
+  c.dW = K.kP * (G.zRef - G.zW) /* kg/cm2: the pit weir against the reference level */;
+  /* the condenser outlet valve V-SW1009 / 1010, fully open: a butterfly as the inlet valve (Crane TP-410 25 fT, ki100). Its opening at
+     the design point is DERIVED: the opening whose loss takes what is left at the design flow of the head of node N over the pit
+     weir after the inlet valve, the vendor tubes and the outlet line, swVk(o) = left / (ko q^2) (about 39 %; was 30 % with the outlet
+     to the reference level, history) */
   c.ko = K.ki100 / (q * q);
-  c.oDes = 100 * Math.pow(K.ki100 / Math.max(1e-6, Pci - D.kc * q * q), 0.25);
+  c.oDes =
+    100 * Math.pow((c.ko * q * q) / Math.max(1e-6, Pci + c.dW - D.kc * q * q - c.k66 * q * q - c.k96 * 4 * q * q), 0.25);
   const dpF = (K.dp0 * Math.pow(Qt / K.f1Q, 2)) / 1e4;
-  c.kup = (Ph - dpF - PN) / (Qt * Qt); /* header -> node N (pipes, NO-SOURCE elevation lumped in) */
+  c.kup = (Ph - dpF - PN) / (Qt * Qt); /* header -> node N: the supply pipes, the MB-020 drop of streams 2 -> 3 less the clean filter
+     (both points on the 96" supply header, GL +5.4: a friction drop, no height) */
   return (swCalC = c);
 }
 /* the SWBP branch: the flows of the running booster pumps with node N at PN */
@@ -212,6 +248,24 @@ function swBooster(PN, sb, vb, c) {
   if (!sb.some(s => s > 0) || PN <= 0) return { q: sb.map(() => 0), Q: 0, Pbv: 0 };
   const Q = swBisect(x => each(c.kb * x * x).reduce((a, b) => a + b, 0) - x, 0, 3 * 2.5 * K.bQr, 40);
   return { q: each(c.kb * Q * Q), Q, Pbv: c.kb * Q * Q };
+}
+/* the two condenser paths from node N (PN, kg/cm2 G at zRef) to the siphon pit: the 96" line is shared, so its flow is the sum S;
+   a path whose siphon top would fall below the vapour pressure separates there and takes the flow of its inlet side alone */
+function swPaths(PN, pathK, c) {
+  const G = AN_SW_GEO,
+    D0 = PN + c.dW,
+    kx = j => pathK[j].k + c.k66 + (j ? 0 : c.k96A),
+    q = S => [0, 1].map(j => (D0 - c.k96 * S * S > 0 && pathK[j].k < Infinity ? Math.sqrt((D0 - c.k96 * S * S) / kx(j)) : 0));
+  if (!(D0 > 0)) return [0, 0];
+  const S = swBisect(x => q(x).reduce((a, b) => a + b, 0) - x, 0, 2 * Math.sqrt(D0 / c.k96), 40),
+    qs = q(S),
+    Ptop = 0.102 * (G.zTop - G.zRef - G.pAtm + G.pV) /* kg/cm2 G at zRef: the lowest outlet head of a standing column */;
+  return qs.map((x, j) => {
+    const out = -c.dW + c.k96 * S * S + (j ? 0 : c.k96A * x * x) + (c.k66 + pathK[j].ko) * x * x;
+    if (out >= Ptop) return x;
+    const d = PN - Ptop;
+    return d > 0 ? Math.sqrt(d / (pathK[j].k - pathK[j].ko)) /* inlet valve + tubes */ : 0;
+  });
 }
 /* the whole network for the speeds, the valve openings, the forebay and the dirt of S-1502 */
 function swSolve(st) {
@@ -232,7 +286,7 @@ function swSolve(st) {
     const Hh = swBisect(h => supplyAt(h).reduce((a, b) => a + b, 0) - Qt, -200, 80, 40);
     const Ph = K.kP * (Hh - K.zD + st.L),
       PN = Ph - dpF(Qt) - c.kup * Qt * Qt;
-    const qc = pathK.map(p => (PN > 0 && p.k < Infinity ? Math.sqrt(PN / p.k) : 0)),
+    const qc = swPaths(PN, pathK, c),
       b = swBooster(PN, st.sb, st.vb, c);
     return { Hh, Ph, PN, qc, b, dem: qc[0] + qc[1] + b.Q };
   };
@@ -247,7 +301,15 @@ function swSolve(st) {
   r.Qc = z.qc;
   r.b = z.b;
   r.pin = z.qc.map((q, j) => Math.max(0, z.PN - pathK[j].ki * q * q));
-  r.pout = z.qc.map((q, j) => (pathK[j].ko < Infinity ? pathK[j].ko * q * q : Math.max(0, z.PN - pathK[j].ki * q * q)));
+  /* the outlet water box: the pit weir + the outlet line + the outlet valve (all referred to zRef); a shut outlet valve: the inlet */
+  const S = z.qc[0] + z.qc[1];
+  r.pout = z.qc.map((q, j) =>
+    pathK[j].ko < Infinity
+      ? -c.dW + c.k96 * S * S + (j ? 0 : c.k96A * q * q) + (c.k66 + pathK[j].ko) * q * q
+      : Math.max(0, z.PN - pathK[j].ki * q * q)
+  );
+  /* the siphon top, absolute, m of seawater (AN_SW_GEO): pAtm + E(out) - zTop */
+  r.top = r.pout.map(p => AN_SW_GEO.pAtm + p / K.kP + AN_SW_GEO.zRef - AN_SW_GEO.zTop);
   r.dpF = dpF(Qt);
   return r;
 }
@@ -320,10 +382,15 @@ function anSeawaterStep(U, dt) {
   /* condenser water boxes (PT-SW1110-A1 / B1 in, A2 / B2 out) */
   const pin = r.pin || [0, 0],
     pout = r.pout || [0, 0];
-  lag('swPiA', pin[0], K.tauP);
-  lag('swPiB', pin[1], K.tauP);
-  lag('swPoA', pout[0], K.tauP);
-  lag('swPoB', pout[1], K.tauP);
+  /* the readings at the tap heights (AN_SW_GEO zTi / zTo; the network is referred to zRef); no seawater pump: the standing column
+     of the siphon, the pit weir level at both taps */
+  const G = AN_SW_GEO,
+    run = r.Qt > 1 /* m3/h: above the residual of the solver */;
+  lag('swPiA', run ? pin[0] + K.kP * (G.zRef - G.zTi) : K.kP * (G.zW - G.zTi), K.tauP);
+  lag('swPiB', run ? pin[1] + K.kP * (G.zRef - G.zTi) : K.kP * (G.zW - G.zTi), K.tauP);
+  lag('swPoA', run ? pout[0] + K.kP * (G.zRef - G.zTo) : K.kP * (G.zW - G.zTo), K.tauP);
+  lag('swPoB', run ? pout[1] + K.kP * (G.zRef - G.zTo) : K.kP * (G.zW - G.zTo), K.tauP);
+  U.swTop = (r.top || [])[0];
   /* condenser seawater temperatures */
   U.swTiA = AN_SW_TIN[0];
   U.swTiB = AN_SW_TIN[1];

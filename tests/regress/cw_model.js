@@ -72,8 +72,11 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
   ck(d.n >= 1 && d.pd.every((p, i) => !run[i] || (p >= 1.75 && p <= 1.95)), '150 MW: ' + d.n + ' SWP, flow ' + d.q.join(' / ') + ' m3/h, PG-SW1501 ' + d.pd.join(' / ') + ' kg/cm2 (EBARA 28 m at 18,900 m3/h, gauge GL +1.8, forebay GL -8.08: 1.85)');
   const kcV = (0.47 * 1.01972) / Math.pow(31500 / 1.02 / 2, 2),
     dropV = kcV * Math.pow(d.qc / 2, 2);
-  const pciE = 0.102 * (28 - 0.51 - 1.8 - (6.37 + 9.78) / 2) - (2.8 - 2.5) - 0.0069;
-  ck(d.pi.every(p => Math.abs(p - pciE) < 0.1) && d.pi.every((p, j) => Math.abs(p - d.po[j] - dropV) < 0.05), 'condenser in ' + d.pi.join(' / ') + ', out ' + d.po.join(' / ') + ' kg/cm2 (inlet: SWP header from the EBARA curve and the forebay less the MB-020 drop 0.3 to the filter outlet = ' + Math.round(pciE * 1000) / 1000 + '; drop of the condenser vendor at ' + Math.round(d.qc / 2) + ' m3/h per path: ' + Math.round(dropV * 1000) / 1000 + ')');
+  /* Phase 14 KANA 2026-12-23: the transmitters read at their taps, inlet GL +9.70 and outlet GL +8.18 (cooling.js AN_SW_GEO, P2-0-001
+     M0-371 p.24); the network pressures are referred to the SWP gauge GL +1.8 */
+  const pciE = 0.102 * (28 - 0.51 - 1.8 - (6.37 + 9.78) / 2) - (2.8 - 2.5) - 0.0069 + 0.102 * (1.8 - 9.7),
+    tapDz = 0.102 * (9.7 - 8.18);
+  ck(d.pi.every(p => Math.abs(p - pciE) < 0.1) && d.pi.every((p, j) => Math.abs(p - d.po[j] - (dropV - tapDz)) < 0.05), 'condenser in ' + d.pi.join(' / ') + ', out ' + d.po.join(' / ') + ' kg/cm2 (inlet: SWP header from the EBARA curve and the forebay less the MB-020 drop 0.3 to the filter outlet = ' + Math.round(pciE * 1000) / 1000 + '; drop of the condenser vendor at ' + Math.round(d.qc / 2) + ' m3/h per path: ' + Math.round(dropV * 1000) / 1000 + ')');
   ck(d.I.every((I, i) => !run[i] || (I > 160 && I < 260)), 'SWP current ' + d.I.join(' / ') + ' A (TECO table, load from the EBARA shaft power)');
   ck(d.dp1 > 300 && d.dp1 < 800, 'S-1502 DP ' + d.dp1 + ' mmH2O (clean 500 at 37,800 m3/h)');
   ck(d.to.every(t => t > 30 && t < 40), 'condenser seawater out ' + d.to.join(' / ') + ' C (design 30 -> 35.6)');
