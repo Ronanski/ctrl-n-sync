@@ -49,7 +49,13 @@
  const fail = async w => { console.log('FAIL ' + w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | first out: ' + (await fo()) + ' | ' + (await H.g('PICFG108')) + ' | standing: ' + (await H.why()) + ' | ' + (await H.g('LICBR1001B')) + '\n  first out: ' + ((await H.outs('DITL-05')) + ' | ' + (await H.outs('DITL-06'))).split(' | ').filter(x => /=1$/.test(x)).join(' | ')); await H.browser.close(); process.exit(1); };
  await R(5); await say('start');
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
-    carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry) */
+    carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
+    First the debris filters: the Warm / Hot saves have both DITL-39 panels NOT IN OPERATION (the Cold chain that made them never pressed
+    START), so S-1502 / S-1504 never flushed (Warm dirt 3.5, DP 2138 mmH2O; Hot 1.4, 1190; flush point 800, O&M L18-4 p36 7.4). REMOTE
+    AUTO START P.B. (DITL-39 row 8 M.0790 / row 19 M.0792): the panel PLC flushes on DP high 30 s, 3 min a flush, until the DP is under 800 */
+ await dpress('DITL-39$', 7); await dpress('DITL-39$', 18);
+ for (let m = 0; m < 30 && (await P.evaluate(() => AN.unit.swDp1 >= 800 || AN.unit.swBw1 > 0)); m++) await R(60);
+ console.log('S-1502 DP', await P.evaluate(() => Math.round(AN.unit.swDp1)), 'mmH2O after the flushes');
  await P.evaluate(() => { const v = AN.swV0(); AN.swValve('V-SW1009', v['V-SW1009']); AN.swValve('V-SW1010', v['V-SW1010']); });
  /* 1.1 fans. The air preheater runs (bottled up after the trip); the instrument air is in service (IA header) */
  if (!(await runO('DITL-43'))) { await H.T('motor', 'DITL-43', true); await R(30); }
