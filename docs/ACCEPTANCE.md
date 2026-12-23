@@ -73,9 +73,29 @@ Bakit hindi pa naipasok: kapag pinagsama ang tatlo (kasama ang TICBR1140 SV 489 
   - 90 MW: bed 755 °C, mababa sa band 850 ~ 900. Mas malapit lang ang main steam (539.7 laban sa 541).
   - 45 MW: bumabagsak ang bed nang 31 °C bawat minuto, at nag-MFT (furnace temp inadequate) bago ang minuto 9.
 
-Kaya mas masama ang kabuuan. Hinahanap pa kung aling pagtatama ang sumisira sa heat balance, isa-isang sinusubok.
+Kaya mas masama ang kabuuan.
 
-Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14/aoi-combined-150mw-2026-12-24.md, aoi-combined-90-45-info-2026-12-24.md, aoi-loop-rank-2026-12-24.md.
+Isa-isang subok (fixed coal, nakabukas ang pressure loop, 30 min; phase14/aoi-one-correction-table-2026-12-24.md):
+- Nozzle DP lang: tumatagal sa 150 / 90 / 45 MW. Hiwalay itong hinuhusgahan sa bawat row bago ipasok.
+- Design anchors lang: ito ang nagbibigay ng 150 MW spray na 24.5 T/H (design 12.4).
+- Bed v3 lang: ito ang sumisira sa 45 MW (MFT sa minuto 9). Halos lahat ng init ng coal (124 sa 125 MW) ay dinadala ng solids sa itaas.
+
+Dalawa pang anyo ang sinubok sa parehong paraan para sa bed v3, at parehong mas masama:
+- **Wall law mula sa published data** (Blaszczuk, Nowak, Jagodzik, Arch. Thermodyn. 35 (2014) 207, eq. 12; data mula sa ISANG ibang boiler, Lagisza 966 MWth, hugis lang ang kinuha, naka-anchor sa design walls 149.1 MW): 45 MW MFT sa minuto 18; 90 MW main steam 545, RH 540, spray 26 T/H, bed 830 °C.
+- **Hiwalay na share** (ang init na dinadala ng solids pataas ay sumusunod sa solids flux na lumalabas sa itaas ng furnace; ang walls at panels ay sumusunod sa density sa kanilang taas): 45 MW MFT sa minuto 9; 90 MW bed 793 °C (band 850 ~ 900), RH 521 °C.
+
+Check mula sa FHI design (hindi input): sa part load ay may furnace exit ang FHI (Fig 8: 755 °C sa 60 %, 660 °C sa 40 %) at may bed (850 ~ 900 °C; 45 MW kuwenta 745 ± 25). Kaya ang bed ay dapat mga 95 ~ 145 °C na mas mainit kaysa sa exit sa 60 % load, at hindi bababa sa mga 85 °C sa 40 %. Sa 90 MW:
+- app ngayon: 134 °C, pasok;
+- bed v3: 33 °C;
+- wall law: 27 °C;
+- hiwalay na share: 51 °C.
+Ibig sabihin, sa lahat ng anyo ng bed v3 ay halos pantay ang temperatura ng buong furnace, at masyadong maraming init ang dinadala ng solids pataas.
+
+Ang solids na bumabagsak pabalik sa bed sa gilid ng walls (internal reflux) ay walang sariling daan sa model. Ang bed ay nagbabayad lang ng init ng stream na lumalabas sa itaas. Kapag idinagdag ang reflux, lalamig pa ang bed (malamig na solids mula sa walls ang bumabalik), kaya hindi nito maaayos ang 45 MW.
+
+Desisyon (team, 2026-12-24): naka-park ang bed v3, ang wall law at ang hiwalay na share bilang IISANG bukas na item. Wala nang bagong anyo ng furnace hangga't walang bagong ebidensya (published na solids flux o wall heat laban sa load ng CFB na kasing-laki nito, o design data ng FHI na wala pa sa docs).
+
+Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14/aoi-combined-150mw-2026-12-24.md, aoi-combined-90-45-info-2026-12-24.md, aoi-loop-rank-2026-12-24.md, aoi-one-correction-table-2026-12-24.md, aoi-wall-law-trial-2026-12-24.md (kasama ang hiwalay na share).
 
 ## Part 2 · Kumpleto ang planta
 
