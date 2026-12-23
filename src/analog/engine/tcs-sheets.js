@@ -32,17 +32,22 @@ const TCS_SH = {
 };
 const tcsPur = () => !!(typeof AN_SRC !== 'undefined' && AN_SRC.field && AN_SRC.field.pur);
 const tcsIbNet = (c, sh, n) => ((c.ib && c.ib.v && c.ib.v[sh] && c.ib.v[sh][n]) > 0.5 ? 1 : 0);
+/* a trainer fault of one TCS oil pump (world.js AP 'tc.copA' ...): its MOTOR ELECTRICAL TROUBLE contact */
+const tcsFt = k => {
+  const W = typeof window !== 'undefined' ? window.WORLD : null;
+  return !!(W && W.ft && W.ft.has('tc.' + k));
+};
 const TCS_SH_IN = {
   'PIO:TCE040.di1': (U, c) => c.cop[0],
-  'PIO:TCE040.di2': (U, c) => c.copOff,
+  'PIO:TCE040.di2': (U, c) => c.copOff || tcsFt('copA'),
   'PIO:TCE040.di3': (U, c) => c.mop[0],
-  'PIO:TCE040.di4': (U, c) => c.empOff,
+  'PIO:TCE040.di4': (U, c) => c.empOff || tcsFt('mopA'),
   'PIO:TCE040.di5': (U, c) => c.eop,
   'PIO:TCE040.di7': U => U.loBrg <= TCS_OIL.brgLo,
   'PIO:TCE042.di1': (U, c) => c.cop[1],
-  'PIO:TCE042.di2': (U, c) => c.copOff,
+  'PIO:TCE042.di2': (U, c) => c.copOff || tcsFt('copB'),
   'PIO:TCE042.di3': (U, c) => c.mop[1],
-  'PIO:TCE042.di4': (U, c) => c.empOff,
+  'PIO:TCE042.di4': (U, c) => c.empOff || tcsFt('mopB'),
   'PIO:TCE930-2': U => U.loPa,
   'PIO:TCE930-3': U => U.loCa,
   'PIO:TCE930-10': U => U.loPb,

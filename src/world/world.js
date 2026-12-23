@@ -1633,7 +1633,15 @@
     'gen.52g': 'Generator breaker 52G trips open (breaker trip, turbine not tripped)',
     /* Phase 14 row 79 (YUI 2026-12-18): thrust bearing pads wipe, the rotor moves axially (tcs.js U.loRp -> IBD TA-12) */
     'tb.thrF': 'Turbine thrust bearing front failure: pads wiped, rotor moves + (grows to the trip)',
-    'tb.thrR': 'Turbine thrust bearing rear failure: pads wiped, rotor moves - (grows to the trip)'
+    'tb.thrR': 'Turbine thrust bearing rear failure: pads wiped, rotor moves - (grows to the trip)',
+    /* Phase 14 (KANA 2026-12-23): one TCS oil pump trips on its motor protection. The TCS I/O list gives each pump its own MOTOR ELECTRICAL
+       TROUBLE contact (PI/O TCE040 di2 / di4 = COP(A) / MOP(A), TCE042 di2 / di4 = COP(B) / MOP(B)); the sheets TCE300 / TCE305 take it as EF
+       of the pump's motor standard (it stops) and as the AUTO START of the other pump (OR006 / OR020). Before, the only source of these
+       contacts was the dead bus of the black-out, both pumps at once (tcs-sheets.js TCS_SH_IN) */
+    'tc.copA': 'Control oil pump A trips (motor protection)',
+    'tc.copB': 'Control oil pump B trips (motor protection)',
+    'tc.mopA': 'Main oil pump A trips (motor protection)',
+    'tc.mopB': 'Main oil pump B trips (motor protection)'
   };
   const tlSet = (id, on) => {
     if (on) W.ft.add(id);

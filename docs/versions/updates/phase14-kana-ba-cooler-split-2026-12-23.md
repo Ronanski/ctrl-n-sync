@@ -47,3 +47,33 @@ Not a line-up gap:
 Warm and Hot saves (src/data/stwarm.txt, sthot.txt) and the 150 MW start: the same MOV sheets in MANUAL and the TCS standby pumps in
 MANUAL; the BFWP lube oil pumps and the seawater pumps are already right there. The Warm / Hot chain runs the same on-load step of
 base.cjs (above 40 MW with coal), so it gets the same line-up.
+
+## TCS oil pump trip, seawater with two pumps, fan trips (same PR, KANA 2026-12-23 night)
+
+Save point: phase14/cold-150mw-lineup-held-2026-12-22 with the on-load line-up, headless, 60 s after each fault.
+
+New trainer faults (Faults menu, group Turbine and condenser): `tc.copA`, `tc.copB`, `tc.mopA`, `tc.mopB`, one TCS oil pump trips on its
+motor protection. Source: the TCS I/O list gives each pump its own MOTOR ELECTRICAL TROUBLE contact (PI/O TCE040 di2 / di4, TCE042 di2 /
+di4); TCE300 / TCE305 take it as EF of the pump (it stops) and as the AUTO START of the other pump. Before, only the black-out drove
+these contacts (both pumps at once).
+
+Control oil accumulator T-1935 (src/analog/engine/tcs.js, TCS_OIL.acc): 0.08 m3, N2 precharge 102 kg/cm2 (Hitachi TEQ p859, read
+rin-actuators-2026-11-28.md). Isothermal gas; the header demand is at most one COP, 60 L/min (310PB64-455; one pump holds the header at
+163 with its regulating valve, so the demand cannot be more), the upper bound. Before, the header was the pump discharge with a 1.5 s lag
+(NO-SOURCE): a pump changeover dipped it to 90 kg/cm2 and IBD TA-13 (2 of 3 below 112) tripped the turbine.
+
+| Fault | Standby | Result |
+| --- | --- | --- |
+| COP-A trips | COP-B 0.5 s (TCE305) | before: header 90, turbine trip at 2.5 s (TA-13); now: header lowest 153, no trip |
+| MOP-A trips | MOP-B 0.5 s (TCE300) | lube oil lowest 3.7 kg/cm2, back to 6.6 in 6 s, no trip |
+| PA fan trips | none (one fan) | MFT at 1.5 s (DITL-03), turbine trip 3 s |
+| SA fan trips | none (one fan) | PA fan trips too, MFT 1.5 s, turbine trip 3 s |
+| ID fan trips | none (one fan) | PA fan trips too, MFT 1.5 s, turbine trip 3 s |
+
+Seawater after 5 min (alarm list evaluated by the engine, AN.laneAlm), one SWP (before) / two SWP (now), design MB-020 37,800 m3/h:
+total 23,587 / 36,753 m3/h; condenser inlet 0.06 / 0.62 kg/cm2 (LOW alarm 0.3: on / off); outlet -0.03 / 0.16 (LOW on in both: the
+debris filters of this save are dirty, DP 1,866 mmH2O, and the Cold chain presses their START in base.cjs dfGuard; clean filters give
+0.32, Warm / Hot check earlier today); condenser seawater out 37.9 / 35.0 C (HIGH 46); condenser 40.9 / 38.1 C; 149.4 / 150.2 MW. No new
+alarm with two pumps; two inlet pressure LOW alarms cleared.
+
+Not changed: the 4 faults in group Other (fs.DF1001.fail, fs.DF1002.fail, tb.thrF, tb.thrR) were there before this PR.
