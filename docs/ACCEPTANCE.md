@@ -57,6 +57,26 @@ Steady na takbo, 30 min na walang ginagalaw, naka-AUTO ang lahat ng loop. 45 / 9
 
 Cold start-up (FHI Fig 1, 2): pagtaas ≤ 110 °C/h (pababa 83 °C/h); turbine roll ~6.0 h, sync ~7.0 h, full load ~12.5 h mula light-off. Cold shutdown: Fig 5. Turbine roll, soak at sync: TCE / TCA ATS criteria (heat soak Fig 1 / 2, hold timer Fig 3). Warm (8 ~ 56 h) at Hot (< 8 h): FHI Fig 3 / 4 (furnace 360 / 700 °C, SH 40 / 100 kg/cm² sa restart).
 
+### Bukas na item: mga mali sa model na napatunayan pero hindi pa naipasok (AOI 2026-12-24)
+
+Hindi ito bagong row; paliwanag ito ng mga bukas na row sa itaas (main steam at SH outlet sa 45 MW, bed sa 90 / 45 MW). Ang app ngayon ay nananatili gaya ng dati.
+
+Mga napatunayang mali sa app ngayon:
+1. **Laki ng buhangin sa bed.** Sa app, 1.45 mm ang gitnang laki (d50). Sa FHI ay 0.33 mm (0.23 ~ 0.46) ang d50 ng bottom ash (TAB 3-7), at 100 ~ 300 micron ang karaniwang laki ng bed (P2S4 p.2-4-7). Tatlong mali sa anyo ng kuwenta (cfb.js anBedPsd): (a) walang limit sa dami ng solids ang kuwenta ng cyclone loss; (b) kasing-laki ng coal ang abo ng coal; (c) ang attrition ay numerong inayos para lang mapanatili ang inventory (labag sa rule 3). Pagtatama: anyo lang (KANA bed v3: Muschelknautz load limit, abo na mas maliit, dalawang zone ng splash), at ang laki ng FHI ay pang-check lang, hindi input.
+2. **Init ng SH panels na inayos sa resulta.** Ang 62.5 MW ng panels ay inayos para tumama sa Fig 10 spray (beta.262), at ang refractory ay nakatakda sa bed na 937 °C ng thermocouple. Ang design heat balance sa MCR (FHI Tab 3-1, HB reheat 400,944 kg/h, damper at AH gas flow, Fig 8 840 °C, Fig 10 2.70 %) ay nagbibigay ng panels 72.8 MW (70.5 ~ 75.2) at walls 149.1 MW, kaya cSol 10858, uaS 189.8, uaP 92.4. Ang published na anyo (Blaszczuk 2014) ay nagbibigay ng mga kalahati ng init ng panels: bukas pa ito.
+3. **Air nozzle DP.** FHI D2-0-003 R0 p.2: 550 mmH2O sa MCR PA, at nasa windbox ang lower tap ng furnace DP. Kaya ang design bed ay mga 132 t, hindi 194 t.
+
+Bakit hindi pa naipasok: kapag pinagsama ang tatlo (kasama ang TICBR1140 SV 489 mula sa design spray split):
+- 150 MW: lumalaki ang indayog ng pressure at nag-trip sa minuto 22. Ang lumang maling bed ang nagbibigay ng damping (bed slope 10.9 laban sa 2.28). Walang nakitang sourced na mali sa char, hangin, controls, storage o turbine mode.
+- Steady table (phase14/aoi-steady-table-2026-12-24.md):
+  - 150 MW: 21.9 T/H ang spray, laban sa design 12.4.
+  - 90 MW: bed 755 °C, mababa sa band 850 ~ 900. Mas malapit lang ang main steam (539.7 laban sa 541).
+  - 45 MW: bumabagsak ang bed nang 31 °C bawat minuto, at nag-MFT (furnace temp inadequate) bago ang minuto 9.
+
+Kaya mas masama ang kabuuan. Hinahanap pa kung aling pagtatama ang sumisira sa heat balance, isa-isang sinusubok.
+
+Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14/aoi-combined-150mw-2026-12-24.md, aoi-combined-90-45-info-2026-12-24.md, aoi-loop-rank-2026-12-24.md.
+
 ## Part 2 · Kumpleto ang planta
 
 TAMA = nasa app at may patunay; MAY = nasa app, hindi pa nasusuri ang galaw; KULANG = wala pa.
