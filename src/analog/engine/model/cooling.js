@@ -948,7 +948,9 @@ function anSuzuMotorPort(U) {
              at 100 C to 30 C, sigma (T1^2 + T2^2)(T1 + T2)) = 11.2 W/m2 K -> 3029 / 0.241 = 12,600 s (was 1800 s, history).
    TT-BH1060-x1 / x2 = ash in / out (DITL-21A rows 11 / 12 INLET / OUTLET ASH TEMP.); TT-CW1060-x1 / x2 = the SHELL SIDE OUTLET /
    SHAFT COOLING water temperatures (DITL-21A rows 14 / 13, also fed from here by plantsw.js): both outlets, one water outlet
-   temperature for both (NO-SOURCE: the shell / shaft split of the 3 kg/s is not in the spec); the inlet is TT-CW1156. LT-BH1750 bottom ash silo T-1090: Phase 11 (SUZU 2026-11-27, was a fixed 15.8 %, NO-FIT-OK: history) a mass balance, AN_BAS. */
+   temperature for both, as the design heat balance draws it: Mass Balance K1AU3-MB-021 p.13 gives each cooler casing 8 + shaft 12 T/H,
+   both 34 -> 62 C (the Raumaster P&I P1129465: 33 -> 60 C), so the heat splits as the water (40 / 60 %) and one outlet temperature
+   serves both circuits (PC read 2026-12-23; the Raumaster spec gives only the total, 3 kg/s normal / 5.5 kg/s max); the inlet is TT-CW1156. LT-BH1750 bottom ash silo T-1090: Phase 11 (SUZU 2026-11-27, was a fixed 15.8 %, NO-FIT-OK: history) a mass balance, AN_BAS. */
 const AN_BAC = { UA: 1.82, cpA: 1.144, mw: 3, Tmax: 920, Cm: 6220 * 0.487, tauS: (6220 * 0.487) / ((Math.PI * 0.762 * 9 * (4.1 + 7.1)) / 1000) };
 /* the bottom ash silo T-1090 (LT-BH1750, IO list STN103 AI0386 0 ~ 100 %). In: the ash of the running screw coolers while the chain
    conveyor L-1090 runs (DITL-BA68, U.baConv) and the two-way L-1094 is to the silo (closed, U.ba.tw 0; open = to the vibrating screens).

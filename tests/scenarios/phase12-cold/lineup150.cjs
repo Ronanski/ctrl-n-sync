@@ -15,12 +15,34 @@ const LINEUP = {
   auto: ['DITL-52', 'DITL-53', 'DITL-55', 'DITL-62', 'DITL-63', 'DITL-67', 'DITL-68', 'DITL-73', 'DITL-74', 'DITL-75', 'DITL-79', 'DITL-80', 'DITL-81',
     'DITL-83', 'DITL-88', 'DITL-89', 'DITL-94', 'DITL-95', 'DITL-96', 'DITL-97', 'DITL-98', 'DITL-99', 'DITL-100', 'DITL-101', 'DITL-102', 'DITL-103',
     'DITL-104', 'DITL-105', 'DITL-106', 'DITL-107', 'DITL-108', 'DITL-109', 'DITL-110', 'DITL-116', 'DITL-121'],
+  /* the standby pumps whose CRT AUTO is a memory row with no MANUAL output on the sheet: the BFWP auxiliary lube oil pumps (DITL-22, A / B of
+     each BFWP; M.1082 / 1092 / 1052 / 1062 AUTO MODE SELECTED, all four AUTO in the 150 MW start). The Cold chain had them MANUAL: a trip of
+     BFWP A AUX. LOP A left LOP B stopped, BFWP A LUB. OIL PRESS. LOW tripped BFWP A in 6 s (KANA trip test 2026-12-23) */
+  stby: ['DITL-22', 'DITL-22 #B', 'DITL-22 #C', 'DITL-22 #D'],
+  /* the pump groups that run two at load: the seawater pumps (Sea Water Mass Balance K1AU3-MB-020: 2 x 18,900 m3/h = the 37,800 m3/h normal
+     flow; the 150 MW start runs two). The Cold chain ran SWP A alone: its trip stopped the seawater booster pump too (no SWP RUNNING in
+     the scan, DITL-30 rows 17 ~ 19) and no booster took over (KANA trip test 2026-12-23). The operator puts the next stopped pump in
+     MANUAL and starts it (the DCS START P.B. is taken only in MANUAL), the one left stopped goes to AUTO as the standby */
+  two: [['DITL-29A', 'DITL-29A #B', 'DITL-29A #C']],
+  /* the debris filter panels: [push button row, IN OPERATION output row] (0-based) of DITL-39 */
+  df: [[7, 3], [18, 14]],
+  /* the condenser outlet valves (field) to the model line-up AN.swV0() */
+  swv: ['V-SW1009', 'V-SW1010'],
   /* the MOVs normal running has OPEN that the Cold chain left shut (DITL-38 OPEN P.B.): the standby BFWP B discharge MV-FW1002 (shut, the
      standby pump starts on a BFWP A trip but gives no water: drum LOW-LOW MFT in 40 s, KANA trip test 2026-12-23) and the continuous
      blowdown MV-BD1002 (open in the 150 MW start) */
   open: ['DITL-38 #MV-FW1002', 'DITL-38 #MV-BD1002'],
   /* the ABC stations (faceplate A) */
   abc: ['TICAS1001', 'TICAS1017', 'PICAS1005', 'PICDO1008', 'PICCD1104', 'HICBR1391'],
+  /* the ABC stations a sheet forces to MANUAL at low load or after a trip and that never return by themselves (.MAN holds, CLAUDE.md 2): the
+     operator puts them back to A once the force is gone, checked again on every guard round (base.cjs backGuard), not once, because a
+     load-down below the force limit and back sets them MANUAL again. Found 2026-12-23 (KANA scan: station MANUAL in a save, AUTO in the
+     150 MW start, its force-manual address 0): O2 trim AICFG112 (ABC-002 M.0103 "O2 CONTROL FORCE MANUAL", below 220 T/H main steam;
+     Cold 90 MW save MANUAL 50 %), SOx AICFG10571 (ABC-005 M.0148) and FA blower A flow FICFA1055A (ABC-014 M.0266) (Warm / Hot 150 and
+     90 MW saves MANUAL after the trip). Only above 220 T/H main steam, as AOI's acceptance operator (PR 902) */
+  back: ['AICFG112', 'AICFG10571', 'FICFA1055A'],
+  /* and to REMOTE after AUTO: ABC-002 AMT #11 is the SV switch of AICFG112, REMOTE = the drawn O2 curve S1-LN16 + LN17 (MARIA 2026-11-29) */
+  backRem: ['AICFG112'],
   /* the TCS standby oil pumps to AUTO (TCE300 / 305 / 310 CRT AUTO), the oil purifier P-1941 at its local panel */
   tcs: ['mopB', 'copB', 'eop']
 };
@@ -39,10 +61,10 @@ function lineup150(L) {
     for (let r = 0; r < a.rows.length; r++) if (/\bREMOTE( MODE)?( SELECTED)?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r)) && !rv(a, r)) { field(a, r); out.push(t + ' r' + (r + 1) + ' REMOTE'); }
   }
   WORLD.tick && WORLD.tick(0.5);
-  for (const t of L.auto) {
+  for (const t of L.auto.concat(L.stby || [])) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }
-    const man = (DUI.outs(a) || []).some(o => /MANUAL (MODE )?SELECTED/.test(o.name) && DUI.outVal(a, o.row));
+    const man = (L.stby || []).includes(t) || (DUI.outs(a) || []).some(o => /MANUAL (MODE )?SELECTED/.test(o.name) && DUI.outVal(a, o.row));
     if (!man) continue;
     /* the CRT AUTO selection is a memory row (M.xxxx "... AUTO MODE SELECTED", the AUTO PB row is the same address): the faceplate AUTO
        sets it and it stays (op-api.js dsel / amRow), a pulse of the AUTO PB row alone does not hold it */
@@ -54,6 +76,37 @@ function lineup150(L) {
       }
   }
   WORLD.tick && WORLD.tick(0.5);
+  const run = a => (DUI.outs(a) || []).some(o => /RUNNING/.test(o.name) && !/NOT|STOP/.test(o.name) && DUI.outVal(a, o.row)),
+    autoRows = a => [...Array(a.rows.length).keys()].filter(r => /AUTO MODE SELECTED$/.test(svc(a, r)) && !/REMOTE|LOCAL/.test(svc(a, r))),
+    sel = (a, r, v, why) => (typeof LS_OP !== 'undefined' && LS_OP.dsel ? LS_OP.dsel(a.name, r, v, why) : ((a.sig = a.sig || {})[r + ':S'] = !!v));
+  for (const g of L.two || []) {
+    const P = g.map(sh).filter(Boolean);
+    if (P.filter(run).length >= 2) continue;
+    const a = P.find(x => !run(x));
+    if (!a) continue;
+    for (const r of autoRows(a)) sel(a, r, 0, 'MANUAL (on-load line-up: second pump)');
+    WORLD.tick && WORLD.tick(0.5);
+    for (let r = 0; r < a.rows.length; r++) if (/START P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { WORLD.dpress(a.name, r); out.push(a.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' START'); break; }
+    WORLD.tick && WORLD.tick(0.5);
+    for (const b of P) if (b !== a && !run(b)) for (const r of autoRows(b)) if (!rv(b, r)) { sel(b, r, 1, 'AUTO (on-load line-up: standby)'); out.push(b.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' AUTO'); }
+  }
+  /* the seawater debris filters S-1502 / S-1504 (DITL-39): a panel NOT IN OPERATION (output row 3 / 14 = 0) never backwashes, its DP climbs
+     and the condenser outlet pressure falls under its LOW alarm (0.3 kg/cm2). The operator presses REMOTE AUTO START (row 8 / 19, M.0790 /
+     M.0792); the panel PLC then flushes on DP high (L18-4 / L18-5). Same step as base.cjs dfGuard and w1 (KANA 2026-12-23) */
+  for (const [r, o] of L.df || []) {
+    const a = sh('DITL-39');
+    if (!a) { out.push('DITL-39 missing'); break; }
+    const ws = (WORLD.out && WORLD.out[a.name]) || new Set();
+    if (!ws.has(o)) { WORLD.dpress(a.name, r); out.push('DITL-39 r' + (r + 1) + ' REMOTE AUTO START'); }
+  }
+  /* the condenser outlet valves V-SW1009 / 1010 (field valves, no DCS signal) to the normal line-up of the model, AN.swV0() (cooling.js
+     swLineup: the widest opening that keeps the outlet taps above their LOW alarm 0.3 kg/cm2 with two SWP and backwashed filters; 35 %).
+     The Cold chain left them at 40 % */
+  if (L.swv && typeof AN !== 'undefined' && AN.swV0 && AN.swValve) {
+    const v0 = AN.swV0(),
+      now = AN.swValves ? AN.swValves() : {};
+    for (const k of L.swv) if (isFinite(v0[k]) && now[k] !== v0[k]) { AN.swValve(k, v0[k]); out.push(k + ' ' + now[k] + ' -> ' + v0[k] + ' %'); }
+  }
   for (const t of L.open || []) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }

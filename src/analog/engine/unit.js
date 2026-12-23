@@ -3606,7 +3606,9 @@ function anGenInt(dt) {
                design CBD 15 T/H. 3.2.4-beta.71 (JENNIE, Rosé: AL2-SP01 stood in ALARM at 150 MW): was 5 ppm, the low end of the FHI band
                (Figure 2-8-TAB_3-2: PO4 5 ~ 10 ppm, pH 9.1 ~ 9.8), but there the drum water of this curve is pH 9.50 and 19.1 uS/cm,
                over the plant alarm list (AT-SP1011 H 9.5, AT-SP1012 H 10 uS/cm). The phosphate is held inside the alarm limits: 2 ppm =
-               pH 9.08, 7.6 uS/cm (NO-SOURCE: the operating PO4 is not in the design documents).
+               pH 9.08, 7.6 uS/cm. STANDARD: IAPWS TGD4-11(2015) "Phosphate and NaOH treatments for the steam-water circuits of
+               drum boilers" section 5.2 c), HP drum 14 MPa (this drum about 13.8 MPa): 0.3 ~ 2.0 mg/kg phosphate; 2 ppm is its upper
+               end (the FHI band 5 ~ 10 ppm is for a lower Na/PO4 and stands over the plant alarm limits).
      drum pH   AT-SP1011: FHI Figure 2-8-TAB_3-3, curve Na/PO4 = 2.6 (FHI: maintain Na/PO4 <= 2.6), read at 1 / 2.5 / 5 / 7.5 / 10 / 15 /
                20 ppm (the curve is the phosphate water; no phosphate = the feedwater pH, never below it).
      drum cond AT-SP1012 specific conductivity of the phosphate water at 25 C: Na+ = 2.6 PO4, HPO4-- / PO4--- from the charge balance,

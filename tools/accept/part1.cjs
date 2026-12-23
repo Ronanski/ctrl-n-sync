@@ -407,6 +407,11 @@ const judge = (v, tg, tol, kind) => {
     /* AOI 2026-12-22: the RH outlet set point is ABC-020 S2-LN6 through the SV switch of TICHR1002A on its REMOTE leg; a force manual
        leaves it LOCAL until the operator selects REMOTE (plant.js), so the operator selects R at the start of every leg too */
     await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('TICHR1002A')) === 'AUTO') TOP.rem('TICHR1002A'); });
+    /* AOI 2026-12-23 (coordinator, fair 90 MW comparison): the O2 trim AICFG112 (ABC-002) is forced MANUAL only below 220 T/H main
+       steam (M.0102 / M.0103) and does not return to AUTO by itself (.MAN holds, CLAUDE.md 2). A save made after a start-up (the Cold chain
+       90 MW saves) keeps it MANUAL at 50 % above 220 T/H, which held 33 T/H more SA than the trim in AUTO and moved the 90 MW bed and exit.
+       So at every leg start above 220 T/H the operator puts the trim back to A (then R below), the same line-up as the 150 MW start */
+    await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'MAN' && +AN.unit.ms > 220) TOP.auto('AICFG112'); });
     await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'AUTO') TOP.rem('AICFG112'); }) /* MARIA 2026-11-29: ABC-002 AMT #11 is the SV switch of AICFG112: REMOTE = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 =
        S1-LN16 BM -> O2 demand + LN17 HS-O2 bias), LOCAL = the faceplate COS. In LOCAL the drawn O2 curve LN16 reaches nothing, so with the
        trim in AUTO the operator selects R once at the start of every leg (also the 150 MW start), before the first scan */;
@@ -441,13 +446,6 @@ const judge = (v, tg, tol, kind) => {
           console.log('drain END (coolers back to AUTO sequence) at furnace DP ' + dp.toFixed(0) + ', plant minute ' + gm.toFixed(0));
         }
       };
-      if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await run(1); await operate(); await drainOp(); await onMinute(); }
-      if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
-      if (at('settle90')) await runL(SETTLE);
-      if (at('win90')) { R[90] = await win(); at('press45'); }
-      if (at('press45')) R.t45 = await press(45);
-      OP.aim = 45;
-      /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
       /* the operator slides the PIC-COBM SV with the load on the HB sliding pressure line (PPE-14-0725: 126 ata from 60 % load down to
          98.9 ata at 30 %), during the ramp too (the sweep judges every minute). HB is ATA, the SV is gauge (- 1.0332); before 2026-11-27
          the SV went to 98.9 gauge after the ramp. Rate limit: no design pressure-rate or load-rate spec exists (FHI P2 Sect 7 / Sect 8
@@ -456,6 +454,7 @@ const judge = (v, tg, tol, kind) => {
          83 / 60 / 0.66 = 2.1 kg/cm2 a minute falling (was 0.5, NO-SOURCE). FHI Fig. 11 (SH outlet 125.6 ~ 129 kg/cm2G from 40 to 100 %,
          100.0 at 30 %) agrees with the HB line the goal follows */
       const SJ0 = require(path.join(root, 'tools/model/sweep-judge.cjs')), PMS = SJ0.CURVES.find(c => c[1] === 'Pms')[2];
+      const PMS_LEAD = 0.5 /* kg/cm2, the test operator's SV step above the pressure while raising (TRAINER SETTING) */;
       const PMS_FALL = 2.1; /* kg/cm2 a minute, DERIVED above from the FHI 83 C/h saturation limit */
       /* SUZU 2026-11-29 (item b): after the ramp (slide45) the goal is the HB pressure of the AIM load, not of the MW of that minute: the
          ramp ends within 1 MW of the aim, and at 46 MW the HB line gives 100.3 ata, so the SV stopped 1.2 kg/cm2 above the 30 % point
@@ -466,10 +465,27 @@ const judge = (v, tg, tol, kind) => {
         /* rule 9 (2026-12-07, 45 MW too 2026-12-18): the SV that PIC-COBM holds at the SH outlet = the HB pressure at the MSVs + the main
            steam line drop of this minute (unit.js anMsDrop, msv), as at 150 MW (126.58); before 2026-12-18 the SV was the HB pressure alone */
         const drop = await page.evaluate(() => (typeof anMsDrop === 'function' ? anMsDrop(AN.unit, AN.unit.ms, AN.unit.mhp).msv : (+AN.unit.kln || 0) * AN.unit.ms * AN.unit.ms));
-        const goal = y - 1.0332 + (isFinite(drop) ? drop : 0), sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : s.sv;
-        if (sv < s.sv) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
-        return sv <= goal + 1e-6;
+        /* AOI 2026-12-23 (coordinator: trace the 90 MW pressure SV): the SV goes to the goal from BELOW too. The Cold-chain saves carry
+           the PIC-COBM SV 123.0 of the Cold test operator (an SV with no design source), so a leg from them held 90 MW and 150 MW at
+           123.0 against the HB + line drop 125.6 / 126.6. Rising: no design rate in the docs (FHI P2 Sect 7 / 8), so the same derived
+           2.1 kg/cm2 a minute as falling */
+        /* AOI 2026-12-24: rising, the operator keeps the SV at most PMS_LEAD above the pressure PIC-COBM reads. A rise of 2.1 a minute
+           (3.5 in two minutes from 123) took the coal to the feeder high limit; ABC-004A M.0137 (TON 30 s of M.014F / 015F / 016F
+           AND M.3405) then forced FIC-CM MANUAL, HIC-BM (ABC-001C: FIC-CM.REM = 0) and EIC-TM followed, the pressure overshot to 131
+           and the drum went LOW LOW: MFT in 9 min, both builds. PMS_LEAD is the test operator's step, not a plant value */
+        const pv = await page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('PIC-COBM'))),
+          goal = y - 1.0332 + (isFinite(drop) ? drop : 0),
+          sv = s.sv > goal ? Math.max(goal, s.sv - PMS_FALL) : Math.min(goal, s.sv + PMS_FALL, Math.max(s.sv, (isFinite(pv) ? pv : s.sv) + PMS_LEAD));
+        if (Math.abs(sv - s.sv) > 1e-3) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
+        return Math.abs(sv - goal) <= 1e-6;
       };
+      if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await slide(150); await run(1); await operate(); await drainOp(); await onMinute(); }
+      if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
+      if (at('settle90')) { while (!(await slide(90))) { await run(1); await onMinute(); } await runL(SETTLE); }
+      if (at('win90')) { R[90] = await win(); at('press45'); }
+      if (at('press45')) R.t45 = await press(45);
+      OP.aim = 45;
+      /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
       if (at('ramp45')) for (let m = done; m < 120 && Math.abs((await st()).MW - OP.aim) > 1; m++) { await slide(); await run(1); await operate(); await onMinute(); }
       /* 1.0.0-beta.356 (D15, user 2026-11-24 "Ang design ang masusunod"): the design main steam pressure of the 45 MW point is the HB
          case 7 sliding pressure (PPE-14-0725, 98.9, the Pms target of this column). The operator slides

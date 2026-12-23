@@ -32,7 +32,7 @@ function anFaultGroup(id, g, fg) {
   if (/^mt\.(paf|saf|idf|faa)$/.test(id) || /^aph\./.test(id)) return 'Air and flue gas';
   if (/^tl\./.test(id)) return 'Boiler';
   if (/^mt\.(bfwp|cep)/.test(id) || /^hl\./.test(id)) return 'Feedwater and condensate';
-  if (id === 'cd.air') return 'Turbine and condenser';
+  if (id === 'cd.air' || /^tc\./.test(id)) return 'Turbine and condenser' /* tc.: one TCS oil pump trips (world.js AP) */;
   if (/^mt\.swp/.test(id)) return 'Seawater cooling';
   if (/^el\./.test(id) || id === 'grid.lo' || /^gen\./.test(id)) return 'Electrical and generator';
   if (/^ai\./.test(id) || g === 'ai') return 'Instruments (transmitters)';
