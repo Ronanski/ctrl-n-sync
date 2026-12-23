@@ -1,0 +1,11 @@
+# Phase 14 AOI: air nozzle DP, settled run with the DCS ash drain logic (2026-12-23)
+
+Follows phase14-aoi-furnace-radiation-defect-2026-12-23.md (air nozzle DP source D2-0-003 R0 p.2, first trial).
+
+- Ash coolers (DITL-21C / 21D, all links checked live): STOP below 1400 (M.3137), CYCLE above 1500 (M.3135), SPEED CONTROL above 1900 (M.3134) back below 1600 (M.3136). Only in SPEED CONTROL does DPICFG108 cascade to PIC-BASC and SICL1060A ~ D (ABC-009A: DPICFG108 is force manual while PIC-BASC is MAN, PIC-BASC while all four SICL are MAN, M.0212). In CYCLE one cooler runs at 0.6 rpm (0.48 T/H).
+- Test operator (tools/accept/part1.cjs, opt-in env): sand stopped above DP 1630 (DITL-771, the Cold-chain rule); DRAIN_TO: each cooler MANUAL (DITL-21B row 4), START (DITL-21A row 3), SICL1060A ~ D MAN 4 rpm, back to AUTO sequence (DITL-21B row 2) and 0.6 rpm at the target; HOLD150 = a 150 MW hold before the window; a hold-only leg writes its minute samples.
+- From save cold-150mw-lineup-held-2026-12-22, nozzle trial: drain 1798 -> 1657 in 130 plant min (7.5 T/H), then the bed held at 133.2 t / DP 1653 (cycle drain 1.9 = ash in 1.8 T/H). No trip.
+- 150 MW window (trial / app now, same 3.5 h hold): MS at turbine 537.3 / 540.1; SH 538.2 / 540.9; RH 538.5 / 538.3; bed 887.8 / 893.8; furnace exit 862.8 / 866.8; SH spray 15.5 / 14.5 (sweep: PASS on DCS air, rule 6, both); furnace DP 1653 / 1418 (still rising). Sweep PASS 21 FAIL 1 / PASS 20 FAIL 2.
+- 90 MW from the same plant state (settled by the criterion): bed 903.8 (FHI 850 ~ 900) vs app now 880 (L90); furnace exit 774 vs 768; RH 527 (sweep PASS in the DCS band) vs 533.7; inventory 132 t, DP 1508. The bed is hotter because the inventory at Fig 9 holds fewer solids, the same part-load gap as the J&L solids share above.
+- Not adopted: 90 MW is worse (bed row pass -> fail). Patch: project files aoi-nozzle-dp-trial-2-2026-12-23.patch; saves: cold-150mw-nozzle-dp1653-2026-12-23.json, nozzle-90mw-settled-end-2026-12-23.json.
+- Finding in the app now: at 150 MW the DP reads 1220, so the DCS keeps the coolers in STOP and the bed only grows (145 -> 171 t in 3.5 h with sand running) until 1400; the 150 MW start state carries 220 t (DP 1852, CYCLE).
