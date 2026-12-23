@@ -4,7 +4,7 @@
  "src/analog/engine/compile-step.js": 1,
  "src/analog/engine/elec.js": 1,
  "src/analog/engine/gen-panel.js": 1,
- "src/analog/engine/model/cooling.js": 10,
+ "src/analog/engine/model/cooling.js": 9,
  "src/analog/engine/pkg.js": 1,
  "src/analog/engine/plant.js": 6,
  "src/analog/engine/source.js": 1,

@@ -1539,7 +1539,7 @@
     for (const _ of tickG(dt, opt));
   }
   /* 3.2.1 d1 (LISA): sootblower lance travel. Diamond Power N11639-SC1 "Sootblower steam data" (IK4M manual, o&m L10-2, page 93): travel
-     speed 50.8 mm/s for every unit; travel 6210 mm (IK4M, unit operation 244 s = out and back), 3050 mm (IK4M-PT, 120 s), 2580 mm ("Above #1
+     speed 50.8 mm/s for every unit (cross-check, manual section 1: 42.3 mm/s at 50 Hz with a 4-pole motor, x 60 / 50 Hz = 50.8); travel 6210 mm (IK4M, unit operation 244 s = out and back), 3050 mm (IK4M-PT, 120 s), 2580 mm ("Above #1
      Common Eco", IK4M-PT, 102 s). The groups of DITL-80O give the tags: N-1011 ~ 22, 25, 26 = the 14 IK4M; N-1023, 24, 27 ~ 34 = the 10 IK4M-PT;
      N-1035 ~ 38 = the 4 of the common economizer. The EXTEND COMMAND of the sheet (wire to DITL-80T row 4, M.4016, net 14) starts one travel:
      out to the front end, then back (the unit operation time of the table is out and back); the RETRACT COMMAND (DITL-80T row 6, M.4017,
