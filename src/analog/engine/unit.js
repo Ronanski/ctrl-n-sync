@@ -4918,7 +4918,26 @@ function anUnitStep0(dt) {
   U.Pip = qip > 0 && U.tbS && U.tbS.P && isFinite(U.tbS.P.hrh) ? Math.max(0, U.tbS.P.hrh - 1.0332) : 0;
   /* 2.2.0-beta.17: not exactly 0 while the HP valves are shut: the SELECT CIRCUIT of ABC-052 (SI0181) reads 0 as a lost transmitter
      (SIG.AB) and would hold the 150 MW value, so the LP bypass REMOTE set point (LN12 of the first stage + 5.1) would stay at 30.9 */
-  for (const L of U.pist) scaled(L, Math.max(1e-3, U.ms / U.m0));
+  /* KANA 2026-12-24 (alarm list at 150 MW: LP bypass outlet TT-HR1012 300 C with the bypass shut): PT-ST1001 is the HP FIRST STAGE
+     pressure, after stage 1 of the HP blading. It was the start-state reading x U.ms / U.m0 (94 kg/cm2 at 150 MW). The LP bypass REMOTE
+     SV is ABC-052 S2-LN12 of it + 5.1 (SI0187); LN12 puts 34.77 ata (the HB case 1 hot reheat) at 108.94 kg/cm2, i.e. the DCS reads
+     108.94 at HB case 1. With 94 the SV was 35.1 against a hot reheat of 34.6: PCV-HR1010 cracked open (0.07 ~ 0.11 T/H, no spray) and
+     the outlet pipe went to 497 C. Now Stodola over the HP stages behind stage 1 (the ellipse law, the steam path's own form, tbPath):
+     p1^2 = p_crh^2 + (p1d^2 - p_crhd^2) (m / md)^2, the cold reheat p_crh of the steam path (U.tbS.P.crh, ata). Design point:
+     DESIGN-SRC p1d = 108.94 kg/cm2 G (ABC-052 S2-LN12 end point at the HB case 1 reheat), p_crhd = 38.64 ata and md = 458.327 T/H
+     (Hitachi HB PPE-14-0725 case 1, turbine.js AN_TB.c1). Check: equal stage ratios over the 11 HP stages from 122.3 to 38.64 ata
+     give 110.1 ata after stage 1 (109.1 G). Before the steam path has run: as before */
+  {
+    const c1 = typeof AN_TB !== 'undefined' ? AN_TB.c1 : null,
+      pcr = U.tbS && U.tbS.P && isFinite(U.tbS.P.crh) ? U.tbS.P.crh : NaN,
+      md = c1 ? c1.ms / 1000 : NaN,
+      p1d = 108.94 + 1.0332;
+    if (c1 && isFinite(pcr) && md > 0) {
+      const r = Math.max(0, +U.ms || 0) / md,
+        p1 = Math.sqrt(pcr * pcr + (p1d * p1d - c1.Pcr * c1.Pcr) * r * r) - 1.0332;
+      U.pist.forEach((L, i) => (i < 3 ? anUnitWrite(L, () => Math.max(1e-3, p1)) : scaled(L, Math.max(1e-3, U.ms / U.m0)))); /* [3] = PT-TS1022 (extraction no.4), scaled as before */
+    } else for (const L of U.pist) scaled(L, Math.max(1e-3, U.ms / U.m0));
+  }
   /* 3.2.3-beta.258 (user 2026-11-15 "isang unit lng naman yan.. isang dcs.. isang planta"): THE STEAM TEMPERATURES, ONE MODEL. Gas, tube
      metal and steam of every bank (hx.js anHxStep) at every load and state: the spray outlets TICBR1130 / TICBR1150, the SH no.2 outlet
      TT-BR1140, the main steam TT-MS1004 and the reheat TT-HR1002 come from the heat they get and the spray water they take. Removed:

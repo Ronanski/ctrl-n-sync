@@ -34,19 +34,58 @@ Saves: `phase14/cold-150mw-stage5-hold-2026-12-24`, `cold-90mw-lineup-after-150-
   - Extraction pressures No.2 ~ 5 LOW and deaerator / LPH temperatures LOW at 45 MW: they slide with load.
   - Deaerator pressure LOW (sliding pressure).
 
-## App items for their owners (not changed here)
+## LP bypass outlet 300 C with the bypass shut: app fault, fixed
 
-- **LP bypass outlet TIHR10121 / 10122 300 °C (HIGH 220) with the bypass shut, at all loads.**
-  - PICHR1003 is in REMOTE with SV 35.1 against PV 34.6 at 150 MW, so PCV-HR1010 cracks 0.01 % and 0.07 ~ 0.11 T/H of unsprayed steam keeps the pipe at about 497 °C (U.xt.T.lpb rising).
-  - TICHR1012 (spray) is MANUAL 0 % in both the Cold save and st150.
-  - Turbine / reheat owner.
-- **Middle / upper furnace DP DPT-FG1083 / 1183 637 mmH2O (HIGH-HIGH 250) at 150 MW; grate DP HIGH-HIGH at 45 MW.** Furnace solids, combustion owner.
-- **Limestone dispensing vessel PT-LM1812 1.05 (LOW-LOW 1.4) at all loads.** Limestone system owner.
-- **SH panel #2 inlet PT-BR1130 140 (HIGH 138) and final SH inlet PT-BR1150 136.4 (HIGH 132) at 150 MW.**
-  - These pressures follow the FHI SH pressure drop (16 kg/cm2 at MCR, drum about 145).
-  - The list limits are below the design profile at MCR. KANA keeps this open with the drum / SH audit.
-- **Condensate polisher inlet flow FT-CD1121 0.2 (LOW 160).**
-  - The polisher is bypassed (FICCD1121 MANUAL 100 %, MOV DITL-64 / 65 shut) in st150 and in the Cold chain.
-  - The polisher flow set point is in no document read so far, so it is not put in service here.
+- The LP bypass REMOTE SV is the HP first stage pressure through ABC-052 S2-LN12 plus a bias: SI0182 = LN12(SI0181), SI0187 = 5.1, SV SI0185 = 35.13 at 150 MW.
+- LN12 puts the HB case 1 hot reheat (34.77) at a first stage pressure of 108.94 kg/cm2. The IBD trip tables of TA-21 (104.2 ~ 111.1) sit in the same range.
+- The app's PT-ST1001 was the start-state reading scaled by the steam flow: 94.1 at 150 MW. That gave SV 35.1 against a hot reheat of 34.6.
+  - PCV-HR1010 cracked open, passing 0.07 ~ 0.11 T/H with no spray.
+  - The outlet pipe (U.xt.T.lpb) rose to 497 C, so TIHR10121 / 10122 read the 300 C top of range.
+- Fix (unit.js): PT-ST1001 is now the Stodola ellipse over the HP stages after stage 1, on the steam path's cold reheat pressure.
+  - Design point: 108.94 kg/cm2 G (LN12) at HB case 1 (458.327 T/H, CRH 38.64 ata).
+  - Cross-check: equal stage ratios over the 11 HP stages from 122.3 to 38.64 ata give 109.1 G after stage 1.
+  - PT-TS1022 (extraction no.4, the 4th list) is scaled as before.
+- Result at 150 MW:
+  - first stage 108.7, SV 39.9, PICHR1003 stays REMOTE, the valve is shut (qlp 0 ~ 0.02 T/H);
+  - the pipe cools (497 -> 487.5 C in 10 min; the pipe constant is 20 x 362 s, so the reading falls below 300 / 220 C after about 1 / 2 h);
+  - TCS TA-21 differential pressure 108.7 - 37.6 = 71.1, under the ANN line 74.2 and the TRIP line 76.2 at that first stage pressure.
+- The spray station TICHR1012 stays MANUAL, as in the 150 MW start. Tried in AUTO, it sprayed up to 90 T/H of condensate into a pipe with no steam, and No.3 LPH level went LOW-LOW.
+- New standing alarm: PIST10012 (B) HIGH-HIGH 105. The list's "DCS temporary values" (H 93.8 / HH 105 for B, H 62.5 / HH 125 for C) disagree with the drawing (LN12 108.94 at full load) and with the TCS tables. Both sources are recorded here, and the list's limits are kept.
+
+## Superheater tap pressures: two documents disagree
+
+- PT-BR1130 (spray 1 point, panel #2 inlet) and PT-BR1150 (spray 2 point, finishing SH inlet) are the drum less a share of the SH drop (unit.js AN_SHDP).
+- The shares come from the spray valve outlet pressures at the MCR spray, control valve data sheet K1AU3-E2-0-123 R1:
+  - item 19 TCV-FW1110-1 COND 2: 166.5 -> 142.0 kg/cm2 G;
+  - item 23 TCV-FW1120-1 COND 2: 166.5 -> 138.5 kg/cm2 G.
+- These are the process pressures at the spray points, where the taps are, so no static head is added. The impulse line leg of a steam transmitter is zeroed in its calibration.
+- The model reads 140.0 / 136.4 at 150 MW (main steam 126.6), below the design 142.0 / 138.5.
+- The alarm list (2016-09-12) has HIGH 138 / 132, below the design pressures at MCR.
+- Both sources are recorded here, and the list's limits are kept.
+
+## Limestone dispensing vessel PT-LM1812 1.05 (LOW-LOW 1.4)
+
+- The conveying pressure in boiler.js AN_LM is 0.8 + 0.05 per T/H of limestone, marked NO-SOURCE in the code. At the SOx demand of 150 MW (about 5 T/H) that gives 1.05.
+- The documents bound it differently:
+  - DITL-LS230 (PLC) CONVEYING PRESSURE LOW 0.5;
+  - O&M L5-3 2.5 blockage 1.5 bar (1.53 kg/cm2);
+  - the alarm list dispensing vessel LOW-LOW 1.4 and HIGH 5.8.
+- The line geometry and the conveying velocity are not in the docs read, so the law is not derived here. It stays NO-SOURCE with these three sources recorded. No limit is changed.
+
+## Condensate polisher inlet FT-CD1121 0.2 (LOW 160)
+
+- The polisher is bypassed in the 150 MW start and in the Cold chain: FICCD1121 MANUAL 100 %, inlet / outlet MOV DITL-64 / 65 shut.
+- The FICCD1121 SV (polisher flow) is not in the PID parameter list or any document read: face-defaults.js gives only the range 0 ~ 200 T/H and P 300 / I 30.
+- It is not put in service. NO-SOURCE: the polisher flow set point.
+
+## No.3 LPH level LOW-LOW after No.1 LPH comes in
+
+- When No.1 LPH is reinstated, the warmer condensate makes No.3 LPH condense less, and its drain level falls from -6 to -35 mm in 10 min (LIHD11031 LOW-LOW).
+- The same happens with or without the first stage change. LICHD11031 is in AUTO and the level turns back at minute 11.
+- This is the transient of a heater cut-in.
+
+## Left for the combustion owner
+
+- Middle / upper furnace DP DPT-FG1083 / 1183 HIGH-HIGH and grate DP: AOI's bed weight correction is still being judged.
 
 No alarm limit was changed.
