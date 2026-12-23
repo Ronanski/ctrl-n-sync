@@ -1,9 +1,8 @@
 {
- "src/analog/engine/boiler.js": 19,
+ "src/analog/engine/boiler.js": 18,
  "src/analog/engine/cfb.js": 6,
  "src/analog/engine/compile-step.js": 1,
  "src/analog/engine/fw.js": 1,
- "src/analog/engine/gen-panel.js": 1,
  "src/analog/engine/hx.js": 1,
  "src/analog/engine/model/cooling.js": 17,
  "src/analog/engine/pkg.js": 2,

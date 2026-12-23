@@ -1,4 +1,4 @@
-# NO-SOURCE 130 -> 127: generator settings (YUI, 2026-12-23)
+# NO-SOURCE 130 -> 125: generator settings, lockout reset, oil sulphur (YUI, 2026-12-23)
 
 PC read: project file phase14/pc-reads-2026-12-22/yui-gen-reads-2026-12-23.md (AOI).
 
@@ -18,5 +18,20 @@ Relabel only (2 lines):
 Tested: stage 3 from save point phase14/hot-presync-2026-12-19.json. Sync at m7 (7 MW initial load), 45 MW at m26, no trip.
 tests/regress/tcs_gen_desk.js gives the same result before and after: 2 checks already failed before this change, and that test is not in Checks.
 
-Kept, with the reason: TURBINE RESET also resets the 86G lockouts (gen-panel.js). Taking it out needs the hand reset on every page,
-and the test operators restart after trips with it.
+Removed (1): the second reset path of the lockout relays. TURBINE RESET (tcs-trip.js tcsTripReset) reset 86G-A / 86G-B / 86T too
+(beta.240, NO-SOURCE). The drawings give 86G no reset input: 310SD03-743 SH-G-5A / 6A have 86G as the output of the protection OR, and
+IBD TA-9 takes it as trip inputs 17 / 19. The relay record GEE-2015-0173 R1 resets it by hand. Only the generator panel RESET is left
+(station page "Generator", "Reset lockout relays"; gen-panel.js tcsLo86Reset). The test operator of stage 3 presses it before TURBINE
+RESET when a lockout is still operated. The Warm, Hot and Cold saves in project files have no lockout operated, so their chains are
+not changed.
+
+Relabel only (1 more): boiler.js oil sulphur in the stack SO2 is MODEL SCOPE (not counted). There is no diesel analysis in the FHI or
+burner documents. The grade bought (automotive PNS/DOE QS 004 or industrial PNS/DOE QS 013:2017) is not in the docs. The DOE standard
+PDFs refused here (legacy.doe.gov.ph CONNECT 502), and the textbook No. 2 table gives only a range, S 0.4 ~ 0.7 %.
+
+Tested, lockout: from save point phase14/hot-45mw-2026-12-20.json, instructor 86T on for 30 s, then off for 60 s.
+- Lockouts A, B and T operated, the turbine tripped and MW went to 0.
+- TURBINE RESET was refused: "held by ... GEN. LOCKOUT RELAY A / B, BOILER MFT", and the lockouts stayed operated.
+- Panel RESET answered "", and all lockouts reset.
+- TURBINE RESET was then held by BOILER MFT only.
+- Not run: the boiler purge and the re-roll after it.

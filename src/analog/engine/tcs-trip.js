@@ -818,8 +818,11 @@ function tcsTripReset(U) {
   if (tcsMirror()) return '';
   const ib = tcsIb(tcsOilState(U));
   ib.pb.rst = 1.5;
-  /* beta.240: the 86G-A / 86G-B lockouts are reset with it, 52G open (gen-panel.js tcsLo86Reset) */
-  if (U.lo86 && !(U.tb && (U.tb.st === 'sync' || U.tb.st === 'load'))) tcsLo86Reset(U);
+  /* 12-23 YUI (one path per action): the TURBINE RESET no longer resets the 86G-A / 86G-B / 86T lockouts (was beta.240). The drawings give
+     them no reset input (310SD03-743 SH-G-5A / SH-G-6A: 86G is an output of the protection OR, its OPERATED / NOT OPERATED contacts go
+     out; IBD TA-9 takes them as trip inputs 17 / 19), and the relay test record GEE-2015-0173 R1 resets them by hand: the RESET of the
+     generator panel (gen-panel.js tcsLo86Reset, station page "Generator", "Reset lockout relays"). While one stays operated its TA-9
+     input holds the trip, so this reset answers with it. */
   if (U.tc) U.tc.sdDone = false;
   /* LMYP OTS (Rose, Turbine trip page): the press is made, but a trip input of TA-9 that is still at 1 keeps the A gate of the reset at 0
      (IBD TA-1): the answer names what holds the trip, so the page and the Event log say why nothing reset */
