@@ -78,7 +78,9 @@ const W = require('../../../tools/trace/world.cjs');
     if (cP.manBlk && S5.rt.st[cP.manBlk.id]) S5.rt.st[cP.manBlk.id].val = 40;
     else S5.rt.ext[cP.manNet] = 40;
     for (const [S3, n] of AN.modeNets('PICCD1104')) S3.rt.ext[n] = 1;
-    await run(300, []); /* the minutes the valve opening spans (the deaerator pressure and level move): not judged, as the first windows after a load */
+    /* judged from the minute the valve opens: no wait. The first try (2026-12-24) read -1.95 ~ -3.7 T/H for 4 minutes: the header drew on the
+       main steam (PCV-AS1010, 4.5 T/H falling as PCV-AS1020 took over) and that steam left the heat chain but not the drum water (plant.js
+       lhdQ, fixed). Now 0.93 / 0.07 / 0.05 / -0.03 T/H */
     const w3 = [];
     for (let i = 0; i < 4; i++) {
       const k = w3.length;

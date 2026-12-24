@@ -9,9 +9,9 @@
 ## Changed (form only, nothing fitted)
 - turbine.js tbDraws / tbPath: the cold reheat take-off leaves the reheater inlet, as the No.6 extraction (mass and its enthalpy at the HP exhaust: once, on the reheater side; the header balance of unit.js anAuxStep takes it in at the same steam).
 - plant.js anCycFlows: hotwell in = CV steam - turbine steam to the deaerator - (cold reheat take-off - ejector steam - gland seal supply). The ejector drains to the condenser (HB "SJAE drain"), the gland supply ends in the GSC / LP glands.
-- unit.js anMsAux: the main steam take-off leaves the SH outlet node (mOut, anShNode).
+- unit.js anMsAux + plant.js lhdQ: the main steam take-off leaves the SH outlet node (mOut, anShNode) AND the drum water (as the sootblower steam). Found by the new balance case: opening the pegging at 150 MW, the header first draws 4.5 T/H of main steam (PCV-AS1010) until PCV-AS1020 takes over; with only the heat side fixed the residual read -3.1 ~ -3.7 T/H for 4 minutes, now 0.93 / 0.07 / 0.05 / -0.03 T/H from the minute the valve opens.
 - tools/check/port-readers.cjs + baseline (27 ports unread on 2026-12-24, still to be judged; fails on a new one). In Checks. On main it fails on exactly ms.aux, crh.aux, gs.supply, ej.steam.
-- tests/lanes/model/balance.cjs: new case at 150 MW, the deaerator pegged from the cold reheat (PCV-AS1030 40 % by hand, about 9.8 T/H): |res| <= 1 T/H (the existing limit).
+- tests/lanes/model/balance.cjs: new case at 150 MW, the deaerator pegged from the cold reheat (PCV-AS1030 40 % by hand, about 9.5 T/H): |res| <= 1 T/H (the existing limit), judged from the minute the valve opens.
 
 ## Judged (part1.cjs on the new base saves, same operator)
 - Mass balance residual 150 / 90 / 45 MW: 0.04 / 0.02 / -6.4 -> 0.008 / -0.08 / -0.20 T/H.

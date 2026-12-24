@@ -1212,6 +1212,11 @@ function anProcStep(S, dt) {
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && AN_UNIT.msb > 0) lhdQ += AN_UNIT.msb;
       /* 3.2.4-beta.1: the drum and SH safety valves (unit.js AN_SV) too */
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && AN_UNIT.msv > 0) lhdQ += AN_UNIT.msv;
+      /* AOI 2026-12-24: the main steam the aux steam header takes through PCV-AS1010 (port ms.aux, unit.js anMsAux) leaves the drum water
+         too, as the sootblower steam above (it goes on to the deaerator pegging, the ejectors and the gland seals). Before, only the
+         heat chain (unit.js mOut / anShNode) took it: opening the pegging at 150 MW made 3 ~ 4 T/H from nothing for the minutes the
+         header drew on the main steam (tests/lanes/model/balance.cjs) */
+      if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && typeof anMsAux === 'function') lhdQ += anMsAux(AN_UNIT);
       AN_CYC.mbd = mbdQ;
       /* 3.2.3 CONTINUOUS BLOWDOWN (flow diagram K1AU3-PD-019: MV-BD1002, DITL-38 #MV-BD1002, line
          BD-1-003). The water that leaves the drum besides the main steam at 150 MW (pr.integLoss, 15 T/H, MB-019 item 22) is
