@@ -68,7 +68,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  for (let m = 0; m < 30 && (await P.evaluate(() => AN.unit.swDp1 >= 800 || AN.unit.swBw1 > 0)); m++) await R(60);
  console.log('S-1502 DP', await P.evaluate(() => Math.round(AN.unit.swDp1)), 'mmH2O after the flushes');
  { const [v0, now] = await P.evaluate(() => [AN.swV0(), AN.swValves ? AN.swValves() : {}]);
-   for (const t of ['V-SW1009', 'V-SW1010']) if (now[t] !== v0[t]) { if (LV) await LV.fieldValve(t, '^(NORMAL )?' + Math.round(v0[t]) + ' %$'); else await P.evaluate(([t, v]) => AN.swValve(t, v), [t, v0[t]]); } }
+   for (const t of ['V-SW1009', 'V-SW1010']) if (now[t] !== v0[t]) { if (LV) await LV.fieldValve(t, v0[t]); else await P.evaluate(([t, v]) => AN.swValve(t, v), [t, v0[t]]); } }
  /* 1.1 fans. The air preheater runs (bottled up after the trip); the instrument air is in service (IA header) */
  if (!(await runO('DITL-43'))) { await H.T('motor', 'DITL-43', true); await R(30); }
  if (!(await runO('DITL-25A'))) {

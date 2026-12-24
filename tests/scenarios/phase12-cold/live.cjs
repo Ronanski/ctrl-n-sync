@@ -160,6 +160,10 @@ module.exports = async o => {
     /* a page inside a closed group of the page list: the group is opened first (its name, HX.pages group) */
     /* a page of the other tab of the page list (Plant / Turbine): that tab first */
     for (const tab of ['Turbine', 'Plant']) { if (await where(SEL, re)) break; if (await where(SEL, '^' + tab + '$')) { await click(SEL, '^' + tab + '$', 'page list ' + tab); await nap(700); } }
+    /* the page list scrolls: a page above or below its view (after the Ash page the Fuel and air group is scrolled out) is brought into
+       view first, as the operator's mouse wheel does (probe 2026-12-24: DAMPER CONTROL NOT FOUND after the Ash page) */
+    { const L = p.locator(SEL).filter({ hasText: new RegExp(re) }).first(); if (await L.count()) { const bx = await L.boundingBox().catch(() => null); if (bx) { await p.mouse.move(bx.x + 20, Math.min(Math.max(bx.y, 120), 900)); }
+        await L.scrollIntoViewIfNeeded().catch(() => {}); await nap(300); } }
     const ok = await click(SEL, re, 'page ' + title);
     await nap(2200);
     return ok;
@@ -296,15 +300,22 @@ module.exports = async o => {
     if (!ok) { await closeAny(); await page(pg); await nap(1500); ok = await click(sel, '', 'CRT ' + sh + ' ' + a); }
     await log('CRT push button', sh, a, ok ? 'pressed' : 'NOT FOUND'); return ok ? '' : 'NOT FOUND'; };
   /* a field hand valve (fp-pop fieldPct, page items HX.HV with hp 'fv:<tag>'): its field faceplate, then the opening button */
-  const fieldValve = async (tag, btn) => {
+  const fieldValve = async (tag, pct) => {
     const pg = await p.evaluate(([tag, I]) => { const items = (0, eval)(I); for (const d of HX.pages) if (items(d).some(i => i.hp === 'fv:' + tag)) return d.title; return null; }, [tag, ITEMS]);
     if (!pg) { await log('NO HMI PATH: no page item for the field valve', tag); return 'NO HMI PATH'; }
     const sel = `#plantws [data-hp="fv:${tag}"]`; /* hx-core.js HX.HV renders data-hp="fv:<tag>" */
     if (!(await where(sel))) await page(pg);
     if (!(await click(sel, '', 'field valve ' + tag))) return 'NOT FOUND';
     await nap(900);
-    if (!(await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', btn, tag + ' ' + btn))) { await log('NO HMI PATH: field valve', tag, 'has no', btn); await closeAny(); return 'NO HMI PATH'; }
-    await nap(500); await log('field:', tag, btn); await closeAny(); return ''; };
+    const v = Math.round(pct), FB = '#fpop button,#fpop2 button,.fpo-box button,#plfp button', lab = v === 0 ? 'CLOSE' : v === 100 ? 'OPEN' : v + ' %';
+    /* a fixed SOP opening when the faceplate has it, else the hand wheel: the POSITION % entry and SET % (fp-pop.js fieldPct) */
+    if (await where(FB, '^' + lab + '$')) { await click(FB, '^' + lab + '$', tag + ' ' + lab); }
+    else { const IN = `#fpop input[aria-label^="${tag} position"],.fpo-box input[aria-label^="${tag} position"]`;
+      if (!(await click(IN, '', tag + ' position entry'))) { await log('NO HMI PATH: field valve', tag, 'has no position entry'); await closeAny(); return 'NO HMI PATH'; }
+      await p.keyboard.press('Control+A'); await p.keyboard.type(String(v), { delay: 60 }); await nap(300);
+      if (!(await click(FB, '^SET %$', tag + ' SET ' + v + ' %'))) { await log('NO HMI PATH: field valve', tag, 'SET %'); await closeAny(); return 'NO HMI PATH'; } }
+    await nap(800); const now = await p.evaluate(t => Math.round(+(AN.swValves ? AN.swValves()[t] : NaN)), tag);
+    await log('field:', tag, 'to', v, '% ->', now, '%'); await closeAny(); return now === v ? '' : 'NOT SET'; };
   const press = async (sheet, row, want) => {
     const nm = want || (row == null ? '' : await rowName(sheet, row)); /* want: the faceplate button to take (MAN on an AUTO MODE SELECTED row) */
     const it = await itemOf(sheet, row);

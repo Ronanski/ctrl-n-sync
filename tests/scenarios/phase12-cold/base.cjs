@@ -117,7 +117,7 @@ module.exports = async (html, sp) => {
       const plan = await page.evaluate(([L, f]) => { const d = []; (0, eval)('(' + f + ')')(L, d); return d; }, [LINEUP, lineup150.toString()]);
       r = [];
       for (const q of plan) {
-        const x = q.k === 'tcs' ? await LV.machKey(q.v, 'AUTO') : q.k === 'chem' ? await LV.machKey(q.v, 'START') : q.k === 'sw' ? await LV.fieldValve(q.v, '^(NORMAL )?' + Math.round(q.x) + ' %$') : await LV.press(q.sh, q.r, q.act);
+        const x = q.k === 'tcs' ? await LV.machKey(q.v, 'AUTO') : q.k === 'chem' ? await LV.machKey(q.v, 'START') : q.k === 'sw' ? await LV.fieldValve(q.v, q.x) : await LV.press(q.sh, q.r, q.act);
         r.push((q.sh ? q.sh + ' r' + (q.r + 1) : q.k + ' ' + q.v) + ' ' + (q.act || '') + (x ? ' ' + x : ''));
         if (q.act === 'START' || q.act === 'MAN') await run(1); } }
     for (const t of LINEUP.abc) await (LINEUP.abcSv && LINEUP.abcSv[t] ? T('auto', t, OVv(LINEUP.abcSv[t])) : T('auto', t));

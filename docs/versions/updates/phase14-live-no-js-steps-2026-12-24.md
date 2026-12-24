@@ -22,11 +22,13 @@ against the logic sheet and the page where the plant has it, then given a screen
   precipitator (`hx-sys-ea.js` BSQ). The cooler REMOTE rows of DITL-21C (I.0253 / I.0533 / I.0643 / I.0683) are the same addresses as the
   cooler faceplates' REMOTE (DITL-21A / 21B), so they are made there.
 - Bottom ash reset (M.0906 B.A RESET, DITL-BA61 row 17 and BA62 / 63 / 65 ~ 69): a cubicle on Ash and precipitator. Probe: pressed.
-- Condenser sea water outlet valves V-SW1009 / 1010 to their normal line-up (`AN.swV0`, cooling.js swLineup): the field faceplate of
-  the hand valve gets a "NORMAL n %" button when the normal opening is not one of its fixed buttons (`fp-pop.js` fieldPct). The tool
-  finds the hand valve by `data-hp="fv:<tag>"` (hx-core.js HX.HV). Probe: set by the faceplate.
-- DAMPER CONTROL select (ABC-008 M.0201) on Furnace and flue gas: was found from a clean page only; the tool closes the open faceplate,
-  opens the page again and retries once.
+- Condenser sea water outlet valves V-SW1009 / 1010 to their normal line-up (`AN.swV0`, cooling.js swLineup, 35 %): no preset (the plant
+  has none, coordinator review): the field faceplate of every hand valve gets a POSITION % entry and SET %, the field operator turning
+  the hand wheel to a position, beside its fixed SOP openings (`fp-pop.js` fieldPct). The tool takes a fixed opening when the faceplate
+  has it, else types the position. It finds the hand valve by `data-hp="fv:<tag>"` (hx-core.js HX.HV). Probe: 35 % typed, 40 % button,
+  35 % typed, each read back.
+- DAMPER CONTROL select (ABC-008 M.0201) on Furnace and flue gas: after the Ash page the page list was scrolled and the page name was out
+  of view; the tool now brings the page name into view first (as the mouse wheel). Probe: pressed after the Ash page.
 - Make-up bypass MV-MU1001 (DITL-60 row 3 M.0380 OPEN P.B.): its faceplate offers OPEN only in REMOTE; the hotwell guard and stage 2
   now press REMOTE first (`ditl`).
 - Debris filters S-1502 / S-1504 AUTO START (DITL-39 rows 8 / 19): blocked without a sea water pump running (DITL-39 out 1); W1 presses
@@ -38,11 +40,23 @@ against the logic sheet and the page where the plant has it, then given a screen
 - Turbine automatic start-up in stage 4 (Automatic start-up, Hold off, the next step): read the TCS state, then press by `H.tcs` (the
   Start-up criteria buttons in LIVE). Without LIVE the same AN.turbine calls as before.
 
+## Addresses of the new screen push buttons (probe on the station build: the button's address = the logic row's address)
+- First out reset: DITL-05 row 2 M.0517 RESET FIRST OUT (state out 28). The same address is DITL-06 row 2.
+- Drum level low-low bypass: DITL-03E row 26 S4 M.0550 and row 28 S4 M.0551 (state out 27). The source rows are DITL-72 rows 3 / 8 (station 4).
+- Ash cooler sequence: DITL-21C row 8 M.2120, row 16 M.2121 (state out 4).
+- Bottom ash conveyors reset: DITL-BA61 row 17 M.0906 B.A RESET_HMI (and EMERGENCY STOP row 18 M.0921). Seen at 1 on BA61, BA62, BA63,
+  BA65, BA66, BA67, BA68, BA69 (every row with M.0906).
+- FINDING (app, before this change, the same with the old JS press): a press of M.0517 on DITL-05 is not seen on DITL-06 row 2, and a press
+  of M.0550 on DITL-72 is not seen on DITL-03E row 26 (watched every 20 ms). One address, one signal: a link of the app, to be fixed
+  separately (moc).
+
 ## Tested
 - Station build of this branch, save point from the live Cold line-up (`w1-burners`, four burners on), mouse clicks: compressors,
   low-low bypass and reset, ash cooler sequence, ash reset, sea water outlet valve, MV-MU1001 REMOTE then OPEN, sand isolating valves.
-  Before the last two fixes: first out reset NO HMI PATH (button locked with no trip present) and DAMPER CONTROL NOT FOUND after
-  another faceplate; both fixed after the probe, not probed again.
+  First out reset (locked with no trip present, fixed: always offered) and DAMPER CONTROL after the Ash page (fixed: page list
+  scroll) probed again on the next build: both pressed.
+- Live first coal to the roll pressure (save cold-coal-permit-40ksc-2026-12-02, x1, before this change): roll pressure 60 reached, no
+  trip, 0 NOT FOUND; its only screen gap was MV-MU1001 OPEN without REMOTE (fixed here).
 - 150 MW start, sand: START alone refused (SYSTEM READY 0); isolating valves OPEN by faceplate then START: SYSTEM ON, vent fan on.
 - Screenshots of Purge and trip and Ash and precipitator with the new cubicles (no overlap).
 - `tests/regress/hx_ash_press.js`, `hx_unknown.js`, `plant_click.js` pass; no-source 91 (baseline 91), one-path, station-pages,
