@@ -1,11 +1,14 @@
 # the slowest tests start first, so they do not finish last (tests/lanes/run-all.cjs); times from a local run 2026-11-27
+# AOI 2026-12-24: the 32 reverse power case (gen-motoring.cjs, its CCS load-down about 64 plant minutes) has its own part; 7 parts
 tests/regress/extraction_warming.js
 alone tests/lanes/model/sootblower-steam.cjs
 alone tests/lanes/boiler/aph-blower.cjs
+alone tests/lanes/gen/gen-motoring.cjs
 tests/regress/plant_utilities.js
 tests/lanes/fw/deaerator.cjs
 tests/lanes/model/balance.cjs
 tests/lanes/model/balance-steady.cjs
+tests/lanes/model/turbine-scenarios.cjs
 tests/lanes/boiler/old-save-ash.cjs
 tests/lanes/qa/blocks.cjs
 tests/lanes/integrator/keyframe.cjs

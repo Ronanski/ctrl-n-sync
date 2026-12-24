@@ -49,3 +49,15 @@ Solver accuracy (IF97 enthalpy, 48-step bisections) is a few kW. So these are te
 - `tests/lanes/model/balance.cjs`: 150 MW held, sootblower, and the pegging right after the sootblower (READ, the open finding).
 - New `tests/lanes/model/balance-steady.cjs`: pegging from the steady 150 MW save (each minute <= 1 T/H, signed 6-min mean <= 0.5 T/H) and the RH spray, also from the save loaded again.
 - PR 918's single file took 75 min in its Checks lane (21 before).
+
+## Checks speed: lane part 3 (2026-12-24, AOI)
+
+- Time per test from the Checks run of PR 918 (lane part 3, 75 min): `gen-electrical.cjs` 4,396 s (73 min; 97 min on main run 51526318619),
+  `plant_utilities.js` 1,162 s, `turbine-scenarios.cjs` 766 s. The long one is the 32 reverse power case of `gen-electrical.cjs`: it first
+  brings the unit down through CCS at the design 1.2 MW/min (PPE-15-0080 R1) from 150 MW to where the logic holds it (about 73 MW), about
+  64 plant minutes. The balance test was 1,933 s in its own part (now split in two in this PR); the Cold roll test `plant_utilities.js` is 19 min.
+- Change: that case moves unchanged (same start, steps and limits) to `tests/lanes/gen/gen-motoring.cjs`, which gets its own part
+  ("alone" in `tests/lanes/first.txt`); the lane parts go from 6 to 7 (`checks.yml`), so the other tests stay about 30 per part.
+  No case removed, no limit changed.
+- Left: the motoring part itself stays about one hour (its load-down at the design rate). Shorter only from a low-load start save,
+  which the repo does not have (only `src/data/st150.txt`).
