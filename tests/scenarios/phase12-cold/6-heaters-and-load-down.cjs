@@ -41,7 +41,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI Fig 5 BOILE
  const crossed = {}; /* save points on the way down (coordinator 2026-12-24: 150, 120, 90, 60, 45 MW) */
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (u.m % 3) return 0; if (u.Pms > (PT(u) + 3) && dp > -0.3) return -0.5; if (u.Pms < (PT(u) - 5) && dp < 0.3) return 0.5; return 0; };
- await H.run(5); log('start', await modes()); log('start', await heat());
+ await H.run(5); log('start', await modes()); log('start', await heat()); H.lastMW = (await U()).MW;
  for (const t of ['LICHD11011', 'LICHD11012', 'LICHD11021', 'LICHD11022', 'LICHD11031', 'LICHD11032', 'LICHD11051', 'LICHD11052', 'LICHD11061', 'LICHD11062']) { const s = num(await H.g(t), 1); await H.T('auto', t, s); }
 /* REMOTE (AOI 2026-12-22): the RH outlet set point is ABC-020 S2-LN6 (488 C at 45 MW, 538 C from 112 MW) through the SV switch of
    TICHR1002A on its REMOTE leg. A force manual (HICHR1002A.MAN) puts that switch on LOCAL and it stays there until the operator
@@ -92,7 +92,7 @@ log('RH temperature', await rhAuto());
    if (((phase === 'd90' && Math.abs(u.MW - 90) < 2) || (phase === 'd45' && Math.abs(u.MW - 45) < 2)) && !mBad) { const b = await H.holdModes(); if (b) { mBad = phase + ' minute ' + m + ': ' + b; log('HOLD FAIL, out of mode at ' + mBad); } }
    if (phase === 'd90' && Math.abs(u.MW - 90) < 2) { n90++; if (n90 >= 30) { phase = 'd45'; await say('90 MW held 30 min'); await H.save(out.replace('.json', '-90.json')); await H.T('man', 'HIC-ULD', OV.v('LOAD_45')); log('ULD 45'); } }
    if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; pLo = Math.min(pLo, u.Pms); pHi = Math.max(pHi, u.Pms); if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
-   for (const [k, w] of [['120', 120], ['60', 60]]) if (!crossed[k] && phase !== 'heat' && u.MW <= w && (H.lastMW ?? 999) > w) { crossed[k] = 1; await H.save(out.replace('.json', '-' + k + '.json')); await say(k + ' MW save'); }
+   for (const [k, w] of [['120', 120], ['60', 60]]) if (!crossed[k] && phase !== 'heat' && u.MW <= w && H.lastMW > w) { crossed[k] = 1; await H.save(out.replace('.json', '-' + k + '.json')); await say(k + ' MW save'); }
    H.lastMW = u.MW; /* a crossing, not a resume below the mark */
    if (m % 10 === 0) await say('m' + m + ' ' + phase + ' ' + (await heat()) + (process.env.VB ? ' ' + (await modes()) : ''));
    /* a resume point every 20 min (live run 2026-12-24: a 1 h piece stopped at 63.6 MW with no save to go on from) */
