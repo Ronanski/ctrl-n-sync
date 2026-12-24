@@ -59,6 +59,8 @@ function anTurbine0(cmd, arg) {
   if (cmd === 'gen') return tcsGenCmd(U, arg || {});
   /* plan c4: the line breaker 52L1 (instructor): 0 = open (house load operation), 1 = close (elec.js) */
   if (cmd === '52l') return anElecL52(U, arg);
+  /* HBT12 (elec.js): 'back' = the operator's MANUAL transfer of BUS 1AM back to TR-1A1 */
+  if (cmd === 'hbt') return arg === 'back' ? anHbtBack(U) : 'HBT12: only the MANUAL transfer back is an operator command';
   if (cmd === 'tripreset') return tcsTripReset(U);
   if (cmd === 'fault') return tcsTripFault(U, arg);
   /* LMYP OTS: GOV RAISE / LOWER and the LOAD LIMITER of the TCS CRT (tcs.js tcsGovCmd, TCE196 / TCE205) */

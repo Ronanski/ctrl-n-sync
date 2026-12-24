@@ -17,6 +17,8 @@ tests/regress/forcelist.js
 tests/regress/fphist_mach.js
 tests/regress/gen_panel.js
 tests/regress/gen_unit_transf_87t.js
+tests/regress/gen_52g_breaker.js
+tests/regress/elec_hbt12.js
 tests/regress/hx_ash_press.js
 tests/regress/hx_dcs_alarm.js
 tests/regress/light_inject.js

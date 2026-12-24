@@ -25,7 +25,7 @@
    (unit.js) gives the speed through the load swing. The relays 78 / 81 open 52L1 in the plant
    (generator protection relay settings, plant study 05); here the instructor opens it. 52L1 closes again from the instructor command:
    the plant synchronizes it with ASD2 (sync check relay 25), the model closes it at once; then the operator raises the load again.
-   3.2.4: the unit black-out (BUS 1AM lost, DG1 and EMP-11) is at the end of this file. Not modelled: the 6.6 kV bus transfer HBT12. */
+   3.2.4: the unit black-out (BUS 1AM lost, DG1 and EMP-11) is at the end of this file. The 6.6 kV bus transfer HBT12 is at the end of this file. */
 const AN_EL = {
   kV: 6.6,
   mt: 180 /* MVA, TR 2310 ONAN */,
@@ -82,12 +82,14 @@ function anElec(U) {
     Qg = g52 && G ? G.MVAr || 0 : 0,
     /* the 13.8 kV side of TR-1A1 = the house load + its losses (energized while the generator or the grid feeds it) */
     on = g52 || e.l52,
-    Su = Math.hypot(Pa, Qa),
+    /* HBT12 (below): BUS 1AM on the bus tie from unit 2, TR-1A1 carries no house load */
+    tie = !!e.hbt,
+    Su = tie ? 0 : Math.hypot(Pa, Qa),
     Lu = on ? anTrLoss(AN_EL.tr.uat, Su) : [0, 0],
     /* the main transformer carries the generator minus the house load (export), or the house load from the grid (back-feed), its
        13.8 kV side; the 230 kV export is that less its own losses */
-    P13 = e.l52 ? Pg - Pa - Lu[0] : 0,
-    Q13 = e.l52 ? Qg - Qa - Lu[1] : 0,
+    P13 = e.l52 ? Pg - (tie ? 0 : Pa) - Lu[0] : 0,
+    Q13 = e.l52 ? Qg - (tie ? 0 : Qa) - Lu[1] : 0,
     St = Math.hypot(P13, Q13),
     Lm = e.l52 ? anTrLoss(AN_EL.tr.mt, St) : [0, 0],
     Pt = e.l52 ? P13 - Lm[0] : 0;
@@ -108,7 +110,8 @@ function anElec(U) {
     mtPct: (100 * St) / AN_EL.mt,
     uatMVA: Su,
     uatPct: (100 * Su) / AN_EL.uat,
-    src: g52 ? 'generator' : e.l52 ? 'grid (back-feed)' : 'none'
+    hbt: tie ? 1 : 0,
+    src: tie ? 'unit 2 BUS 2AM (AM12-TIE, HBT12)' : g52 ? 'generator' : e.l52 ? 'grid (back-feed)' : 'none'
   };
 }
 /* the line breaker 52L1 as an ABC input (I.0937) and the turbine target on house load; called by the unit step */
@@ -138,7 +141,7 @@ function anElecStep(U) {
   if (l && l.S.rt.force[l.n] === undefined && l.S.ext.includes(l.n)) l.S.rt.ext[l.n] = e.l52 ? 0 : 1;
   if (!e.l52 && g52) {
     const x = anElec(U);
-    if (x) hT = x.aux /* the TCS target on house load: anUnitStep0 writes U.tcsT (one path) */;
+    if (x) hT = x.hbt ? 0 : x.aux /* the TCS target on house load: anUnitStep0 writes U.tcsT (one path) */;
     /* (Phase 14 2026-12-13: the model's own drop of DCS CONTROL MODE ON I.0082 on house load is deleted: I.0082 is the TCE180 sheet,
        written after this in the same scan (unit.js). On house load the sheet drops it itself through its reset group (52L open at 150 MW:
        FFR011 0 within 0.5 s); the old write was overwritten in the same scan) */
@@ -243,4 +246,105 @@ function anGenRelay(U) {
     r32a: b(p <= K.rp[0]),
     r32b: b(p <= K.rp[1])
   };
+}
+/* ===== the generator breaker 52G as its own device (Phase 14 KANA 2026-12-25, coordinator: "a real breaker") =====
+   Before, a turbine trip set the machine off and 52G open in the same scan. Now a trip of 52G is a COMMAND (the trip coils 1 / 2 from the
+   GPP, the open commands from the SYN and the ATS: GMCB control terminal list, K1AU3-E1-0-115 p71) and the contacts part after the rated
+   interrupting time of the breaker; the generator current stops only then. Until then the machine stays on the line: after a turbine trip
+   with the valves shut the shaft power falls below the losses and the generator MOTORS (unit.js anGenW: MW = shaft power - losses < 0),
+   which the reverse power relay 32 sees (anGenRelay, GEE-2015-0173 p.16: 2nd step -0.013 pu, 10 s on SH-G-5A / 6A) -> 86G-A / 86G-B -> the trip coils again.
+   - Rated interrupting time 75 ms: DESIGN-SRC nameplate of the GMCB, ALSTOM FKG1N (K1AU3-E1-0-115 p5, VS173629NPD01D sheet 2, serial
+     173629 0200 XX, 2014): trip command to the end of the arcing, i.e. to zero current.
+   - "52G fails to open" (world.js 'gen.52gbf', the instructor): the coils are energized, the contacts stay closed, the machine motors
+     from the grid. NO breaker failure relay of 52G is in the papers read: the 50BF / 86BF of K1AU3-E1-0-105 (RCP 2310, schematic (2)
+     A07 / (4) A09) is the one of GCB2310 = 52L1 (initiated "FOR 87T" and "FOR 50/51, 50N/51N 50BF LOGIC", X31-5 / 7); the GPP of MHPS
+     (7X7SKB1104) is not on file. So the stuck 52G is cleared by the operator: 52L1 open (Plant menu, Trips). Then the machine has no
+     source (the field breaker 41 is opened by 86G-A / B, GEE-2015-0173): its current stops with the contacts still closed; the model
+     then takes the normal open path (st 'roll' -> 'off'), so the 52G indication reads open from there (not modelled: closed contacts
+     with no current) */
+const AN_52G = { tInt: 0.075 /* s, rated interrupting time, ALSTOM FKG1N nameplate (above) */ };
+const an52gOn = U => !!U.tb && (U.tb.st === 'sync' || U.tb.st === 'load');
+/* a trip / open command to 52G (why: the source, for the event list); it stands until the contacts part */
+function an52gTrip(U, why) {
+  const b = U.g52b || (U.g52b = { cmd: '', t: 0, stuck: false });
+  if (!an52gOn(U) || b.cmd) return;
+  b.cmd = why || 'TRIP';
+  b.t = 0;
+}
+/* the breaker over a step: true when the contacts parted (or the stuck machine lost its last source) in this step */
+function an52gStep(U, dt) {
+  const b = U.g52b;
+  if (!b || !b.cmd) return false;
+  if (!an52gOn(U)) {
+    b.cmd = '';
+    b.stuck = false;
+    return false;
+  }
+  const W = typeof window !== 'undefined' ? window.WORLD : null,
+    stuck = !!(W && W.ft && W.ft.has('gen.52gbf')),
+    ev = m => {
+      if (typeof window !== 'undefined' && window.lsEventAdd && !(window.ENG && ENG.mode === 'mirror')) lsEventAdd('GEN', 'GEN', m);
+    };
+  b.t += dt;
+  if (b.t < AN_52G.tInt) return false;
+  if (stuck && !(U.el && U.el.l52 === false)) {
+    if (!b.stuck) ev('52G FAILED TO OPEN: trip command "' + b.cmd + '" standing, 52G still closed after ' + (AN_52G.tInt * 1000).toFixed(0) + ' ms');
+    b.stuck = true;
+    return false;
+  }
+  if (typeof tcsGcb === 'function') tcsGcb(U, false);
+  Object.assign(U.tb, { st: 'roll', xfer: false, tgt: 0, aim: 0 });
+  ev(stuck ? '52G STILL CLOSED, NO SOURCE: 52L1 open, generator current zero' : '52G OPENED (' + b.cmd + '), ' + (b.t * 1000).toFixed(0) + ' ms after the command');
+  b.cmd = '';
+  b.stuck = false;
+  return true;
+}
+/* ===== HBT12: the high speed bus transfer of 6.6 kV BUS 1AM (Phase 14 KANA 2026-12-25, coordinator item 2) =====
+   K1AU3-E1-0-109 (FHI / Nan Ya, as built 2017-07-07), 6.6 kV HBT 12, ABB SUE3000:
+   - sheet 003 POWER SYSTEM: BUS 1AM is fed by TR-1A1 (34 / 44 MVA 13.8 / 6.6 kV) through VCB 1AM (N.C., 4000 A 40 kA); its stand-by is
+     BUS 2AM of unit 2 (TR-2A1) through the bus tie VCB AM12-TIE (N.O.). HBT-B is the half that moves 1AM to the tie.
+   - sheet 028 HBT-B LOGIC: AUTO mode "with break": permissive 1AM CB closed AND in service AND AM12-TIE open AND in service; initiation
+     OR of (27I) 1AM-PT U < 0.7 Un for t < 0.15 s AND 1AM 37 start, GCB 2310 and GCB-G1 open, GCB 2310 86T1 trip and GCB-G1 open,
+     1AM 86AT1 TRIP; BLOCK (NOT) on a CB status undefined, 2AM-PT U < 0.15 Un, 1AM 51/51N start, 1AM 86 trip, AM12-TIE 86 trip. Action:
+     "OPEN 1AM THEN DELAY dt CLOSE AM12-TIE", fast transfer / transfer at first phase coincidence / residual voltage transfer (long-time
+     transfer disabled). MANUAL mode (sheet 028, CASE 1 / 2): synchro check, make before break, from the push button or SCADA.
+   - K1AU3-E1-0-106 sheet 1: the RET670 86 of the 6.9 kV incomer "initiate HBT".
+   Release of the FAST transfer, MAKER-DEFAULT (the HBT12 settings are not printed in E1-0-109): ABB SUE 3000 Product Description
+   1HDK400075 EN F p13 "Changeable functional parameters" (default): frequency difference 1 Hz, angle between the networks 20 deg, busbar
+   voltage 0.7 Un, stand-by feeder voltage 0.8 Un ("ready"), residual voltage transfer at 0.4 Un. The current-free (dead) time of a fast
+   transfer: about 20 ms (p10, Figure 5-2 oscillogram, MAKER-TYPICAL; it depends on the breaker times, VD4/P 12.40.40, E1-0-106
+   equipment list). The model: unit 2 is not modelled, its BUS 2AM is live (world fault 'el.2am' takes it away). A transfer initiated by
+   a protection trip (86AT1) finds BUS 1AM still at its voltage and in phase with 2AM (the same 230 kV grid behind both units): the
+   release holds, the FAST transfer is made, 20 ms dead time. That is far under one 0.5 s scan, so the 6.6 kV motors ride through in the
+   model: OPEN, the undervoltage (27) settings of the REM615_B motor relays are not printed in E1-0-106. With BUS 2AM dead the transfer
+   is blocked (2AM-PT U < 0.15 Un) and BUS 1AM is lost: the unit black-out (world.js 'el.1am', its undervoltage relays). The way back,
+   1AM on TR-1A1 again, is the operator's MANUAL transfer (make before break, synchro check): AN.turbine('hbt', 'back') */
+const AN_HBT = { df: 1 /* Hz */, dphi: 20 /* deg */, ubus: 0.7, ustb: 0.8 /* x Un, SUE3000 defaults */, dead: 0.02 /* s, SUE3000 p10 typical */ };
+function anHbtInit(U, why) {
+  const e = U.el || (U.el = { l52: true });
+  if (e.hbt || e.bo) return '';
+  const W = typeof window !== 'undefined' ? window.WORLD : null,
+    ev = m => {
+      if (typeof window !== 'undefined' && window.lsEventAdd && !(window.ENG && ENG.mode === 'mirror')) lsEventAdd('ELEC', 'ELEC', m);
+    };
+  if (W && W.ft && W.ft.has('el.2am')) {
+    ev('HBT12 BLOCKED (' + why + '): BUS 2AM voltage < 0.15 Un, no stand-by; VCB 1AM OPEN, BUS 1AM LOST');
+    if (W.ftrip) W.ftrip('el.1am', true);
+    return 'blocked';
+  }
+  e.hbt = { why, t: 0 };
+  ev('HBT12 FAST TRANSFER (' + why + '): VCB 1AM OPEN, AM12-TIE CLOSED, dead time ' + Math.round(AN_HBT.dead * 1000) + ' ms; BUS 1AM on unit 2 BUS 2AM');
+  return 'fast';
+}
+/* the MANUAL transfer back (sheet 028 CASE 2: 1AM-PT and the unit 1 bus GPT live and in step, close 1AM then open AM12-TIE) */
+function anHbtBack(U) {
+  const e = U.el || {};
+  if (!e.hbt) return 'BUS 1AM is already on TR-1A1';
+  const tb = U.tb || {},
+    live = tb.st === 'sync' || tb.st === 'load' || e.l52;
+  if (!live) return 'MANUAL transfer refused: TR-1A1 is dead (52L1 and 52G open), no 1AM-PT voltage';
+  if (U.lo86 && U.lo86.at) return 'MANUAL transfer refused: 86AT stands (1AM 86 trip)';
+  delete e.hbt;
+  if (typeof window !== 'undefined' && window.lsEventAdd) lsEventAdd('ELEC', 'ELEC', 'HBT12 MANUAL TRANSFER: VCB 1AM CLOSED, AM12-TIE OPEN; BUS 1AM back on TR-1A1');
+  return '';
 }
