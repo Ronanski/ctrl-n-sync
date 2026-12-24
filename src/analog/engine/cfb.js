@@ -174,7 +174,10 @@ const AN_BB = {
      input 83.5 T/H x 4,259 kW = 355.4 MW, stack 194.2 kg/s from 125 to 30 C = 20.3 MW (5.7 %), room loss kamb 0.6 MW (0.2 %):
      94.1 %, so these losses are 3.2 % of the LHV (CALC, the split between them is not in the documents). Coal per MW was 4 % under
      the plant (snapshot FIC-CM 87.0 T/H at 150 MW, model 83.5) */
-  fUC: 0.032,
+  fUC: 0.032 /* NOT FROM A DOCUMENT (AOI 2026-12-24): a model-run CALC (the gap of the app's own balance to 90.9 %, beta.271 above), not a
+    sourced loss. The documented unburnt carbon is 1.81 % (fly ash 14,950 kg/h x 4.66 % C, K1AU3-D2-0-017 RA 2.06 / D2-0-016 A6, at
+    8,056 kcal/kg + fly ash heat); 1.43 % of FHI's 9.1 % losses has no printed breakdown. 1.81 % alone was judged and failed (efficiency
+    about 1.4 points above FHI at every load): open item in docs/ACCEPTANCE.md, phase14/aoi-150mw-loss-list-2026-12-24.md */,
   lhvO: (10221 * 4.1868) / 3.6 /* burner O&M Vol. A, A 1.3 */,
   cpA: 1.005,
   cpS: 0.84 /* the room value of sand / ash, kJ/kg K: now only the base of the solids anchor cSol below (a duty CALC); the bed

@@ -16,3 +16,7 @@ Docs only. The app model is not changed.
 - Wall law (Blaszczuk 2014, hugis lang) at hiwalay na share (init pataas mula sa solids flux, walls at panels mula sa density) kasama ang bed v3: parehong mas masama (45 MW MFT; 90 MW bed 830 / 793 °C).
 - FHI check: ang bed ay dapat 95 ~ 145 °C na mas mainit kaysa sa furnace exit sa 60 % load. Sa app ngayon ay 134 °C; sa bed v3 at sa mga anyo nito ay 27 ~ 51 °C.
 - Isang bukas na item sa docs/ACCEPTANCE.md. Walang bagong anyo ng furnace hangga't walang bagong ebidensya. Walang code na binago.
+
+## Dagdag (2026-12-24): ang 3.2 % ng nawawalang init ng coal
+- Bagong bukas na item sa docs/ACCEPTANCE.md: ang 3.2 % (cfb.js fUC) ay galing sa takbo ng model, hindi sa dokumento; ang fly ash ay nagbibigay ng 1.81 %; ang 1.43 % ng 9.1 % na loss ng FHI ay walang nakalimbag na hati.
+- Sa code, komento lang: ang fUC ay minarkahang "NOT FROM A DOCUMENT". Hindi binago ang value.

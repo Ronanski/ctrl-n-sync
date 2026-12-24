@@ -97,6 +97,15 @@ Desisyon (team, 2026-12-24): naka-park ang bed v3, ang wall law at ang hiwalay n
 
 Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14/aoi-combined-150mw-2026-12-24.md, aoi-combined-90-45-info-2026-12-24.md, aoi-loop-rank-2026-12-24.md, aoi-one-correction-table-2026-12-24.md, aoi-wall-law-trial-2026-12-24.md (kasama ang hiwalay na share).
 
+### Bukas na item: ang 3.2 % na nawawalang init ng coal ay hindi mula sa dokumento (AOI 2026-12-24)
+
+- Sa app, 3.2 % ng init ng coal ang itinuturing na nawawala (unburnt carbon, abo, CO: `cfb.js` AN_BB fUC). Ang numerong ito ay galing sa takbo ng model mismo (ang kulang ng sariling balance ng app para umabot sa 90.9 %), hindi sa dokumento. Minarkahan na ito sa code bilang "NOT FROM A DOCUMENT".
+- Ang may dokumento: ang carbon sa fly ash, 14,950 kg/h (K1AU3-D2-0-017 RA 2.06) x 4.66 % C (D2-0-016 A6) sa 8,056 kcal/kg (PTC 4.1), at ang init ng fly ash: 1.81 % lahat. Ang carbon sa bottom ash at ang CO ay wala sa docs.
+- Sinubok ang 1.81 % (settled, 150 / 90 / 45 MW): ang boiler efficiency ay naging mga 1.4 puntos na mas mataas kaysa sa FHI sa bawat load (92.3 laban sa 90.9 sa 150 MW). Hindi ito naipasok.
+- Bakit: ang mga loss na may source sa MCR ay 7.67 % lang (stack 5.49 % sa 128.4 °C na may halong leakage, bottom ash 0.21, fly ash 0.09, limestone 0.16, carbon 1.72), laban sa 9.1 % ng FHI. Ang natitirang 1.43 % (5.4 MW) ay walang nakalimbag na hati sa docs (walang figure ang radiation, bottom ash carbon at CO). Ang lumang 3.2 % ang sumasalo nito. Hindi ito ipinapasa sa ibang termino.
+- Ang app mismo ay kulang ng air moisture (0.11 %, standard 0.013 kg/kg) at mas mababa nang 2.3 °C ang gas out ng air heater (0.14 %); hindi sapat ang dalawang ito, kaya hindi pinatakbo.
+- Mga file: phase14/aoi-150mw-loss-list-2026-12-24.md, aoi-nozzle-judge-2026-12-24.md (seksyon fUC).
+
 ## Part 2 · Kumpleto ang planta
 
 TAMA = nasa app at may patunay; MAY = nasa app, hindi pa nasusuri ang galaw; KULANG = wala pa.
