@@ -453,7 +453,16 @@ function anCycFlows(t) {
      time, +4.65 T/H at 150 MW.) With no unit model (no starting state) there is no steam to split */
   const U1 = typeof AN_UNIT !== 'undefined' && AN_UNIT.on && isFinite(AN_UNIT.daIn) ? AN_UNIT : null,
     tbDa = U1 ? U1.daIn - (U1.da && isFinite(U1.da.wp) ? U1.da.wp : 0) : 0;
-  return { fda, frec, hwIn: mt - tbDa + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
+  /* AOI 2026-12-24: the auxiliary steam header (SUZU unit.js anAuxStep, ports crh.aux / ej.steam / gs.supply). The cold reheat steam
+     it takes through PCV-AS1020 (crh.aux) is turbine steam that does NOT come back through the turbine: it leaves the reheater
+     (turbine.js tbPath) and goes on to the deaerator pegging (counted in U.daIn as U.da.wp), the ejector motive steam and the gland
+     seal supply. The ejector steam condenses in the SJAE and drains to the condenser (HB PPE-14-0725 "SJAE drain"), the gland seal
+     supply ends in the gland steam condenser / LP glands and so in the condenser: both come back to the hotwell. Before, mt counted the
+     take-off as hotwell water AND the pegging put it in the deaerator: 6.8 T/H made from nothing at 45 MW (whole-plant mass balance
+     residual -6.4 T/H), and the ejector and gland supply left the cycle (0.46 T/H) */
+  const pg = id => (U1 && U1.pt && U1.pt[id] && isFinite(+U1.pt[id].m) ? Math.max(0, +U1.pt[id].m) : 0),
+    auxNet = pg('crh.aux') - pg('ej.steam') - pg('gs.supply');
+  return { fda, frec, hwIn: mt - tbDa - auxNet + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
 }
 AN_CYC.flows = anCycFlows;
 /* one water inventory: kg of water per mm of level of each vessel, so the three levels add up to one balance.

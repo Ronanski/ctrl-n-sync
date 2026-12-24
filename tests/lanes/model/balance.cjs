@@ -4,7 +4,8 @@
    - every closed window has every boundary port and store written (missing empty);
    - 150 MW held: |res| <= 1 T/H in each minute;
    - a sootblower blowing (N-1011, 4.32 T/H for about 230 s, as tests/lanes/model/sootblower-steam.cjs): its steam leaves the drum
-     and leaves the cycle (port ms.sb): |res| <= 1 T/H in each minute of the blow.
+     and leaves the cycle (port ms.sb): |res| <= 1 T/H in each minute of the blow;
+   - the deaerator pegged from the aux header fed by the cold reheat (AOI 2026-12-24): |res| <= 1 T/H with > 2 T/H pegging.
    Usage: node tests/lanes/model/balance.cjs */
 const W = require('../../../tools/trace/world.cjs');
 (async () => {
@@ -62,7 +63,29 @@ const W = require('../../../tools/trace/world.cjs');
     s._lance.dir = 1;
     const w2 = [];
     await run(300, w2);
-    return { w1, w2 };
+    /* AOI 2026-12-24: the deaerator pegged from the aux header, the header fed from the cold reheat (PCV-AS1020, port crh.aux): its
+       PCV-AS1030 opened 40 % by hand (PICCD1104 MANUAL, as the sootblower valve above) over the deaerator pressure (5.1 kg/cm2 g). The take-off must
+       leave the reheater and the hotwell (turbine.js tbDraws aux, plant.js anCycFlows): before, it was steam from nothing (45 MW app
+       base save: res -6.4 T/H with 6.8 T/H through PCV-AS1020). The sootblower is retracted first */
+    hold = null;
+    s._lance.dir = -1;
+    await run(240, []);
+    const cP = AN.hmiCtrls(T('ABC-056')).find(q => q.tag === 'PICCD1104'),
+      S5 = T('ABC-056'),
+      st5 = S5.rt.st[cP.amt.id];
+    st5.al = cP.autoLeg;
+    st5.fm = cP.autoLeg === 'A' ? 'B' : 'A';
+    if (cP.manBlk && S5.rt.st[cP.manBlk.id]) S5.rt.st[cP.manBlk.id].val = 40;
+    else S5.rt.ext[cP.manNet] = 40;
+    for (const [S3, n] of AN.modeNets('PICCD1104')) S3.rt.ext[n] = 1;
+    await run(300, []); /* the minutes the valve opening spans (the deaerator pressure and level move): not judged, as the first windows after a load */
+    const w3 = [];
+    for (let i = 0; i < 4; i++) {
+      const k = w3.length;
+      await run(60, w3);
+      for (let j = k; j < w3.length; j++) Object.assign(w3[j], { aux: +((U().pt['crh.aux'] || {}).m || 0).toFixed(2), peg: +((U().pt['aux.peg'] || {}).m || 0).toFixed(2) });
+    }
+    return { w1, w2, w3 };
   };
   let r;
   try {
@@ -76,6 +99,7 @@ const W = require('../../../tools/trace/world.cjs');
   ck(!miss.length, 'every window has its ports and stores' + (miss.length ? ': missing ' + miss[0].missing.join(', ') : ''));
   ck(r.w1.length >= 3 && r.w1.every(x => Math.abs(x.res) <= 1), '150 MW held, ' + r.w1.length + ' minutes: ' + show(r.w1));
   ck(r.w2.some(x => x.out > 1) && r.w2.every(x => Math.abs(x.res) <= 1), 'sootblower N-1011 blowing, ' + r.w2.length + ' minutes: ' + show(r.w2));
+  ck(r.w3.length >= 3 && r.w3.some(x => x.peg > 2) && r.w3.every(x => Math.abs(x.res) <= 1), 'deaerator pegged from the cold reheat, ' + r.w3.length + ' minutes: ' + r.w3.map(x => `res ${x.res} (pegging ${x.peg}, cold reheat to aux ${x.aux}, dStore ${x.dStore})`).join('; '));
   console.log(fail ? 'FAIL balance' : 'PASS balance: the whole-plant water / steam balance closes within 1 T/H each plant minute');
   process.exit(fail ? 1 : 0);
 })();

@@ -367,7 +367,7 @@ function tbPath(I, o) {
   P.x5 = tbP1(G.ip2.K, f2, P.da, H.x5i || H.x5, P.x5);
   P.hrh = tbP1(G.ip1.K, f1, P.x5, hhr, P.hrh);
   /* the cold reheat: the hot reheat + the reheater drop of the steam through it (CRH less the No.6 extraction) */
-  const frh = Math.max(0, fhp - L.B - L.C2 - dr('hp6') + (+I.hpb || 0) * 1000);
+  const frh = Math.max(0, fhp - L.B - L.C2 - dr('hp6') - Math.max(0, dr('aux')) + (+I.hpb || 0) * 1000) /* - the aux steam header take-off (tbDraws aux, AOI 2026-12-24) */;
   /* the specific volume at the cold reheat of the last pass, not below the hot reheat (the CRH is never below it): from a cold start
      (P.crh = the condenser) the volume at 0.07 ata gave a CRH of 1840 ata and a NaN path (2026-11-28, found at 87.5 % of VWO) */
   P.crh = P.hrh + C.rh * frh * frh * steamVhM(Math.max(Pc, P.hrh, P.crh) * TB_A, H.crh || 751.7 * k);
@@ -418,7 +418,12 @@ function tbDraws(U, ms) {
     da: hp ? hp.da : 0,
     lp3: lb.lp3,
     lp2: lb.lp2,
-    lp1: lb.lp1
+    lp1: lb.lp1,
+    /* AOI 2026-12-24: the cold reheat steam the auxiliary steam header takes through PCV-AS1020-1 / -2 (port crh.aux, SUZU unit.js;
+       ports.js names RIN as its reader, but no part read it). It left the cold reheat line without leaving the reheater: at 45 MW the
+       header fed 6.8 T/H to the deaerator pegging from nowhere (whole-plant mass balance residual -6.4 T/H, the turbine heat rate 2.1 %
+       under HB case 7). Now it is taken off the reheater inlet in tbPath, as the No.6 extraction */
+    aux: pt['crh.aux'] && isFinite(+pt['crh.aux'].m) ? Math.max(0, +pt['crh.aux'].m) : 0
   };
 }
 /* anTbPx(k): the stage pressure of the steam path NOW (AN_UNIT.tbS, tbPath) over its 100 % design pressure, for the heater shells

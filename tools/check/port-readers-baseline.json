@@ -1,0 +1,32 @@
+{
+ "note": "ports with a reader named in ports.js that no src file reads (2026-12-24); each still to be judged",
+ "unread": [
+  "coal.feed",
+  "lime.feed",
+  "sand.feed",
+  "oil.guns",
+  "air.pa",
+  "air.fa",
+  "gas.fe",
+  "q.wall",
+  "q.panel",
+  "wall.T",
+  "panel.T",
+  "gas.eco_out",
+  "gas.stack",
+  "ash.bed",
+  "ash.fly",
+  "ash.out",
+  "fw.eco_in",
+  "fw.spray_src",
+  "spray.sh",
+  "spray.rh",
+  "spray.hpb",
+  "ms.sh_out",
+  "ms.draw",
+  "hrh.rh_out",
+  "gs.leak",
+  "aux.hdr",
+  "ccw"
+ ]
+}

@@ -84,6 +84,8 @@ jobs:
         run: node tools/check/no-source.cjs
       - name: No typed number without a source in the Cold / Warm / Hot test operators (tools/model/operator-values.cjs; NO-SOURCE count only goes down)
         run: node tools/check/operator-numbers.cjs
+      - name: Every port a part hands on has a reader, no new unread port (tools/check/port-readers.cjs)
+        run: node tools/check/port-readers.cjs
       - name: Every page of the app has a place in the operator station page list (tools/check/station-pages.cjs)
         run: node tools/check/station-pages.cjs
       - name: TRIP SCENARIOS (Phase 12) - from 150 MW the CRT emergency trip button, a turbine trip, a 52G generator breaker trip, a BFWP A field trip and the ID / PA / SA fan field trips, nothing forced; the trip chain inside 30 s (first out, MFT, turbine and 52G, standby BFWP start)

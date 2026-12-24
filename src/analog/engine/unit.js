@@ -1598,6 +1598,13 @@ function anCdDuty(U) {
     q({ m: +U.lpbW || 0, h: anCdHw(isFinite(U.cdT) ? U.cdT : Ts) })
   );
 }
+/* AOI 2026-12-24: the main steam the auxiliary steam header takes through PCV-AS1010 (port ms.aux, SUZU anAuxStep; ports.js names
+   KANA as its reader, but the SH outlet did not take it off: at start-up and low load, when the cold reheat cannot hold the header, it
+   was steam from nothing, as the cold reheat take-off crh.aux was for the reheater). T/H of the last step */
+function anMsAux(U) {
+  const p = typeof anPortGet === 'function' ? anPortGet(U, 'ms.aux') : null;
+  return p && isFinite(+p.m) ? Math.max(0, +p.m) : 0;
+}
 /* Phase 11 (MEI): the condenser tube law (replaces UA x (flow / design)^0.5, NO-SOURCE). Tubes (K1AU3-D1-0-039 R1 / K2MC3A O&M L15-1,
    YUA read mei-condenser-vendor-reads-2026-11-28.md): titanium SB338-2, OD 20 mm, 0.5 mm wall (ID 19 mm; the 900 impact tubes 0.7 mm
    are taken as 0.5: under 8 % of the area), 9,898 m2, 1 pass, 2.4 m/s at 31,500 t/h, seawater 30 -> 35.6 C, CF 0.85, 68.6 mbar.
@@ -4108,7 +4115,7 @@ function anHxRun(U, dt, tsat) {
       Tm0: U.hxT0,
       Pd: U.Pd,
       Pms: U.Pms,
-      mOut: U.ms + U.mb + (U.msb || 0) + (U.msv || 0),
+      mOut: U.ms + U.mb + (U.msb || 0) + (U.msv || 0) + anMsAux(U) /* + the main steam to the aux header (AOI 2026-12-24) */,
       w1: U.w1s,
       w2: U.w2s,
       wrh: U.wrhs,
@@ -4675,7 +4682,7 @@ function anUnitStep0(dt) {
       he = isFinite(U.hxHe) ? Math.min(U.hxHe, hg - 1) : anHxHw(Math.min(ts, isFinite(U.hpT2) ? U.hpT2 : ts)),
       kWe = Math.max(100, (hg - he) / 3.6),
       r = B.kW / kWe,
-      mSh = anShNode(U, U.ms + U.mb + (U.msb || 0) + (U.msv || 0), dt) /* the SH outlet node (AN_STORE.csh, anShNode) */,
+      mSh = anShNode(U, U.ms + U.mb + (U.msb || 0) + (U.msv || 0) + anMsAux(U), dt) /* the SH outlet node (AN_STORE.csh, anShNode) */,
       mDr = Math.max(0, mSh - (U.w1s || 0) - (U.w2s || 0)) + ((U.tlW || 0) * Math.max(0, anHxHw(ts) - he)) / Math.max(1, hg - he) /* a water wall leak: its water, replaced by feedwater, is heated to saturation */;
     U.kWe = kWe;
     U.Cw = anCwOf(U) /* Phase 11 KANA: live (AN_CW); also read by the energy check of cfb.js */;
