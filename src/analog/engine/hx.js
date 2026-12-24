@@ -281,10 +281,10 @@ function anHxTs(P, h) {
   return h <= hg ? ts : steamTph(p, h);
 }
 /* one metal node, steam / water side: m T/H, m0 design T/H, hin kJ/kg, water = economizer. Returns the heat to the medium (kW) and hout */
-function anHxSide(Tm, m, m0, P, hin, water) {
+function anHxSide(Tm, m, m0, P, hin, water, a) {
   if (!(m > 0.5) || !isFinite(hin)) return { q: 0, h: NaN, T: Tm };
   const Tin = water ? anHxTw(hin) : anHxTs(P, hin),
-    eps = 1 - Math.exp(-AN_HX.ntu0 * Math.pow(m / m0, -0.2));
+    eps = (a > 1 ? a : 1) * (1 - Math.exp(-AN_HX.ntu0 * Math.pow(m / m0, -0.2))) /* a: the counterflow factor of an economizer bank (anHxCfA) */;
   let To = Tin + eps * (Tm - Tin);
   const tsat = steamTsat(Math.max(0, P));
   if (water) To = Math.min(To, tsat - 0.1);
@@ -293,7 +293,7 @@ function anHxSide(Tm, m, m0, P, hin, water) {
 }
 /* gas side of a bank g (geometry) or of the walls (g = null): gas m kg/s at Tg; the heat the gas gives (kW) and the gas out. The UA
    and the cp are taken at the mean gas temperature (one correction pass) */
-function anHxGas(Tm, g, m, Tg, rf) {
+function anHxGas(Tm, g, m, Tg, rf, a) {
   if (!(m > 0.01) || !isFinite(Tg)) return { q: 0, Tg };
   /* 3.2.4: the ash deposit (rf m2K/W on the bank's outside area) in series with the clean gas film: 1 / UA = 1 / UA0 + rf / A */
   const rA = g && rf > 0 ? (1000 * rf) / anHxA(g) : 0;
@@ -305,10 +305,35 @@ function anHxGas(Tm, g, m, Tg, rf) {
     const UA = g
       ? 1 / (1 / Math.max(1e-6, anHxUA(g, m, Tgm, Tm)) + rA)
       : (AN_HX.wA * (anHxWallH(m, Tgm) + (Math.abs(Tgm - Tm) > 1 ? (AN_HX.sig * anHxEps(Tgm, 0.21) * (Math.pow(Tgm + 273.15, 4) - Math.pow(Tm + 273.15, 4))) / (Tgm - Tm) : 0))) / 1e3;
-    q = Cg * (1 - Math.exp(-Math.max(0, UA) / Cg)) * (Tg - Tm);
+    q = Cg * Math.min(0.999, (a > 1 ? a : 1) * (1 - Math.exp(-Math.max(0, UA) / Cg))) * (Tg - Tm);
     Tgm = Tg - q / Cg / 2;
   }
   return { q, Tg: Tg - q / Cg };
+}
+/* Phase 14 KANA 2026-12-24 (economizer outlet row): THE COUNTERFLOW FACTOR OF AN ECONOMIZER BANK. A bank here has one metal temperature
+   M that the gas and the water both exchange with: q = (Tg in - Tw in) / (1 / (Cg eg) + 1 / (Cw ew)). The economizer banks are
+   counterflow (water up, gas down, FHI K1AU3-B-0-005 E-001), where the metal runs from the water outlet at the gas inlet end to the
+   water inlet at the gas outlet end: with the SAME gas and water conductances (UAg of anHxUA, UAw = NTU x Cw) the exchange is the
+   counterflow e-NTU, q = e Cmin (Tg in - Tw in), UA = 1 / (1 / UAg + 1 / UAw) (Incropera Table 11.3). The one-metal form takes 2 ~ 6 %
+   less per bank (app 150 / 90 MW saves: 34.6 vs 35.9 MW, 27.2 vs 28.6 MW, the outlet 1.9 / 3.7 C low; the FHI MCR counterflow form on the
+   app's own gas gives 302.3 / 294.3 C where the app gave 300.4 / 291.0). The factor a = R one-metal / R counterflow (>= 1) multiplies
+   both effectivenesses, so the steady exchange is the counterflow one and M stays the bank's MEAN metal for its heat store. The SH /
+   RH banks keep the one-metal form (their panel UA uaP is a CALC through this chain; a change there is its own item). Returns a */
+function anHxCfA(g, mg, Tg, Tm, rf, mw, m0) {
+  if (!(mg > 0.01) || !(mw > 0.5) || !isFinite(Tg) || !isFinite(Tm) || Tg <= Tm) return 1;
+  const rA = rf > 0 ? (1000 * rf) / anHxA(g) : 0,
+    UAg = 1 / (1 / Math.max(1e-6, anHxUA(g, mg, Tg, Tm)) + rA),
+    Cg = mg * anHxCp(Tg),
+    nW = AN_HX.ntu0 * Math.pow(mw / m0, -0.2),
+    Cw = (mw / 3.6) * Math.max(4, anHxHw(Tm + 0.5) - anHxHw(Tm - 0.5)),
+    eg = 1 - Math.exp(-UAg / Cg),
+    ew = 1 - Math.exp(-nW),
+    UA = 1 / (1 / UAg + 1 / (nW * Cw)),
+    Cmin = Math.min(Cg, Cw),
+    Cr = Cmin / Math.max(Cg, Cw),
+    N = UA / Cmin,
+    e = Cr < 0.999 ? (1 - Math.exp(-N * (1 - Cr))) / (1 - Cr * Math.exp(-N * (1 - Cr))) : N / (1 + N);
+  return Math.max(1, (1 / (Cg * eg) + 1 / (Cw * ew)) * e * Cmin);
 }
 /* the whole chain, one scan. I = inputs (numbers), U.hxM = the metal temperatures (numbers only: SAVE keeps U as JSON) */
 function anHxStep(U, I, dt) {
@@ -375,15 +400,21 @@ function anHxStep(U, I, dt) {
     gR4[i] = anHxGas(M.rh[i], K.gR[i], mGR, tR, Rf['r' + i]);
     tR = gR4[i].Tg;
   }
-  const gE2r = anHxGas(M.e2r, K.gE2r, mGR, tR, Rf.e2r);
+  const mWe = Math.max(0, I.mEco || 0),
+    cfA = {
+      e2r: anHxCfA(K.gE2r, mGR, tR, M.e2r, Rf.e2r, mWe / 2, K.e2r[1])
+    };
+  const gE2r = anHxGas(M.e2r, K.gE2r, mGR, tR, Rf.e2r, cfA.e2r);
   const gF = [];
   let tS = gWl.Tg;
   for (let i = 2; i >= 0; i--) {
     gF[i] = anHxGas(M.fsh[i], K.gF[i], mGS, tS, Rf['f' + i]);
     tS = gF[i].Tg;
   }
-  const gE3 = anHxGas(M.e3, K.gE3, mGS, tS, Rf.e3),
-    gE2s = anHxGas(M.e2s, K.gE2s, mGS, gE3.Tg, Rf.e2s),
+  cfA.e3 = anHxCfA(K.gE3, mGS, tS, M.e3, Rf.e3, mWe, K.e3[1]);
+  const gE3 = anHxGas(M.e3, K.gE3, mGS, tS, Rf.e3, cfA.e3);
+  cfA.e2s = anHxCfA(K.gE2s, mGS, gE3.Tg, M.e2s, Rf.e2s, mWe / 2, K.e2s[1]);
+  const gE2s = anHxGas(M.e2s, K.gE2s, mGS, gE3.Tg, Rf.e2s, cfA.e2s),
     tMix = mG > 0.01 ? (mGR * anHxCp(gE2r.Tg) * gE2r.Tg + mGS * anHxCp(gE2s.Tg) * gE2s.Tg) / (mGR * anHxCp(gE2r.Tg) + mGS * anHxCp(gE2s.Tg)) : I.Tg,
     /* 3.2.4 (JENNIE): an economizer tube leak (unit.js anTubeLeak, U.tlE) sprays the feedwater into the gas ahead of the No.1
        economizer: the water (liquid at the No.2 HP heater outlet temperature) flashes and is heated to steam at the gas temperature
@@ -393,7 +424,7 @@ function anHxStep(U, I, dt) {
     mL = Math.max(0, +I.mL || 0),
     tE1 = mL > 0 && mG > 0.01 ? Math.max(+I.Tfw > 0 ? +I.Tfw : 0, tMix - (mL * Math.max(0, steamH(0, tMix) - anHxHw(+I.Tfw || 0))) / (mG * anHxCp(tMix))) : tMix,
     /* 1.0.0-beta.14: the flashed leak water is gas from here on: the No.1 economizer carries the flue gas plus the leak */
-    gE1 = anHxGas(M.e1, K.gE1, mG + mL, tE1, Rf.e1);
+    gE1 = anHxGas(M.e1, K.gE1, mG + mL, tE1, Rf.e1, (cfA.e1 = anHxCfA(K.gE1, mG + mL, tE1, M.e1, Rf.e1, mWe, K.e1[1])));
   /* each bank's mean gas temperature, for the next scan's pass split */
   {
     const mean = (a, b) => (a + b) / 2;
@@ -465,12 +496,12 @@ function anHxStep(U, I, dt) {
   const mW = Math.max(0, I.mEco || 0),
     hW0 = anHxHw(isFinite(I.Tfw) ? I.Tfw : I.Tamb),
     Pe = Pd + 10,
-    sE1 = anHxSide(M.e1, mW, K.e1[1], Pe, hW0, true),
+    sE1 = anHxSide(M.e1, mW, K.e1[1], Pe, hW0, true, cfA.e1),
     h1 = isFinite(sE1.h) ? sE1.h : hW0,
-    sE2r = anHxSide(M.e2r, mW / 2, K.e2r[1], Pe, h1, true),
-    sE2s = anHxSide(M.e2s, mW / 2, K.e2s[1], Pe, h1, true),
+    sE2r = anHxSide(M.e2r, mW / 2, K.e2r[1], Pe, h1, true, cfA.e2r),
+    sE2s = anHxSide(M.e2s, mW / 2, K.e2s[1], Pe, h1, true, cfA.e2s),
     h2 = mW > 0.5 ? ((isFinite(sE2r.h) ? sE2r.h : h1) + (isFinite(sE2s.h) ? sE2s.h : h1)) / 2 : h1,
-    sE3 = anHxSide(M.e3, mW, K.e3[1], Pe, h2, true),
+    sE3 = anHxSide(M.e3, mW, K.e3[1], Pe, h2, true, cfA.e3),
     hEco = isFinite(sE3.h) ? sE3.h : anHxHw(M.e3);
   /* ---- metal ---- */
   /* Phase 11 KANA 2026-11-29 (MEI, phase11/mei-storage-time-constants-2026-11-29.md): the metal kJ/K above are the GA masses x
