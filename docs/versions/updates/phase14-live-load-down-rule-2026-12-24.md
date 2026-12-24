@@ -22,5 +22,7 @@ Not the clicks. Stage 6 (`6-heaters-and-load-down.cjs`, d45) lowered the turbine
 ## Tested
 - r7 (old rule, before the plant-clock step), from phase14/hot-down-90mw-2026-12-21: 90 -> 45 MW by clicks, no trip, drum -10 ~ +5 mm. 45 MW reached at plant +110 min. The 7000 s cap ended the hold.
 - Probe (same save, new station build): after the Reheat page, Condensate (MV-MU1001), Circulating sea water (S-1502) and the LICHD11051 faceplate all open by clicks.
+- r8 (all fixes, station build on this branch), from the same 90 MW save: 90 -> 45 MW by clicks in about 54 plant minutes (about 0.8 MW/min), no trip, drum -9 ~ +17 mm, 1 screen miss: TICHR1002A REMOTE at minute 2 (reheat temperature stayed on the operator set value), then 45 MW held 30 min (main steam pressure 99.4 ~ 125.7). Hotwell level alarm minutes 1 ~ 4 only, from the save.
+- Reheat temperature TICHR1002A has an SV switch but no REMOTE in the drawing, so its faceplate has no R; its logic set value is the "SV: LOGIC" button in the Engineering fold of the same faceplate. The live driver now presses that when there is no R. Probe from the 90 MW save: SV source went from "operator (COS)" to "from the logic path", SV 527.3 C.
 - The 0.38 entry is not tested live yet: at this save the TCS follows the DCS, so no question box shows.
 Not yet. The PR stays draft until the live runs pass from the 90 MW save and the cold-two-burners save.

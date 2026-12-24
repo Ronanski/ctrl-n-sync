@@ -177,7 +177,13 @@ module.exports = async o => {
   const read = tag => p.evaluate(t => { const f = LS_LIVE.fp(t); return { pv: +LS_LIVE.pvOf(f), sv: +LS_LIVE.svOf(f), mv: +LS_LIVE.mvOf(f), mode: LS_LIVE.modeOf(f) }; }, tag);
   const MODE = { MAN: '^(M|MAN)$', AUTO: '^(A|AUTO)$', REM: '^(R|REM|C|CAS)$' };
   const mode = async (tag, m) => { const t = await openLoop(tag); if (!t) return false; const r0 = await read(t); if (new RegExp(m.slice(0, 3)).test(r0.mode)) return true;
-    const ok = await click('#plfp button', MODE[m], tag + ' ' + m); await nap(1200); const r1 = await read(t); await log(tag, m, ok ? 'pressed' : 'NO BUTTON', '->', r1.mode); return ok; };
+    let ok = await click('#plfp button', MODE[m], tag + ' ' + m);
+    /* a loop with an SV switch but no REMOTE in the drawing (TICHR1002A, r8 2026-12-24): no R button; its logic SV is the
+       "SV: LOGIC" button in the Engineering fold of the same faceplate (src/ui/hmi/hmi.js modeRow) */
+    if (!ok && m === 'REM' && (await where('#plfp details.fpe summary', ''))) {
+      if (!(await p.evaluate(() => { const d = document.querySelector('#plfp details.fpe'); return d && d.open; }))) await click('#plfp details.fpe summary', '', tag + ' Engineering');
+      await nap(400); ok = await click('#plfp button', '^SV: LOGIC$', tag + ' SV: LOGIC'); }
+    await nap(1200); const r1 = await read(t); await log(tag, m, ok ? 'pressed' : 'NO BUTTON', '->', r1.mode); return ok; };
   /* a value by the arrow buttons of the faceplate (the box itself takes no keys): the big arrow while far, the small one near; the
      step of each arrow is in its title ("+5 MW") */
   const setVal = async (tag, x, which) => { const t = await openLoop(tag); if (!t) return false;
