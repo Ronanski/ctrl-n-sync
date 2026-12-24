@@ -65,6 +65,10 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    await H.run(60); await H.hwGuard(); /* hotwell / make-up bypass guard (base.cjs) */ if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ') + ' | standing: ' + (await H.why()) + ' | lvl ' + (await lvl()).toFixed(0)); break; }
    const u = await U(); u.m = m; if (u.st !== 'load') { console.log('turbine left load at minute ' + m + ': ' + u.st + ' ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip))); break; }
    const l = await lvl(); lmax = Math.max(lmax, Math.abs(l));
+   /* MS blow-off PICMS1002 (PCV-MS1001, ABC-013) SV = HP bypass SV + 5 (OPERATOR_GUIDE 3.1 / 3.3), kept on the whole load-up: with the HP bypass on
+      REMOTE its SV follows the pressure up, and a blow-off left at an older SV opens (Warm 2026-12-24: SV 125 at MSP 125, 25 %). Its MV > 5 % is
+      M.0255 (ABC-013 HIGH MONITOR) = BU-CMD M.2013 (ABC-001C): the boiler and turbine masters and the load demand went MANUAL at 81.5 MW and stayed */
+   { const hp = num(await H.g('PICMS1006'), 1), bo = await H.g('PICMS1002'); if (/AUTO/.test(bo) && Number.isFinite(hp) && num(bo, 1) < hp + 5 - 0.05) await H.T('auto', 'PICMS1002', hp + 5); }
    /* 4.5 LP bypass and the RH blow-off: the LP bypass closed by hand -10 %/min, then A 7.6 and R; RH blow-off PICHR1391 closed -10 %/min, then A */
    if (!done.lp) { const v = await mv('PICHR1003'); if (v > 0.5) await H.T('man', 'PICHR1003', Math.max(0, v - 10)); else await once('lp', async () => (await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')), await H.run(5), await H.T('rem', 'PICHR1003'), await H.g('PICHR1003'))); }
    /* RH blow-off: OPERATOR_GUIDE 3.3 -5 %/min, and held while MSP > 125 or rising > 0.5 kg/cm2 a minute (FHI Fig 1 rate). Closing it sends
