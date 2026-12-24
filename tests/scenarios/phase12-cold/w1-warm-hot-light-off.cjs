@@ -29,8 +29,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const lhd = async o => { if (!LV) return P.evaluate(o => AN.field('lhd', o), o);
    const q = [0, 10, 25, 50].reduce((a, b) => (Math.abs(b - o) < Math.abs(a - o) ? b : a)); if (q === H.lhdQ) return; H.lhdQ = q;
    const sel = '#plantws [data-open][aria-label*="bottom drains" i]';
-   if (!(await LV.where(sel))) await LV.pageTo('Drum and main steam').catch(() => {});
-   if (!(await LV.where(sel))) await LV.pageTo('Boiler steam').catch(() => {});
+   if (!(await LV.where(sel))) await LV.pageTo('Drum and superheaters').catch(() => {}); /* hx-page-boiler-steam.js title */
    if (!(await LV.where(sel)) || !(await LV.click(sel, '', 'bottom drains'))) return viaJs('bottom drains ' + q + ' %', () => P.evaluate(o => AN.field('lhd', o), q));
    await P.waitForTimeout(800); const lab = q ? q + ' %' : 'CLOSE';
    if (!(await LV.click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + lab + '$', 'drains ' + lab))) return viaJs('bottom drains ' + lab, () => P.evaluate(o => AN.field('lhd', o), q));
