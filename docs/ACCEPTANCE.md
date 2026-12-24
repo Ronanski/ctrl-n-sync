@@ -106,16 +106,16 @@ Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14
 - Ang air heater gas out row ay binasa ulit sa tamang target (128.4 °C, hiwalay na PR): walang nagbago ang estado sa nozzle judge.
 - Kaya hindi naipasok. Walang ibang kombinasyon na susubukan hangga't walang bagong ebidensya.
 
-### Set A: nozzle DP + as-built SH panels + counterflow SH / RH banks (AOI 2026-12-25, PR na ito)
+### Set C: as-built na furnace surface, walang fitted na anchor (AOI 2026-12-25, PR na ito)
 
-- Ipinasok: (1) air nozzle DP (FHI D2-0-003 R0 p.2), bed reference 131.9 t (dati 194.2); (2) as-built na geometry ng SH panels (K1AU3-B-0-003 p.7 = K1AU3C-201): 973.9 m2 (dati 610), lane 577.9 mm, view factor sa furnace core 0.374; (3) counterflow ng finishing SH at reheater banks (KANA, K1AU3-B-0-003 C-001, K1AU3-B-0-008 R-001). Hindi ginalaw ang anchors (panels 62.5 MW, walls) at ang anyo ng bed.
-- Settled judge, parehong operator at parehong simula sa main (phase14/aoi-setA-judge-2026-12-25.md). Walang trip; hawak ang pressure sa tatlong load.
-  - 150 MW: bagsak ang economizer outlet 299.1 (303), SH spray 17.0 (12.4); pumasa ang furnace DP curve.
-  - 90 MW: pumasa ang main steam 539.8, SH outlet 540.4, bed 885, furnace exit 758.8; bagsak ang SH spray 6.3 (design 0).
-  - 45 MW: pumasa ang main steam 508.7, SH outlet 509.4 (507), cold reheat temperature 327.5; bagsak ang cold / hot reheat flow (139.7 / 130.0, mas kaunting singaw dahil mas mainit), economizer outlet 301.5 (295), furnace exit 585.5 (610).
-  - Ang efficiency rows ay hinuhusgahan ulit sa steady na bed (ang unang judge ay drain laban sa puno ng bed).
-- MAHALAGA: ang pag-abot sa design ng main steam sa 45 at 90 MW ay nakasandal sa lumang panel anchor (62.5 MW, uaP), na inayos para tumama sa Fig 10 spray (labag sa rule 0). Ang bagong area ay nagbabago lang kung paano bumababa ang duty sa part load; ang laki ay galing pa rin sa anchor. Kapag kinuwenta nang forward mula sa drawing at published law (walang anchor), mga 13 MW ang panels sa 45 MW at bumabalik ang main steam sa dati. Kaya HINDI ito patunay na nahanap na ang sanhi ng mababang main steam sa 45 MW.
-- Natitirang bukas sa Set A: (a) ang panels sa 150 / 90 MW ay mas mataas pa rin dahil ang laki ng duty ay ang lumang anchor (uaP, inayos sa Fig 10 spray) at ang mas malaking gas share ng bagong area ay hindi bumababa sa part load; (b) malamig ang furnace exit sa 45 MW dahil maliit ang init na dinadala ng solids pataas (Cs ~0.2 MW/K laban sa kailangang 0.25 ~ 0.43) at dagdag na 2.9 MW ng panels.
+- Ipinasok: (1) air nozzle DP (FHI D2-0-003 R0 p.2), bed reference 131.9 t (dati 194.2); (2) as-built na SH panels (K1AU3-B-0-003 p.7 = K1AU3C-201): 973.9 m2, lane 577.9 mm, view factor 0.374; (3) ang 6 na evaporator panels sa loob ng furnace bilang sariling surface (K1AU3E-201, B-0-005 p.11): projected 423 m2, sink = drum water; (4) counterflow ng finishing SH at reheater banks (KANA, K1AU3-B-0-003 C-001, K1AU3-B-0-008 R-001).
+- Tinanggal ang fitted na panel anchor (62.5 MW, inayos dati sa Fig 10 spray, labag sa rule 0). IISANG solids level para sa lahat ng furnace surface (walls 1199 m2, evaporator panels, SH panels, pare-pareho bawat m2): hS 0.0998 kW/m2K sa phi 1 mula sa design heat balance ng furnace (221.9 MW). Hindi ito independent na patunay: ang rows na hawak ng level na ito (furnace exit sa MCR, kabuuang furnace duty) ay nakasandal sa design balance mismo.
+- SH panel share sa MCR: 68.96 MW laban sa design-derived 72.8 = 5 % na kulang (MISS, hindi pasado).
+- Settled judge sa sourced na set points (PR 938), parehong operator at simula sa main (phase14/aoi-sourced-sv-judge-2026-12-25.md): walang trip, hawak ang pressure. Rows bawat load 45 / 90 / 150: main 21 / 20 / 26, Set C 20 / 23 / 26; pasado sa tatlong load 17 / 17.
+  - 150 MW: SH spray 14.1 (12.4) pasado, main steam 540.0, furnace exit 845.8 pasado; bagsak ang economizer outlet 299.0 (303).
+  - 90 MW: pasado ang SH outlet 540.4, bed 872.6, furnace exit 742.7.
+  - 45 MW: bagsak ang main steam sa turbine 495.9 (505), bed 767.4 (720 ~ 770, gumagalaw sa coal cycle), furnace exit 578.4 (610), furnace DP 1630.7 (1380: ang sand rule ng test operator ay humihinto sa 1630 sa lahat ng load, phase14/aoi-45mw-paper-2026-12-25.md).
+- Bukas: walang isang published na solids profile ang tumatama sa 150 MW panel-zone density (Set B, finding sa ibaba).
 
 ### Bukas na item: bed v3 + iisang wall / panel law (set 1 at set 2, AOI 2026-12-24)
 

@@ -1,0 +1,34 @@
+# Set C: as-built furnace surface, no fitted panel anchor (AOI + KANA, 2026-12-25)
+
+What the operator sees: at 90 MW the main steam, the SH outlet, the bed and the furnace exit now reach design (540.4 / 872.6 / 742.7).
+At 150 MW the SH spray is 14.1 T/H (design 12.4) and the furnace exit 845.8 (840). At 45 MW the main steam is still short (495.9 vs 505).
+
+Changed:
+- boiler.js / unit.js: air nozzle DP 550 mmH2O at MCR PA, square law (FHI K1AU3-D2-0-003 R0 p.2). The furnace DP taps (windbox,
+  E2-0-102 p.42) read bed + nozzles.
+- cfb.js:
+  - bed reference 131.9 t (D2-0-003);
+  - as-built SH panels (K1AU3-B-0-003 p.7): 973.9 m2, lane 577.9 mm, view factor 0.374;
+  - the 6 in-furnace evaporator panels as their own surface (K1AU3E-201, B-0-005 p.11): 423 m2, sink = drum water;
+  - the fitted 62.5 MW panel anchor is OUT. One solids level hS 0.0998 kW/m2K at phi 1, the same per m2 on walls, evaporator panels
+    and SH panels, from the design furnace heat balance (221.9 MW). The rows this level pins (MCR furnace exit, total furnace duty)
+    rest on that design balance; they are not independent proof. SH panel share at MCR 68.96 vs 72.8 MW = a 5 % MISS.
+- hx.js (KANA): finishing SH F3..F1 and reheater R4..R1 as counterflow sections. The CFV keyframe state moves to U.hxM.
+
+Tested (no refit):
+- Settled judge on the sourced set points, beside main (phase14/aoi-sourced-sv-judge-2026-12-25.md):
+  - no trip;
+  - rows passing per load 45 / 90 / 150: main 21 / 20 / 26, Set C 20 / 23 / 26;
+  - rows passing at all three loads: 17 each.
+- Load-down 90 -> 45 MW with the stage 6 operator (PR 939), from the Set C 90 MW save:
+  - PASS, no trip;
+  - lowest bed 732.3 C, 32 K above the 700 C coal-firing trip (main 748.3);
+  - 60 -> 45 MW in about 38 min.
+- 150 MW pressure step (PIC-COBM SV +2):
+  - peak-to-peak per 15 min: 3.02 / 0.08 / 0.03 / 0.02 / 0.01 (main 2.95 / 0.16 / 0.03 / 0.02 / 0.01);
+  - decays, no worse than main.
+- no-fit, no-snapshot, one-path, u-const, port-readers, operator-numbers, no-source: PASS. keyframe: PASS (CI=true, earlier run).
+
+Not tested: a full Cold run. The start saves (150 MW, Hot, Warm) are remade next, on this furnace with the sourced set points.
+Open: 45 MW main steam, bed and exit (phase14/aoi-45mw-paper-2026-12-25.md). No published solids profile reaches the 150 MW
+panel-zone density.
