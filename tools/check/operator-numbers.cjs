@@ -10,9 +10,9 @@
 const fs = require('fs'),
   path = require('path');
 const root = path.resolve(__dirname, '..', '..');
-const NO_SOURCE_MAX = 5;
+const NO_SOURCE_MAX = 3;
 const dir = path.join(root, 'tests', 'scenarios', 'phase12-cold');
-const KINDS = ['DESIGN', 'LOGIC', 'TEST', 'OPERATION', 'NO-SOURCE'];
+const KINDS = ['DESIGN', 'LOGIC', 'TEST', 'OPERATION', 'DERIVED', 'NO-SOURCE'];
 const TYPED = /\bT\(\s*'(?:man|auto|sv)'\s*,\s*'([A-Z][A-Z0-9-]{3,})'\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g,
   PAIR = /\[\s*'((?!DITL|ABC|TC[EA])[A-Z]{2,}[A-Z-]*\d[A-Z0-9-]*)'\s*,\s*(-?\d+(?:\.\d+)?)\s*\]/g;
 const bad = [];

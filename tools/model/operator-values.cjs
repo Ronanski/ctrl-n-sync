@@ -9,7 +9,10 @@
    LOGIC     the DCS / TCS sheet itself (a curve, a limit, a neutral point)
    TEST      the load point the test is defined at (ACCEPTANCE 150 / 90 / 45 MW)
    OPERATION a valve fully open / shut, or the first position of a step the operator's own loop then moves (no plant value)
+   DERIVED   no document prints the value; it is computed from design data, the calculation beside it
    NO-SOURCE no design source found yet; "should" says what would give it */
+/* the main steam pressure the operator holds before the boiler master AUTO (was MSP_HOLD 123, NO-SOURCE) and the load rate (was LOAD_RATE
+   3 MW/min, NO-SOURCE) are the FHI start-up / shutdown curves of the start type: tools/model/startup-curve.cjs (DESIGN, P2S7 Fig 2 ~ 5) */
 const V = {
   DRUM_LVL_SV: [0, 'DESIGN', 'drum normal water level = 0 mm of the drum level scale; alarm list LSH-BR1001 H 127 mm / LSL-BR1001 L -100 mm around it (Alarm List 2016-09-12 sheet LS, PD-019)'],
   FURNACE_P_SV: [-15, 'DESIGN', 'upper furnace -15 mmH2O at the test load (Performance Test Procedure K1AU3-R3-0-001 Tab 2.2 p.8); PICFG108 reads PT-FG1085 ~ 1087 at GL+50000, the furnace top (Instrument Location Plan K1AU3-E2-0-102 p.40). Was -16 (no source)'],
@@ -23,11 +26,10 @@ const V = {
   LP_BYP_SV: [7.6, 'NO-SOURCE', 'PICHR1003 LP bypass LOCAL SV before the sync (after the sync the drawing gives REMOTE = first stage + 5.1, ABC-052). Should: the Hitachi start-up reheat pressure (cold start curve), PC read'],
   LUBE_OIL_SV: [46, 'DESIGN', 'TICLO1002 lube oil cooler outlet SV (PV TE-LO1002-1 / -2, ABC-053): MHPS operation manual L2 TG 2-1-1 (STIE-14747 Turbine Cold Start) lube oil temperature set point 46 C at rated speed; lube oil cooler L2 TG 2-3 R2 p.21 oil outlet 46 C average, plate data QA444922 p.35 oil outlet 46.00 C'],
   AUX_STEAM_SV: [10, 'NO-SOURCE', 'PICAS1004 aux steam header SV, main steam supply PCV-AS1010. Found: line list K1AU3-L1-0-011 AS-1-005 header operating 11 kg/cm2g (design 13); MHPS operation manual minimum 7.0 kg/cm2g for HP prewarming and gland seal. Missing: the split between the two supplies (the cold reheat supply PICAS1005, 11 in st150, must sit above the main steam one so the cold reheat feeds at load); PCV-AS1010 sizing sheet (E2-0-123) P2 not read'],
+  PEG_SV: [1.0, 'DERIVED', 'PICCD1104 deaerator pegging SV (ABC-056, PCV-AS1030), kg/cm2 g. ABC-056 takes the SV from the operator (COS) and prints no number; the only printed SV is 3.5 on M.0124 (turbine trip / 52G1 open / house operation, with the T switch to 100 %), left as drawn. The FHI deaerator O&M names the aux steam a backup for a sudden depressurization (its 1.5 bar abs is the lay-up value of a shutdown under 8 days, not an operating value). Hitachi HB PPE-14-0725 R1 case 7 (45 MW, minimum continuous load) runs the deaerator on extraction alone at 2.064 ata = 1.03 kg/cm2 g, no aux steam; cases 1 ~ 6 higher. So the SV sits below 1.03: 1.0, pegging shut from 30 to 100 % load, the only heating steam before the extraction exists. Reads: phase14 SUZU 2026-11-28 (ABC-056 sheet 53, PD-014 R2, line list L1-0-011, HB case 7, DA O&M). Was 1.5 in the saves (a screen value)'],
   AUX_STEAM_OPEN: [20, 'OPERATION', 'PICAS1004 first opening to warm the aux steam header, 2 min, then AUTO'],
   RH_BLOWOFF_SV: [35.5, 'NO-SOURCE', 'PICHR1391 RH blow-off SV in AUTO at load (ABC-054 has no REMOTE leg). Near the FHI RH outlet 35.1 / inlet 36.6 kg/cm2 at MCR (MAN P2S7 Tab 3) but not equal to either. Should: the blow-off set pressure on the RH P&ID / valve data sheet, PC read'],
-  MSP_HOLD: [123, 'NO-SOURCE', 'main steam pressure the operator holds from the bypass to the boiler master AUTO (HP bypass PICMS1006 SV, coal by hand, the PIC-COBM hand-over gate). Should: the Hitachi start-up roll / initial load pressure (cold start curve); at load the SV is tools/model/msp-sv.cjs (HB + line drop), which the hand-over then follows'],
-  MSP_HAND_BAND: [3, 'OPERATION', 'the hand-over window around MSP_HOLD (+-3 kg/cm2) the operator waits for before the next master goes AUTO'],
-  LOAD_RATE: [3, 'NO-SOURCE', 'HIC-MWRL load rate 3 MW/min (2 %/min). Found: TCS MAX TURBINE LOAD UP RATE 0 ~ 5 %/min (TCE970-2, the top used in unit.js rateUp); FHI Part 2 Sect 8 Tab 9 gives no MW/min (load by fuel rate and feeders), and its drum limit 110 C/h does not bind above 40 % MCR where the pressure is flat (Sect 7 Fig. 11). Missing: a plant load change rate'],
+  MSP_HAND_BAND: [3, 'OPERATION', 'the hand-over window around the start-up curve pressure (+-3 kg/cm2, tools/model/startup-curve.cjs) the operator waits for before the next master goes AUTO'],
   LOAD_150: [150, 'TEST', 'ACCEPTANCE load point 150 MW (MCR)'],
   LOAD_90: [90, 'TEST', 'ACCEPTANCE load point 90 MW'],
   LOAD_45: [45, 'TEST', 'ACCEPTANCE load point 45 MW'],

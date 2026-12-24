@@ -368,6 +368,8 @@ function anFwStep(U, dt) {
   /* shaft power at this density: the data sheet curve x sg / 0.9093 (the power of a pump goes with rho at the same Q and H) */
   const Ph = n ? (swInterp(K.pQ, K.pP, q) * sg) / K.sg : 0,
     el = run.map(r => (r ? anFwEl(Ph) : null));
+  /* heat ports (AOI 2026-12-24, an export): the shaft power the running pumps put into the water, kW (all of it: dh = P / m below) */
+  anPortSet(U, 'q.pump.NANA', { W: n ? Ph * n : 0 });
   anPortSet(U, 'q.motor.NANA', { P: el.reduce((a, x) => a + (x ? x.P : 0), 0), Q: el.reduce((a, x) => a + (x ? x.Q : 0), 0) });
   run.forEach((r, i) => {
     U['fwI' + i] = r ? Math.round(10 * el[i].I) / 10 : 0;

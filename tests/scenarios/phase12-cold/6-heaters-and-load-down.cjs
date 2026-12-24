@@ -6,8 +6,12 @@
    first (No.5 LPH -> No.4 -> No.3 deaerator -> No.2 / No.1 HPH), 5 min apart. Pass: coal at 150 MW, then 90 MW and 45 MW each held
    30 min, no trip. Usage: node 6-heaters-and-load-down.cjs dist/logic-sim-*.html <150 MW save.json> [out.json] */
 const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
-const MSPV = require('../../../tools/model/msp-sv.cjs'); /* the one pressure SV rule of every test operator */
+const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI Fig 5 BOILER COLD SHUTDOWN: the load-down pressure and rate */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
+ /* the pressure the operator holds while a master is not AUTO: the FHI load-down curve at the load (Fig 5: 127 at 60 %, 126 at 40 %,
+    100 at 30 %; was a fixed 123) */
+ /* the curve at the load ORDERED (TCS target load TCE970-1, U.tcsT), not the MW: with the generator on the governor reference the MW follows the pressure, so a curve read at the MW chases itself up (Warm stage 4 2026-12-24: 45 -> 58 MW, 100 -> 123 kg/cm2) */
+ const PT = u => SC.shPct('down', ((Number.isFinite(u.ld) && u.ld > 0 ? u.ld : +u.MW || 0) / 150) * 100);
  const out = process.argv[4] || 'c-down.json';
  const num = (s, i) => parseFloat(String(s).split(' ')[1].split('/')[i]);
  const pv = async t => num(await H.g(t), 0), mv = async t => num(await H.g(t), 2), mode = async t => (await H.g(t)).replace(/.*\d/, '');
@@ -15,7 +19,7 @@ const MSPV = require('../../../tools/model/msp-sv.cjs'); /* the one pressure SV 
  const adr = (a, sh) => H.page.evaluate(([a, sh]) => { for (const s of AN.sheets) { if (sh && s.name !== sh) continue; const T = s.S; if (!T) continue; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === a) return +T.rt.v[n]; } return null; }, [a, sh]);
  /* a CRT push button of an analog sheet (hmi-mock.js data-apb): the input of that address at 1 for 2.5 s of plant time, then 0 */
  const apb = async (sh, a) => { const set = x => H.page.evaluate(([sh, a, x]) => { const T = AN.sheets.find(s => s.name === sh).S; let k = 0; for (const n of T.ext) { const t = T.lab[n] && String(T.lab[n].t).trim(); if (t === a && T.rt.force[n] === undefined) { T.rt.ext[n] = x; k++; } } AN.settle(); return k; }, [sh, a, x]); const k = await set(1); await H.run(2.5); await set(0); return k; };
- const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc }; });
+ const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, ld: U.tcsT, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc }; });
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  const lvl = () => pv('LICBR1001');
  const tags = ['PICHR1003', 'PICHR1391', 'FICFW1007', 'LICBR1001', 'FIC-CF', 'FIC-CM', 'HS-COAL', 'FICFA1071', 'FICFA1081', 'AICFG112', 'PIC-COBM', 'HIC-BM', 'EIC-TM', 'HIC-ULD', 'TICBR1130', 'TICBR1140', 'TICBR1150', 'TICMS1004', 'TICHR1002', 'PICFG108'];
@@ -32,7 +36,7 @@ const MSPV = require('../../../tools/model/msp-sv.cjs'); /* the one pressure SV 
  /* resume (argv[5] = 'd45'): start from the 90 MW save of this stage (heaters, RH and 90 MW for 30 min already passed there) */
  const from = process.argv[5] || ''; if (from === 'd45') { phase = 'd45'; await H.T('man', 'HIC-ULD', OV.v('LOAD_45')); log('ULD 45 (resume from the 90 MW save)'); }
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
- const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (u.m % 3) return 0; if (u.Pms > (OV.v('MSP_HOLD') + 3) && dp > -0.3) return -0.5; if (u.Pms < (OV.v('MSP_HOLD') - 5) && dp < 0.3) return 0.5; return 0; };
+ const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (u.m % 3) return 0; if (u.Pms > (PT(u) + 3) && dp > -0.3) return -0.5; if (u.Pms < (PT(u) - 5) && dp < 0.3) return 0.5; return 0; };
  await H.run(5); log('start', await modes()); log('start', await heat());
  for (const t of ['LICHD11011', 'LICHD11012', 'LICHD11021', 'LICHD11022', 'LICHD11031', 'LICHD11032', 'LICHD11051', 'LICHD11052', 'LICHD11061', 'LICHD11062']) { const s = num(await H.g(t), 1); await H.T('auto', t, s); }
 /* REMOTE (AOI 2026-12-22): the RH outlet set point is ABC-020 S2-LN6 (488 C at 45 MW, 538 C from 112 MW) through the SV switch of
@@ -60,29 +64,27 @@ log('RH temperature', await rhAuto());
    if (!/REM/.test(await mode('FIC-CM'))) { const g = await H.g('FIC-CM'), q = slow(u); if (q) await H.T('man', 'FIC-CM', num(g, 2) + q * 2);
      const d = (await adr('SI0141', 'ABC-004A')) - num(g, 0); if (m > 25 && (await adr('M.0130', 'ABC-004A')) === 0 && Math.abs(d) < 1.5) { await H.T('rem', 'FIC-CM'); await H.run(20); log('m' + m, 'FIC-CM back to R', await H.g('FIC-CM'), await heat()); }
      else if (m > 25 && m % 5 === 0) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', Math.max(0, b - Math.sign(d) * 0.5)); if (m % 10 === 0) log('m' + m, 'FIC-CM', g, 'SI0141 - coal', d.toFixed(1), 'M.0130', await adr('M.0130', 'ABC-004A')); } }
-   if (/REM/.test(await mode('FIC-CM')) && !/AUTO/.test(await mode('PIC-COBM')) && Math.abs(u.Pms - OV.v('MSP_HOLD')) < OV.v('MSP_HAND_BAND') && u.Qs > 230 && (await adr('M.2013')) === 0) { await H.T('auto', 'PIC-COBM', num(await H.g('PIC-COBM'), 0) /* bumpless at the PV; then base.cjs mspGuard moves the SV to the HB + line drop goal at 2.1 kg/cm2 a minute (tools/model/msp-sv.cjs, KANA 2026-12-23; was 123, no source) */); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); log('m' + m, 'boiler master', await H.g('PIC-COBM'), 'HIC-BM ' + (await mode('HIC-BM')), 'I.0082 ' + (await adr('I.0082'))); }
+   if (/REM/.test(await mode('FIC-CM')) && !/AUTO/.test(await mode('PIC-COBM')) && Math.abs(u.Pms - PT(u)) < OV.v('MSP_HAND_BAND') && u.Qs > 230 && (await adr('M.2013')) === 0) { await H.T('auto', 'PIC-COBM', num(await H.g('PIC-COBM'), 0) /* bumpless at the PV; then base.cjs mspGuard moves the SV to the HB + line drop goal at 2.1 kg/cm2 a minute (tools/model/msp-sv.cjs, KANA 2026-12-23; was 123, no source) */); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); log('m' + m, 'boiler master', await H.g('PIC-COBM'), 'HIC-BM ' + (await mode('HIC-BM')), 'I.0082 ' + (await adr('I.0082'))); }
    if (/AUTO/.test(await mode('PIC-COBM')) && !/AUTO/.test(await mode('EIC-TM'))) { const e = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('EIC-TM'))); if (Math.abs(e - u.MW) < 2) { await H.T('auto', 'EIC-TM'); log('m' + m, 'EIC-TM', await mode('EIC-TM')); } }
    /* OPERATOR_GUIDE 7.2 / 7.5 (PR-OPE-5003): MSF < 220 T/H = BU-CMD M.2013, HIC-BM and EIC-TM M by the logic, CCS out. The operator holds
-      MSP with HIC-BM M and walks the TCS target down 1.5 MW/min only while MSP is inside 123 +- 3 and steady (|dP| < 0.5 a minute).
-      HIC-BM moves on the pressure RATE: k = 0.05 (123 - P) - 1.0 dP a minute, max 1 %. The drum pressure integrates heat in minus steam out,
+      MSP with HIC-BM M and walks the TCS target down at the Fig 5 rate (0.78 %/min = 1.17 MW/min; was 1.5) only while MSP is inside the curve +- 3 and steady (|dP| < 0.5 a minute).
+      HIC-BM moves on the pressure RATE: k = 0.05 (curve - P) - 1.0 dP a minute, max 1 %. The drum pressure integrates heat in minus steam out,
       and the CFB bed answers a coal move only after ~10 ~ 15 min (HIC-BM held at 45 MW: bed 824 -> 783 C in 20 min, MSP -1.2 a minute);
       a rule on the pressure itself (k = 0.25 (123 - P) - 1.5 dP, run e) kept turning past the target: MSP 115 ~ 130 at 45 MW. */
    /* YUI 2026-12-24 (live rehearsal at x1, 90 -> 57.8 MW in 2 h = 0.27 MW/min): the TCS target stepped only while MSP sat inside
       123 +- 3, but the pressure of the load (msp-sv.cjs goal: HB sliding line + line drop, the SV of every other test operator) is ~126
-      below 90 MW, so MSP 126.6 ~ 127 held the steps for most minutes (10 steps in 80 min). Now the same rule as the acceptance operator
-      (tools/accept/part1.cjs): the TARGET LOAD 0.6 MW lower each minute (PR-OPE-5003 0.4 %/min), and HIC-BM holds the pressure at the
-      msp-sv.cjs goal of the load */
+      below 90 MW, so MSP 126.6 ~ 127 held the steps for most minutes (10 steps in 80 min). Now (KANA 2026-12-24) the FHI Fig 5 curve gives both
+      the pressure (PT) and the rate (1.17 MW a plant minute), and the step follows the plant clock */
    if (phase === 'd45' && !/AUTO/.test(await mode('HIC-BM'))) {
-     const pG = MSPV.goal(u.MW, await H.page.evaluate(d => (0, eval)(d), MSPV.DROP_JS));
-     const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const k = Math.max(-1, Math.min(1, 0.05 * (pG - u.Pms) - 1.0 * dP));
+     const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const k = Math.max(-1, Math.min(1, 0.05 * (PT(u) - u.Pms) - 1.0 * dP));
      const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); if (Math.abs(k) >= 0.1) await H.T('man', 'HIC-BM', Math.max(0, b + k));
-     /* 0.6 MW per PLANT minute: in LIVE a pass of this loop takes more than one plant minute (the clicks run at ×1 while the plant runs),
-       so the step follows the plant clock AN.unit.t, not the pass count (r7 2026-12-24: 0.47 MW/min with a step per pass) */
-    const tNow = await H.page.evaluate(() => AN.unit.t), dm = tLd == null ? 1 : Math.max(0, (tNow - tLd) / 60); tLd = tNow;
-    if (tgt == null) tgt = u.MW; if (u.cur < 0 && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW + 0.6 * dm) - 0.6 * dm); await H.T('tcs', 'loadup', { mw: tgt, rate: 0.4 }); }
-     if (m % 10 === 0) log('m' + m, 'BU-CMD by hand: HIC-BM ' + (b + k).toFixed(1) + ' %, TCS target ' + tgt.toFixed(1) + ', MSP goal ' + pG.toFixed(1)); }
+     /* the Fig 5 step per PLANT minute: in LIVE a pass of this loop takes more than one plant minute (the clicks run at x1 while the plant
+        runs), so the step follows the plant clock AN.unit.t, not the pass count (YUI r7 2026-12-24: 0.47 MW/min with a step per pass) */
+     const tNow = await H.page.evaluate(() => AN.unit.t), dm = tLd == null ? 1 : Math.max(0, (tNow - tLd) / 60); tLd = tNow;
+     if (tgt == null) tgt = u.MW; if (u.cur < 0 && Math.abs(u.Pms - PT(u)) < OV.v('MSP_HAND_BAND') && Math.abs(dP) < 0.5 * Math.max(1, dm) && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW) - SC.rateMW('down') * dm); await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE.down }); }
+     if (m % 10 === 0) log('m' + m, 'BU-CMD by hand: HIC-BM ' + (b + k).toFixed(1) + ' %, TCS target ' + tgt.toFixed(1)); }
    /* load: 150 held while the heaters go in and the masters return, then ULD 90, then 45 */
-   if (phase === 'heat' && m > 30 && /AUTO/.test(await mode('EIC-TM')) && u.MW > 147) { n150++; if (n150 >= 10) { phase = 'd90'; coalAt150 = u.Fc; await say('150 MW with heaters, ' + await heat()); await H.save(out.replace('.json', '-150hx.json')); await H.T('man', 'HIC-MWRL', OV.v('LOAD_RATE')); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }
+   if (phase === 'heat' && m > 30 && /AUTO/.test(await mode('EIC-TM')) && u.MW > 147) { n150++; if (n150 >= 10) { phase = 'd90'; coalAt150 = u.Fc; await say('150 MW with heaters, ' + await heat()); await H.save(out.replace('.json', '-150hx.json')); await H.T('man', 'HIC-MWRL', SC.rateMW('down')); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }
    if (phase === 'd90' && Math.abs(u.MW - 90) < 2) { n90++; if (n90 >= 30) { phase = 'd45'; await say('90 MW held 30 min'); await H.save(out.replace('.json', '-90.json')); await H.T('man', 'HIC-ULD', OV.v('LOAD_45')); log('ULD 45'); } }
    if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; pLo = Math.min(pLo, u.Pms); pHi = Math.max(pHi, u.Pms); if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
    if (m % 10 === 0) await say('m' + m + ' ' + phase + ' ' + (await heat()) + (process.env.VB ? ' ' + (await modes()) : ''));
