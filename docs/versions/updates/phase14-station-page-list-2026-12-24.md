@@ -9,7 +9,7 @@ other pages of the 33 approved in Phase 9.
 ## Cause
 
 `src/station/station.js` lists the pages of the operator station by hand (GROUPS for the plant, TCS_GROUPS for the turbine). The list
-was made on 2025-11-25 and never took these pages: wall air dampers, heater drains, industrial and waste water, bottom ash recycle,
+was made on 2026-11-25 and never took these pages: wall air dampers, heater drains, industrial and waste water, bottom ash recycle,
 control system, turbine control interface, turbine states, turbine readings (DCS views of the turbine words), turbine operation, turbine
 oil pumps and motors, turbine valves and excitation (TCS push button pages). No document or note says they were left out on purpose.
 
