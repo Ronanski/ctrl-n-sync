@@ -178,7 +178,9 @@ module.exports = async (html, sp) => {
      back-up command holds it there: BU-CMD M.2013 (ABC-001C: steam flow < 220 T/H, HP bypass or blow-off open, turbine trip),
      CLAUDE.md 10. Returns the stations out of their mode, '' when all are in it */
   const HOLD_MODE = { 'PIC-COBM': 'AUTO', 'HIC-BM': 'AUTO', 'EIC-TM': 'AUTO', 'FIC-CM': 'REM', 'HS-COAL': 'REM', FICFA1071: 'REM', FICFA1081: 'REM', FICFW1007: 'REM', LICBR1001: 'AUTO' },
-    BU_HELD = ['PIC-COBM', 'HIC-BM', 'EIC-TM'];
+    /* HS-COAL too: its force manual M.2020 (ABC-004A OR) takes "BOILER PRESSURE CONTROL IN MANUAL" (PIC-COBM.MAN), so the coal master
+       goes MANUAL with the boiler master (checked 12-24: M on PIC-COBM puts HS-COAL in MANUAL at once) */
+    BU_HELD = ['PIC-COBM', 'HIC-BM', 'EIC-TM', 'HS-COAL'];
   const holdModes = async () => {
     const bu = await page.evaluate(() => { for (const sh of AN.sheets) { if (sh.name !== 'ABC-001C' || !sh.S) continue; const T = sh.S; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === 'M.2013') return +T.rt.v[n] > 0.5; } return false; });
     const bad = [];
