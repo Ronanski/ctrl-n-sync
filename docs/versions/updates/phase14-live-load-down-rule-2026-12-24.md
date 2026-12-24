@@ -12,5 +12,14 @@ Not the clicks. Stage 6 (`6-heaters-and-load-down.cjs`, d45) lowered the turbine
 - Resume save every 20 plant minutes.
 - `w1-warm-hot-light-off.cjs`: in LIVE mode the cold standby line-up (REMOTE, field presses, bottom drains, damper control) goes through faceplate clicks; `STOP_AT=burners` saves after four burners.
 
+## Found by the 90 -> 45 MW live run (r7) and fixed
+- One pass of the stage 6 loop takes about 2.5 plant minutes in a live run, because the clicks run at x1 while the plant runs. A step per pass gave 0.47 MW/min. The step now follows the plant clock (AN.unit.t): 0.6 MW per plant minute.
+- The page list on the left scrolls by itself. Pages below the fold (Condensate, Heater drains, Circulating sea water) were scrolled with the wheel over the plant page, so the click landed off the screen and the page never changed. Faceplates on those pages were not found 123 times, including the make-up bypass MV-MU1001 at hotwell 464 mm. The wheel now goes over the list. A target that is still off the screen counts as not found and is no longer clicked blind.
+- openLoop closes an open faceplate and opens the page again before it gives up.
+- App: the TCS load-up rate box refused rates below 0.5 %/min, with no source. The TCS takes 0 ~ 5 %/min (AO TCE970-2 MAX TURBINE LOAD UP RATE 0 ~ 5 %/MIN, turbine.js rateUp). The box now takes more than 0, up to 5. The FHI Cold start-up rate 0.38 %/min (P2S7 Fig 2) can be typed, and live.cjs types two decimals.
+
 ## Tested
+- r7 (old rule, before the plant-clock step), from phase14/hot-down-90mw-2026-12-21: 90 -> 45 MW by clicks, no trip, drum -10 ~ +5 mm. 45 MW reached at plant +110 min. The 7000 s cap ended the hold.
+- Probe (same save, new station build): after the Reheat page, Condensate (MV-MU1001), Circulating sea water (S-1502) and the LICHD11051 faceplate all open by clicks.
+- The 0.38 entry is not tested live yet: at this save the TCS follows the DCS, so no question box shows.
 Not yet. The PR stays draft until the live runs pass from the 90 MW save and the cold-two-burners save.

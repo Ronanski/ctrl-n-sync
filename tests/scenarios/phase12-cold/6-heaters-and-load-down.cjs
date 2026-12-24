@@ -28,7 +28,7 @@ const MSPV = require('../../../tools/model/msp-sv.cjs'); /* the one pressure SV 
    /* the REMOTE status reaches the OPEN logic on the next scan: run 3 s before the press */
    await H.run(3); return r0 >= 0 ? 'row ' + r0 + ' ' + (await H.press(d, r0)) : 'no OPEN PB'; };
  const heat = () => H.page.evaluate(() => { const U = AN.unit; return 'DA ' + (U.da ? U.da.T.toFixed(0) : '?') + ' C, HPH out ' + U.hpT2 + ' C, MOV ' + JSON.stringify(U.hpMov) + ' coal ' + U.Fc.toFixed(1) + ' O2 ' + (+U.o2v).toFixed(1); });
- let pLo = 1e9, pHi = -1e9, lmax = 0, n150 = 0, n90 = 0, n45 = 0, phase = 'heat', done = {}, coalAt150 = null, tgt = null;
+ let pLo = 1e9, pHi = -1e9, lmax = 0, n150 = 0, n90 = 0, n45 = 0, phase = 'heat', done = {}, coalAt150 = null, tgt = null, tLd = null;
  /* resume (argv[5] = 'd45'): start from the 90 MW save of this stage (heaters, RH and 90 MW for 30 min already passed there) */
  const from = process.argv[5] || ''; if (from === 'd45') { phase = 'd45'; await H.T('man', 'HIC-ULD', OV.v('LOAD_45')); log('ULD 45 (resume from the 90 MW save)'); }
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
@@ -76,7 +76,10 @@ log('RH temperature', await rhAuto());
      const pG = MSPV.goal(u.MW, await H.page.evaluate(d => (0, eval)(d), MSPV.DROP_JS));
      const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const k = Math.max(-1, Math.min(1, 0.05 * (pG - u.Pms) - 1.0 * dP));
      const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); if (Math.abs(k) >= 0.1) await H.T('man', 'HIC-BM', Math.max(0, b + k));
-     if (tgt == null) tgt = u.MW; if (u.cur < 0 && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW + 0.6) - 0.6); await H.T('tcs', 'loadup', { mw: tgt, rate: 0.4 }); }
+     /* 0.6 MW per PLANT minute: in LIVE a pass of this loop takes more than one plant minute (the clicks run at ×1 while the plant runs),
+       so the step follows the plant clock AN.unit.t, not the pass count (r7 2026-12-24: 0.47 MW/min with a step per pass) */
+    const tNow = await H.page.evaluate(() => AN.unit.t), dm = tLd == null ? 1 : Math.max(0, (tNow - tLd) / 60); tLd = tNow;
+    if (tgt == null) tgt = u.MW; if (u.cur < 0 && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW + 0.6 * dm) - 0.6 * dm); await H.T('tcs', 'loadup', { mw: tgt, rate: 0.4 }); }
      if (m % 10 === 0) log('m' + m, 'BU-CMD by hand: HIC-BM ' + (b + k).toFixed(1) + ' %, TCS target ' + tgt.toFixed(1) + ', MSP goal ' + pG.toFixed(1)); }
    /* load: 150 held while the heaters go in and the masters return, then ULD 90, then 45 */
    if (phase === 'heat' && m > 30 && /AUTO/.test(await mode('EIC-TM')) && u.MW > 147) { n150++; if (n150 >= 10) { phase = 'd90'; coalAt150 = u.Fc; await say('150 MW with heaters, ' + await heat()); await H.save(out.replace('.json', '-150hx.json')); await H.T('man', 'HIC-MWRL', OV.v('LOAD_RATE')); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }

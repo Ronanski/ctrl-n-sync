@@ -71,9 +71,17 @@ module.exports = async o => {
   };
   const click = async (sel, txt, what) => {
     let q = await where(sel, txt);
-    for (let k = 0; q && k < 12 && (q.y > H - 60 || q.y < 50 || q.x > W - 20 || q.x < 180); k++) {
-      await moveTo(Math.min(W - 300, Math.max(400, q.x)), Math.min(H - 120, Math.max(150, q.y)));
-      await p.mouse.wheel(q.x > W - 20 ? 300 : q.x < 180 ? -300 : 0, q.y > H - 60 ? 300 : q.y < 50 ? -300 : 0); await nap(250); q = await where(sel, txt); }
+    /* off the screen: the wheel over the list that holds it. The page list (left, x < 180) scrolls by itself: the wheel goes over the
+       list (r7 2026-12-24: Condensate / Heater drains / sea water pages below the fold, the wheel went to the plant page and the
+       click landed off the screen, so the page never changed) */
+    /* x < 180 is the left column (page list, Plant menu): only a plant page item (#plantws) can hide behind it */
+    const ws = /#plantws/.test(sel), off = q => (ws ? q.y > H - 60 || q.y < 50 || q.x > W - 20 || q.x < 180 : q.y - q.h / 2 < 0 || q.y + q.h / 2 > H);
+    for (let k = 0; q && k < 12 && off(q); k++) {
+      if (!ws && q.x < 180) { await moveTo(90, H / 2); await p.mouse.wheel(0, q.y > H - 60 ? 300 : -300); }
+      else { await moveTo(Math.min(W - 300, Math.max(400, q.x)), Math.min(H - 120, Math.max(150, q.y)));
+        await p.mouse.wheel(q.x > W - 20 ? 300 : q.x < 180 ? -300 : 0, q.y > H - 60 ? 300 : q.y < 50 ? -300 : 0); }
+      await nap(250); q = await where(sel, txt); }
+    if (q && off(q)) q = null;
     if (!q) { await log('NOT FOUND on the screen:', what || sel + (txt ? ' ' + txt : '')); return false; }
     await clickAt(q.x, q.y);
     return true;
@@ -159,6 +167,9 @@ module.exports = async o => {
     const pg = await pageOfLoop(t);
     if (!pg) { await log('NO HMI PATH: loop', t, 'is on no page'); return null; }
     if (!(await where(`#plantws [data-open="loop:${t}"]`))) await page(pg[1]);
+    /* an open faceplate can sit over the page list or the page (r7 2026-12-24: heater drain loops not found after HIC-ULD):
+       close it, open the page again, then the loop once more */
+    if (!(await where(`#plantws [data-open="loop:${t}"]`))) { await closeAny(); await page(pg[1]); }
     if (!(await click(`#plantws [data-open="loop:${t}"]`, '', 'loop ' + t))) return null;
     await nap(900);
     return t;
@@ -282,14 +293,14 @@ module.exports = async o => {
        mode): the operator types them, as on the TCS panel. The load down of AOI 2026-12-23 (PR 900: 0.6 MW a minute) is this press
        with a lower target each minute */
     if (k === 'loadup' && arg != null) {
-      const mw = typeof arg === 'object' ? arg.mw : arg, rate = typeof arg === 'object' && arg.rate ? Math.max(0.5, Math.min(5, arg.rate)) : null;
+      const mw = typeof arg === 'object' ? arg.mw : arg, rate = typeof arg === 'object' && arg.rate ? Math.max(0.01, Math.min(5, arg.rate)) : null;
       /* no rate given: the operator keeps the rate the box shows (the TCS setting), as the headless test (AN.turbine('loadup', MW)) does;
          rehearsal 2 typed 2 %/min (3 MW/min) and loaded faster than the test operator it copies */
       for (const [what, x] of [['target load', mw], ['rate', rate]]) {
         await nap(700);
         const box = p.locator('input:not([readonly]):visible');
         if (!(await box.count().catch(() => 0))) { await log('LOAD UP: no question box (DCS control mode: the TCS follows the DCS)'); break; }
-        if (x != null) { await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250); }
+        if (x != null) { await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(2)), { delay: 60 }); await nap(250); }
         if (!(await click('button', '^OK$', 'OK'))) await p.keyboard.press('Enter');
         await log('LOAD UP:', what, x == null ? 'kept as shown' : x);
       }
