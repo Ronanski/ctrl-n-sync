@@ -1,0 +1,26 @@
+# Start-up pressure and load rate from the FHI start-up curves (KANA, 2026-12-24)
+
+- New `tools/model/startup-curve.cjs` (DESIGN: FHI CFB boiler manual P2S7 Fig 2 Cold, Fig 3 Warm, Fig 4 Hot, Fig 5 cold shutdown; PC read phase14/pc-reads-2026-12-22/plant-study/02-fhi-curves.md). The start type is the TCS START-UP MODE (tcs.js c.mode: amb / c1 / c2 = Cold, warm, hot); it latches when the turbine starts.
+- Main steam pressure the test operator holds before the boiler master AUTO. This replaces the operator value MSP_HOLD 123 (NO-SOURCE):
+  - Roll and sync: Cold 60, Warm 80, Hot 109 kg/cm2.
+  - Then by load: Cold 80 at 23 %, 100 at 30 %, 125 at 38 %; Warm 100 at 30 %, 125 at 40 %; Hot 125 at 40 %. At 45 MW that gives Cold / Warm 100 (HB case 7 sliding pressure 98.9 ata) and Hot 118.4.
+  - From the boiler master AUTO, tools/model/msp-sv.cjs stays the one rule.
+  - The TCS roll criterion 1.3 MAIN STEAM PRESS. NOT LOW is 58.12 / 78.01 / 107.38 (tcs.js TCS.cri). Each roll pressure is above its own mode's limit.
+- Load rate. This replaces LOAD_RATE 3 MW/min (NO-SOURCE):
+  - From 40 % to 100 % on the figure: Cold 0.38, Warm 0.53, Hot 0.57 % a minute, i.e. 0.57 / 0.8 / 0.86 MW a minute.
+  - Load-down, Fig 5 (100 -> 60 % in 0.85 h): 0.78 % a minute = 1.17 MW a minute. The pressure while a master is not AUTO on the way down: Fig 5, 127 at 60 %, 126 at 40 %, 100 at 30 %.
+  - Used for the HIC-MWRL rate, for the stage 5 TCS LOAD UP steps (were 1.5 MW at 1 %/min) and for the stage 6 walk-down (was 1.5 MW/min).
+- Stages changed (tests/scenarios/phase12-cold):
+  - 2 ends at the roll pressure. Above it (a bottled-up Warm / Hot save at about 123) the HP bypass SV is not lowered: blowing the drum down through the bypass tripped on drum L.L. (Warm, minute 6 and 9). Stage 3 brings it down by the coal against the curve.
+  - 3, 4, 5 hold the curve at the load.
+  - 6 holds the Fig 5 curve.
+- Operator NO-SOURCE values 5 -> 3 (tools/check/operator-numbers.cjs NO_SOURCE_MAX 3).
+- Short proofs (local build of this branch):
+  - Stage 2:
+    - Cold (phase12/cold-coal-permit-40ksc-2026-12-02): ends at 60. The HP bypass is 100 % open at that pressure.
+    - Hot (phase12/hot-coal-permit-2026-12-04): ends at 109.
+    - Warm (phase12/warm-coal-permit-2026-12-04, bottled up at 123): ends at 120, no trip. The old operator on the same save also passes.
+  - Stage 3:
+    - Cold, from the new stage 2 save: 70 min held at 56.5 ~ 60.4. All pressure and temperature roll criteria are OK. The roll waits on 1.21 MSV OPEN (the turbine reset of the old 12-02 save), not on pressure. The bed falls to 480 C with coal at its minimum (Fig 2: furnace 483 C at the roll).
+    - Hot (phase14/hot-presync-2026-12-19): rolls at minute 1, syncs at minute 2, 45 MW at minute 40, the pressure going 122 -> 113 toward the curve.
+  - Stage 5 from the old Cold / Warm 45 MW saves (held at 123) trips. The curve asks 100 at 45 MW, the coal cut drops the bed (Cold, FURNACE TEMP. INADEQUATE at minute 14) or the turbine trips (Warm, minute 9). These saves do not fit the curve. A chain run with the new operator comes up to 45 MW at 100.

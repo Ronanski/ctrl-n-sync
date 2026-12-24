@@ -3,7 +3,11 @@
    TICLO1002 AUTO (else 99 C bearing oil holds the ATS at 1800 rpm), MV-MS1392 then MV-MS1391 open (DITL-38; else the ATS reads 0 main
    steam pressure), ATS AUTO with HOLD OFF, steps to SYNC and LOAD UP 45 MW. */
 const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
+const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up curves (Fig 2 / 3 / 4): the pressure by start type and load */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
+ const MODE = await H.page.evaluate(SC.MODE_JS); console.log('start type', MODE, 'roll', SC.rollP(MODE), 'kg/cm2');
+ /* the pressure the operator holds: the start type's curve against the unit load (was a fixed 123); no load = the roll pressure */
+ const PT = u => SC.shPct(MODE, ((+u.MW || 0) / 150) * 100);
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  /* YUI 2026-12-24 (live run rehearsal 2 at speed x1, coordinator: the station goes to AUTO as soon as the logic allows): ABC-010 lets the
@@ -66,7 +70,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
       the bed rule (+1 under 720 C) then waits */
    const dTb = u.Tb - (H.tb3 ?? u.Tb); H.tb3 = u.Tb;
    const mst = parseFloat((await H.g('TICMS1004')).split(' ')[1]) || 0, oil4 = (await H.page.evaluate(() => AN.unit.oilF || 0)) > 1.6;
-   if (u.Pms < (OV.v('MSP_HOLD') - 5) && cl < 60) cl += 2; else if (u.Pms > (OV.v('MSP_HOLD') + 3) && cl > 5 && u.Tb > 700) cl -= 2;
+   if (u.Pms < (PT(u) - 5) && cl < 60) cl += 2; else if (u.Pms > (PT(u) + 3) && cl > 5 && u.Tb > 700) cl -= 2;
    /* the reheat steam has its own RUB CHECK window (A2 1.72: 395 ~ 425 C at a cold RH bowl, Fig. 3; Cold 2026-12-05 run 2: coal held at
       5 T/H gave RH 386 C and the ATS waited at A2 for 30 min): +1 T/H a minute while RH is under 395 C and MS under 420 C (the TCS panel
       values the ATS reads). One step each 3 min: +1 T/H a minute (5 -> 15 T/H in 10 min) swelled the drum to H.H MFT at minute 17 (run 3) */
@@ -77,13 +81,13 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
       coal held down to 5 T/H for a 420 C MS took the bed 596 -> 508 C and the steam pressure 124 -> 47 kg/cm2 */
    const [w71, w72] = await H.page.evaluate(() => { const c = (AN.tcs() || {}).crit || {}, w = k => { const m = String((c[k] || {}).txt || '').match(/\((\d+) ~ (\d+) C/); return m ? [+m[1], +m[2]] : null; }; return [w('1.71'), w('1.72')]; });
    const msHi = w71 ? w71[1] : 420, rhLo = w72 ? w72[0] : 395, rhHi = w72 ? w72[1] : 425;
-   if (u.Pms < (OV.v('MSP_HOLD') - 5) && cl < 60) {} else if (u.Pms > (OV.v('MSP_HOLD') + 3) && cl > 5 && u.Tb > 700) {}
+   if (u.Pms < (PT(u) - 5) && cl < 60) {} else if (u.Pms > (PT(u) + 3) && cl > 5 && u.Tb > 700) {}
    /* the windows hold until the ATS ACCELERATION step has started (A3 reads 1.71 again): run 4 rolled at minute 32, then the bed rule raised coal to
       24 T/H, MS went to 441 C and the ATS waited at 100 rpm for 100 min until HP EXHAUST STEAM TEMP. VERY HIGH tripped the turbine */
    else if (win && (mst > msHi || rht > rhHi) && cl > 5) cl -= 1; else if (win && rht < rhLo && mst < msHi && cl < 60 && m % 3 === 0) cl += 1; else if (!win && u.Tb < 720 && dTb <= 0 && cl < 60) cl += 1;
    /* after the 52G close the HP bypass goes to REMOTE (SV = MSP + 2, closed) and the steam has only the CVs at the load up rate: the coal
-      follows the pressure (stage 4 rule, Fig 1), cut 2 x the rise when it rises > 0.5 kg/cm2 a minute or MSP > 125, +1 when it falls under 123 */
-   { const dp = u.Pms - (H.pp ?? u.Pms); H.pp = u.Pms; if (sync != null && (dp > 0.5 || u.Pms > (OV.v('MSP_HOLD') + 2))) cl = Math.max(5, cl - Math.max(1, 2 * dp)); else if (sync != null && dp < -0.5 && u.Pms < OV.v('MSP_HOLD')) cl = Math.min(60, cl + 1); }
+      follows the pressure (stage 4 rule, Fig 1), cut 2 x the rise when it rises > 0.5 kg/cm2 a minute or MSP > curve + 2, +1 when it falls under the curve */
+   { const dp = u.Pms - (H.pp ?? u.Pms); H.pp = u.Pms; if (sync != null && (dp > 0.5 || u.Pms > (PT(u) + 2))) cl = Math.max(5, cl - Math.max(1, 2 * dp)); else if (sync != null && dp < -0.5 && u.Pms < PT(u)) cl = Math.min(60, cl + 1); }
    await H.T('man', 'FICCL1061A', cl);
    if (H.vb && m % 5 === 0) console.log('W' + m, 'MS', mst.toFixed(0), msHi, 'RH', (+rht).toFixed(0), rhLo + '~' + rhHi, 'Prh', u.Prh.toFixed(2), 'cl', cl, 'Fc', (+u.Fc).toFixed(1), 'Tb', u.Tb.toFixed(0), 'Pms', u.Pms.toFixed(1), 'cur', u.cur, 'win', win, await H.page.evaluate(() => { const c = (AN.tcs() || {}).crit || {}; return Object.values(c).filter(x => x && x.ok === false).map(x => x.no).join(','); }));
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
@@ -144,9 +148,9 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
         of steps 1 ~ 5 (TCA551 m1 EX K 011111000), so the SYNCH. & INITIAL LOAD step does not finish while the reheat pressure is low.
         At the Cold initial load (6.8 MW) the HP turbine passes ~25 T/H and the reheat sits at 1.7 kg/cm2 with both bypasses in REMOTE
         (closed): the ATS waited at step 5 for 150 min. The operator keeps the bypass operation through the initial load: HP bypass
-        PICMS1006 AUTO SV 123 (as before the sync) and LP bypass PICHR1003 AUTO SV 7.6, and gives them back to REMOTE once step 5 is
+        PICMS1006 AUTO SV at the start type's curve (as before the sync) and LP bypass PICHR1003 AUTO SV 7.6, and gives them back to REMOTE once step 5 is
         finished (probe from the stage 3 save at step 5: reheat 1.7 -> 7.4 kg/cm2 in 8 min, step 5 finished at minute 6) */
-     if (u.MW > 0.5 && u.cur === 5 && !H.ilb && u.Prh < 7.3) { H.ilb = 1; await H.T('auto', 'PICMS1006', OV.v('MSP_HOLD')); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); console.log('m' + m, 'initial load: bypasses AUTO for CRI 1.5', await H.g('PICMS1006'), await H.g('PICHR1003')); }
+     if (u.MW > 0.5 && u.cur === 5 && !H.ilb && u.Prh < 7.3) { H.ilb = 1; await H.T('auto', 'PICMS1006', PT(u)); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); console.log('m' + m, 'initial load: bypasses AUTO for CRI 1.5', await H.g('PICMS1006'), await H.g('PICHR1003')); }
      if (H.ilb === 1 && u.cur !== 5 && u.step >= 5) { H.ilb = 2; await H.T('rem', 'PICMS1006'); await H.T('rem', 'PICHR1003'); console.log('m' + m, 'step 5 done: bypasses REMOTE', await H.g('PICMS1006'), await H.g('PICHR1003')); }
    if (false) { const r = 0; if (!r) { load = m; console.log('LOADUP 45 at', m); } else if (m % 5 === 0) console.log('loadup refused', r); }
    if (m % 10 === 0) await say('D' + m + 'm rpm ' + u.rpm.toFixed(0) + ' st ' + u.st + ' step ' + u.step + '/' + u.cur + ' hold ' + String(u.hold || '').slice(0, 80) + ' MW ' + u.MW.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' cdP ' + u.cdP.toFixed(3) + ' rb ' + rb + ' cl ' + cl + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003'));

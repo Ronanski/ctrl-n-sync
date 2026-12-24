@@ -1,9 +1,12 @@
 /* Stage 2 (from c-B.json, shared as cold-coal-permit-40ksc-2026-12-02.json): coal feeder A, turbine auxiliaries (lube oil, EH, vapour
    extractor, turning gear), aux steam MV-AS1391 + PICAS1004, gland, SJAE, makeup bypass MV-MU1001 (DITL-60), condensate pump A restart
-   after a hotwell low-low stop, then HP bypass AUTO (SV = MSP, +1 kg/cm2 a minute to 123), blow-off SV + 5, LP bypass 7.6, RH blow-off
-   20 %. Ends at MSP 123 (save c-D.json). */
+   after a hotwell low-low stop, then HP bypass AUTO (SV = MSP, 1 kg/cm2 a minute to the roll pressure of the start type: FHI Fig 2 / 3 / 4
+   Cold 60, Warm 80, Hot 109, tools/model/startup-curve.cjs; was a fixed 123), blow-off SV + 5, LP bypass 7.6, RH blow-off 20 %. Ends at the
+   roll pressure (save c-D.json). */
 const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
+const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up curves: roll pressure and load rate by start type */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
+ const MODE = await H.page.evaluate(SC.MODE_JS), ROLL = SC.rollP(MODE); console.log('start type', MODE, '-> roll pressure', ROLL, 'kg/cm2 (FHI Fig ' + { cold: 2, warm: 3, hot: 4 }[SC.kind(MODE)] + ')');
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
@@ -70,8 +73,11 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    const vac = await H.page.evaluate(() => +AN.unit.vac);
    if (!H.byp && vac > 0.5) { H.byp = 1; const msp = await H.page.evaluate(() => Math.ceil(AN.unit.Pms)); H.hp = Math.max(50, msp);
      await spray(); await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); await H.T('man', 'PICHR1391', OV.v('BYP_RH_WARM')); console.log('BYPASS IN SERVICE at', msp); }
-   if (H.byp && m % 1 === 0) { const msp = await H.page.evaluate(() => AN.unit.Pms); if (msp >= H.hp - 1 && H.hp < OV.v('MSP_HOLD')) { H.hp += 1; await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); } }
+   if (H.byp && m % 1 === 0) { const msp = await H.page.evaluate(() => AN.unit.Pms); const h0 = H.hp; if (msp >= H.hp - 1 && H.hp < ROLL) H.hp = Math.min(ROLL, H.hp + 1); /* above the roll pressure (a Warm / Hot save bottled up at ~123) the HP bypass SV is not lowered: blowing the drum down to the roll
+      pressure through the bypass (Warm 2026-12-24, 1 a minute, then held 5 below the pressure) opened it to 46 %, 143 T/H, drum L.L. MFT at
+      minute 6 / 9. The Fig 3 / 4 boiler is below its roll pressure at the light-off (Warm 40, Hot 100); a higher one comes down in stage 3
+      by the coal against the curve, with the turbine taking the steam */ if (H.hp !== h0) { await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); } }
    if (m % 5 === 0) await say('C' + m + 'm ' + ax.join(';') + ' vac ' + vac.toFixed(2) + ' hp ' + (H.hp || '-') + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003') + ' vent ' + await H.g('PICMS1002') + ' oil ' + oil + ' ' + await H.g('LICCD1104') + ' Pa ' + await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1)));
    if (m % 20 === 0) await H.save('c-G.json');
-   if (H.hp >= OV.v('MSP_HOLD') && await H.page.evaluate(() => AN.unit.Pms) > 120) { console.log('AT ' + OV.v('MSP_HOLD')); break; } }
+   if (H.hp >= ROLL && await H.page.evaluate(() => AN.unit.Pms) > ROLL - 3) { console.log('AT ' + H.hp + ' (roll pressure ' + ROLL + ')'); break; } }
  await H.save('c-D.json'); console.log('DONE', H.errs.slice(0, 2)); await H.browser.close(); })();

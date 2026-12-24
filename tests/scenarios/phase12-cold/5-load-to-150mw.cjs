@@ -4,7 +4,12 @@
    load ramp range of tests/regress/load_ramp.js) held 30 min, no trip. 90 -> 45 MW (below 220 T/H the BU-CMD M.2013 takes HIC-BM to
    MANUAL) is not in this stage. Usage: node 5-load-to-150mw.cjs dist/logic-sim-*.html <45 MW save.json> [out.json] */
 const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
+const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up curves (Fig 2 / 3 / 4): the pressure and load rate by start type */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
+ const MODE = await H.page.evaluate(SC.MODE_JS); console.log('start type', MODE, 'load rate', SC.rateMW(MODE), 'MW/min, pressure to', SC.topP(MODE), 'kg/cm2 at 40 %');
+ /* the pressure the operator holds until the boiler master AUTO: the start type's curve at the load (was a fixed 123); from the AUTO the
+    one SV rule of base.cjs mspGuard (tools/model/msp-sv.cjs) */
+ const PT = u => SC.shPct(MODE, ((+u.MW || 0) / 150) * 100);
  const out = process.argv[4] || 'c-150.json';
  const num = (s, i) => parseFloat(String(s).split(' ')[1].split('/')[i]);
  const pv = async t => num(await H.g(t), 0), mv = async t => num(await H.g(t), 2), mode = async t => (await H.g(t)).replace(/.*\d/, '');
@@ -44,12 +49,12 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
     const ff = u.Fc * ((2690 - 4.2 * tfw) / (2690 - 4.2 * tfw0) - 1);
     /* the pressure feedback is small and clamped +-1 T/H a minute (the coal shows in MSP only ~10 ~ 15 min later: Kp 1.2 per kg/cm2/min
        cut the coal 37 -> 22 in 10 min and MSP swung 126 -> 110 -> 131, drum L.L., 2026-12-04); the heater heat step stays outside the clamp */
-    return Math.max(-1, Math.min(1, 0.03 * (OV.v('MSP_HOLD') - u.Pms) - 0.5 * dp)) + ff; }
+    return Math.max(-1, Math.min(1, 0.03 * (PT(u) - u.Pms) - 0.5 * dp)) + ff; }
    /* FHI Fig 1 rate (<= 1 kg/cm2 a minute) both ways: a faster rise is cut at once, whatever the pressure (Warm 2026-12-04: MSP 105 -> 133 at
       2 ~ 3 kg/cm2 a minute with the coal held, the blow-off PCV-MS1001 opened 38 % upstream of the steam flow element FIQMS1031, the
       feedwater SV missed that steam and the drum fell to -226 mm) */
    if (dp > 1) return -0.5;
-   if (u.m % 3) return 0; if (u.Pms > (OV.v('MSP_HOLD') + 3) && dp > -0.3) return -0.5; if (u.Pms < (OV.v('MSP_HOLD') - 5) && dp < 0.3) return 0.5; return 0; };
+   if (u.m % 3) return 0; if (u.Pms > (PT(u) + 3) && dp > -0.3) return -0.5; if (u.Pms < (PT(u) - 5) && dp < 0.3) return 0.5; return 0; };
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
  for (let m = 1; m <= 900; m++) {
@@ -64,7 +69,7 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
       from 100 % lifted MSP 122 -> 132 in 11 min, over the blow-off PICMS1002 SV 128 (HP SV + 5): PCV-MS1001 vents upstream of FIQMS1031,
       the feedwater misses that steam and the drum fell to -166 mm (three times, each time MSP passed 128) */
    const dpr = u.Pms - (H.rP ?? u.Pms); H.rP = u.Pms;
-   if (!done.rb) { const v = await mv('PICHR1391'); if (v > 0.5) { if (u.Pms <= (OV.v('MSP_HOLD') + 2) && dpr <= 0.5) await H.T('man', 'PICHR1391', Math.max(0, v - 5)); } else await once('rb', async () => (await H.T('auto', 'PICHR1391', OV.v('RH_BLOWOFF_SV')), await H.g('PICHR1391'))); }
+   if (!done.rb) { const v = await mv('PICHR1391'); if (v > 0.5) { if (u.Pms <= (PT(u) + 2) && dpr <= 0.5) await H.T('man', 'PICHR1391', Math.max(0, v - 5)); } else await once('rb', async () => (await H.T('auto', 'PICHR1391', OV.v('RH_BLOWOFF_SV')), await H.g('PICHR1391'))); }
    /* feedwater heaters into service at low load, after the ICV -> CV transfer (I.0418, the permissive of DITL-94 ~ 98): the drain level
       controllers LICHD A, then the extraction MOVs MV-TS1005 -> 1001 (DITL-98 -> 94), REMOTE and OPEN P.B., one every 5 min. Left closed
       (as in the first runs), the feedwater reaches the economizer at ~53 C and 150 MW needs ~100 T/H of coal; put in at 150 MW, the
@@ -77,12 +82,12 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    /* 5.1 ~ 5.5 coal and air masters. The feeders FICCL1061A/B/C A first: with the three in MANUAL ABC-004A M.0131 holds FIC-CF in
       MANUAL (NOT M.0131 through the ON DELAY M.0132), and in AUTO they take the FIC-CM output, which tracks them (bumpless) */
    if (m === 2) await once('coal', async () => { await H.T('man', 'HS-COAL', OV.v('COAL_CAL_CORR')); for (const f of 'ABC') await H.T('auto', 'FICCL1061' + f); await H.run(3); await H.T('auto', 'FIC-CF', await pv('FIC-CF')); return (await H.g('HS-COAL')) + ' ' + (await H.g('FIC-CF')) + ' ' + (await H.g('FIC-CM')); });
-   /* while FIC-CF is LOCAL the coal is its SV, by hand: Fig 1 rate (<= 1 kg/cm2 a minute) towards MSP 123 */
+   /* while FIC-CF is LOCAL the coal is its SV, by hand: Fig 1 rate (<= 1 kg/cm2 a minute) towards the curve */
    if (done.coal && !done.cf) { const k = slow(u); if (k) await H.T('auto', 'FIC-CF', num(await H.g('FIC-CF'), 1) + k); }
    if (process.env.DBG && m >= +(process.env.DBG_FROM || 40) && m <= +(process.env.DBG_TO || 80)) console.log('  dbg m' + m, 'P ' + u.Pms.toFixed(1), 'Qs ' + u.Qs.toFixed(0), 'coal ' + u.Fc.toFixed(1), 'lvl ' + (await lvl()).toFixed(0), await H.g('FIC-CF'), await H.g('FIC-CM'), await H.g('PICMS1006'), await heat());
-   /* the coal / air masters wait until the heaters are in (last MOV at m23) AND the pressure has settled: 123 +- 3 and |dP| < 0.3 a minute for
+   /* the coal / air masters wait until the heaters are in (last MOV at m23) AND the pressure has settled: curve +- 3 and |dP| < 0.3 a minute for
       5 minutes. A fixed minute 40 handed over at MSP 126 and falling 2 a minute with the coal at 22 T/H: MSP 84, then 135, drum L.L. (2026-12-04) */
-   { const dq = u.Pms - (H.hP ?? u.Pms); H.hP = u.Pms; H.hs = m >= 30 && Math.abs(u.Pms - OV.v('MSP_HOLD')) < OV.v('MSP_HAND_BAND') && Math.abs(dq) < 0.3 ? (H.hs || 0) + 1 : 0; if (H.hs >= 5) H.hxDone = 1; }
+   { const dq = u.Pms - (H.hP ?? u.Pms); H.hP = u.Pms; H.hs = m >= 30 && Math.abs(u.Pms - PT(u)) < OV.v('MSP_HAND_BAND') && Math.abs(dq) < 0.3 ? (H.hs || 0) + 1 : 0; if (H.hs >= 5) H.hxDone = 1; }
    H.hx = !H.hxDone;
    if (m >= 40 && !done.tadbs) { const v = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-TADBS'))); if (Math.abs(v) > 0.5) await H.T('man', 'HIC-TADBS', v > 0 ? Math.max(0, v - 5) : Math.min(0, v + 5)); else await once('tadbs', async () => H.g('HIC-TADBS')); }
    if (done.tadbs && !done.air) await once('air', async () => { await H.T('rem', 'FICFA1071'); await H.T('rem', 'FICFA1081'); await H.T('man', 'AICFG112', OV.v('O2_TRIM_NEUTRAL')); await H.run(30); return (await H.g('FICFA1071')) + ' ' + (await H.g('FICFA1081')); });
@@ -92,15 +97,16 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    if (done.cf && !done.cm) { const g = await H.g('FIC-CM'), d = (await adr('SI0141', 'ABC-004A')) - num(g, 0), b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM')));
      if (Math.abs(d) >= 1.5) { await H.T('man', 'HIC-BM', Math.max(0, b - Math.sign(d) * Math.min(1, Math.abs(d) / 10 + 0.2))); const k = slow(u); if (k) await H.T('man', 'FIC-CM', num(g, 2) + k); if (m % 5 === 0) log('m' + m, 'FIC-CM remote SV', d.toFixed(1), 'from the coal', g, 'HIC-BM', b.toFixed(1)); } }
    if (done.cf && !done.cm) { const g = await H.g('FIC-CM'), d = num(g, 0) - (await adr('SI0141', 'ABC-004A')); if (Math.abs(d) < 1.5) await once('cm', async () => { /* R alone: the A after it is LOCAL AUTO (FIC-CM.LOC = 1 holds SI0141 on its ramp) */ await H.T('rem', 'FIC-CM'); await H.run(30); return (await H.g('FIC-CM')) + ' feeders ' + (await modes()); }); }
-   /* 5.6 boiler follow by hand: the TCS target 0.5 ~ 3 MW/min by MSP, HIC-BM only raised while MSP < 123, until the boiler master AUTO */
+   /* 5.6 boiler follow by hand: the TCS target 0.5 ~ 3 MW/min by MSP, HIC-BM only raised while MSP < the curve, until the boiler master AUTO */
    if (!done.bm && done.cm) {
-     /* a target step only while the last one is done (cur < 0) and MSP is above 121, at 1 %/min (1.5 MW/min): a larger step drew MSP down to 95 */
-     const dq = u.Pms - (H.tP ?? u.Pms); H.tP = u.Pms; const r = u.cur < 0 && u.Pms >= 121 && dq >= 0 && tgt < u.MW + 3 ? 1.5 : 0; if (r) { tgt = Math.min(150, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: 1 }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
+     /* a target step only while the last one is done (cur < 0) and MSP is above the curve - 2, at the start type's FHI load rate (Cold 0.38 /
+        Warm 0.53 / Hot 0.57 %/min; was 1 %/min): a larger step drew MSP down to 95 */
+     const dq = u.Pms - (H.tP ?? u.Pms); H.tP = u.Pms; const r = u.cur < 0 && u.Pms >= PT(u) - 2 && dq >= 0 && tgt < u.MW + 3 ? SC.rateMW(MODE) : 0; if (r) { tgt = Math.min(150, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE[SC.kind(MODE)] }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
      /* HIC-BM by the pressure error and its rate each minute (+1.5 / -1 % at most); lowered only above 126 (OPERATOR_GUIDE 5.6: near the
         minimum air a lower HIC-BM cuts the fuel demand at LN40). With the heaters in, +0.5 % every 2 min let MSP fall to 96 */
      const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; /* the stage 6 rate rule (BU-CMD, MSP 121.5 ~ 128.6): 0.25 / 1.5 lifted the coal 30 -> 46 T/H in 10 min at MSP 116 and the drum went
         L.L. (2026-12-04): the coal shows in MSP only after ~10 ~ 15 min */
-     let kb = Math.max(-1, Math.min(1, 0.05 * (OV.v('MSP_HOLD') - u.Pms) - 1.0 * dp)); if (kb < 0 && u.Pms < (OV.v('MSP_HOLD') + 3) && dp <= 1) kb = 0; /* lowered below 126 only against a rise faster than the Fig 1 rate */
+     let kb = Math.max(-1, Math.min(1, 0.05 * (PT(u) - u.Pms) - 1.0 * dp)); if (kb < 0 && u.Pms < (PT(u) + 3) && dp <= 1) kb = 0; /* lowered below 126 only against a rise faster than the Fig 1 rate */
      if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', b + kb); } }
    /* spray water shut-off valves DITL-32 / 32 #B (1st stage) and DITL-33 / 33 #B (2nd stage) OPEN P.B.: closed, they hold the spray
       controllers in MANUAL (ABC-011 M.0234 = I.0011 AND I.0091 = SOV CLOSED). The OPEN P.B. is the operator's way here (AUTO is a held CRT
@@ -117,10 +123,10 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
      else if (!/AUTO|REM/.test(mb)) { await H.T('auto', b, OV.v(kb)); await H.run(5); if (/AUTO/.test(await mode(b))) log('m' + m, 'spray', (await H.g(a)) + ' ' + (await H.g(b)) + ' at MW ' + u.MW.toFixed(0)); }
      if (m % 15 === 0 && !/AUTO|REM/.test(await mode(b))) log('m' + m, 'spray not yet', (await H.g(a)) + ' ' + (await H.g(b))); }
    /* 5.8 boiler master AUTO at MSF > 230 T/H with M.2013 = 0, 5.9 turbine master A when its MV meets the TCS target, 5.10 HIC-ULD 150 */
-   if (!done.bm && done.cm && u.Qs > 230 && Math.abs(u.Pms - OV.v('MSP_HOLD')) < OV.v('MSP_HAND_BAND') && (await adr('M.2013')) === 0) await once('bm', async () => { await H.T('auto', 'PIC-COBM', num(await H.g('PIC-COBM'), 0) /* bumpless at the PV; then base.cjs mspGuard moves the SV to the HB + line drop goal at 2.1 kg/cm2 a minute (tools/model/msp-sv.cjs, KANA 2026-12-23; was 123, no source) */); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); return (await H.g('PIC-COBM')) + ' ' + (await H.g('HS-COAL')) + ' HIC-BM ' + (await mode('HIC-BM')) + ' I.0082 ' + (await adr('I.0082')); });
+   if (!done.bm && done.cm && u.Qs > 230 && Math.abs(u.Pms - PT(u)) < OV.v('MSP_HAND_BAND') && (await adr('M.2013')) === 0) await once('bm', async () => { await H.T('auto', 'PIC-COBM', num(await H.g('PIC-COBM'), 0) /* bumpless at the PV; then base.cjs mspGuard moves the SV to the HB + line drop goal at 2.1 kg/cm2 a minute (tools/model/msp-sv.cjs, KANA 2026-12-23; was 123, no source) */); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); return (await H.g('PIC-COBM')) + ' ' + (await H.g('HS-COAL')) + ' HIC-BM ' + (await mode('HIC-BM')) + ' I.0082 ' + (await adr('I.0082')); });
    if (done.bm && !done.tm) { const e = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('EIC-TM'))); if (Math.abs(e - tgt) < 1 || m % 20 === 0) await once('tm', async () => (await H.T('auto', 'EIC-TM'), await H.run(5), 'EIC-TM ' + (await mode('EIC-TM')) + ' MV ' + e.toFixed(1) + ' target ' + tgt)); }
    /* a run started from a 150 MW save comes here after the ULD 90 press (the once-steps run again): keep 90, not 150 */
-   if (done.tm && !done.uld) await once('uld', async () => (await H.T('man', 'HIC-MWRL', OV.v('LOAD_RATE')), await H.T('man', 'HIC-ULD', OV.v(down ? 'LOAD_90' : 'LOAD_150')), 'ULD ' + (await mode('HIC-ULD'))));
+   if (done.tm && !done.uld) await once('uld', async () => (await H.T('man', 'HIC-MWRL', SC.rateMW(down ? 'down' : MODE)), await H.T('man', 'HIC-ULD', OV.v(down ? 'LOAD_90' : 'LOAD_150')), 'ULD ' + (await mode('HIC-ULD'))));
    /* 5.11 O2 trim at > 220 T/H near its SV; reheat temperature and the remaining loops A above 60 % load (PR-OPE-5002) */
    if (!done.o2 && u.Qs > 220) { const g = await H.g('AICFG112'); if (Math.abs(num(g, 0) - num(g, 1)) < 0.5) await once('o2', async () => (await H.T('auto', 'AICFG112', num(g, 1)), await H.g('AICFG112'))); }
    /* RH steam temperature (gas dampers) A above 90 MW: in MANUAL the RH stays ~500 C and the same 458 T/H of steam gives 144 MW, not 150 */
