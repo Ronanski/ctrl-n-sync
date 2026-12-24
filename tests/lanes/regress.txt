@@ -34,4 +34,8 @@ tests/scenarios/phase14-solids.cjs
 tests/regress/tcs_cmd_refused.js
 tests/regress/plant_sw_field_bits.js
 tests/regress/eng_radio_late.js
+# 12-24 (KANA): plant_utilities runs ~20 min locally (Cold vacuum up with aux steam, 150 MW low vacuum trip); listed in first.txt so it starts first
+tests/regress/plant_utilities.js
 tests/regress/tcs_excite_waits_sheet.js
+# 12-24 (KANA): extraction_warming ~28 min locally (Cold, 150 MW start, 1 h warming of the LP bypass line); in first.txt so it starts first
+tests/regress/extraction_warming.js

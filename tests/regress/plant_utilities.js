@@ -76,6 +76,11 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
        ABC-030). The boiler is not fired in this test: the drum and main steam pressure are set to 20 kg/cm2 as the start-up steam */
     AN.unit.Pd = 20;
     AN.unit.Pms = 20;
+    /* KANA 2026-12-24: the drum is a stored energy model (unit.js: the firing heats the water, U.Tw, and the pressure is its saturation),
+       so a pressure written over cold water fell back (main steam 5.9, aux header 7.3, vacuum 0.26 ata: roll refused on 1.11). The
+       start-up steam is a saturated drum at 20 kg/cm2: the water at its saturation temperature, as the model's own start state
+       (unit.js anUnitInit Tw: steamTsat(Pd0)) */
+    AN.unit.Tw = AN.tsat(20);
     /* 1.0.0-beta.362 D18: the push buttons of the sheets: MOP-A / COP-A START (IBD TB-1 / TB-21), the vapour extractor START (TB-12), the
        turning gear START (TB-9, after the bearing oil is up: a start permissive of the sheet) */
     const rr = [AN.turbine('oil', { p: 'mopA', op: 'start' }), AN.turbine('oil', { p: 'copA', op: 'start' }), AN.turbine('ibd', { id: 'TB-12', pb: 'START' })];
