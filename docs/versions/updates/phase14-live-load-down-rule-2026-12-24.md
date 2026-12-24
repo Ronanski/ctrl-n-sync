@@ -15,6 +15,7 @@ Not the clicks. Stage 6 (`6-heaters-and-load-down.cjs`, d45) lowered the turbine
 ## Found by the 90 -> 45 MW live run (r7) and fixed
 - One pass of the stage 6 loop takes about 2.5 plant minutes in a live run, because the clicks run at x1 while the plant runs. A step per pass gave 0.47 MW/min. The step now follows the plant clock (AN.unit.t): 0.6 MW per plant minute.
 - The page list on the left scrolls by itself. Pages below the fold (Condensate, Heater drains, Circulating sea water) were scrolled with the wheel over the plant page, so the click landed off the screen and the page never changed. Faceplates on those pages were not found 123 times, including the make-up bypass MV-MU1001 at hotwell 464 mm. The wheel now goes over the list. A target that is still off the screen counts as not found and is no longer clicked blind.
+- Root of the not-found items: base.cjs shrank the page to 1600 x 900 when screenshots were on, while live.cjs clicks by 1920 x 1080. The bottom of the page list and the Plant menu were off the screen. LIVE now keeps 1920 x 1080; the rerun from the 90 MW save finds the heater drain loops at once.
 - openLoop closes an open faceplate and opens the page again before it gives up.
 - App: the TCS load-up rate box refused rates below 0.5 %/min, with no source. The TCS takes 0 ~ 5 %/min (AO TCE970-2 MAX TURBINE LOAD UP RATE 0 ~ 5 %/MIN, turbine.js rateUp). The box now takes more than 0, up to 5. The FHI Cold start-up rate 0.38 %/min (P2S7 Fig 2) can be typed, and live.cjs types two decimals.
 

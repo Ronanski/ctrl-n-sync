@@ -168,6 +168,8 @@ module.exports = async (html, sp) => {
   const airGuard = async () => { const [oil, coal] = await page.evaluate(() => [(AN.unit.oilF || 0) > 0.01, (AN.unit.Fc || 0) > 0.1]); if (!oil) return;
     for (const t of coal ? ['FICFA1081', 'FICFA1071'] : ['FICFA1081']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
       if (/MAN/.test(s) && pv < 230 && mv < 80) await T('man', t, Math.min(80, mv + 2)); } };
-  if (shotDir) { await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
+  /* LIVE keeps its own 1920 x 1080 screen: live.cjs clicks by that size (r7 / r8 2026-12-24: the page shrank to 1600 x 900 here, so
+     the page list below y 900 and the Plant menu were off the screen while the click tool took them as visible) */
+  if (shotDir) { if (!LV) await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
   return { browser, page, errs, run, T, press, tcs, LV, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };
