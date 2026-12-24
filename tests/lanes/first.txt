@@ -2,6 +2,7 @@
 tests/regress/extraction_warming.js
 alone tests/lanes/model/sootblower-steam.cjs
 alone tests/lanes/boiler/aph-blower.cjs
+tests/regress/plant_utilities.js
 tests/lanes/fw/deaerator.cjs
 tests/lanes/model/balance.cjs
 tests/lanes/boiler/old-save-ash.cjs
