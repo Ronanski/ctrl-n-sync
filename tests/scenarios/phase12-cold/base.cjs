@@ -180,7 +180,7 @@ module.exports = async (html, sp) => {
      elevator, chain), the four bottom ash screw coolers to REMOTE at the field and the AUTO SEQUENCE (DITL-21C row 7: the logic starts
      them on the furnace DP), limestone isolating valves OPEN (DITL-LS212 M.184C), rotofeeder START (DITL-LS110), FILL CYCLE START
      (DITL-LS10, after the oil burners are out) and the SO2 control AICFG10571 to AUTO, the sand vent fan, system and isolating valves ON and START (DITL-774 / 776 /
-     771). Sand runs while the overall furnace DP (DPICFG108 PV) is under the design 1630 and stops above it (DITL-771 row 3 STOP).
+     771). Sand runs while the overall furnace DP (DPICFG108 PV) is under its set point and stops above it (DITL-771 row 3 STOP).
      Probe from cold-150mw-fresh: bed 913 -> 899.7 C after 5.5 h of sand (inventory 109 -> 152 t) */
   let solN = 0, solOn = 0, sandOn = 0, lmN = 0;
   const solids = async () => { if (solN-- > 0) return; solN = 6;
@@ -203,9 +203,11 @@ module.exports = async (html, sp) => {
     /* the rotofeeder start is refused while an oil burner is in (DITL-LS110 M.1829 ANY OIL BNR IN SERVICE): tried again each round */
     if (!(lmN-- > 0) && !/RUNNING=1/.test(await outs('DITL-LS10', 'SYSTEM RUNNING'))) { lmN = 5; await press('DITL-LS110', 7); await run(10); await press('DITL-LS10', 2); await run(10);
       if (/RUNNING=1/.test(await outs('DITL-LS10', 'SYSTEM RUNNING'))) console.log('limestone system RUNNING', await g('AICFG10571')); }
-    const dp = parseFloat((await g('DPICFG108')).split(' ')[1]);
-    if (!sandOn && dp < 1630) { sandOn = 1; console.log('sand START at furnace DP', dp, await press('DITL-771', 2)); }
-    else if (sandOn && dp > 1630) { sandOn = 0; console.log('sand STOP at furnace DP', dp, await press('DITL-771', 3)); } };
+    /* AOI 2026-12-25 (coordinator, rule 0): the sand stops at the DPICFG108 set point, one rule for every load (was 1630, the MCR value, at all loads) */
+    const dps = String(await g('DPICFG108')).split(' ')[1].split('/'), dp = parseFloat(dps[0]), dsv = parseFloat(dps[1]);
+    if (!isFinite(dsv)) return;
+    if (!sandOn && dp < dsv) { sandOn = 1; console.log('sand START at furnace DP', dp, await press('DITL-771', 2)); }
+    else if (sandOn && dp > dsv) { sandOn = 0; console.log('sand STOP at furnace DP', dp, await press('DITL-771', 3)); } };
   /* air guard (Cold stage 3, 2026-12-05): with the oil burners in service the SA header stood at 200 T/H (FICFA1081 MAN 35 %) and the
      burner air at 13.5 T/H, 1.3 T/H above BURNER x SEC. AIR FLOW < 18.7 % (12.155 T/H, DITL-14 row 21 M.3128, the burner SHUTDOWN
      COMMAND); a small dip shut burner A, and with PA 187 T/H < 200 (ABC-007 M.3131) the loss of the oil was an MFT. The operator keeps
