@@ -4433,7 +4433,7 @@ function anUnitStep0(dt) {
   } else if (!isFinite(U.tcsT)) U.tcsT = U.MW;
   /* plan c4: 52L1 as the ABC input, and on house load the turbine carries the house load only (elec.js) */
   if (typeof anElecStep === 'function') {
-    const hT = anElecStep(U) /* house load (52L1 open): the TCS target is the house load (elec.js) */;
+    const hT = anElecStep(U, dt) /* house load (52L1 open): the TCS target is the house load (elec.js) */;
     if (hT !== undefined) U.tcsT = hT;
   }
   /* Phase 11 RIN 2026-11-28: LOAD REJECTION. 52G opening on load without a turbine trip (elec.js anElec52gTrip, the Plant-menu fault

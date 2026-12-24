@@ -2129,12 +2129,25 @@ function anStep(S, dt) {
       case 'SUM':
       case 'DEV':
       case 'SUB': {
+        /* Phase 14 KANA 2026-12-25 (unit trip test, PAF stop): the SUB of a velocity-form PID loop (compile-step velMv, ABC-008 PICFG108 /
+           PICFG108A, ABC-005 AICFG10571, ABC-034 TICAS1017) is the PID's own output tracking value MV - FF, so that MV = (PID) + FF. That
+           value is the one of the LAST scan: MV(n) = [MV(n-1) - FF(n-1)] + dPID + FF(n). Read with the FF of this scan it cancelled the FF
+           exactly (MV(n) = MV(n-1) + dPID): ABC-008 "PA FLOW CONTROL DEMAND x PA FAN RUNNING + SA ... / 2" (SI0187, LN50 / LN51) did not move
+           the ID fan when the PAF stopped, the furnace went past L.L. -267 and DITL-03D tripped the ID fan (MFT + PSLL-FG1085 ~ 1087) */
         let y = 0;
-        for (const q of b.ip) {
+        const vp = b.velMv != null,
+          fp = vp ? s.fp || [] : null;
+        b.ip.forEach((q, j) => {
           let x = rd(q.n);
           if (q.ia) x = x * q.ia[0] + q.ia[1];
+          if (vp && q.n !== b.velMv) {
+            const x0 = x;
+            if (s.fp && isFinite(s.fp[j])) x = s.fp[j];
+            fp[j] = x0;
+          }
           y += q.sg * x;
-        }
+        });
+        if (vp) s.fp = fp;
         out(y);
         break;
       }

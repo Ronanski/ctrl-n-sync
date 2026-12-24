@@ -146,6 +146,8 @@ function worldWithPlant() {
 }
 AN.worldWithPlant = worldWithPlant;
 AN.suFw = anSuFw; /* the start-up feedwater valve formula (unit.js), read by tests/regress/sufw_p1.js */
+AN.vlv = AN_VLV; /* the bypass valve data and law (turbine.js), read by tests/regress/unit_trip.js (stroke time, flow at a lift) */
+AN.vlvW = anVlvW;
 /* Full Audit 3, Phase 0 (ISA-77.20 repeatability): the FIXED CLOCK. With AN.extClock set, the timer below does not step the plant; the
    caller steps it with AN.runFixed(seconds): steps of exactly dt (0.5 s, as the scheduler at x10), the DITL world between them (the same
    worldWithPlant and chunks as the timer), the Training coach after each step, the trend once a call. AN.run stays as it is, so the

@@ -28,7 +28,7 @@
    AN.turbine('gen', { op, v }): op 'syn' v 'AUTO' | 'MAN'; 'avr' v 'AUTO' | 'MAN'; 'v+' / 'v-' (7-90R); 'n+' / 'n-' (7-65); 'close52g'; 'close41' / 'open41' (TCA587);
    'reset86'. Returns '' or why it was refused.
    AN.genPanel() -> the panel (AN.gen() is the meters of the generator, api.js): syn, avr, f41, c52g, kV, hz, gridHz, slip (Hz), dv (%), th (deg, the synchroscope), r25 (25 operated now),
-   x84 (generator voltage established), asd (ASD1 in use), efd (pu field), fr (MANUAL set point), lo86 { a, b, t, at, why }, msg. */
+   x84 (generator voltage established), asd (ASD1 in use), efd (pu field), fr (MANUAL set point), lo86 { a, b, t, at, bf, why }, msg. */
 function tcsLo86(U) {
   const L = U.lo86 || (U.lo86 = { a: false, b: false, t: false, why: '' }),
     W = typeof window !== 'undefined' ? window.WORLD : null,
@@ -59,6 +59,11 @@ function tcsLo86(U) {
     L.at = true;
   }
   if (L.at) op('86AT', 'UNIT TRANSF./6.6kV SWGR (87T,51N) OPERATED');
+  /* 86BF2310 (elec.js an52lStep): "50BF-86BF OPERATED" to the GPP gen. protection A / B (K1AU3-E1-0-105 A09; GEE-2015-0173 rows 30 / 65) */
+  L.bf = !!(U.el && U.el.bf86);
+  if (L.bf) op('86BF', '50BF-86BF OPERATED');
+  /* 86T and 86AT trip GCB2310 = 52L1 (K1AU3-E1-0-105 A07 "86T TRIP"; K1AU3-E1-0-106 sheet 1): a command to the breaker (elec.js) */
+  if ((L.t || L.at) && typeof an52lTrip === 'function') an52lTrip(U, L.t ? '86T' : '86AT');
   /* Phase 11 (YUI): the coils of 86G-A / 86G-B = the OR of the protection relay (A) / (B) of the TCS sheets SH-G-5A / SH-G-6A (gor,
      310SD03-743 sheets 13 / 15: each relay with its timer and its 52G / 60FL gating), the contacts fed by the generator model
      (elec.js anGenRelay, port relay.gen). Before: only the 32 relay, timed and latched in turbine.js anRp32 beside the sheet */
@@ -83,7 +88,7 @@ function tcsGprWhy(U) {
 /* the reset of the lockout relays: 86T first (its cause is the instructor's fault), then 86G-A / B (no cause standing) */
 function tcsLo86Reset(U) {
   const L = U.lo86;
-  if (!L || !(L.a || L.b || L.t || L.at)) return '';
+  if (!L || !(L.a || L.b || L.t || L.at || L.bf)) return '';
   const W = typeof window !== 'undefined' ? window.WORLD : null;
   if (L.t && W && W.ft && W.ft.has('gen.86t'))
     return 'RESET refused: 86T is still operated by the transformer protection';
@@ -91,6 +96,11 @@ function tcsLo86Reset(U) {
   if (L.at && W && W.ft && (W.ft.has('gen.87tu') || W.ft.has('gen.51nu')))
     return 'RESET refused: 86AT is still operated by the unit transformer protection (87T / 51N)';
   L.at = false;
+  if (L.bf && typeof an52lBfReset === 'function') {
+    const r = an52lBfReset(U);
+    if (r) return r;
+  }
+  L.bf = false;
   if (tcsGor('G-5A') || tcsGor('G-6A')) return 'RESET refused: a generator protection relay is still operated' + tcsGprWhy(U);
   L.a = L.b = false;
   L.why = '';
@@ -138,6 +148,7 @@ function tcsGenCmd(U, a) {
   }
   if (op === 'close52g') {
     if (g52) return '52G is already closed';
+    if (U.el && U.el.ngcp) return '52G CLOSE refused: the 230 kV line is dead (86BF2310 tripped the NGCP breakers)';
     if (g.syn !== 'MAN') return '52G CLOSE: put SYN on MANUAL (AUTO: the ASD closes 52G)';
     if (!g.f41 || g.V < K.v84) return '52G CLOSE refused: generator voltage not established (84GI)';
     if (U.el && U.el.l52 === false) return '52G CLOSE refused: 52L is open';
@@ -215,7 +226,7 @@ AN.genPanel = () => {
     asd: !!g.x25,
     efd: f(g.efd),
     fr: f(g.fr),
-    lo86: { a: !!L.a, b: !!L.b, t: !!L.t, at: !!L.at, why: L.why || '' },
+    lo86: { a: !!L.a, b: !!L.b, t: !!L.t, at: !!L.at, bf: !!L.bf, why: L.why || '' },
     msg: g.last || ''
   };
 };
