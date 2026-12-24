@@ -47,9 +47,9 @@ const V = {
   /* station set points the judge (tools/accept/part1.cjs) and the 150 MW start carry (AOI 2026-12-25, coordinator: no screen value in
      the judge; tools/model/station-sv.cjs maps each station to its value). Sources read by YUA from design documents only
      (/mnt/project-files/mei-sv-design-reads-2026-11-28.md, tools/steady150/init/sv-design.js and blowoff-sv.js, never applied before) */
-  BLOWOFF_SV: [130, 'LOGIC', 'PICMS1002 main steam blow-off (ABC-013, PCV-MS1001) at-load preset: ABC-013 as-built R3 SI0361 a = 130 kg/cm2 (b = 115 on turbine trip / 52G / house load). The saves carried 128.0, a screen value (5.png)'],
+  BLOWOFF_SV: [130, 'LOGIC', 'PICMS1002 main steam blow-off (ABC-013, PCV-MS1001) at-load preset: ABC-013 as-built R3 SI0361 a = 130 kg/cm2 (b = 115 on turbine trip / 52G / house load). The saves carried 128.0, a control-room screen value'],
   FA_FLOW_SV: [26, 'LOGIC', 'FICFA1055A / B FA blower flow: ABC-014 design base box, FA 26 t/h at 100 % load. The saves carried 27.04'],
-  AUX_CRH_SV: [11, 'DESIGN', 'PICAS1005 aux steam header from cold reheat (PCV-AS10201 / 10202): line list K1AU3-L1-0-011 AS-1-005 operating pressure 11 kg/cm2 g. The saves carried 10.2, a screen value (29.PNG)'],
+  AUX_CRH_SV: [11, 'DESIGN', 'PICAS1005 aux steam header from cold reheat (PCV-AS10201 / 10202): line list K1AU3-L1-0-011 AS-1-005 operating pressure 11 kg/cm2 g. The saves carried 10.2, a control-room screen value'],
   AUX_TEMP_SV: [350, 'LOGIC', 'TICAS1001 aux steam desuperheater (ABC-033) preset 350 C; line list AS header 350 C operating'],
   CEP_RECIRC_SV: [99, 'DERIVED', 'FICCD1120 condensate pump minimum recirculation: KSB WKTB 6/1+2 data sheet row 15, 100 m3/h x 0.99 t/m3 at 45 C = 99 T/H'],
   VESSEL_NWL_SV: [0, 'DERIVED', 'LICCD1104 deaerator and LICHD11011 ~ 11062 heater drain levels: design normal water level = 0 mm of each level scale (D1-037 vessel data). The saves carried 65.33 / -3 / -6 / -0.5, screen values'],
