@@ -35,3 +35,5 @@ tests/regress/tcs_cmd_refused.js
 tests/regress/plant_sw_field_bits.js
 tests/regress/eng_radio_late.js
 tests/regress/tcs_excite_waits_sheet.js
+# 12-24 (KANA): extraction_warming ~28 min locally (Cold, 150 MW start, 1 h warming of the LP bypass line); in first.txt so it starts first
+tests/regress/extraction_warming.js
