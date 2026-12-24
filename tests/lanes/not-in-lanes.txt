@@ -1,0 +1,119 @@
+# Test files that Checks does not run, each with its reason (tests/lanes/qa/test-orphans.cjs fails on a test that is in no lane and not here).
+# KANA 2026-12-25, from docs/audit/tests-not-in-checks-2026-12-23.md (YUI). Take a line off when its test goes into a lane; a line goes
+# away only with a reason: the test is in a lane, or deleted because another test covers the same thing.
+
+tests/engine/audit230b.js | failing on 12-23 (if (!D || !D.savePut) throw new Error('the 150 MW start needs the DITL world (DITL150.save), cause not traced yet
+tests/engine/audit230c.js | failing on 12-23 (if (!D || !D.savePut) throw new Error('the 150 MW start needs the DITL world (DITL150.save), cause not traced yet
+tests/engine/hist.js | failing on 12-23 (if (!D || !D.savePut) throw new Error('the 150 MW start needs the DITL world (DITL150.save), cause not traced yet
+tests/regress/abc_ditl_links.js | longer than 2 min, not sorted into a lane yet
+tests/regress/air_fp.js | failing on 12-23 (page.evaluate: TypeError: Cannot read properties of null (reading 'click')), cause not traced yet
+tests/regress/air_model.js | longer than 2 min, not sorted into a lane yet
+tests/regress/air_valves.js | longer than 2 min, not sorted into a lane yet
+tests/regress/alarm_150.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: FIFA1043A~D LOW at 150 MW (burner air alarm gating, open user item) and TIHR10121/2 HIGH (the 150 MW save carries a hot LP bypass pipe; AOI remakes the save with the closed-line room temperature, physics); not a test fault
+tests/regress/as_page_values.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: gland header TT-AS1015 265 C = aux header through the warm-up orifice; aux steam lines are AOI area (716 s)
+tests/regress/ash_fp.js | failing on 12-23 (FAIL ash cooler A on the page), cause not traced yet
+tests/regress/ashcool.js | longer than 2 min, not sorted into a lane yet
+tests/regress/audit230.js | failing on 12-23 (FAIL 013: turbine trip I.0400 (S2) -> 013 M.3200 0, house operation OR 1, after reset 0 (u), cause not traced yet
+tests/regress/band_major.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: the top band changed (VACUUM missing, 1920 px cut); UI test of an old layout
+tests/regress/bed_heatup.js | needs a save that no longer exists (12-23)
+tests/regress/bed_inv.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: bed 194 t against the nozzle-DP design 132 t and snapshot checks (Rule 0); AOI area, after the new furnace PR 946
+tests/regress/bfwp_motor_ccw.js | longer than 2 min, not sorted into a lane yet
+tests/regress/cd_page_values.js | longer than 2 min, not sorted into a lane yet
+tests/regress/cep_auto.js | longer than 2 min, not sorted into a lane yet
+tests/regress/cep_stop_cause.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: the "by its logic" event line is missing from the CEP stop cause (app text, open)
+tests/regress/check_panel.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
+tests/regress/chem_model.js | longer than 2 min, not sorted into a lane yet
+tests/regress/chem_page.js | failing on 12-23 (FAIL 150 MW values: pH 9.000000, drum pH 9.080000, O2 10.000000 / 0.000000), cause not traced yet
+tests/regress/cl_feeder_values.js | failing on 12-23 (page.evaluate: TypeError: Cannot read properties of null (reading 'click')), cause not traced yet
+tests/regress/closure.js | longer than 2 min, not sorted into a lane yet
+tests/regress/condensate.js | longer than 2 min, not sorted into a lane yet
+tests/regress/controllers_table.js | tool, prints a list (not a pass / fail test)
+tests/regress/cw1001_fp.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: a button it clicks is gone from the page (null.click)
+tests/regress/da_ll_alarm.js | needs a save that no longer exists (12-23)
+tests/regress/df_timers.js | longer than 2 min, not sorted into a lane yet
+tests/regress/ditl150.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): snapshot check (AN.hmiDI, removed by Rule 0 PR 752) taken out 12-25; the rest runs over 25 min headless (120 whole-plant scans of all sheets), too long for a lane
+tests/regress/ditl_export.js | failing on 12-23 (Error: EEXIST: file already exists, mkdir 'dist/logic-sim-v3.2.5-beta.10.html'), cause not traced yet
+tests/regress/ditl_pagelink.js | failing on 12-23 (FAIL desktop View: DITL-01 row 3 FROM 28A-77 opens DITL-28A output row 27 ((6)DITL-01 row ), cause not traced yet
+tests/regress/ditl_pdf.js | failing on 12-23 (FAIL DITL-35 OUT3: row 9 "-M.0172" = NOT row 6 | app: OUT3 = FF[S:OR(AND(IN2, PULSE 2 s(IN), cause not traced yet
+tests/regress/ditl_run_keeps.js | longer than 2 min, not sorted into a lane yet
+tests/regress/ditl_sb.js | failing on 12-23 (FAIL 17 sootblower sheets in the SOOTBLOWER category: 80 80A 80B 80C 80D 80E 80F 80G 80K 8), cause not traced yet
+tests/regress/ditl_selected.js | failing on 12-23 (FAIL header "DITL-03A SHEET 8 · MASTER FUEL TRIP (1) VIEW / TRACE - NO SI", badge VIEW "",), cause not traced yet
+tests/regress/ditl_toolbar.js | failing on 12-23 (FAIL desktop: VIEW | RUN switch in the top bar), cause not traced yet
+tests/regress/dump.js | tool, prints a list (not a pass / fail test)
+tests/regress/elec_desk.js | failing on 12-23 (TypeError: Cannot read properties of undefined (reading 'l52')), cause not traced yet
+tests/regress/eng_full.js | failing on 12-23 (FAIL a normal patch under 60 ms: 65 ms, 10 patches), cause not traced yet
+tests/regress/eng_headless.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD HARNESS: WORLD is not defined in its headless engine load
+tests/regress/eng_keyframe.js | failing on 12-23 (FAIL steady 150 MW: keyframe 460 kB, 200 steps from it again = 19129 differences of 23866 ), cause not traced yet
+tests/regress/eng_radio.js | failing on 12-23 (if (!o || !o.kf || !o.kd) throw new Error('no 150 MW start state (src/data/st150.txt) load), cause not traced yet
+tests/regress/eng_radio_giselle.js | failing on 12-23 (if (!o || !o.kf || !o.kd) throw new Error('no 150 MW start state (src/data/st150.txt) load), cause not traced yet
+tests/regress/eng_radio_ningning.js | failing on 12-23 (if (!o || !o.kf || !o.kd) throw new Error('no 150 MW start state (src/data/st150.txt) load), cause not traced yet
+tests/regress/eng_radio_winter.js | failing on 12-23 (if (!o || !o.kf || !o.kd) throw new Error('no 150 MW start state (src/data/st150.txt) load), cause not traced yet
+tests/regress/eng_set.js | longer than 2 min, not sorted into a lane yet
+tests/regress/eng_worker.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: the worker mode (6x speed, page mirror, terminate) does not work; worker mode not used by the app now
+tests/regress/eng_world.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD HARNESS: its engine-alone load has no st150 start state; 2389 of 6858 records differ at Cold
+tests/regress/engine_units.js | failing on 12-23 (FAIL DITL PULSE 2 s on a held input: back to 0 at 2.00 s | expected 2 | actual 2.25), cause not traced yet
+tests/regress/fa_old_save.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: 9.png value 26.3 vs 23.1 (Rule 0 snapshot); rewrite from the FA blower spec
+tests/regress/fa_silencer.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: 9.png value 26.3 vs 23.1 (Rule 0 snapshot); rewrite from the FA blower spec
+tests/regress/fab_air_loss.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: FA blower inlet 100 % with no air flow (physics, open)
+tests/regress/fab_current_ll_cause.js | needs a save that no longer exists (12-23)
+tests/regress/fab_curve_current.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: 9.png current values; also A and B sharing gives 35.1 / 0 A (physics, open)
+tests/regress/fab_standby_current.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): SKIP: needs a save that no longer exists; remake from a current save
+tests/regress/fan_motor_temp.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 25 min with no output; too long for a lane
+tests/regress/fans.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: checks fan values against screen snapshots 7.PNG / 9.png (Rule 0); to be rewritten from the Cheng Chen fan curves or deleted where furnace-draft.cjs covers it
+tests/regress/fault_groups.js | failing on 12-23 (FAIL no fault left in Other), cause not traced yet
+tests/regress/field_valves.js | longer than 2 min, not sorted into a lane yet
+tests/regress/fw_fp.js | failing on 12-23 (FAIL BFWP-A on the page), cause not traced yet
+tests/regress/fx_page.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: LN3 value against the HMI snapshot 0.932 (Rule 0)
+tests/regress/gas_path.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: O2 2.90 % at 150 MW against FHI Fig 7 3.6 %; AOI area (furnace/air), after PR 946
+tests/regress/heater_levels.js | longer than 2 min, not sorted into a lane yet
+tests/regress/heater_mw.js | longer than 2 min, not sorted into a lane yet
+tests/regress/heater_valves.js | longer than 2 min, not sorted into a lane yet
+tests/regress/hmi_op.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
+tests/regress/inapp_update.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
+tests/regress/interlock.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: ABC-004A FIC-CM and ABC-009A PIC-BASC: the station goes MANUAL and refuses AUTO, but 2 scans (1 s) after the select; the test reads 1 scan after (scan-order lag, engine or test still to be decided)
+tests/regress/ladder.js | failing on 12-23 (FAIL all 748 DITL sheets translated to ladder), cause not traced yet
+tests/regress/layout.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: top bar is now Operator | Engineer | VIEW | RUN; the test expects the old [VIEW | RUN] layout
+tests/regress/load_ramp.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
+tests/regress/loaddown.js | failing on 12-23 (FAIL 150 MW: MW demand 151.0, coal demand 89.6 T/H, feeder A 29.8 T/H), cause not traced yet
+tests/regress/lookonly.js | failing on 12-23 (FAIL I/O LIST groups by station / node / I/O unit (0 groups, first: )), cause not traced yet
+tests/regress/loop_source.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: (1) Cold TICAS1017 PV 79 C with no steam (aux steam line, AOI); (2) PICAS1005 BU-CMD: the drawing holds PICAS1005.MV at 0 (T switch after the station, M.0129 = 1), the test reads the station output before the switch (OLD TEST, net fix); (3) 150 MW snapshot values (Rule 0)
+tests/regress/lube_oil.js | longer than 2 min, not sorted into a lane yet
+tests/regress/manstation.js | failing on 12-23 (FAIL touch: holding ▲▲ for 1.5 s ramps (up to the high limit 101): → 36.00), cause not traced yet
+tests/regress/mina_f_b1.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: alarm rows do not show their tag; MV-TS1001 not on the page (UI, open)
+tests/regress/mov_cmd.js | failing on 12-23 (FAIL d64 OPEN again reaches 100: 85.4), cause not traced yet
+tests/regress/mu_ccw_model.js | longer than 2 min, not sorted into a lane yet
+tests/regress/no_cheat.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
+tests/regress/overview.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
+tests/regress/pv_reacts.js | failing on 12-23 (), cause not traced yet
+tests/regress/reset_clean.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: Reset + 150 MW after other runs differs from a fresh Reset + 150 MW in 16539 records (state left over after Reset, open)
+tests/regress/shell_cr.js | failing on 12-23 (FAIL rail: Home / Plant view / Logic / Library + ⚙), cause not traced yet
+tests/regress/shellc.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: Engineer tool rail and alarm strip changed (UI test of an old shell)
+tests/regress/shutdown_30mw_coal.js | needs a save that no longer exists (12-23)
+tests/regress/sidetab.js | failing on 12-23 (FAIL ABC panel closed: ◀ Panel tab shows), cause not traced yet
+tests/regress/sop_bawal.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: SYNC before roll, LOAD UP before sync and turning gear without lube oil are not refused with the ATS text ("Unknown command: tg"); TCS command layer changed (open)
+tests/regress/speed_x300.js | failing on 12-23 (FAIL local: the plant runs at the speed chosen (x3 of x300)), cause not traced yet
+tests/regress/split_view.js | failing on 12-23 (page.evaluate: TypeError: Cannot read properties of null (reading 'click')), cause not traced yet
+tests/regress/station_warm_hot.js | failing on 12-23 (if (shallow === 'true') throw new Error('app version: a shallow clone has no commit count ), cause not traced yet
+tests/regress/tcs_faceplates.js | longer than 2 min, not sorted into a lane yet
+tests/regress/tcs_gen_desk.js | failing on 12-23 (FAIL close order after ASD matches), cause not traced yet
+tests/regress/tcs_ibd_b3_desk.js | failing on 12-23 (ReferenceError: tbCvLift is not defined), cause not traced yet
+tests/regress/tcs_ibd_desk.js | failing on 12-23 (ReferenceError: tcsTpcPorts is not defined), cause not traced yet
+tests/regress/ui_audit20.js | failing on 12-23 (FAIL 800x1280: a click on a row opens the DITL panel), cause not traced yet
+tests/regress/unit_load.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
+tests/regress/view.js | failing on 12-23 (FAIL 1280x800 DITL-56 VIEW: Shift+F = Focus, drawing 575 -> 575 px wide, panel closed, map), cause not traced yet
+tests/regress/view_run.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
+tests/regress/warm_hot_start.js | failing on 12-23 (FAIL Hot: unit chip "Unit · Cold"), cause not traced yet
+tests/scenarios/act.js | tool, prints a list (not a pass / fail test)
+tests/scenarios/cone.js | longer than 2 min, not sorted into a lane yet
+tests/scenarios/generic.js | longer than 2 min, not sorted into a lane yet
+tests/scenarios/phase12-cold/1-heat-to-coal-permit.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/phase12-cold/2-coal-vacuum-bypass.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/phase12-cold/3-roll-sync-load.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/phase12-cold/4-three-feeders-45mw.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/phase12-cold/5-load-to-150mw.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/phase12-cold/6-heaters-and-load-down.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/phase12-cold/w1-warm-hot-light-off.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/phase12-fw.cjs | longer than 2 min, not sorted into a lane yet
+tests/scenarios/phase14-ibd-trips.cjs | run by hand with a case name from a save point
+tests/scenarios/phase14-roll-1800.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
+tests/scenarios/structure.js | tool, prints a list (not a pass / fail test)
