@@ -334,7 +334,9 @@ module.exports = async o => {
       .sort((a, b) => b.split(/\s+/).length - a.split(/\s+/).length || b.length - a.length)[0];
     /* the faceplate shows only the command it can take: START gone and STOP there = it already runs (CEP A, debris filter S-1502 in the
        live line-up 2026-12-24). Taken as done, logged */
-    const OPP = { START: 'STOP', STOP: 'START', OPEN: 'CLOSE', CLOSE: 'OPEN', ON: 'OFF', OFF: 'ON' };
+    /* AUTO / MANUAL, REMOTE / LOCAL too: a valve already in AUTO shows "AUTO" greyed and MANUAL to press (XV-CD1114, live roll from a
+       save taken after its AUTO, 2026-12-24) */
+    const OPP = { START: 'STOP', STOP: 'START', OPEN: 'CLOSE', CLOSE: 'OPEN', ON: 'OFF', OFF: 'ON', AUTO: 'MANUAL', MANUAL: 'AUTO', REMOTE: 'LOCAL', LOCAL: 'REMOTE' };
     const want1 = uw.find(x => OPP[x]), allBs = await p.evaluate(() => [...document.querySelectorAll('#fpop button,#fpop2 button,.fpo-box button,#plfp button')].filter(b => b.getBoundingClientRect().width > 0).map(b => (b.textContent.trim() + (b.disabled ? ' (off)' : ''))));
     if (!pick && want1 && bs.some(b => b.toUpperCase().split(/[^A-Z]+/).includes(OPP[want1])) && !allBs.some(b => new RegExp('\\b' + want1 + '\\b').test(b.toUpperCase()) && !/\(off\)/.test(b))) {
       await log(sheet, 'row', row, nm, '-> already', want1 === 'STOP' || want1 === 'CLOSE' || want1 === 'OFF' ? 'done' : 'in that state', '(the faceplate offers only', OPP[want1] + ')'); await closeAny(); return ''; }
@@ -368,8 +370,14 @@ module.exports = async o => {
     /* the criterion 1.2 TCS NORMAL bypass (stage 3: CRT:TCA550.m2.BYPASS): the Bypass beside it on the same page */
     if (cmd === 'tce' && arg && /TCA550\.m2\.BYPASS/.test(arg.port)) {
       await page(SC);
-      const q = await p.evaluate(() => { const r = [...document.querySelectorAll('.st-cr')].find(e => /\b1\.2\b/.test(e.textContent) && e.getBoundingClientRect().width > 0); const b = r && [...r.querySelectorAll('button')].find(b => /^(Bypass|Press again: Bypass)$/.test(b.textContent.trim())); if (!b) return null; const R = b.getBoundingClientRect(); return { x: R.x + R.width / 2, y: R.y + R.height / 2 }; });
-      if (!q) { await log('NO HMI PATH: criterion 1.2 Bypass (not on the Start-up criteria page now)'); return 'NO HMI PATH'; }
+      /* the row of criterion 1.2 (its number cell .st-cn), scrolled into view; a row shown Met or Bypassed has no Bypass: nothing to press
+         (live roll 2026-12-24 stopped here: "not on the page" was logged for a row with no button) */
+      /* the page is in a shadow root: Playwright locators reach it, a querySelectorAll does not */
+      const row = p.locator('.st-cr').filter({ has: p.locator('.st-cn', { hasText: /^1\.2$/ }) }).last();
+      if (!(await row.count())) { await shot('criterion 1.2 not listed'); await log('NO HMI PATH: criterion 1.2 not on the Start-up criteria page now; rows:', (await p.locator('.st-cr .st-cn').allTextContents()).join(',')); return 'NO HMI PATH'; }
+      const bt = row.locator('button', { hasText: /^(Bypass|Press again: Bypass)$/ });
+      if (!(await bt.count())) { await log('criterion 1.2:', (await row.locator('.st-cs').textContent()) || '', '(no Bypass to press)'); return ''; }
+      await bt.first().scrollIntoViewIfNeeded(); const R = await bt.first().boundingBox(); const q = { x: R.x + R.width / 2, y: R.y + R.height / 2 };
       await clickAt(q.x, q.y); await nap(400); await clickAt(q.x, q.y); await log('criterion 1.2 Bypass pressed (twice: Press again)'); return ''; }
     /* a CRT push button of the TCS operator station (stage 3 ANN RESET: CRT:TCE050.TCE050_1_IKR / _IYS): the page Turbine operation of
        the Turbine station list (src/station/station.js TCS_GROUPS 'turbine-operation', card "Turbine alarm reset"); live roll 2026-12-24

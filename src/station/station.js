@@ -1679,8 +1679,29 @@
         .map(x => x.split(' ')[0])
         .filter(k => T.crit[k]);
     const auto = !!(T.aux && T.aux.auto);
+    /* the criteria that the TCS sheets monitor themselves, not the model (TCA550 CRITERIA MONITOR, 331DM09788 page 120, CRI MONT.MD
+       A002 CRI 1.1 TSI OK, A005 CRI 1.2 TCS NORMAL): not OK = STPIN or EX of the block, BYPASS = criteria bypass in progress; its CRT
+       BYPASS push button is the block's own (live roll 2026-12-24: CRI 1.2 at low speed, the generator frequency AI under its range,
+       had no place on the screen) */
+    const mon = (() => {
+      try {
+        const p = AN.tce && AN.tce();
+        if (!p || !p.idx) return [];
+        const g = k => (p.idx.has(k) ? +p.v[p.idx.get(k)] > 0.5 : null);
+        return [
+          ['1.1', 'TSI OK (TCS criteria monitor TCA550)', 'm1'],
+          ['1.2', 'TCS NORMAL (TCS criteria monitor TCA550)', 'm2']
+        ]
+          .map(([no, txt, m]) => ({ no, txt, m, bad: g('TCA550:' + m + '.STPIN') || g('TCA550:' + m + '.EX'), byp: g('TCA550:' + m + '.BYPASS') }))
+          .filter(x => x.bad != null);
+      } catch (e) {
+        return [];
+      }
+    })();
     const key =
       all.map(c => c.no + (c.ok ? 1 : 0) + (byp.includes(c.no) ? 'b' : '')).join() +
+      '|' +
+      mon.map(x => x.no + (x.bad ? 1 : 0) + (x.byp ? 'b' : '')).join() +
       '|' +
       [need.join(), T.cur, T.step, auto, T.hold ? 1 : 0].join('|');
     const val = c => (c.val != null && isFinite(c.val) ? fmt(c.val, Math.abs(c.val) < 2 ? 2 : 1) : '');
@@ -1775,6 +1796,28 @@
         need.map(k => T.crit[k])
       );
       sec('All criteria', all);
+      if (mon.length) {
+        N1.push(E('h2', 'st-h', 'TCS criteria monitor'));
+        const box = E('div', 'st-crit');
+        for (const x of mon) {
+          const r = E('div', 'st-cr' + (!x.bad ? '' : x.byp ? ' byp' : ' miss'));
+          r.append(
+            E('i', 'st-mk' + (!x.bad ? ' ok' : x.byp ? '' : ' new')),
+            E('span', 'st-cn', x.no),
+            E('span', '', x.txt),
+            E('em', '', ''),
+            E('span', 'st-cs', !x.bad ? 'Met' : x.byp ? 'Bypassed' : 'Not met')
+          );
+          if (x.bad && !x.byp) {
+            const b = E('button', 'st-b', 'Bypass');
+            b.title = 'The criteria bypass push button of the TCS criteria monitor (TCA550 CRI MONT.MD)';
+            arm(b, 'Bypass', () => say(call(() => AN.turbine('tce', { port: 'CRT:TCA550.' + x.m + '.BYPASS', ms: 1500 }), '')));
+            r.append(b);
+          } else r.append(E('span'));
+          box.append(r);
+        }
+        N1.push(box);
+      }
       ownPg.replaceChildren(...N1);
     }
     if (crit.h) {
