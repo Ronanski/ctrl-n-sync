@@ -589,6 +589,14 @@ function anPortsKana(U, o) {
   anPortSet(U, 'ms.vent', { m: mv, h: mv > 0 ? ((mBo + mSs) * (hsh != null ? hsh : hg) + mDs * hg) / mv : hg, x: { blowoff: mBo, svSh: mSs, svDrum: mDs } });
   anPortSet(U, 'tl.out', { m: (U.tlW || 0) + (U.tlE || 0) } /* a tube leak: its water leaves the drum balance (plant.js tlQ) into the gas */);
   anPortSet(U, 'hrh.rh_out', { T: Trh, h: Trh != null ? steamH(Prh, Trh) : null });
+  /* heat ports (AOI 2026-12-24, an export of the same chain): the steam / water side heat of each backpass and in-furnace bank (hx.js qS,
+     kW) and the drum loss to the room (unit.js U.qLd, kW). The water walls are q.wall (cfb.js) */
+  const qS = U.hxO && U.hxO.qS;
+  if (qS) {
+    const sm = v => (Array.isArray(v) ? v.reduce((a, b) => a + (+b || 0), 0) : +v || 0);
+    anPortSet(U, 'q.bank', { Q: Object.keys(qS).reduce((a, k) => a + sm(qS[k]), 0), x: Object.fromEntries(Object.keys(qS).map(k => [k, sm(qS[k])])) });
+  }
+  anPortSet(U, 'q.loss.KANA', { Q: +U.qLd || 0, x: { drum: +U.qLd || 0 } });
   /* the store */
   const rhoD = isFinite(cyc.rhoD) ? cyc.rhoD : anWaterRho(U.Tw) / 1000,
     mWat = (isFinite(AN_THERM.mo) ? AN_THERM.mo / 1000 : 0) + (isFinite(cyc.vw) ? cyc.vw * rhoD : 0),

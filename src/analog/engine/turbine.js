@@ -754,6 +754,9 @@ function anTbPorts(U, rpm, hpb) {
   anPortSet(U, 'gs.spill', { m: S.gs ? S.gs.m / 1000 : 0, h: S.gs ? S.gs.h : null });
   anPortSet(U, 'lp.bypass', { m: +U.qlp || 0, h: S.H && isFinite(S.H.hrh) ? S.H.hrh : null });
   anPortSet(U, 'shaft', { W: S.Whp + S.Wip > 0 ? S.Whp + S.Wip - AN_TB.mech : 0, n: isFinite(rpm) ? rpm : null });
+  /* heat ports (AOI 2026-12-24, an export): the turbine bearing / mechanical loss leaves the steam work as heat (to the lube oil), kW;
+     the main steam and hot reheat line losses the steam gives on its way (unit.js anMsT / anHrT, U.qLms / U.qLhr) */
+  anPortSet(U, 'q.loss.RIN', { Q: (S.Whp + S.Wip > 0 ? AN_TB.mech * 1000 : 0) + (+U.qLms || 0) + (+U.qLhr || 0), x: { mech: S.Whp + S.Wip > 0 ? AN_TB.mech * 1000 : 0, msl: +U.qLms || 0, hrl: +U.qLhr || 0 } });
   /* Phase 11 ports, RIN (YUI 2026-12-05, docs/PHASES.md gate item 3) */
   /* the RH spray TCV-FW1150 and the HP bypass spray TCV-FW1060 taken (fw.js, their vendor Cv at the BFWP 3rd stage) */
   anPortSet(U, 'spray.rh', { m: U.wrhs || 0 });

@@ -1,7 +1,13 @@
 /* Stage 4 (from the stage 3 save at 44.5 MW with feeder A only, MSP 44): feeders B and C, the three FICCL1061A/B/C together, coal cut
-   when the pressure rises > 1 kg/cm2 a minute (Fig 1) or MSP > 125, +1 % every 2 min under 118. Pass: 45 MW with MSP > 115 for 30 min. */
+   when the pressure rises > 1 kg/cm2 a minute (Fig 1) or MSP > curve + 2, +1 % every 2 min under curve - 5. Pass: 45 MW with MSP above
+   curve - 8 for 30 min. The curve: the FHI start-up curve of the start type at the load (tools/model/startup-curve.cjs; at 45 MW Cold /
+   Warm 100, Hot 118.4 kg/cm2; was a fixed 123 / 125 / 118 / 115). */
 const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers: one place, source beside each */
+const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up curves (Fig 2 / 3 / 4): the pressure by start type and load */
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
+ const MODE = await H.page.evaluate(SC.MODE_JS); console.log('start type', MODE, 'pressure at 45 MW', SC.shPct(MODE, 30).toFixed(1), 'kg/cm2');
+ /* the curve at the load ORDERED (TCS target load TCE970-1, U.tcsT), not the MW: with the generator on the governor reference the MW follows the pressure, so a curve read at the MW chases itself up (Warm stage 4 2026-12-24: 45 -> 58 MW, 100 -> 123 kg/cm2) */
+ const PT = u => SC.shPct(MODE, ((Number.isFinite(u.ld) && u.ld > 0 ? u.ld : +u.MW || 0) / 150) * 100);
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
@@ -26,7 +32,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const ditlOpen = (d, re) => H.page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); } for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (new RegExp(re).test(v)) return r + ' ' + WORLD.dpress(sd.name, r); } return 'none'; }, [d, re]);
  
  const cep = async () => { if (await H.page.evaluate(() => /RUNNING[^|]*=0/.test(''))) return; const o = await H.outs('DITL-61A', 'A RUNNING'); if (/=0$/.test(o) && await H.page.evaluate(() => AN_CYC.levels().hw > -150)) console.log('CEP A start', await H.press('DITL-61A', 1)); };
- const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
+ const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, ld: U.tcsT, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
  /* Phase 14 (YUI 2026-12-12, Hot restart): the coal of stage 3 is shared over the three feeders (before: 20 % each at once, 16 -> 63 T/H
     in 2 min on the Hot chain, MSP 118 -> 137 kg/cm2 and DRUM LEVEL L.L. at minute 15) */
  const cl0 = Math.max(5, (await H.page.evaluate(() => AN.unit.Fc || 0)) / 3);
@@ -43,14 +49,14 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    if (!H.syn && (!lpOn && u.cdP < 0.16 || (m === 1))) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }
    if (!H.syn && lpOn && rb > 0 && u.Prh < 8.2) { rb = Math.max(0, rb - 5); await H.T('man', 'PICHR1391', rb); }
    if (!H.syn && lpOn && rb < 100 && u.Prh > 8.5) { rb = Math.min(100, rb + (u.Prh > 9 ? 10 : 5)); await H.T('man', 'PICHR1391', rb); }
-   /* coal by hand on feeder A: hold MSP 123 (HP bypass SV) */
+   /* coal by hand on feeder A: hold MSP at the start type's curve (HP bypass SV) */
    const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms;
    /* Fig 1: saturation <= 110 C/h, ~1 kg/cm2 a minute near 100 kg/cm2. Near the set pressure (MSP >= 115) the coal answers in MSP only
-      after 10 ~ 15 min (bed and refractory heat), so the hold uses the stage 5 coal trim: 0.03 T/H per kg/cm2 below 123 less 0.5 T/H per
+      after 10 ~ 15 min (bed and refractory heat), so the hold uses the stage 5 coal trim: 0.03 T/H per kg/cm2 below the curve less 0.5 T/H per
       kg/cm2/min of rise, clamped +-1 T/H a minute on the three feeders (Warm 2026-12-04: the step rule 1 T/H per feeder a minute swung
       MSP 98 -> 125 -> 117 and stage 5 began on a falling MSP, drum L.L. at its minute 31) */
-   if (u.Pms >= 115 || H.hold) { if (!H.hold && m > 1) { H.hold = 1; H.clt = 3 * cl; } if (H.hold) { H.clt = Math.max(15, Math.min(180, H.clt + Math.max(-1, Math.min(1, 0.03 * (123 - u.Pms) - 0.5 * dp)))); cl = H.clt / 3; } }
-   else if (dp > 1 || u.Pms > 125) cl = Math.max(5, cl - 1); else if (m % 2 === 0 && dp < 0.5 && u.Pms < 118 && cl < 60) cl += 1;
+   if (u.Pms >= PT(u) - 8 || H.hold) { if (!H.hold && m > 1) { H.hold = 1; H.clt = 3 * cl; } if (H.hold) { H.clt = Math.max(15, Math.min(180, H.clt + Math.max(-1, Math.min(1, 0.03 * (PT(u) - u.Pms) - 0.5 * dp)))); cl = H.clt / 3; } }
+   else if (dp > 1 || u.Pms > PT(u) + 2) cl = Math.max(5, cl - 1); else if (m % 2 === 0 && dp < 0.5 && u.Pms < PT(u) - 5 && cl < 60) cl += 1;
    for (const f of 'ABC') await H.T('man', 'FICCL1061' + f, +cl.toFixed(2));
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
    if (!lvA && u.Qs > 60) { lvA = 1; await H.T('man', 'LICBR1001B', parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0); await H.T('auto', 'LICBR1001A', OV.v('DRUM_LVL_SV')); H.noB = 1; console.log('level to LICBR1001A', await H.g('LICBR1001A')); }
@@ -71,7 +77,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    if (false) { const r = 0; if (!r) { load = m; console.log('LOADUP 45 at', m); } else if (m % 5 === 0) console.log('loadup refused', r); }
    if (m % 10 === 0) await say('D' + m + 'm rpm ' + u.rpm.toFixed(0) + ' st ' + u.st + ' step ' + u.step + '/' + u.cur + ' hold ' + String(u.hold || '').slice(0, 80) + ' MW ' + u.MW.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' cdP ' + u.cdP.toFixed(3) + ' rb ' + rb + ' cl ' + cl + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003'));
    if (m % 30 === 0) await H.save('c-M.json');
-   /* the hand-over to stage 5 needs 30 min at 45 MW above 115 kg/cm2 and MSP steady for the last 10 min (123 +-3, under 0.3 kg/cm2/min) */
-   H.ns = Math.abs(dp) < 0.3 && Math.abs(u.Pms - 123) < 3 ? (H.ns || 0) + 1 : 0;
-   if (u.MW > 44.5 && u.Pms > 115) { H.n45 = (H.n45 || 0) + 1; if (H.n45 >= 30 && H.ns >= 10) { console.log('45 MW and MSP held 30 min at', m, 'MSP', u.Pms.toFixed(1), 'coal', (3 * cl).toFixed(1)); await H.save('c-45b.json'); break; } } }
+   /* the hand-over to stage 5 needs 30 min at 45 MW above curve - 8 and MSP steady for the last 10 min (curve +-3, under 0.3 kg/cm2/min) */
+   H.ns = Math.abs(dp) < 0.3 && Math.abs(u.Pms - PT(u)) < 3 ? (H.ns || 0) + 1 : 0;
+   if (u.MW > 44.5 && u.Pms > PT(u) - 8) { H.n45 = (H.n45 || 0) + 1; if (H.n45 >= 30 && H.ns >= 10) { console.log('45 MW and MSP held 30 min at', m, 'MSP', u.Pms.toFixed(1), 'coal', (3 * cl).toFixed(1)); await H.save('c-45b.json'); break; } } }
  console.log('DONE', H.errs.slice(0, 2)); await H.browser.close(); })();
