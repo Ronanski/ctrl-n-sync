@@ -238,13 +238,16 @@ module.exports = async o => {
     for (const d of HX.pages) { const all = d.plan ? d.plan.items : (d.lanes || []).flatMap(L => L.items.flatMap(c => (Array.isArray(c) ? c : [c])));
       const hit = v => typeof v === 'string' && /^DITL/.test(v) && (v === nm || v.endsWith(' ' + nm) || nm.endsWith(v));
       for (const it of all) { if (!it) continue;
-        if (it.k === 'mach') { const m = HXREG.machines[it.mach]; if (m && Object.values(m.bind || {}).some(hit)) cand.push({ page: d.title, open: 'mach:' + it.mach, m }); }
+        if (it.k === 'mach') { const m = HXREG.machines[it.mach]; if (m && Object.values(m.bind || {}).some(hit)) cand.push({ page: d.title, open: 'mach:' + it.mach, m });
+          /* an auxiliary of the machine (bind.aux [button, sheet]: the BFWP lube oil pumps DITL-22): its button on the machine faceplate
+             opens the auxiliary's own faceplate (live Cold line-up 2026-12-24: "no page item drives DITL-22", the pump never started) */
+          for (const [lab, sh] of (m && m.bind && m.bind.aux) || []) if (hit(sh)) cand.push({ page: d.title, open: 'mach:' + it.mach, aux: lab }); }
         /* a valve: hx-app.js bindOf (the machine registry, else HXREG.sample.valves[tag].bind) */
         if (it.k === 'valve') { const m = HXREG.machines[it.valve], v = HXREG.sample && HXREG.sample.valves && HXREG.sample.valves[it.valve];
           if ((m && m.bind && hit(m.bind.mov)) || (v && hit(v.bind))) cand.push({ page: d.title, open: 'valve:' + it.valve, m: m || v }); } } }
     /* two machines on one sheet (debris filters S-1502 / S-1504 on DITL-39): the one whose push buttons list the row */
     const own = cand.find(c => row != null && c.m && c.m.bind && c.m.bind.df && (c.m.bind.df.pbs || []).some(q => q[1] === row));
-    const c = own || cand[0]; return c ? { page: c.page, open: c.open } : null; }, [sheet, row]);
+    const c = own || cand.find(q => !q.aux) || cand[0]; return c ? { page: c.page, open: c.open, aux: c.aux } : null; }, [sheet, row]);
   const rowName = (sheet, row) => p.evaluate(([sh, r]) => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); try { return DREAD.inName(a, r).replace(/^Input row \d+ · /, ''); } catch (e) { return ''; } }, [sheet, row]);
   const fpButtons = () => p.evaluate(() => { const f = [...document.querySelectorAll('#fpop,#fpop2,.fpo-box,#plfp')].filter(x => x.getBoundingClientRect().width > 0);
     return f.flatMap(x => [...x.querySelectorAll('button')].filter(b => b.getBoundingClientRect().width > 0 && !b.disabled).map(b => b.textContent.trim())); });
@@ -256,6 +259,8 @@ module.exports = async o => {
     if (!(await where(`#plantws [data-open="${it.open}"]`))) await page(it.page);
     if (!(await click(`#plantws [data-open="${it.open}"]`, '', it.open))) return 'NOT FOUND';
     await nap(900);
+    if (it.aux && !(await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + it.aux + '$', it.aux))) return 'NOT FOUND';
+    if (it.aux) await nap(900);
     const bs = await fpButtons();
     const u = String(nm).toUpperCase();
     /* the faceplate button named by the row (a whole-word match, the longest first: REMOTE AUTO START -> START is not taken over AUTO START) */
