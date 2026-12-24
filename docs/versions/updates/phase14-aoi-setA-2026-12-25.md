@@ -2,6 +2,8 @@
 
 Ano ang nakikita ng operator: sa 45 at 90 MW ay umaabot na sa design ang main steam (45 MW 508.7 laban sa 507; 90 MW 539.8 laban sa 541),
 mas malapit ang furnace DP sa Fig 9 at ang bed sa band. Sa 150 MW ay mas malaki ang SH spray (17.0 laban sa 12.4).
+MAHALAGA: ang gain sa 45 / 90 MW ay nakasandal sa lumang panel anchor (62.5 MW, inayos sa Fig 10 spray, labag sa rule 0);
+forward mula sa drawing ay mga 13 MW ang panels sa 45 MW. Hindi ito patunay na nahanap ang sanhi sa 45 MW.
 
 Binago:
 - boiler.js: air nozzle DP 550 mmH2O sa MCR PA, square law (FHI K1AU3-D2-0-003 R0 p.2), sa PA fan system.
