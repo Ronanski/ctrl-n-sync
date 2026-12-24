@@ -766,6 +766,11 @@ function anTbPorts(U, rpm, hpb) {
      header: the spill mix of the leaks (tbPath S.gs.h) */
   const gsIn = isFinite(U.gsP) && U.gsP >= 0.1;
   anPortSet(U, 'gs.leak', { m: gsIn ? AN_TB.ssr.gsc / 1000 : 0, h: S.gs && isFinite(S.gs.h) ? S.gs.h : null });
+  /* AOI 2026-12-24: the LP gland seal steam (AN_TB.ssr.lps, HB "LP_exh_hood_spray_or_leak_to_cond" 372 kg/h in every case): it leaves the
+     seal header into the LP exhaust hood and condenses in the condenser (unit.js anCdDuty). Its water was already in the hotwell (the CV
+     steam counted there, plant.js anCycFlows), but no part took its heat: about 0.33 MW at 150 MW left the turbine to nowhere (whole-cycle
+     heat residual, tools/model/heat-parts.cjs) */
+  anPortSet(U, 'gs.lps', { m: gsIn ? AN_TB.ssr.lps / 1000 : 0, h: S.gs && isFinite(S.gs.h) ? S.gs.h : null });
   /* the store: the reheat steam in the cold reheat line, the reheater and the hot reheat line (AN_RHV, design volumes) at the hot reheat
      pressure (as tbCrh), IF97 density; E = that steam + the reheat pipe metal (cfb.js anStoredEp RIN), MJ */
   const Pg = isFinite(U.Prh) ? Math.max(0, U.Prh) : 0,
