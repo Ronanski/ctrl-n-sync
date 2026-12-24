@@ -4661,12 +4661,16 @@ function anUnitStep0(dt) {
     /* the water wall leak boils in the bed: saturated water at the drum (anHxHw) to steam at the bed (IF97, near the furnace pressure) */
     const qTl = U.tlW > 0 ? (U.tlW / 3.6) * Math.max(0, steamH(0, U.Tb) - anHxHw(ts)) : 0;
     U.qTl = qTl;
+    /* Phase 14 AOI 2026-12-25: the cold solids that join the bed (sand, the bottom share of the coal ash; cfb.js anBedStep U.bedInC)
+       are heated to the bed: was missing, so the sand of the DCS (~5 T/H at 150 MW while the bed fills) gave ~1.3 MW from nothing */
+    const qSd = typeof anBedH === 'function' ? (Math.max(0, U.bedInC || 0) / 3.6) * Math.max(0, anBedH(U.Tb) - anBedH(U.Tamb)) : 0;
+    U.qSd = qSd;
     /* the suspension gives qWu + qPan = Cs (Tb - tgF) on its way up; of it the gas share gcp (Tb - tgF) is the gas cooling from the bed to
        the exit, already in qAirG (the gas heated to Tb): the bed pays the solids share only, and the gas leaves at tgF (beta.256) */
     /* 1.0.0-beta.366 (JENNIE, D31): the terms of this balance, kW and kJ/K, for the energy check of tests/regress/bed_heatup.js */
     U.qPc = qPc;
-    U.bbQ = { fuel: qFuel, pc: qPc, lm: qLm, tl: qTl, airG: qAirG, sus: qWu + qPan - gcp * (U.Tb - sus.tgF), br: qBR + qSP /* all bed -> lining */, sp: qSP, Cb };
-    U.Tb = Math.max(U.Tamb, U.Tb + ((qFuel - qLm - qTl - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR - qSP) * dt) / Cb);
+    U.bbQ = { fuel: qFuel, pc: qPc, lm: qLm, tl: qTl, sd: qSd, airG: qAirG, sus: qWu + qPan - gcp * (U.Tb - sus.tgF), br: qBR + qSP /* all bed -> lining */, sp: qSP, Cb };
+    U.Tb = Math.max(U.Tamb, U.Tb + ((qFuel - qLm - qTl - qSd - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR - qSP) * dt) / Cb);
     U.Trf = Trf + ((qBR - qRW) * dt) / B.mRef;
     U.Tsp = Tsp + ((qSP - qSPB) * dt) / AN_SP.mF;
     U.TspB = TspB + (qSPB * dt) / AN_SP.mB;

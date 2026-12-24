@@ -259,7 +259,7 @@ function judge(S) {
   }
   for (let i = 0; i < S.length; i++) {
     const s = S[i], p = i > 0 ? S[i - 1] : null;
-    const dEdt = p && isFinite(s.sE) && isFinite(p.sE) ? (s.sE - p.sE) / 60 : NaN /* kW the plant stored over the minute */,
+    const dEdt = p && isFinite(s.sE) && isFinite(p.sE) ? (s.sE - p.sE - (isFinite(s.bHx) && isFinite(p.bHx) ? s.bHx - p.bHx : 0)) / 60 : NaN /* kW the plant stored over the minute, less the enthalpy the bed's mass flows carried (AOI 2026-12-25) */,
       yC = at(C.fhi.fig13_coal_TH.pts, (s.MSF / MCR) * 100),
       tC = TOL.coal && TOL.coal.tol != null ? (TOL.coal.kind === 'p' ? (TOL.coal.tol / 100) * (yC || 0) : TOL.coal.tol) : NaN;
     s.hold =
