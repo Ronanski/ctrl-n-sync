@@ -1,0 +1,27 @@
+# LP bypass warming valve and outlet lines from the design data (KANA, 2026-12-24)
+
+- XV-HR1010-1 warming valve (Copes-Vulcan sheet, sister unit read on the PC: 1" on / off, Cv 3, built on the PCV-HR1010 body, PD-012 Rev 2):
+  - Flow: 540 kg/h at 35.7 kg/cm2 a, 538 C through a fixed orifice into the LP side.
+  - Choked law ~ P1 / sqrt(T1), which gives the sheet's other two cases: 102 against 100 kg/h, and 112 against 110 kg/h.
+  - In the app: 528.6 kg/h at a hot reheat of 33.9 kg/cm2.
+- TT-HR1010 (valve outlet, line HR-1-007, 28" STD, insulation HW6 225 mm) is now the wall of that line (turbine.js anPipeWall).
+  - Steel per metre: 90.7 kJ/K.
+  - Insulation loss: ASTM C547 Type II mineral fibre, k about 0.06 W/m K, in series with a cladding film of 10 W/m2 K. That gives 0.753 W/K per metre.
+  - Steam inside: Dittus-Boelter.
+  - Result: cools to the room with 33 h; the warming steam heats the wall with about 3.3 h.
+- What this replaced:
+  - a warm-up lag of 300 s and a cooling lag of 1800 s (NO-SOURCE);
+  - a rest value of 228 C taken from a control room screen (Rule 0).
+- The DCS logic (DITL-83 AUTO: open below 250 C, close above 330 C) is unchanged. The vendor's suggested 290 / 330 is not used, because the DCS logic wins where they differ.
+- The warming steam now also passes the LP bypass outlet (TT-HR1012) when the valve is open.
+- TT-HR1012 (after the desuperheater, line HR-1-008, insulation HW2 50 mm) with no steam:
+  - It cools to the room with C / UA = 9.8 h.
+  - Before, the code used 20 x tauT = 2 h and then filtered the result again through tauT, so the real fall was about 7.8 h.
+  - From 497 C, the HIGH alarm clears after about 5 h.
+- The 150 MW start state still carries TT-HR1010 228 C and TT-HR1012 300 C as states. They now fall at the rates above.
+- Tests:
+  - tests/regress/extraction_warming.js, warming part: PASS. Its checks were rewritten to the physics: open below 250 C, the sheet flow within 6 %, the line warming after 1 h, close above 330 C. The old check against the screen value 228 C was dropped.
+  - Its extraction 3 checks failed with NaN on main: the test read AN.srcSt().Pex3, which went with the Phase 11 deaerator energy balance (2026-11-27). The plant makes no NaN. The checks now read the steam the deaerator draws through MV-TS1003 (fw.js U.da.wx): 150 MW 23.8 T/H, shut 0, open again 24.6. ALL PASS (about 28 min locally); the test is now in Checks (tests/lanes/regress.txt, first in tests/lanes/first.txt).
+  - hx_values: PASS.
+  - tests/regress/alarm_150.js fails the same way on main (burner air LOW, TIHR1012 HIGH 300 of the start state).
+- Open NO-SOURCE marks 92 -> 91. Snapshot lines 249 -> 245.

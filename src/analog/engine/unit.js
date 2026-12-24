@@ -1598,6 +1598,13 @@ function anCdDuty(U) {
     q({ m: +U.lpbW || 0, h: anCdHw(isFinite(U.cdT) ? U.cdT : Ts) })
   );
 }
+/* AOI 2026-12-24: the main steam the auxiliary steam header takes through PCV-AS1010 (port ms.aux, SUZU anAuxStep; ports.js names
+   KANA as its reader, but the SH outlet did not take it off: at start-up and low load, when the cold reheat cannot hold the header, it
+   was steam from nothing, as the cold reheat take-off crh.aux was for the reheater). T/H of the last step */
+function anMsAux(U) {
+  const p = typeof anPortGet === 'function' ? anPortGet(U, 'ms.aux') : null;
+  return p && isFinite(+p.m) ? Math.max(0, +p.m) : 0;
+}
 /* Phase 11 (MEI): the condenser tube law (replaces UA x (flow / design)^0.5, NO-SOURCE). Tubes (K1AU3-D1-0-039 R1 / K2MC3A O&M L15-1,
    YUA read mei-condenser-vendor-reads-2026-11-28.md): titanium SB338-2, OD 20 mm, 0.5 mm wall (ID 19 mm; the 900 impact tubes 0.7 mm
    are taken as 0.5: under 8 % of the area), 9,898 m2, 1 pass, 2.4 m/s at 31,500 t/h, seawater 30 -> 35.6 C, CF 0.85, 68.6 mbar.
@@ -4093,7 +4100,15 @@ function anHxRun(U, dt, tsat) {
     /* the reheater steam: the HP turbine exhaust less the No.2 HP heater extraction (U.hpF2, its drain) and the HP gland leak-off
        (2.7 % of the HP steam: HEAT_BALANCE.md 458.7 T/H to the turbine, 401 T/H to the reheater, 45.15 T/H No.2 HPH), plus the HP
        bypass */
-    mRh = Math.max(0, (U.mhp || 0) + Math.max(0, U.ms * 0.973 - (isFinite(U.hpF2) ? U.hpF2 : 0)));
+    /* AOI 2026-12-24: the reheater steam of the turbine steam path (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands,
+       the No.6 extraction and the aux header take-off, plus the HP bypass) + the HP bypass spray water (fw.js U.whps, it joins the
+       bypass steam before the cold reheat). Before: its own estimate, ms x 0.973 - No.2 HPH + bypass, which kept heating the cold reheat
+       steam the aux header had taken (6.8 T/H at 45 MW) and left the bypass spray out: one reheater flow now, as the reheater mass
+       balance (anUnitStepX U.rr). The old estimate stays only until the steam path has run once */
+    mRh =
+      U.tbS && U.tbS.f && isFinite(U.tbS.f.rh)
+        ? Math.max(0, U.tbS.f.rh / 1000 + Math.max(0, U.whps || 0))
+        : Math.max(0, (U.mhp || 0) + Math.max(0, U.ms * 0.973 - (isFinite(U.hpF2) ? U.hpF2 : 0)));
   const H = anHxStep(
     U,
     {
@@ -4108,7 +4123,7 @@ function anHxRun(U, dt, tsat) {
       Tm0: U.hxT0,
       Pd: U.Pd,
       Pms: U.Pms,
-      mOut: U.ms + U.mb + (U.msb || 0) + (U.msv || 0),
+      mOut: U.ms + U.mb + (U.msb || 0) + (U.msv || 0) + anMsAux(U) /* + the main steam to the aux header (AOI 2026-12-24) */,
       w1: U.w1s,
       w2: U.w2s,
       wrh: U.wrhs,
@@ -4675,7 +4690,7 @@ function anUnitStep0(dt) {
       he = isFinite(U.hxHe) ? Math.min(U.hxHe, hg - 1) : anHxHw(Math.min(ts, isFinite(U.hpT2) ? U.hpT2 : ts)),
       kWe = Math.max(100, (hg - he) / 3.6),
       r = B.kW / kWe,
-      mSh = anShNode(U, U.ms + U.mb + (U.msb || 0) + (U.msv || 0), dt) /* the SH outlet node (AN_STORE.csh, anShNode) */,
+      mSh = anShNode(U, U.ms + U.mb + (U.msb || 0) + (U.msv || 0) + anMsAux(U), dt) /* the SH outlet node (AN_STORE.csh, anShNode) */,
       mDr = Math.max(0, mSh - (U.w1s || 0) - (U.w2s || 0)) + ((U.tlW || 0) * Math.max(0, anHxHw(ts) - he)) / Math.max(1, hg - he) /* a water wall leak: its water, replaced by feedwater, is heated to saturation */;
     U.kWe = kWe;
     U.Cw = anCwOf(U) /* Phase 11 KANA: live (AN_CW); also read by the energy check of cfb.js */;
@@ -4890,7 +4905,10 @@ function anUnitStep0(dt) {
     anPortSet(U, 'rh.vent', { m: qrb + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
     /* in: the HP exhaust to the reheater (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands and the No.6 extraction) + the
        HP bypass; before: the whole main steam U.ms + U.mhp */
-    U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
+    /* AOI 2026-12-24: + the RH spray (TCV-FW1150, U.wrhs, at the reheater inlet) and the HP bypass spray (TCV-FW1060, U.whps, into the
+       bypass steam), water from the BFWP 3rd stage (fw.js; ports spray.rh / spray.hpb named NANA as reader, none read them): they
+       become reheater steam. The deaerator gives them (plant.js, deaerator level) and the condenser gets them back (anCycFlows) */
+    U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 + Math.max(0, U.wrhs || 0) + Math.max(0, U.whps || 0) - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
   }
   /* live Cold start F12 (user 2026-11-13 "may steam naba sa reheat line?"): an empty reheater reads 0 kg/cm2 on PT-HR1003-1 / -2, a live
      4 mA signal. Written as exactly 0 the SELECT CIRCUIT of ABC-052 (SI0180) took both as lost and held its last value 0.6 kg/cm2 on
@@ -5154,7 +5172,7 @@ function anUnitStepX(dt, mso) {
        187 C (printed 187.0). IF97 (steam.js); wet = saturation; no steam = the pipe cools to the room as TT-MS1022 */
     const spL = U.spr && U.spr.find(z => z.v[0] === 'DITL-66');
     if (spL) {
-      const mlp = +U.qlp || 0,
+      const mlp = (+U.qlp || 0) + (+U.hrWw || 0) / 1000 /* T/H: + the warming steam of XV-HR1010-1 (turbine.js anHrWarm), into the LP side */,
         wl = Math.max(0, +U.lpbW || 0),
         P2 = (isFinite(U.Pvlo) ? U.Pvlo : isFinite(U.cdP) ? U.cdP : 1.0332) - 1.0332,
         trh = U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : NaN;
@@ -5164,22 +5182,26 @@ function anUnitStepX(dt, mso) {
           hw = 4.19 * (isFinite(U.cdT) ? U.cdT : U.Tamb);
         tl = steamTph(P2, (mlp * hs + wl * hw) / (mlp + wl));
       }
-      const t1012 = lag(
-        'lpb',
-        isFinite(tl)
-          ? tl
-          : X.T.lpb != null
-            ? X.T.lpb + ((U.Tamb - X.T.lpb) * dt) / (20 * U.tauT)
-            : (() => {
-                /* first scan (a start, a load): the pipe at the reading the loop has now (bumpless) */
-                const x = AN.sheets.find(y => y.name === 'ABC-052'),
-                  b = x && x.S && x.S.procs ? x.S.procs.find(z => (z.txt || [])[1] === 'TICHR1012') : null,
-                  q = b && x.S.rt.pm ? x.S.rt.pm[b.id] : null,
-                  v = b && b.proc && b.proc.pv != null ? +x.S.rt.v[b.proc.pv] : NaN;
-                return q && isFinite(q.y) ? q.y : isFinite(v) && v > 0 ? v : U.Tamb;
-              })(),
-        U.tauT
-      );
+      /* KANA 2026-12-24: with no steam the line HR-1-008 (28" STD, insulation HW2 50 mm) cools to the room at its own steel over
+         insulation loss, C / UA = 9.8 h (turbine.js AN_PIPE), as a plain first order step. Before: 20 x tauT went through the lag
+         again, so the fall was (dt / tauT) slower than written (497 -> 487.5 C in 10 min at 150 MW, about 7.8 h) */
+      const tauL = AN_PIPE.cw / AN_PIPE.ua008,
+        t1012 = isFinite(tl)
+          ? lag('lpb', tl, U.tauT)
+          : X.T.lpb != null && isFinite(X.T.lpb)
+            ? (X.T.lpb += ((U.Tamb - X.T.lpb) * Math.min(dt, tauL)) / tauL)
+            : lag(
+                'lpb',
+                (() => {
+                  /* first scan (a start, a load): the pipe at the reading the loop has now (bumpless) */
+                  const x = AN.sheets.find(y => y.name === 'ABC-052'),
+                    b = x && x.S && x.S.procs ? x.S.procs.find(z => (z.txt || [])[1] === 'TICHR1012') : null,
+                    q = b && x.S.rt.pm ? x.S.rt.pm[b.id] : null,
+                    v = b && b.proc && b.proc.pv != null ? +x.S.rt.v[b.proc.pv] : NaN;
+                  return q && isFinite(q.y) ? q.y : isFinite(v) && v > 0 ? v : U.Tamb;
+                })(),
+                U.tauT
+              );
       if (isFinite(t1012)) spL.pr.hx = Math.max(U.Tamb, t1012);
     }
     const tcr = lag(
