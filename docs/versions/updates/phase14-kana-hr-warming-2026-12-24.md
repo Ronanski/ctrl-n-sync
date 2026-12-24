@@ -21,7 +21,7 @@
 - The 150 MW start state still carries TT-HR1010 228 C and TT-HR1012 300 C as states. They now fall at the rates above.
 - Tests:
   - tests/regress/extraction_warming.js, warming part: PASS. Its checks were rewritten to the physics: open below 250 C, the sheet flow within 6 %, the line warming after 1 h, close above 330 C. The old check against the screen value 228 C was dropped.
-  - Its extraction 3 checks fail with NaN on main too (AN.srcSt().Pex3 is gone); not changed here.
+  - Its extraction 3 checks failed with NaN on main: the test read AN.srcSt().Pex3, which went with the Phase 11 deaerator energy balance (2026-11-27). The plant makes no NaN. The checks now read the steam the deaerator draws through MV-TS1003 (fw.js U.da.wx): 150 MW 23.8 T/H, shut 0, open again 24.6. ALL PASS (about 28 min locally); the test is now in Checks (tests/lanes/regress.txt, first in tests/lanes/first.txt).
   - hx_values: PASS.
   - tests/regress/alarm_150.js fails the same way on main (burner air LOW, TIHR1012 HIGH 300 of the start state).
 - Open NO-SOURCE marks 92 -> 91. Snapshot lines 249 -> 245.

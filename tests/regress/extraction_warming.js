@@ -1,5 +1,5 @@
 // 3.2.3 (SOHEE): two shut-off valves of the turbine steam that the plant model did not use (INSTRUMENT_VALVE_COVERAGE "WALA"):
-//   - MV-TS1003 extraction no. 3 to the deaerator (DITL-96; PD-013; 02.png 100.4 % at load): source.js Pex3 x its position. Shut,
+//   - MV-TS1003 extraction no. 3 to the deaerator (DITL-96; PD-013): the steam the deaerator draws through it, fw.js U.da.wx (source.js Pex3 went with the Phase 11 deaerator balance). Shut,
 //     the deaerator gets no extraction 3 (the pressure floor of PICCD1104 goes);
 //   - XV-HR1010-1 LP bypass warming valve (DITL-83, O.0846) and TT-HR1010 (AI0870) that DITL-83 reads (turbine.js AN_HRW): AUTO opens it
 //     below 250 C (after its ON DELAY) and closes it above 330 C.
@@ -41,7 +41,7 @@ const html =
       const s = S.sheets.find(x => /\)DITL-83$/.test(x.name));
       return s && s.avw ? Object.values(s.avw).map(r1) : [];
     };
-    const st = () => ({ Prh: UU().Prh, ts3: (WORLD.live = true, AN.ditlPos('DITL-96', 0)), pex3: r1(AN.srcSt().Pex3), T10: r1(UU().hrT10), w: UU().hrW, avw: p83() });
+    const st = () => ({ Prh: UU().Prh, ts3: (WORLD.live = true, AN.ditlPos('DITL-96', 0)), wx3: r1((UU().da || {}).wx), T10: r1(UU().hrT10), w: UU().hrW, avw: p83() });
     const o = {};
     AN.run = false;
     AN.reset();
@@ -93,10 +93,10 @@ const html =
   });
   console.log(JSON.stringify(r));
   ck(Math.abs(r.cold.T10 - 30) < 1 && r.cold.w === 0, `Cold: TT-HR1010 ${r.cold.T10} C (ambient), warming valve closed`);
-  ck(r.l150.ts3 === 100 && r.l150.pex3 > 4, `150 MW: MV-TS1003 ${r.l150.ts3} %, extraction 3 pressure to the deaerator ${r.l150.pex3} kg/cm2`);
+  ck(r.l150.ts3 === 100 && r.l150.wx3 > 1, `150 MW: MV-TS1003 ${r.l150.ts3} %, extraction 3 steam into the deaerator ${r.l150.wx3} T/H`);
   ck(r.l150.T10 > 25 && r.l150.w === 0 && r.l150.avw.length > 0 && r.l150.avw.every(x => Math.abs(x - r.l150.T10) < 0.5), `150 MW: TT-HR1010 ${r.l150.T10} C (the wall the start state carries; with the valve shut it falls toward the room over about 33 h), XV-HR1010-1 closed, DITL-83 reads ${r.l150.avw.join(' / ')}`);
-  ck(r.shut.ts3 < 1 && r.shut.pex3 === 0, `MV-TS1003 shut: no extraction 3 to the deaerator (${r.shut.pex3})`);
-  ck(r.back.ts3 === 100 && r.back.pex3 > 4, `MV-TS1003 open again: ${r.back.pex3} kg/cm2`);
+  ck(r.shut.ts3 < 1 && r.shut.wx3 === 0, `MV-TS1003 shut: no extraction 3 steam into the deaerator (${r.shut.wx3} T/H)`);
+  ck(r.back.ts3 === 100 && r.back.wx3 > 1, `MV-TS1003 open again: ${r.back.wx3} T/H`);
   const a = r.auto, wSheet = 540 * ((a.prh + 1.0332) / 35.7);
   ck(a.opened >= 1 && a.tOpen < 250, `AUTO: XV-HR1010-1 opens below 250 C (at ${a.tOpen} C)`);
   ck(Math.abs(a.ww - wSheet) / wSheet < 0.06, `AUTO: warming steam ${a.ww} kg/h at hot reheat ${a.prh} kg/cm2 (Copes-Vulcan sheet 540 kg/h at 35.7 ata, choked: ${wSheet.toFixed(0)})`);
