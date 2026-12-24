@@ -4,7 +4,7 @@
 // shared browser harness: load a save, expose run/T/outs/state
 const fs = require('fs');
 const { open } = require('/home/user/ctrl-n-sync/tests/regress/lib.js');
-const { LINEUP, lineup150 } = require('./lineup150.cjs');
+const { LINEUP, lineup150, reinstate } = require('./lineup150.cjs');
 const MSP = require('/home/user/ctrl-n-sync/tools/model/msp-sv.cjs');
 module.exports = async (html, sp) => {
   /* LIVE=1 (Part 3, live run; YUI 2026-12-23): the same operator, done by visible clicks in the real app (live.cjs): html is then the
@@ -78,7 +78,7 @@ module.exports = async (html, sp) => {
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
       else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
-    await airGuard(); await solids(); await dfGuard(); await onLoad(); await backGuard(); await mspGuard(); };
+    await airGuard(); await solids(); await dfGuard(); await onLoad(); await htrGuard(); await backGuard(); await mspGuard(); };
   /* the on-load line-up (KANA 2026-12-23, lineup150.cjs): once on load (> 40 MW, coal in), the selectors to REMOTE, the MOV AUTO push
      buttons, the TCS standby oil pumps to AUTO, the oil purifier and six ABC stations to AUTO that the chain never put in */
   let luDone = 0;
@@ -88,6 +88,11 @@ module.exports = async (html, sp) => {
     const r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, lineup150.toString()]);
     for (const t of LINEUP.abc) await T('auto', t);
     console.log('on-load line-up: ' + r.join(', ') + ', AUTO ' + LINEUP.abc.join(' / ')); };
+  /* No.1 LP heater into service once on load (lineup150.cjs LINEUP.reinstate, KANA 2026-12-24): one REINSTATE HTR #1 press a guard round
+     while its inlet / outlet MOV is FULLY CLOSED or its bypass FULLY OPEN (the sheets open it in steps) */
+  const htrGuard = async () => { if (!luDone) return;
+    const r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, reinstate.toString()]);
+    if (r.length) console.log('heater line-up: ' + r.join(', ')); };
   /* the stations a sheet forced to MANUAL at low load or at the trip (lineup150.cjs LINEUP.back, KANA 2026-12-23): above 220 T/H main
      steam, a station still MANUAL goes to A (a station whose force is still on stays MANUAL: the faceplate A is refused), then R where
      the drawn set point comes through the REMOTE leg. Every 6th guard round */
