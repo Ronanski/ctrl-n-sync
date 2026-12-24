@@ -994,7 +994,15 @@ function tcsStep(U, dt) {
      bearing outlet    TIGE1007 / 1008 = the cooler outlet + the oil rise (each bearing's loss in proportion to its oil);
      low limits        MOP AUTO start 5.6 = TCS logic TCE300 CPL A030 LL 5.6 (HL 6.1); COP AUTO start 133 = TCE305 CPL A005 LL 133 (HL 138);
                        EOP start 1.05 = IBD TB-5 (also the turning gear start, Operation Manual p.31);
-     pressures follow with a lag of 1.5 s (NO-SOURCE), so a stopped running pump lets the header fall and the standby in AUTO start. */
+     pressures follow with a lag tau, so a stopped running pump lets the header fall and the standby in AUTO start. KANA 2026-12-24,
+                       CALC (was 1.5 s, NO-SOURCE): the oil is stiff, so the header follows the pump head, and a centrifugal head goes as
+                       the speed squared. A stopped MOP coasts against its own load torque (~ speed^2): w = w0 / (1 + t / tc), tc =
+                       J w0^2 / P, so the head falls as 1 / (1 + t / tc)^2 and reaches 1 / e at t = 0.65 tc, the lag of a first order
+                       fall. w0 = 377 rad/s (3600 rpm), P = 75 kW (the MOP motor rating, Operation Manual p.31 / lube oil unit: the
+                       documented shaft power bound), J = 0.6 kg m2 (MAKER CATALOGUE: a 75 kW 2 pole IEC 280 frame motor, e.g. ABB
+                       M3BP 280SMA 2; the pump impeller adds little): tc = 0.6 x 377^2 / 75000 = 1.14 s, tau = 0.65 x 1.14 = 0.74 s.
+                       A shaft power below the rating (the hydraulic power is 29 kW: 2,700 L/min at 6.6 kg/cm2) gives a longer lag, up
+                       to about 1.3 s at a pump efficiency of 0.7; the 0.74 s is the short end */
 const TCS_OIL = {
   mop: 6.63,
   brg: 1.84 /* kg/cm2g, design bearing oil 0.18 MPa(g), 310SD14-354 */,
@@ -1007,7 +1015,7 @@ const TCS_OIL = {
   brgLo: 1.05 /* IBD TB-5 EOP start */,
   pur: 3.0 /* kg/cm2, DERIVED (above) */,
   vac: -35,
-  tau: 1.5,
+  tau: 0.74 /* s, CALC: MOP coast-down (above) */,
   /* the control oil accumulator T-1935: V L, N2 precharge p0 kg/cm2g (Hitachi TEQ p859), demand q L/min (at most one COP, 310PB64-455) */
   acc: { V: 80, p0: 102, q: 60 }
 };
