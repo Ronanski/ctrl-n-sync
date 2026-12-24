@@ -85,7 +85,6 @@ tests/regress/mu_ccw_model.js | longer than 2 min, not sorted into a lane yet
 tests/regress/no_cheat.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
 tests/regress/overview.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
 tests/regress/pv_reacts.js | failing on 12-23 (), cause not traced yet
-tests/regress/reset_clean.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: Reset + 150 MW after other runs differs from a fresh Reset + 150 MW in 16539 records (state left over after Reset, open)
 tests/regress/shell_cr.js | failing on 12-23 (FAIL rail: Home / Plant view / Logic / Library + ⚙), cause not traced yet
 tests/regress/shellc.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: Engineer tool rail and alarm strip changed (UI test of an old shell)
 tests/regress/shutdown_30mw_coal.js | needs a save that no longer exists (12-23)

@@ -25,9 +25,15 @@ version needs the commit count); Checks checks out with fetch-depth 0.
   balance (in - out - change of every store, each plant minute, |res| <= 1 T/H) with the ports of `ports.js`; this older test summed only
   three levels (drum, hotwell, deaerator) and missed the other stores.
 
+## Bug fixed: Reset was not a clean start
+- `src/analog/engine/tcs-sheets.js` `tcsShSave`: on a fresh page the TCS program compiles at its first scan; a 150 MW start before that
+  holds the TCS memory in `AN_TCE.ld`, but a keyframe (save, Reset compare) took none. So "Reset + Start at 150 MW" on a fresh page and
+  after any run differed in 16539 records. Now the waiting memory is the memory. `tests/regress/reset_clean.js`: 0 differences of 23744
+  records, ALL PASS; it goes into the lanes. `loop_source.js`: the PICAS1005 BU-CMD check now reads PICAS1005.MV after the drawing's
+  T switch (it read the station output before the switch); that check passes.
+
 ## Causes of the failures (each on the list with its cause)
-- Logic / engine: interlock.js (ABC-004A, ABC-009A: the station refuses AUTO 1 s late, scan order); reset_clean.js (state left after
-  Reset); sop_bawal.js (TCS commands not refused with the ATS text); eng_worker.js (worker mode).
+- Logic / engine: interlock.js (ABC-004A, ABC-009A: the station refuses AUTO 1 s late, scan order); sop_bawal.js (TCS commands not refused with the ATS text); eng_worker.js (worker mode).
 - Physics, other owner: alarm_150.js (LP bypass pipe hot in the 150 MW save, AOI remakes it; burner air LOW = open user item),
   gas_path.js, bed_inv.js, as_page_values.js, loop_source.js part 1 (aux steam, AOI), fab_air_loss.js, fab_curve_current.js part 2.
 - Old test (snapshot values, Rule 0, or an old screen layout): fans, fa_old_save, fa_silencer, fab_curve_current, fx_page, band_major,

@@ -65,3 +65,5 @@ tests/regress/world.js
 tests/regress/hold150.js
 tests/regress/ia_loss_mft.js
 tests/regress/ms_page_values.js
+# 12-25 (KANA): reset_clean ~315 s, PASS after the TCS memory fix (tcs-sheets.js tcsShSave keeps a memory loaded before the program compiled)
+tests/regress/reset_clean.js
