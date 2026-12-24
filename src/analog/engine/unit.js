@@ -170,8 +170,13 @@ function anHrT(U, Trh, m, Pa) {
   const ta = +U.Tamb || 30,
     q = AN_HRQ.ua * Math.max(0, Trh - ta),
     Pg = Pa - 1.0332 + anHrDrop(U, m, Pa - 1.0332),
-    h0 = steamH(Math.max(0.01, Pg), Trh),
+    /* AOI 2026-12-24: the steam leaves the reheater at the enthalpy the reheater gave it (hx.js, Trh at the reheater pressure U.Prh, as
+       port hrh.rh_out); the line takes its loss and throttles at constant enthalpy. The IP inlet ENTHALPY is carried to the steam path
+       (U.hHrIn, turbine.js tbPath), not read again from a temperature at another pressure: before, tbPath read Thr at its own P.hrh, and
+       the IP got 1.3 kJ/kg less than the reheater gave (about 0.15 MW at 150 MW, whole-cycle heat residual tools/model/heat-parts.cjs) */
+    h0 = steamH(Math.max(0.01, isFinite(U.Prh) && U.Prh > 0 ? U.Prh : Pg), Trh),
     dh = (3.6 * q) / Math.max(0.05 * 460, Math.max(0, +m || 0));
+  U.hHrIn = h0 - dh;
   return steamPhM(Pa * 0.0980665, h0 - dh).T - 273.15;
 }
 /* the hot reheat line, reheater outlet (PT-HR1001) to the turbine end (PT-HR1003): dp0 kg/cm2 at m0 T/H and the design state (Po kg/cm2 G,
@@ -4765,6 +4770,7 @@ function anUnitStep0(dt) {
       Tms: U.Tt,
       qip,
       Thr: U.hxO && isFinite(U.hxO.rh) ? anHrT(U, U.hxO.rh, qip, tbPr) : undefined /* the IP inlet: the reheater outlet after the hot reheat line (anHrT) */,
+      Hhr: U.hxO && isFinite(U.hxO.rh) && isFinite(U.hHrIn) ? U.hHrIn : undefined /* its enthalpy, kJ/kg (anHrT, AOI 2026-12-24) */,
       Pc: isFinite(U.cdP) ? U.cdP : 1.0332,
       hpb: U.mhp || 0,
       w: tbDraws(U, U.ms)
