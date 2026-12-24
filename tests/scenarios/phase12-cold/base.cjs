@@ -11,7 +11,7 @@ module.exports = async (html, sp) => {
      app's address (the Beta site or a station build), the save point is loaded through its Plant menu, time runs on the app's own
      clock (LIVE_SPEED, default 10) and T / press / tcs are clicks on the pages and faceplates; reads stay JS */
   const LV = process.env.LIVE ? await require('./live.cjs')({ url: /^(https?|file):/.test(html) ? html : require('url').pathToFileURL(require('path').resolve(html)).href,
-    save: sp === 'cold' ? null : sp, shots: process.env.SHOT, video: process.env.VIDEO, headed: !!process.env.HEADED }) : null;
+    save: sp === 'cold' ? null : sp, start: sp === 'cold' ? 'Cold' : undefined, shots: process.env.SHOT, video: process.env.VIDEO, headed: !!process.env.HEADED }) : null;
   const { browser, page, errs } = LV ? { browser: LV.b, page: LV.page, errs: LV.errs } : await open(html);
   if (LV) { await LV.speed(+(process.env.LIVE_SPEED || 10)); await LV.run(); }
   else { await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx && window.DITL150, null, { timeout: 180000 });

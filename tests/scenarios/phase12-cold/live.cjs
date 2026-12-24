@@ -92,7 +92,11 @@ module.exports = async o => {
   await p.locator('button,div', { hasText: /^\s*150 MW\s*Normal operation/ }).last().waitFor({ timeout: 180000 });
   await nap(800);
   /* the start chooser of the station is in a shadow root: its row is found by the Playwright locator (it reads through it) */
-  { const bx = await p.locator('button,div', { hasText: /^\s*150 MW\s*Normal operation/ }).last().boundingBox(); await clickAt(bx.x + bx.width / 2, bx.y + bx.height / 2); }
+  /* o.start: the row of the chooser ('150 MW' default, 'Cold', 'Warm', 'Hot'; the Cold row = AN.loadStart('cold', true), src/ui/shell/app.js,
+     the same as the headless 'cold' of base.cjs). Before, a live 'cold' run started at 150 MW (line-up rehearsal 2026-12-24) */
+  { const row = { '150 MW': /^\s*150 MW\s*Normal operation/, Cold: /^\s*Cold\s*Start-up from zero/, Warm: /^\s*Warm\s*About/, Hot: /^\s*Hot\s*Shortly/ }[o.start || '150 MW'];
+    if (!row) throw new Error('live start: no row ' + o.start);
+    const bx = await p.locator('button,div', { hasText: row }).last().boundingBox(); await clickAt(bx.x + bx.width / 2, bx.y + bx.height / 2); await log('start row:', o.start || '150 MW'); }
   await p.waitForFunction(() => window.AN && AN.startState && !AN._loading, null, { timeout: 240000 });
   await nap(2500);
   const plantMenu = async () => { if (!(await where('button', '^Load$'))) await click('button', '^Plant menu$'); await nap(700); };
@@ -182,6 +186,7 @@ module.exports = async o => {
   const read = tag => p.evaluate(t => { const f = LS_LIVE.fp(t); return { pv: +LS_LIVE.pvOf(f), sv: +LS_LIVE.svOf(f), mv: +LS_LIVE.mvOf(f), mode: LS_LIVE.modeOf(f) }; }, tag);
   const MODE = { MAN: '^(M|MAN)$', AUTO: '^(A|AUTO)$', REM: '^(R|REM|C|CAS)$' };
   const mode = async (tag, m) => { const t = await openLoop(tag); if (!t) return false; const r0 = await read(t); if (new RegExp(m.slice(0, 3)).test(r0.mode)) return true;
+    if (m === 'REM' && /SV: from the logic path/.test(await fp())) return true; /* no-REMOTE loop already on its logic SV (SV: LOGIC) */
     let ok = await click('#plfp button', MODE[m], tag + ' ' + m);
     /* a loop with an SV switch but no REMOTE in the drawing (TICHR1002A, r8 2026-12-24): no R button; its logic SV is the
        "SV: LOGIC" button in the Engineering fold of the same faceplate (src/ui/hmi/hmi.js modeRow) */
