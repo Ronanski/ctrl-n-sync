@@ -9,7 +9,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
-   if (H.op !== o0) await H.page.evaluate(o => AN.field('lhd', o), H.op);
+   if (H.op !== o0) await H.lhd(H.op);
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
    const lp = H.lp ?? l; H.lp = l;
    if (l < -60 && l <= lp) { if (!H.fm) { H.fm = 1; H.mv = parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0; } H.mv = Math.min(100, H.mv + Math.max(1, Math.min(5, (lp - l) / 5))); await H.T('man', 'LICBR1001B', H.mv); }
@@ -17,7 +17,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
  const say = async w => console.log(w + ' ' + await H.st() + ' | lvl ' + (await lv()).toFixed(0) + ' drn ' + (H.op||0) + ' ' + await H.g('PICFG108') + ' | lv ' + JSON.stringify(await H.page.evaluate(() => { const y = AN_CYC.levels(); for (const k in y) y[k] = Math.round(y[k]); return y; })) + ' fwQp ' + (await H.page.evaluate(() => AN.unit.fwQp.toFixed(0))) + ' | coalOK ' + ((await H.ins('DITL-19')).match(/15:[^|]*=(\d)/) || [])[1]);
  const stop = async w => { console.log('MFT during ' + w + ': ' + await fo()); await H.browser.close(); process.exit(1); };
- await H.run(10); await H.page.evaluate(() => AN.field('lhd', 0));
+ await H.run(10); await H.lhd(0);
  // B: four burners, oil valves 50 %, ID fan AUTO above its 14 % force-manual limit
  for (const m of ['#C', '#D']) { await H.press('DITL-09 ' + m, 8); await H.run(90); }
  await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); await H.T('man', 'PICMS1002', OV.v('SHUT')); H.vm = 0; await H.run(10); console.log('vent', await H.g('PICMS1002'));

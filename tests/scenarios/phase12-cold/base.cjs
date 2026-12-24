@@ -29,7 +29,32 @@ module.exports = async (html, sp) => {
     await page.evaluate(async sv => { AN.run = false; WORLD.set(true); await DITL150.savePut({ kf: sv.kf, kd: sv.kd, ver: sv.ver || '' }); AN.run = false; }, sv); }
   const run0 = s => ((simT += s) > 7200 && spNo('a run of more than 2 h plant time (' + Math.round(simT / 60) + ' min)'), page.evaluate(async n => { const C = AN.sheets.find(s => s.name === 'ABC-001C'); for (let j = 0; j < n * 2; j++) { WORLD.live = true; AN.stepSet(C, 0.5); WORLD.tick(0.5); if (j % 200 === 199) await new Promise(r => setTimeout(r, 0)); } }, s));
   const run = s => (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s));
+  /* a step that has no on-screen path (coordinator 2026-12-24: JS is read-only in a live test): headless it just runs; LIVE it is
+     logged and counted, and the run STOPS unless LIVE_ALLOW_JS=1 (then the report says "clicks, with N steps by JS") */
+  const jsSteps = [];
+  const js = async (what, f) => { if (LV) { jsSteps.push(what); await LV.log('JS STEP (no on-screen path):', what);
+      if (process.env.LIVE_ALLOW_JS !== '1') throw new Error('live run: a step by JS, not by the screen: ' + what + ' (LIVE_ALLOW_JS=1 runs on and counts it)'); }
+    return f(); };
+  if (LV) process.on('exit', () => { const n = jsSteps.length + (LV.noPath ? LV.noPath.length : 0); console.log('LIVE SUMMARY: clicks, with ' + n + ' steps by JS or without an on-screen path' + (n ? ': ' + [...new Set(jsSteps.concat(LV.noPath || []))].join(' ; ') : '')); });
   const T = (f, ...a) => (LV ? LV.T(f, ...a) : page.evaluate(([f, a]) => ((WORLD.live = true), TOP[f](...a)), [f, a]));
+ /* the furnace bottom drains V-BD1005 ~ V-BD1021: the field faceplate has CLOSE / 10 / 25 / 50 % (hx-sys-ms.js LHD), so LIVE takes the
+    nearest of them */
+  let lhdQ = null;
+  const lhd = async o => { if (!LV) return page.evaluate(o => AN.field('lhd', o), o);
+   const q = [0, 10, 25, 50].reduce((a, b) => (Math.abs(b - o) < Math.abs(a - o) ? b : a)); if (q === lhdQ) return; lhdQ = q;
+   const sel = '#plantws [data-open][aria-label*="bottom drains" i]';
+   if (!(await LV.where(sel))) await LV.pageTo('Drum and superheaters').catch(() => {}); /* hx-page-boiler-steam.js title */
+   if (!(await LV.where(sel)) || !(await LV.click(sel, '', 'bottom drains'))) return js('bottom drains ' + q + ' %', () => page.evaluate(o => AN.field('lhd', o), q));
+   await page.waitForTimeout(800); const lab = q ? q + ' %' : 'CLOSE';
+   if (!(await LV.click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + lab + '$', 'drains ' + lab))) return js('bottom drains ' + lab, () => page.evaluate(o => AN.field('lhd', o), q));
+   await page.waitForTimeout(400); for (const w of ['^EXECUTE$', '^OK$', '^Yes$']) if (await LV.where('button', w)) { await LV.click('button', w, 'confirm'); break; }
+   await LV.log('field: bottom drains', lab); await LV.closeAny?.(); };
+  /* a DITL push button row by its service name (re), its field REMOTE selectors first (the rows "... REMOTE (MODE) SELECTED" not yet
+     made). LIVE: each by its faceplate button (REMOTE, then the push button); headless: the same rows in the page */
+  const ditl = async (d, re) => { const [rr, pr] = await page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); const v = r => String((DUI.rowInfo(sd, r) || {}).svc || ''), R = [];
+      for (let r = 0; r < 30; r++) if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v(r)) && !DUI.rowVal(sd, r)) R.push(r); let P = -1; for (let r = 0; r < 30; r++) if (new RegExp(re).test(v(r))) { P = r; break; } return [R, P]; }, [d, re]);
+    if (LV) { for (const r of rr) await LV.press(d, r, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + (await LV.press(d, pr)); }
+    return page.evaluate(([d, rr, pr]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (const r of rr) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + WORLD.dpress(sd.name, pr); }, [d, rr, pr]); };
   /* a TCS command (AN.turbine): the push button of its page in LIVE */
   const tcs = (cmd, arg) => (LV ? LV.tcs(cmd, arg) : page.evaluate(([c, a]) => AN.turbine(c, a), [cmd, arg]));
   const press = (sh, i) => LV ? LV.press(sh, i) : page.evaluate(([sh, i]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, i); }, [sh, i]);
@@ -72,13 +97,13 @@ module.exports = async (html, sp) => {
        the deaerator emptied to -2041 mm and the boiler feed pump lost suction in stage 3. Operator: once the hotwell is back above 0 mm,
        restart condensate pump A (REMOTE, DITL-61A start), one try per 12 guard calls (~2 min) */
     if (hw > 0 && !(await page.evaluate(() => LS_OP.runOut('DITL-61A'))) && !(await page.evaluate(() => LS_OP.runOut('DITL-61A #B')))) {
-      if (!(cepN-- > 0)) { cepN = 12; await page.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-61A', 'CEP A'))); await run(3); await T('motor', 'DITL-61A', true); console.log('CEP A restart', await page.evaluate(() => LS_OP.runOut('DITL-61A'))); } }
+      if (!(cepN-- > 0)) { cepN = 12; await (LV ? LV.press('DITL-61A', null, 'REMOTE') : page.evaluate(() => ((WORLD.live = true), LS_OP.dremote('DITL-61A', 'CEP A')))); await run(3); await T('motor', 'DITL-61A', true); console.log('CEP A restart', await page.evaluate(() => LS_OP.runOut('DITL-61A'))); } }
     /* the make-up bypass MV-MU1001 (DITL-60, opened for the blow-off in stage 2 / W1) stays open after the bypass is in: the hotwell then
        rises past HIGH-HIGH (LT-CD1110 300 mm, alarm list PD-016) with LICCD1110A at 0 % and the spill LICCD1110B at 100 % (Hot 150 MW save
        2026-12-20: 351 mm). Operator: CLOSE P.B. (row 11, M.0381) above the HIGH alarm 150 mm, OPEN P.B. (row 2, M.0380) below LOW -150 mm */
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
-      else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 2)); }
+      else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), LV ? await ditl('DITL-60', 'M\\.0380') : await press('DITL-60', 2)); } /* LIVE: REMOTE first, its faceplate offers OPEN only in REMOTE (live stage 2 2026-12-24) */
     await airGuard(); await solids(); await dfGuard(); await onLoad(); await htrGuard(); await backGuard(); await mspGuard(); };
   /* the on-load line-up (KANA 2026-12-23, lineup150.cjs): once on load (> 40 MW, coal in), the selectors to REMOTE, the MOV AUTO push
      buttons, the TCS standby oil pumps to AUTO, the oil purifier and six ABC stations to AUTO that the chain never put in */
@@ -86,13 +111,22 @@ module.exports = async (html, sp) => {
   const onLoad = async () => { if (luDone) return;
     if (!(await page.evaluate(() => (AN.unit.MW || 0) > 40 && (AN.unit.Fc || 0) > 5))) return;
     luDone = 1;
-    const r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, lineup150.toString()]);
+    let r;
+    if (!LV) r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, lineup150.toString()]);
+    else { /* live: the plan of the same function (dry), each step by its screen path in that order */
+      const plan = await page.evaluate(([L, f]) => { const d = []; (0, eval)('(' + f + ')')(L, d); return d; }, [LINEUP, lineup150.toString()]);
+      r = [];
+      for (const q of plan) {
+        const x = q.k === 'tcs' ? await LV.machKey(q.v, 'AUTO') : q.k === 'chem' ? await LV.machKey(q.v, 'START') : q.k === 'sw' ? await LV.fieldValve(q.v, q.x) : await LV.press(q.sh, q.r, q.act);
+        r.push((q.sh ? q.sh + ' r' + (q.r + 1) : q.k + ' ' + q.v) + ' ' + (q.act || '') + (x ? ' ' + x : ''));
+        if (q.act === 'START' || q.act === 'MAN') await run(1); } }
     for (const t of LINEUP.abc) await (LINEUP.abcSv && LINEUP.abcSv[t] ? T('auto', t, OVv(LINEUP.abcSv[t])) : T('auto', t));
     console.log('on-load line-up: ' + r.join(', ') + ', AUTO ' + LINEUP.abc.join(' / ')); };
   /* No.1 LP heater into service once on load (lineup150.cjs LINEUP.reinstate, KANA 2026-12-24): one REINSTATE HTR #1 press a guard round
      while its inlet / outlet MOV is FULLY CLOSED or its bypass FULLY OPEN (the sheets open it in steps) */
   const htrGuard = async () => { if (!luDone) return;
-    const r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, reinstate.toString()]);
+    const [r, plan] = await page.evaluate(([L, f, lv]) => { const d = lv ? [] : null; const r = (0, eval)('(' + f + ')')(L, d); return [r, d]; }, [LINEUP, reinstate.toString(), !!LV]);
+    if (LV) for (const q of plan) await LV.press(q.sh, q.r); /* LIVE: the REINSTATE push button on its faceplate */
     if (r.length) console.log('heater line-up: ' + r.join(', ')); };
   /* the stations a sheet forced to MANUAL at low load or at the trip (lineup150.cjs LINEUP.back, KANA 2026-12-23): above 220 T/H main
      steam, a station still MANUAL goes to A (a station whose force is still on stays MANUAL: the faceplate A is refused), then R where
@@ -144,11 +178,18 @@ module.exports = async (html, sp) => {
     if (!(await page.evaluate(() => (AN.unit.MW || 0) > 40 && (AN.unit.Fc || 0) > 5))) return;
     if (!solOn) { solOn = 1;
       for (const r of [16, 7, 12, 10, 4, 2, 0]) { await press('DITL-BA61', r); await run(20); }
-      await page.evaluate(() => { for (const x of ['', ' #B', ' #C', ' #D']) { LS_OP.fieldRow('DITL-21A' + x, 5, 1, 'REMOTE'); LS_OP.fieldRow('DITL-21A' + x, 20, 1, 'REMOTE'); LS_OP.fieldRow('DITL-21B' + x, 2, 1, 'REMOTE'); } for (const r of [0, 2, 4, 6]) LS_OP.fieldRow('DITL-21C', r, 1, 'REMOTE'); });
+      const FR = [];
+      for (const x of ['', ' #B', ' #C', ' #D']) FR.push(['DITL-21A' + x, 5], ['DITL-21A' + x, 20], ['DITL-21B' + x, 2]);
+      for (const r of [0, 2, 4, 6]) FR.push(['DITL-21C', r]);
+      /* live: each field REMOTE switch by the REMOTE button of its faceplate (only the ones not yet made) */
+      if (LV) { for (const [sh, r] of FR) if (!(await page.evaluate(([sh, r]) => !!DUI.rowVal(S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)), r), [sh, r]))) await LV.press(sh, r, 'REMOTE'); }
+      else await page.evaluate(FR => { for (const [sh, r] of FR) LS_OP.fieldRow(sh, r, 1, 'REMOTE'); }, FR);
       /* a later stage starts from a lined-up save: the switches that toggle are pressed only when not yet made */
       await run(20); if (!/r4 [^|]*USED AUTO SEQUENCE=1/.test(await outs('DITL-21C', 'USED AUTO SEQUENCE'))) { await press('DITL-21C', 7); await run(30); }
       if (/11:M\.183E[^|]*=0/.test(await ins('DITL-LS10'))) { await press('DITL-LS212', 9); await run(60); } await T('auto', 'AICFG10571');
-      if (/1:-M\.0881 SYSTEM READY=0/.test(await ins('DITL-771'))) for (const [sh, r] of [['DITL-774', 5], ['DITL-774', 6], ['DITL-776', 3], ['DITL-776', 2]]) { await press(sh, r); await run(20); }
+      if (/1:-M\.0881 SYSTEM READY=0/.test(await ins('DITL-771'))) { await press('DITL-776', 2); await run(20); } /* the isolating valves OPEN on their faceplate gives ROUTE OK and SYSTEM READY;
+       the silo vent fan comes with the system START (probe 2026-12-24 at 150 MW: no silo toggle switch, DITL-774 rows 6 / 7 and DITL-776 row 4,
+       is needed; they have no address and no screen; sand supply is unlimited in the model) */
       console.log('solids line-up:', await g('AICFG10571'), '|', (await outs('DITL-21C', 'USED AUTO SEQUENCE')).split(' | ').filter(x => /^r4 /.test(x)).join('')); }
     /* the rotofeeder start is refused while an oil burner is in (DITL-LS110 M.1829 ANY OIL BNR IN SERVICE): tried again each round */
     if (!(lmN-- > 0) && !/RUNNING=1/.test(await outs('DITL-LS10', 'SYSTEM RUNNING'))) { lmN = 5; await press('DITL-LS110', 7); await run(10); await press('DITL-LS10', 2); await run(10);
@@ -173,5 +214,5 @@ module.exports = async (html, sp) => {
   /* LIVE keeps its own 1920 x 1080 screen: live.cjs clicks by that size (r7 / r8 2026-12-24: the page shrank to 1600 x 900 here, so
      the page list below y 900 and the Plant menu were off the screen while the click tool took them as visible) */
   if (shotDir) { if (!LV) await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
-  return { browser, page, errs, run, T, press, tcs, LV, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
+  return { browser, page, errs, run, T, press, tcs, LV, js, jsSteps, lhd, ditl, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };

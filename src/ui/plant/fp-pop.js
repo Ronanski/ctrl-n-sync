@@ -1684,6 +1684,22 @@
     F.bd.append(row('THROTTLE', B[2][1], B[3][1]));
     F.bd.append(row('', B[4][1], B[5][1]));
     F.bd.append(row('', B[6][1], B[7][1]));
+    /* the field operator turns the hand wheel to any position (coordinator 2026-12-24: no preset the plant does not have): a % entry
+       and SET, beside the fixed SOP openings above (live line-up 2026-12-24: the condenser outlets' normal 35 % had no button) */
+    const pIn = E('input', 'fpo-in');
+    pIn.type = 'number';
+    pIn.min = '0';
+    pIn.max = '100';
+    pIn.step = '1';
+    pIn.setAttribute('aria-label', tag + ' position, %');
+    pIn.style.width = '5em';
+    const pSet = E('button', 'fpo-cmd', 'SET %');
+    pSet.type = 'button';
+    pSet.onclick = () => {
+      const v = +pIn.value;
+      if (!pSet.disabled && pIn.value !== '' && isFinite(v)) set(Math.max(0, Math.min(100, v)));
+    };
+    F.bd.append(row('POSITION %', pIn, pSet));
     const why = E('div', 'fpo-why');
     F.bd.append(why);
     if (FVUSE[tag]) F.bd.append(E('div', 'fpo-dim', FVUSE[tag]));
@@ -1712,6 +1728,7 @@
         b.classList.toggle('lit-run', v > 0 && Math.round(p) === v);
         b.classList.toggle('lit-stop', v === 0 && !op);
       });
+      pSet.disabled = !run;
       setTx(why, run ? '' : 'Simulation PAUSED: press ▶ RUN first (nothing moves while paused).');
       why.hidden = !why.textContent;
     }

@@ -62,36 +62,40 @@ const LINEUP = {
   tcs: ['mopB', 'copB', 'eop']
 };
 /* page / world side: a heater still out of service gets one REINSTATE press (LINEUP.reinstate); returns what it did */
-function reinstate(L) {
+function reinstate(L, dry) {
   const out = [],
     all = S.sheets.concat(WORLD.inst || []),
     sh = t => all.find(x => x.name.endsWith(')' + t) || x.name === t),
     svc = (a, r) => String((DUI.rowInfo(a, r) || {}).svc || '');
-  WORLD.live = true;
+  if (!dry) WORLD.live = true;
   for (const [t, pb, out1] of L.reinstate || []) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }
     const on = ([d, n]) => { const b = sh(d); return !!b && (DUI.outs(b) || []).some(o => o.name.indexOf(n) >= 0 && DUI.outVal(b, o.row)); };
     if (!out1.some(on)) continue;
-    for (let r = 0; r < a.rows.length; r++) if (svc(a, r).indexOf(pb) >= 0) { WORLD.dpress(a.name, r); out.push(t + ' r' + (r + 1) + ' ' + pb); break; }
+    for (let r = 0; r < a.rows.length; r++) if (svc(a, r).indexOf(pb) >= 0) { if (dry) dry.push({ sh: t, r }); else WORLD.dpress(a.name, r); out.push(t + ' r' + (r + 1) + ' ' + pb); break; }
   }
   return out;
 }
-/* page / world side: returns what it did */
-function lineup150(L) {
+/* page / world side: returns what it did. dry (an array, the live run of base.cjs): nothing is pressed; each step goes into dry as
+   { sh, r, act, k } (sheet, row, faceplate button; k = field / tcs / sw / chem for the steps that are no DITL row) and the live run presses
+   them on the screen in this order (coordinator 2026-12-24: JS is read-only in a live test) */
+function lineup150(L, dry) {
+  const D = (rec, f) => (dry ? (dry.push(rec), true) : f()),
+    nm = a => a.name.replace(/^\(\w+\)\s*/, '');
   const out = [],
     all = S.sheets.concat(WORLD.inst || []),
     sh = t => all.find(x => x.name.endsWith(')' + t) || x.name === t),
     svc = (a, r) => String((DUI.rowInfo(a, r) || {}).svc || ''),
     rv = (a, r) => !!DUI.rowVal(a, r),
-    field = (a, r) => (typeof LS_OP !== 'undefined' && LS_OP.fieldRow ? LS_OP.fieldRow(a.name, r, 1, 'REMOTE (on-load line-up)') : ((a.sig = a.sig || {})[r + ':S'] = true));
-  WORLD.live = true;
+    field = (a, r) => D({ sh: nm(a), r, act: 'REMOTE' }, () => (typeof LS_OP !== 'undefined' && LS_OP.fieldRow ? LS_OP.fieldRow(a.name, r, 1, 'REMOTE (on-load line-up)') : ((a.sig = a.sig || {})[r + ':S'] = true)));
+  if (!dry) WORLD.live = true;
   for (const t of L.rem) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }
     for (let r = 0; r < a.rows.length; r++) if (/\bREMOTE( MODE)?( SELECTED)?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r)) && !rv(a, r)) { field(a, r); out.push(t + ' r' + (r + 1) + ' REMOTE'); }
   }
-  WORLD.tick && WORLD.tick(0.5);
+  dry || (WORLD.tick && WORLD.tick(0.5));
   for (const t of L.auto.concat(L.stby || [])) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }
@@ -101,24 +105,24 @@ function lineup150(L) {
        sets it and it stays (op-api.js dsel / amRow), a pulse of the AUTO PB row alone does not hold it */
     for (let r = 0; r < a.rows.length; r++)
       if (/AUTO (MODE )?SELECTED?$|AUTO PB$/.test(svc(a, r)) && !/REMOTE/.test(svc(a, r)) && !rv(a, r)) {
-        if (typeof LS_OP !== 'undefined' && LS_OP.dsel) LS_OP.dsel(a.name, r, 1, 'AUTO (on-load line-up)');
-        else (a.sig = a.sig || {})[r + ':S'] = true;
+        D({ sh: nm(a), r, act: 'AUTO' }, () => { if (typeof LS_OP !== 'undefined' && LS_OP.dsel) LS_OP.dsel(a.name, r, 1, 'AUTO (on-load line-up)');
+        else (a.sig = a.sig || {})[r + ':S'] = true; });
         out.push(t + ' r' + (r + 1) + ' AUTO');
       }
   }
-  WORLD.tick && WORLD.tick(0.5);
+  dry || (WORLD.tick && WORLD.tick(0.5));
   const run = a => (DUI.outs(a) || []).some(o => /RUNNING/.test(o.name) && !/NOT|STOP/.test(o.name) && DUI.outVal(a, o.row)),
     autoRows = a => [...Array(a.rows.length).keys()].filter(r => /AUTO MODE SELECTED$/.test(svc(a, r)) && !/REMOTE|LOCAL/.test(svc(a, r))),
-    sel = (a, r, v, why) => (typeof LS_OP !== 'undefined' && LS_OP.dsel ? LS_OP.dsel(a.name, r, v, why) : ((a.sig = a.sig || {})[r + ':S'] = !!v));
+    sel = (a, r, v, why) => D({ sh: nm(a), r, act: v ? 'AUTO' : 'MAN' }, () => (typeof LS_OP !== 'undefined' && LS_OP.dsel ? LS_OP.dsel(a.name, r, v, why) : ((a.sig = a.sig || {})[r + ':S'] = !!v)));
   for (const g of L.two || []) {
     const P = g.map(sh).filter(Boolean);
     if (P.filter(run).length >= 2) continue;
     const a = P.find(x => !run(x));
     if (!a) continue;
     for (const r of autoRows(a)) sel(a, r, 0, 'MANUAL (on-load line-up: second pump)');
-    WORLD.tick && WORLD.tick(0.5);
-    for (let r = 0; r < a.rows.length; r++) if (/START P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { WORLD.dpress(a.name, r); out.push(a.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' START'); break; }
-    WORLD.tick && WORLD.tick(0.5);
+    dry || (WORLD.tick && WORLD.tick(0.5));
+    for (let r = 0; r < a.rows.length; r++) if (/START P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { D({ sh: nm(a), r, act: 'START' }, () => WORLD.dpress(a.name, r)); out.push(a.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' START'); break; }
+    dry || (WORLD.tick && WORLD.tick(0.5));
     for (const b of P) if (b !== a && !run(b)) for (const r of autoRows(b)) if (!rv(b, r)) { sel(b, r, 1, 'AUTO (on-load line-up: standby)'); out.push(b.name.replace(/^.*\)/, '') + ' r' + (r + 1) + ' AUTO'); }
   }
   /* the seawater debris filters S-1502 / S-1504 (DITL-39): a panel NOT IN OPERATION (output row 3 / 14 = 0) never backwashes, its DP climbs
@@ -128,7 +132,7 @@ function lineup150(L) {
     const a = sh('DITL-39');
     if (!a) { out.push('DITL-39 missing'); break; }
     const ws = (WORLD.out && WORLD.out[a.name]) || new Set();
-    if (!ws.has(o)) { WORLD.dpress(a.name, r); out.push('DITL-39 r' + (r + 1) + ' REMOTE AUTO START'); }
+    if (!ws.has(o)) { D({ sh: nm(a), r, act: 'AUTO START' }, () => WORLD.dpress(a.name, r)); out.push('DITL-39 r' + (r + 1) + ' REMOTE AUTO START'); }
   }
   /* the condenser outlet valves V-SW1009 / 1010 (field valves, no DCS signal) to the normal line-up of the model, AN.swV0() (cooling.js
      swLineup: the widest opening that keeps the outlet taps above their LOW alarm 0.3 kg/cm2 with two SWP and backwashed filters; 35 %).
@@ -136,17 +140,17 @@ function lineup150(L) {
   if (L.swv && typeof AN !== 'undefined' && AN.swV0 && AN.swValve) {
     const v0 = AN.swV0(),
       now = AN.swValves ? AN.swValves() : {};
-    for (const k of L.swv) if (isFinite(v0[k]) && now[k] !== v0[k]) { AN.swValve(k, v0[k]); out.push(k + ' ' + now[k] + ' -> ' + v0[k] + ' %'); }
+    for (const k of L.swv) if (isFinite(v0[k]) && now[k] !== v0[k]) { D({ k: 'sw', v: k, x: v0[k] }, () => AN.swValve(k, v0[k])); out.push(k + ' ' + now[k] + ' -> ' + v0[k] + ' %'); }
   }
   for (const t of L.open || []) {
     const a = sh(t);
     if (!a) { out.push(t + ' missing'); continue; }
     if (!(DUI.outs(a) || []).some(o => /FULL(Y)? CLOSED/.test(o.name) && DUI.outVal(a, o.row))) continue;
-    for (let r = 0; r < a.rows.length; r++) if (/OPEN P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { WORLD.dpress(a.name, r); out.push(t + ' r' + (r + 1) + ' OPEN'); break; }
+    for (let r = 0; r < a.rows.length; r++) if (/OPEN P\.?B\.?$/.test(svc(a, r)) && !/LOCAL/.test(svc(a, r))) { D({ sh: nm(a), r, act: 'OPEN' }, () => WORLD.dpress(a.name, r)); out.push(t + ' r' + (r + 1) + ' OPEN'); break; }
   }
-  if (AN.field) for (const k of L.chem || []) if (!(AN.unit && AN.unit['ch_' + k])) out.push(k + ' START ' + AN.field(k, true));
-  for (const p of L.tcs) out.push(p + ' AUTO ' + (AN.turbine('oil', { p, op: 'auto' }) || 'ok'));
-  if (AN.field) out.push('oil purifier START ' + AN.field('pur', true));
+  if (AN.field) for (const k of L.chem || []) if (!(AN.unit && AN.unit['ch_' + k])) out.push(k + ' START ' + D({ k: 'chem', v: k }, () => AN.field(k, true)));
+  for (const p of L.tcs) out.push(p + ' AUTO ' + (D({ k: 'tcs', v: p }, () => AN.turbine('oil', { p, op: 'auto' })) || 'ok'));
+  if (AN.field) out.push('oil purifier START ' + D({ k: 'chem', v: 'pur' }, () => AN.field('pur', true)));
   return out;
 }
 module.exports = { LINEUP, lineup150, reinstate };

@@ -44,6 +44,10 @@
       BFF: bam('BAG FILTER FAN', 'F-1091', 13, PB('START', 12, 'M.0943', 'STOP', 13, 'M.0944'), [REM(6, 'remote selector')]),
       BTW: { n: 'L-1094 TWO-WAY SEPARATOR', t: 'Open = to the screens, closed = to the silo', d: 'DITL-BA60', df: { st: 6, on: 'OPEN', off: 'CLOSED', free: true, pbs: PB('OPEN', 6, 'M.1400', 'CLOSE', 7, 'M.1401'), perm: [], why: '' } },
       BRS: { n: 'BOTTOM ASH CONVEYORS', t: 'Emergency stop', d: 'DITL-BA62', df: { st: 2, on: 'EMERGENCY STOP', off: 'NORMAL', free: true, pbs: PB('RESET', 16, 'M.0906', 'EMERGENCY STOP', 17, 'M.0921'), perm: [], why: '' } },
+      /* live run 2026-12-24 (coordinator: no step by JS): the screw cooler sequence mode push buttons of DITL-21C were on no page.
+         Input row 8 M.2120 "BOTTOM ASH SCREW COOLER AUTO SEQUENCE MODE" and row 16 M.2121 "... MANUAL SEQUENCE MODE" (CRT, M address),
+         STATUS = output row 4 "BOTTOM ASH SCREW COOLER USED AUTO SEQUENCE" */
+      BSQ: { n: 'ASH COOLER SEQUENCE', t: 'Screw coolers auto / manual sequence', d: 'DITL-21C', df: { st: 3, on: 'AUTO SEQUENCE', off: 'MANUAL SEQUENCE', free: true, pbs: [['AUTO SEQUENCE', 7, 'M.2120', null, null, 'DITL-21C'], ['MANUAL SEQUENCE', 15, 'M.2121', null, null, 'DITL-21C']], perm: [], why: '' } },
       BAT: { n: 'BOTTOM ASH TRANSMITTER', t: 'S-1090', d: 'DITL-BA02', /* the state = step 0 Waiting, DITL-BA04 out row 9: not waiting = the sequence runs */ df: { st: 8, std: 'DITL-BA04', inv: true, on: 'SEQUENCE ACTIVE', off: 'WAITING', free: true, pbs: [['START', 7, 'M.1300'], ['STOP', 8, 'M.1301'], ['RESET', 9, 'M.1302'], ['EMERGENCY STOP', 10, 'M.1303']], perm: [], why: '' } },
       /* tracker e1 (user 2026-11-10: a cold start without Training): the precipitator runs from the EP PLC panel (PR-OPE-5002 1.1, no DCS
          station): field equipment of the plant model AN.field('esp') (dust and opacity follow it), as the Training ESP step */
