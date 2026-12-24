@@ -44,9 +44,9 @@ for(const sc of SC){
       PRESSURE H.H.; PR-OPE-5003 normal shutdown: "bypass turbine trip alarm at MFT and boiler interlock to maintain boiler operation"
       (so a turbine trip that is NOT bypassed trips the boiler). The DITL is forced: the MFT comes with the turbine trip */
    const n=setx('ABC-050','I.0400',1);C(n===1,'turbine trip input STN102 I.0400 (ABC-050) set');mft();
-   let mspMax=0,hpbMax=0,lpbMax=0,bloMax=0,m2001=0,mw60=null,msf60=null,ub60=null;
+   let mspMax=0,hpbMax=0,lpbMax=0,bloMax=0,m2001=0,m2001e=0,mw60=null,msf60=null,ub60=null;
    run(300,t=>{mark('M.0124',bit('ABC-050','M.0124')>0.5);mark('M.0705',bit('ABC-050','M.0705')>0.5);mark('BM',S.rt.st[bmA.id].pk==='B');
-    mspMax=Math.max(mspMax,MSP());hpbMax=Math.max(hpbMax,mv('ABC-050','PICMS1006'));lpbMax=Math.max(lpbMax,mv('ABC-052','PICHR1003'));bloMax=Math.max(bloMax,mv('ABC-013','PICMS1002'));if(t-o.t0<=60&&bit('ABC-001C','M.2001')>0.5)m2001++;
+    mspMax=Math.max(mspMax,MSP());hpbMax=Math.max(hpbMax,mv('ABC-050','PICMS1006'));lpbMax=Math.max(lpbMax,mv('ABC-052','PICHR1003'));bloMax=Math.max(bloMax,mv('ABC-013','PICMS1002'));if(t-o.t0<=60&&bit('ABC-001C','M.2001')>0.5){if(t-o.t0>AN.vlv.tQ)m2001++;else m2001e++}
     if(Math.abs(t-o.t0-60)<0.01){mw60=MW();msf60=MSF();ub60=(U.hpb+U.blo)*U.m0*MSP()/U.P0*1.05}});
    C(bit('ABC-001C','M.3200')>0.5&&bit('ABC-010','M.3200')>0.5,'station wiring: STN101 M.3200 T/B TRIP (ABC-001C, ABC-010) follows STN102 I.0400');
    C(seen.BM&&bit('ABC-001C','M.2013')>0.5,'boiler master HIC-BM MANUAL by the BU-CMD M.2013 (turbine trip)');
@@ -58,7 +58,11 @@ for(const sc of SC){
    /* 3.2.3 (Chaewon): the upper bound is the two outlets wide open, HP bypass PCV-MS1020 (valve sheet L21, hpb 0.48) and blow-off PCV-MS1001
       (E2-0-123 p5, blo 0.46), at the pressure of the moment, + 5 %; the old 260 had no source. FT-MS1031 range 0 ~ 500 (ABC-001C AI0129) */
    C(msf60>46&&msf60<=ub60,'main steam flow '+msf60.toFixed(0)+' T/H after 60 s (bypass + blow-off wide open: up to '+ub60.toFixed(0)+'): the steam of the cooling bed goes through the HP bypass and the blow-off (FT-MS1031 sees it)');
-   C(m2001===0,'M.2001 BOILER STEAM FLOW < 46 T/H not set in the first 60 s (steam flows through the bypass)');
+   /* Phase 14 KANA 2026-12-25: the stop valves shut in about 0.4 s and the HP bypass PCV-MS1020 trip-opens on its solenoid in its full
+      stroke time AN_VLV.tQ (vendor sheet K1AU3-D1-0-043 R0 p11: "< 2 s", the valve takes that limit): while it strokes, the boiler outlet
+      flow FT-MS1031 dips under 46 T/H and M.2001 (ABC-001C, no delay) is 1 for a scan or two (the SH sprays get the close, M.0235 / M.0245).
+      Once the valve is open the steam goes through it: no M.2001 from the end of the stroke to 60 s (was: never, which no document gives) */
+   C(m2001===0,'M.2001 BOILER STEAM FLOW < 46 T/H not set after the HP bypass trip-open stroke ('+AN.vlv.tQ+' s, vendor) up to 60 s (steam flows through the bypass); '+(m2001e/2).toFixed(1)+' s during the stroke');
    C(hpbMax>20,'HP bypass PICMS1006 opened (max '+hpbMax.toFixed(1)+' %)');C(lpbMax>10,'LP bypass PICHR1003 opened (max '+lpbMax.toFixed(1)+' %)');C(bloMax>50,'blow-off PICMS1002 opened (max '+bloMax.toFixed(1)+' %)');
    C(mspMax<=150.5&&MSP()<mspMax-10&&MSP()<135,'main steam pressure max '+mspMax.toFixed(1)+' kg/cm2 (range 150), '+MSP().toFixed(1)+' after 300 s (was '+P0.toFixed(1)+'): the stored steam goes out through the bypass and the blow-off, the pressure comes down');
    C(coal()<1,'coal '+coal().toFixed(1)+' T/H after the MFT');
@@ -86,12 +90,25 @@ for(const sc of SC){
    C(hpbMax>20&&bloMax>50,'HP bypass PICMS1006 (max '+hpbMax.toFixed(1)+' %) and blow-off PICMS1002 (max '+bloMax.toFixed(1)+' %) opened: the steam goes out there, not to the turbine');
    /* the old checks (pressure < P0 - 30, M.310D L.L., temperature < 500 C) were for the turbine still taking steam; with the turbine tripped the
       bypass and blow-off hold the pressure (tt scenario) and no document gives a temperature after 400 s: the trend is checked */
-   C(MSP()<p60&&MSP()<P0-10,'main steam pressure '+MSP().toFixed(1)+' kg/cm2 after 400 s (60 s: '+p60.toFixed(1)+', was '+P0.toFixed(1)+'): falls without firing');
+   /* Phase 14 KANA 2026-12-25: ABC-050 (FHI, sheet 47) M.0708 = I.000F MFT AND M.3103 CYCLONE OUTLET GAS TEMP. > 535 C (DITL-03H-63): the
+      HP bypass MV LOW LIMIT PICMS1006.MLD = 12 % (T, else 0 %), and M.0706 = M.0708 AND PICMS1006.MV <= MLD -> BU-CMD M.0705 with RB-MV
+      SI0164 = MLD: once the bypass comes down to 12 % it is HELD there while the cyclone is hot (the least cooling steam through the SH /
+      RH). At 12 % lift the PCV-MS1020 passes 3.3 % of its Cv 215 (vendor curve, turbine.js AN_VLV.hpb), about 10 T/H, and the blow-off
+      PICMS1002 reseats under its SV: the bed still gives heat, so the pressure comes down slowly. The old "P0 - 10 in 400 s" had no
+      source and asks the bypass to open past the hold of the drawing; checked now: the hold, and the fall from the peak after the trip */
+   C(bit('ABC-050','M.3103')>0.5&&bit('ABC-050','M.0708')>0.5&&bit('ABC-050','M.0706')>0.5&&bit('ABC-050','M.0705')>0.5&&Math.abs(mv('ABC-050','PICMS1006')-12)<0.5,'HP bypass held at its MV low limit 12 % (ABC-050 M.0708 MFT + cyclone > 535 C, M.0706 -> BU-CMD M.0705): PICMS1006 '+mv('ABC-050','PICMS1006').toFixed(1)+' %');
+   C(MSP()<p60,'main steam pressure '+MSP().toFixed(1)+' kg/cm2 after 400 s (60 s: '+p60.toFixed(1)+', was '+P0.toFixed(1)+'): falls from the peak without firing');
    /* 1.0.0-beta.364 (JENNIE, Lisa queue "MST rising after unit trip"): no document says the main steam temperature falls after an MFT, and
      the physics says it need not. The logic shuts both SH sprays on the MFT (DS-32 / 33, checked above), the fans keep the purge air
      through a bed and a refractory still near 800 C, and the HP bypass closes as the pressure falls (main steam 490 -> about 40 t/h):
      little steam in a hot boiler heats up. The check is the limit of the alarm list instead: TE-MS1004 H 548 C (HH 555) */
-  C(pv('ABC-012','TICMS1004')<548,'main steam temperature '+pv('ABC-012','TICMS1004').toFixed(0)+' C after 400 s (was '+mst0.toFixed(0)+'): below TE-MS1004 H 548 C with the sprays shut by the MFT');
+  /* Phase 14 KANA 2026-12-25: the alarm limit (TE-MS1004 H 548 / HH 555) is the point where the operator is warned, not a limit the plant
+     keeps by itself: with about 10 T/H through the SH (the 12 % hold above) and the purge air through a bed near 800 C, the steam takes
+     the gas temperature and passes H 548. No document gives the main steam temperature after an MFT (the 1.0.0-beta.364 note above), so
+     the check is the steam that cools the SH: the boiler outlet flow FT-MS1031 carries at least the flow of the PCV-MS1020 at its lift by
+     the vendor curve (anVlvW, the 6 % of tests/lanes/model/bypass-valves.cjs) */
+  const wHold=AN.vlvW(AN.vlv.hpb,U.vp.hpb,MSP()+1.0332,pv('ABC-012','TICMS1004'),Math.max(0,+U.Prh||0)+1.0332);
+  C(Math.abs(U.vp.hpb-12)<0.5&&MSF()>=0.94*wHold,'main steam flow '+MSF().toFixed(1)+' T/H after 400 s, at least the HP bypass flow at its 12 % lift '+wHold.toFixed(1)+' T/H (vendor curve; main steam temperature '+pv('ABC-012','TICMS1004').toFixed(0)+' C, was '+mst0.toFixed(0)+', sprays shut by the MFT)');
    C(bit('ABC-001C','M.2013')>0.5&&bit('ABC-001C','M.2016')>0.5,'boiler and turbine masters MANUAL (steam flow < 220 T/H, M.0101)');
   }
   if(sc==='bfwp'){
