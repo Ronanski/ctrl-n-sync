@@ -16,25 +16,15 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const miss = d => P.evaluate(d => ((WORLD.live = true), (LS_OP.interlock(d).miss || []).map(m => m.no + ' ' + m.svc)), d);
  /* LIVE (live run, YUI 2026-12-24): the field selector, the local panel and the DITL push buttons are clicks on the faceplate of the
     machine (FIELD · LOCAL PANEL, REMOTE); what has no page item stays a JS call and says so in the log ("JS, no page") */
- const LV = H.LV, viaJs = async (w, f) => { if (LV) await LV.log('JS, no page:', w); return f(); };
+ const LV = H.LV, viaJs = H.js; /* a step with no screen path: counted, and it stops a live run (base.cjs js) */
  const rem = async (d, n) => { if (LV && (await LV.press(d, null, 'REMOTE')) === '') return true;
    return viaJs(n + ' field selector REMOTE (' + d + ')', () => P.evaluate(([d, n]) => ((WORLD.live = true), LS_OP.dremote(d, n)), [d, n])); };
- const field = async (d, i, n) => { if (LV && (await LV.press(d, i)) === '') return true;
+ const field = async (d, i, n) => { if (LV && (await LV.press(d, i, 'START')) === '') return true;
    return viaJs(n + ' (' + d + ' row ' + i + ')', () => P.evaluate(([d, i, n]) => ((WORLD.live = true), LS_OP.fieldRow(d, i, 1, n)), [d, i, n])); };
  const dpress = async (re, i) => { const nm = await P.evaluate(re => S.sheets.concat(WORLD.inst || []).find(x => new RegExp(re).test(x.name)).name, re);
    if (LV && (await LV.press(nm.replace(/^\(\w+\)\s*/, ''), i)) === '') return true;
    return viaJs(nm + ' row ' + i, () => P.evaluate(([nm, i]) => ((WORLD.live = true), WORLD.dpress(nm, i)), [nm, i])); };
- /* the furnace bottom drains V-BD1005 ~ V-BD1021: the field faceplate has CLOSE / 10 / 25 / 50 % (hx-sys-ms.js LHD), so LIVE takes the
-    nearest of them */
- const lhd = async o => { if (!LV) return P.evaluate(o => AN.field('lhd', o), o);
-   const q = [0, 10, 25, 50].reduce((a, b) => (Math.abs(b - o) < Math.abs(a - o) ? b : a)); if (q === H.lhdQ) return; H.lhdQ = q;
-   const sel = '#plantws [data-open][aria-label*="bottom drains" i]';
-   if (!(await LV.where(sel))) await LV.pageTo('Drum and superheaters').catch(() => {}); /* hx-page-boiler-steam.js title */
-   if (!(await LV.where(sel)) || !(await LV.click(sel, '', 'bottom drains'))) return viaJs('bottom drains ' + q + ' %', () => P.evaluate(o => AN.field('lhd', o), q));
-   await P.waitForTimeout(800); const lab = q ? q + ' %' : 'CLOSE';
-   if (!(await LV.click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + lab + '$', 'drains ' + lab))) return viaJs('bottom drains ' + lab, () => P.evaluate(o => AN.field('lhd', o), q));
-   await P.waitForTimeout(400); for (const w of ['^EXECUTE$', '^OK$', '^Yes$']) if (await LV.where('button', w)) { await LV.click('button', w, 'confirm'); break; }
-   await LV.log('field: bottom drains', lab); await LV.closeAny?.(); };
+ const lhd = H.lhd; /* the furnace bottom drains: base.cjs (field faceplate CLOSE / 10 / 25 / 50 % in LIVE) */
  const mft = async () => (await dOut('DITL-03A', 'MASTER FUEL TRIP')) === 1;
  const lv = () => P.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001')));
  const say = async w => console.log(w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | ' + (await H.g('PICFG108')) + ' ' + (await H.g('PICMS1002')) + ' ' + (await H.g('LICBR1001B')) + ' da ' + (await P.evaluate(() => Math.round(AN_CYC.levels().da))));
@@ -72,16 +62,21 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     First the debris filters: the Warm / Hot saves have both DITL-39 panels NOT IN OPERATION (the Cold chain that made them never pressed
     START), so S-1502 / S-1504 never flushed (Warm dirt 3.5, DP 2138 mmH2O; Hot 1.4, 1190; flush point 800, O&M L18-4 p36 7.4). REMOTE
     AUTO START P.B. (DITL-39 row 8 M.0790 / row 19 M.0792): the panel PLC flushes on DP high 30 s, 3 min a flush, until the DP is under 800 */
- await dpress('DITL-39$', 7); await dpress('DITL-39$', 18);
+ /* only with a seawater pump running (DITL-39 output row 1 ANY SEAWATER PUMP RUNNING): S-1502's START needs it (its faceplate blocks the
+    press without it; the Cold save has no pump running here, the JS press went nowhere, live line-up 2026-12-24) */
+ if (await P.evaluate(() => { const a = S.sheets.find(x => /DITL-39$/.test(x.name)); return DUI.outVal(a, 0) === 1; })) { await dpress('DITL-39$', 7); await dpress('DITL-39$', 18); }
  for (let m = 0; m < 30 && (await P.evaluate(() => AN.unit.swDp1 >= 800 || AN.unit.swBw1 > 0)); m++) await R(60);
  console.log('S-1502 DP', await P.evaluate(() => Math.round(AN.unit.swDp1)), 'mmH2O after the flushes');
- await P.evaluate(() => { const v = AN.swV0(); AN.swValve('V-SW1009', v['V-SW1009']); AN.swValve('V-SW1010', v['V-SW1010']); });
+ { const [v0, now] = await P.evaluate(() => [AN.swV0(), AN.swValves ? AN.swValves() : {}]);
+   for (const t of ['V-SW1009', 'V-SW1010']) if (now[t] !== v0[t]) { if (LV) await LV.fieldValve(t, '^(NORMAL )?' + Math.round(v0[t]) + ' %$'); else await P.evaluate(([t, v]) => AN.swValve(t, v), [t, v0[t]]); } }
  /* 1.1 fans. The air preheater runs (bottled up after the trip); the instrument air is in service (IA header) */
  if (!(await runO('DITL-43'))) { await H.T('motor', 'DITL-43', true); await R(30); }
  if (!(await runO('DITL-25A'))) {
    await rem('DITL-25A', 'ID fan');
    /* DAMPER CONTROL select (ABC-008 M.0201): its CRT push button on the Furnace and flue gas page (hx-page-furnace-gas.js) */
-   if (LV) { const sel = '#plantws [data-apb^="ABC-008|M.0201"]'; if (!(await LV.where(sel))) await LV.pageTo('Furnace and flue gas'); if (!(await LV.click(sel, '', 'DAMPER CONTROL'))) await viaJs('DAMPER CONTROL', () => P.evaluate(() => CHECK.H().setx('ABC-008', 'M.0201', 1))); await P.waitForTimeout(500); for (const w of ['^EXECUTE$', '^OK$']) if (await LV.where('button', w)) { await LV.click('button', w, 'confirm'); break; } await R(3); }
+   if (LV) { /* the DAMPER CONTROL CRT push button of ABC-008 (Furnace and flue gas, [data-apb]); the old selector looked for a data-apb
+      attribute, the page renders it as data-hook, so it was never found and the step went by JS (live line-up 2026-12-24) */
+     if ((await LV.apb('ABC-008', 'M.0201')) !== '') await viaJs('DAMPER CONTROL', () => P.evaluate(() => CHECK.H().setx('ABC-008', 'M.0201', 1))); await P.waitForTimeout(500); for (const w of ['^EXECUTE$', '^OK$']) if (await LV.where('button', w)) { await LV.click('button', w, 'confirm'); break; } await R(3); }
    else { await P.evaluate(() => CHECK.H().setx('ABC-008', 'M.0201', 1)); await R(3); await P.evaluate(() => CHECK.H().setx('ABC-008', 'M.0201', 0)); }
    for (const [t, x] of [['HICHR1002A', OV.v('GAS_BIAS_START')], ['HICHR1002B', OV.v('GAS_BIAS_START')], ['FICFA1071', OV.v('AIR_FULL')], ['FICFA1081', OV.v('AIR_FULL')], ['PICFG108A', OV.v('IDF_DAMP_START')], ['PICFG108', OV.v('IDF_COUPLING_START')]]) await H.T('man', t, x);
    await R(30); const m = await miss('DITL-25A'); await H.T('motor', 'DITL-25A', true); await R(10); H.idf = 1; await H.T('auto', 'PICFG108A');

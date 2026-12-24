@@ -92,6 +92,10 @@
         at(L('furnace-gas', 'From the air heater', { back: true }), 140, EY, { id: 'gin' }),
         at(E('esp', '', '', [], { on: 'm:ESP' }), EX, EY, { id: 'esp', under: true, sc: ES }),
         at(M('cubicle', 'ESP', 'Precipitator panel', []), 150, 320, { id: 'espp', lab: 'r' }),
+        /* live run 2026-12-24 (coordinator: no step by JS): the screw cooler sequence mode (DITL-21C M.2120 / M.2121) and the conveyor
+           reset / emergency stop (DITL-BA61 M.0906 / M.0921) push buttons, as screen push buttons beside the coolers' controls */
+        at(M('cubicle', 'ASH COOLER SEQUENCE', 'Ash cooler sequence', [], { tag: 'screen push buttons · DITL-21C' }), 1414, 372, { id: 'bsq', lab: 'r' }),
+        at(M('cubicle', 'BOTTOM ASH CONVEYORS', 'Ash conveyors reset', [], { tag: 'screen push buttons · DITL-BA61' }), 1414, 455, { id: 'brs', lab: 'r' }),
         at(L('furnace-gas', 'To the induced draft fan'), 930, EY, { id: 'gout' }),
         at(
           E('silo', 'Fly ash silo', 'T-1251', [], {

@@ -13,7 +13,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
-   if (H.op !== o0) await H.page.evaluate(o => AN.field('lhd', o), H.op);
+   if (H.op !== o0) await H.lhd(H.op);
    await H.hwGuard(); /* hotwell / make-up bypass guard (base.cjs), as stages 2 and 3 */
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
    const lp = H.lp ?? l; H.lp = l;
@@ -22,14 +22,14 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  const go = async s => { for (let k = 0; k < s / 10; k++) { await H.run(10); await drain(); if (k % 3 === 2 && H.vb) console.log('  ', (await lv()).toFixed(0), 'drn', H.op, await H.g('LICBR1001B'), await H.g('FICFW1007'), await H.page.evaluate(() => 'Pd ' + AN.unit.Pd.toFixed(1) + ' Qs ' + AN.unit.Qs.toFixed(0))); if (k % 6 === 5 && await mft()) return false; } return !(await mft()); };
  const say = async w => console.log(w + ' ' + await H.st() + ' | lvl ' + (await lv()).toFixed(0) + ' drn ' + (H.op||0) + ' ' + await H.g('PICFG108') + ' | lv ' + JSON.stringify(await H.page.evaluate(() => { const y = AN_CYC.levels(); for (const k in y) y[k] = Math.round(y[k]); return y; })) + ' fwQp ' + (await H.page.evaluate(() => AN.unit.fwQp.toFixed(0))) + ' | coalOK ' + ((await H.ins('DITL-19')).match(/15:[^|]*=(\d)/) || [])[1]);
  const stop = async w => { console.log('MFT during ' + w + ': ' + await fo() + ' | standing: ' + (await H.why()) + ' | ' + (await H.st()) + '\n  last TCS / trip events: ' + (await H.page.evaluate(() => (window.lsEvents || []).filter(e => /^TCS|TURBINE TRIP|TA-/.test(String(e.sh) + ' ' + String(e.text))).slice(0, 10).map(e => JSON.stringify(e).slice(0, 220)).join('\n   ')))); await H.browser.close(); process.exit(1); };
- await H.run(10); await H.page.evaluate(() => AN.field('lhd', 0));
+ await H.run(10); await H.lhd(0);
  // B: four burners, oil valves 50 %, ID fan AUTO above its 14 % force-manual limit
  await H.lightCD();
  await H.T('auto', 'LICBR1001B', OV.v('DRUM_LVL_SV')); H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0;
 
  H.vm = 0;
  const P = () => H.page.evaluate(() => AN.unit);
- const ditlOpen = (d, re) => H.page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); } for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (new RegExp(re).test(v)) return r + ' ' + WORLD.dpress(sd.name, r); } return 'none'; }, [d, re]);
+ const ditlOpen = (d, re) => H.ditl(d, re); /* base.cjs: field REMOTE then the push button, by the screen in LIVE */
  
  const cep = async () => { if (await H.page.evaluate(() => /RUNNING[^|]*=0/.test(''))) return; const o = await H.outs('DITL-61A', 'A RUNNING'); if (/=0$/.test(o) && await H.page.evaluate(() => AN_CYC.levels().hw > -150)) console.log('CEP A start', await H.press('DITL-61A', 1)); };
  const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, ld: U.tcsT, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
@@ -69,8 +69,10 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    if (m === 3 || m === 13) console.log('MS MOVs', await H.outs('DITL-38 #MV-MS1392', 'FULL'), '|', await H.outs('DITL-38 #MV-MS1391', 'FULL'), 'Pmsv', await H.page.evaluate(() => AN.unit.Pmsv));
    if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
    /* ATS: AUTO on, HOLD OFF once the hold condition has cleared; a refused step is logged (TCS 310SC90-775) */
-   if (lpOn) { const st = await H.page.evaluate(() => { const c = AN.tcs(); let a = ''; if (!c.auto) a += 'auto ' + JSON.stringify(AN.turbine('auto', 1)) + ' '; if (/press HOLD OFF/.test(c.hold || '')) a += 'holdoff ' + JSON.stringify(AN.turbine('holdoff')) + ' ';
-       const nm = ['warm', 'prep', 'rub', 'accel', 'excite', 'sync', 'loadup']; if (c.cur < 0 && c.step < 6) { const k = nm[c.step + 1]; const r = AN.turbine(k, 45); a += k + ' ' + JSON.stringify(r); } return a; });
+   /* read the TCS state (read only), then each press by H.tcs: the Start-up criteria buttons in LIVE (was AN.turbine in the page) */
+   if (lpOn) { const c = await H.page.evaluate(() => { const c = AN.tcs(); return { auto: !!c.auto, hold: String(c.hold || ''), cur: c.cur, step: c.step }; }); let st = '';
+     if (!c.auto) st += 'auto ' + JSON.stringify(await H.tcs('auto', 1)) + ' '; if (/press HOLD OFF/.test(c.hold)) st += 'holdoff ' + JSON.stringify(await H.tcs('holdoff')) + ' ';
+     const nm = ['warm', 'prep', 'rub', 'accel', 'excite', 'sync', 'loadup']; if (c.cur < 0 && c.step < 6) { const k = nm[c.step + 1]; st += k + ' ' + JSON.stringify(await H.tcs(k, 45)); }
      if (st && (m % 10 === 0 || /holdoff|auto /.test(st))) console.log('m' + m + ' ATS:', st.slice(0, 200));
      if (roll == null && u.rpm > 50) { roll = m; console.log('ROLLING at', m); }
      if (sync == null && u.MW > 0.5 && u.step >= 5) { sync = m; console.log('SYNC at', m, 'MW', u.MW.toFixed(1)); await H.T('rem', 'PICHR1003'); } }
