@@ -57,6 +57,64 @@ Steady na takbo, 30 min na walang ginagalaw, naka-AUTO ang lahat ng loop. 45 / 9
 
 Cold start-up (FHI Fig 1, 2): pagtaas ≤ 110 °C/h (pababa 83 °C/h); turbine roll ~6.0 h, sync ~7.0 h, full load ~12.5 h mula light-off. Cold shutdown: Fig 5. Turbine roll, soak at sync: TCE / TCA ATS criteria (heat soak Fig 1 / 2, hold timer Fig 3). Warm (8 ~ 56 h) at Hot (< 8 h): FHI Fig 3 / 4 (furnace 360 / 700 °C, SH 40 / 100 kg/cm² sa restart).
 
+### Bukas na item: mga mali sa model na napatunayan pero hindi pa naipasok (AOI 2026-12-24)
+
+Hindi ito bagong row; paliwanag ito ng mga bukas na row sa itaas (main steam at SH outlet sa 45 MW, bed sa 90 / 45 MW). Ang app ngayon ay nananatili gaya ng dati.
+
+Mga napatunayang mali sa app ngayon:
+1. **Laki ng buhangin sa bed.** Sa app, 1.45 mm ang gitnang laki (d50). Sa FHI ay 0.33 mm (0.23 ~ 0.46) ang d50 ng bottom ash (TAB 3-7), at 100 ~ 300 micron ang karaniwang laki ng bed (P2S4 p.2-4-7). Tatlong mali sa anyo ng kuwenta (cfb.js anBedPsd): (a) walang limit sa dami ng solids ang kuwenta ng cyclone loss; (b) kasing-laki ng coal ang abo ng coal; (c) ang attrition ay numerong inayos para lang mapanatili ang inventory (labag sa rule 3). Pagtatama: anyo lang (KANA bed v3: Muschelknautz load limit, abo na mas maliit, dalawang zone ng splash), at ang laki ng FHI ay pang-check lang, hindi input.
+2. **Init ng SH panels na inayos sa resulta.** Ang 62.5 MW ng panels ay inayos para tumama sa Fig 10 spray (beta.262), at ang refractory ay nakatakda sa bed na 937 °C ng thermocouple. Ang design heat balance sa MCR (FHI Tab 3-1, HB reheat 400,944 kg/h, damper at AH gas flow, Fig 8 840 °C, Fig 10 2.70 %) ay nagbibigay ng panels 72.8 MW (70.5 ~ 75.2) at walls 149.1 MW, kaya cSol 10858, uaS 189.8, uaP 92.4. Ang published na anyo (Blaszczuk 2014) ay nagbibigay ng mga kalahati ng init ng panels: bukas pa ito.
+3. **Air nozzle DP.** FHI D2-0-003 R0 p.2: 550 mmH2O sa MCR PA, at nasa windbox ang lower tap ng furnace DP. Kaya ang design bed ay mga 132 t, hindi 194 t.
+
+Bakit hindi pa naipasok: kapag pinagsama ang tatlo (kasama ang TICBR1140 SV 489 mula sa design spray split):
+- 150 MW: lumalaki ang indayog ng pressure at nag-trip sa minuto 22. Ang lumang maling bed ang nagbibigay ng damping (bed slope 10.9 laban sa 2.28). Walang nakitang sourced na mali sa char, hangin, controls, storage o turbine mode.
+- Steady table (phase14/aoi-steady-table-2026-12-24.md):
+  - 150 MW: 21.9 T/H ang spray, laban sa design 12.4.
+  - 90 MW: bed 755 °C, mababa sa band 850 ~ 900. Mas malapit lang ang main steam (539.7 laban sa 541).
+  - 45 MW: bumabagsak ang bed nang 31 °C bawat minuto, at nag-MFT (furnace temp inadequate) bago ang minuto 9.
+
+Kaya mas masama ang kabuuan.
+
+Isa-isang subok (fixed coal, nakabukas ang pressure loop, 30 min; phase14/aoi-one-correction-table-2026-12-24.md):
+- Nozzle DP lang: tumatagal sa 150 / 90 / 45 MW. Hiwalay itong hinuhusgahan sa bawat row bago ipasok.
+- Design anchors lang: ito ang nagbibigay ng 150 MW spray na 24.5 T/H (design 12.4).
+- Bed v3 lang: ito ang sumisira sa 45 MW (MFT sa minuto 9). Halos lahat ng init ng coal (124 sa 125 MW) ay dinadala ng solids sa itaas.
+
+Dalawa pang anyo ang sinubok sa parehong paraan para sa bed v3, at parehong mas masama:
+- **Wall law mula sa published data** (Blaszczuk, Nowak, Jagodzik, Arch. Thermodyn. 35 (2014) 207, eq. 12; data mula sa ISANG ibang boiler, Lagisza 966 MWth, hugis lang ang kinuha, naka-anchor sa design walls 149.1 MW): 45 MW MFT sa minuto 18; 90 MW main steam 545, RH 540, spray 26 T/H, bed 830 °C.
+- **Hiwalay na share** (ang init na dinadala ng solids pataas ay sumusunod sa solids flux na lumalabas sa itaas ng furnace; ang walls at panels ay sumusunod sa density sa kanilang taas): 45 MW MFT sa minuto 9; 90 MW bed 793 °C (band 850 ~ 900), RH 521 °C.
+
+Check mula sa FHI design (hindi input): sa part load ay may furnace exit ang FHI (Fig 8: 755 °C sa 60 %, 660 °C sa 40 %) at may bed (850 ~ 900 °C; 45 MW kuwenta 745 ± 25). Kaya ang bed ay dapat mga 95 ~ 145 °C na mas mainit kaysa sa exit sa 60 % load, at hindi bababa sa mga 85 °C sa 40 %. Sa 90 MW:
+- app ngayon: 134 °C, pasok;
+- bed v3: 33 °C;
+- wall law: 27 °C;
+- hiwalay na share: 51 °C.
+Ibig sabihin, sa lahat ng anyo ng bed v3 ay halos pantay ang temperatura ng buong furnace, at masyadong maraming init ang dinadala ng solids pataas.
+
+Ang solids na bumabagsak pabalik sa bed sa gilid ng walls (internal reflux) ay walang sariling daan sa model. Ang bed ay nagbabayad lang ng init ng stream na lumalabas sa itaas. Kapag idinagdag ang reflux, lalamig pa ang bed (malamig na solids mula sa walls ang bumabalik), kaya hindi nito maaayos ang 45 MW.
+
+Desisyon (team, 2026-12-24): naka-park ang bed v3, ang wall law at ang hiwalay na share bilang IISANG bukas na item. Wala nang bagong anyo ng furnace hangga't walang bagong ebidensya (published na solids flux o wall heat laban sa load ng CFB na kasing-laki nito, o design data ng FHI na wala pa sa docs).
+
+Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14/aoi-combined-150mw-2026-12-24.md, aoi-combined-90-45-info-2026-12-24.md, aoi-loop-rank-2026-12-24.md, aoi-one-correction-table-2026-12-24.md, aoi-wall-law-trial-2026-12-24.md (kasama ang hiwalay na share).
+
+### Bukas na item: ang air nozzle DP ay binibilang bilang bed (AOI 2026-12-24)
+
+- Napatunayang mali sa app: ang bed inventory reference (`cfb.js` AN_BI t0 194.2 t) ay mula sa FHI Fig 9 na 1630 mmH2O. Pero ang furnace DP taps ay nasa windbox (GL+12600, E2-0-102 p.42), kaya kasama sa basa ang air nozzles: 550 mmH2O sa MCR PA (FHI K1AU3-D2-0-003 R0 p.2; furnace sa PA entry 1,092, furnace top -15). Ang tunay na bed sa MCR ay mga 132 t, hindi 194 t. Kaya sa 150 MW ay 0.77 lang ang solids share ng app at mga 25 °C na mainit ang bed at exit.
+- Sinubok (settled, parehong saves at test operator, 150 / 90 / 45 MW; phase14/aoi-nozzle-judge-2026-12-24.md):
+  - Nozzle lang: gumaganda ang furnace DP at coal sa 150 MW, ang SH outlet at bed sa 90 MW, at lahat sa 45 MW. Pero lumala ang 5 row: 150 MW economizer outlet 299.9 (FAIL), SH spray curve 8.18 laban sa 12.17, cold reheat temperature curve 375.6; 90 MW air heater gas in 295.5; 90 MW furnace exit curve 775.3 laban sa 773.1.
+  - Nozzle + 1.81 % na unburnt (isang pares, pinangalanan bago ang resulta): sa 150 MW lumala ang economizer outlet 299.8, boiler efficiency 92.09, SH spray curve 9.04 laban sa 12.43, at cold reheat temperature curve 375.3. Itinigil ang 90 / 45 MW dahil bagsak na.
+- Ang air heater gas out row ay binasa ulit sa tamang target (128.4 °C, hiwalay na PR): walang nagbago ang estado sa nozzle judge.
+- Kaya hindi naipasok. Walang ibang kombinasyon na susubukan hangga't walang bagong ebidensya.
+
+### Bukas na item: ang 3.2 % na nawawalang init ng coal ay hindi mula sa dokumento (AOI 2026-12-24)
+
+- Sa app, 3.2 % ng init ng coal ang itinuturing na nawawala (unburnt carbon, abo, CO: `cfb.js` AN_BB fUC). Ang numerong ito ay galing sa takbo ng model mismo (ang kulang ng sariling balance ng app para umabot sa 90.9 %), hindi sa dokumento. Minarkahan na ito sa code bilang "NOT FROM A DOCUMENT".
+- Ang may dokumento: ang carbon sa fly ash, 14,950 kg/h (K1AU3-D2-0-017 RA 2.06) x 4.66 % C (D2-0-016 A6) sa 8,056 kcal/kg (PTC 4.1), at ang init ng fly ash: 1.81 % lahat. Ang carbon sa bottom ash at ang CO ay wala sa docs.
+- Sinubok ang 1.81 % (settled, 150 / 90 / 45 MW): ang boiler efficiency ay naging mga 1.4 puntos na mas mataas kaysa sa FHI sa bawat load (92.3 laban sa 90.9 sa 150 MW). Hindi ito naipasok.
+- Bakit: ang mga loss na may source sa MCR ay 7.67 % lang (stack 5.49 % sa 128.4 °C na may halong leakage, bottom ash 0.21, fly ash 0.09, limestone 0.16, carbon 1.72), laban sa 9.1 % ng FHI. Ang natitirang 1.43 % (5.4 MW) ay walang nakalimbag na hati sa docs (walang figure ang radiation, bottom ash carbon at CO). Ang lumang 3.2 % ang sumasalo nito. Hindi ito ipinapasa sa ibang termino.
+- Ang app mismo ay kulang ng air moisture (0.11 %, standard 0.013 kg/kg) at mas mababa nang 2.3 °C ang gas out ng air heater (0.14 %); hindi sapat ang dalawang ito, kaya hindi pinatakbo.
+- Mga file: phase14/aoi-150mw-loss-list-2026-12-24.md, aoi-nozzle-judge-2026-12-24.md (seksyon fUC).
+
 ## Part 2 · Kumpleto ang planta
 
 TAMA = nasa app at may patunay; MAY = nasa app, hindi pa nasusuri ang galaw; KULANG = wala pa.
