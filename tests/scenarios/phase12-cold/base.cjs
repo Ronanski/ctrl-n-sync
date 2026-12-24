@@ -104,10 +104,10 @@ module.exports = async (html, sp) => {
      2.1 kg/cm2 a minute, up or down, on every guard round (the load ramps too). Before: the Cold operator held SV 123, no design source */
   let mspT = null;
   const mspGuard = async () => {
-    const [md, sv, mw, drop] = await page.evaluate(d => { const f = LS_LIVE.fp('PIC-COBM'); return [LS_LIVE.modeOf(f), +LS_LIVE.svOf(f), +AN.unit.MW, (0, eval)(d)]; }, MSP.DROP_JS);
+    const [md, sv, mw, drop, pv] = await page.evaluate(d => { const f = LS_LIVE.fp('PIC-COBM'); return [LS_LIVE.modeOf(f), +LS_LIVE.svOf(f), +AN.unit.MW, (0, eval)(d), +LS_LIVE.pvOf(f)]; }, MSP.DROP_JS);
     if (md !== 'AUTO' || !isFinite(sv)) { mspT = null; return; }
     const g = MSP.goal(mw, drop), dt = mspT == null ? 0 : Math.min(1, (simT - mspT) / 60); mspT = simT; /* at most one minute of slide a round (a long guard step in between, e.g. the draft changeover, is no step of the SV) */
-    const nx = MSP.next(sv, g, dt);
+    const nx = MSP.next(sv, g, dt, isFinite(pv) ? pv : sv); /* rising: at most MSP.LEAD above the pressure (AOI 2026-12-24: uncapped, 123 -> 126.6 at 2.1 a minute took the coal to 99.8 T/H and both masters to MANUAL) */
     if (Math.abs(nx - sv) > 1e-3) await page.evaluate(v => ((WORLD.live = true), TOP.auto('PIC-COBM', v)), nx); };
   /* furnace draft HYDRAULIC CONTROL select (ABC-008 M.0200 / M.0202): NOT scripted yet, findings 2026-12-24 in
      docs/versions/updates/phase14-kana-typed-numbers-audit-2026-12-24.md section 1 */

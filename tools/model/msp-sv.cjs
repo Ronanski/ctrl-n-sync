@@ -9,11 +9,17 @@
 const SJ = require('./sweep-judge.cjs');
 const PMS = SJ.CURVES.find(c => c[1] === 'Pms')[2];
 const RATE = 2.1;
+/* AOI 2026-12-24 (found in part1.cjs, moved here 2026-12-24 KANA so every test operator has it): rising, the operator keeps the SV at most
+   LEAD above the pressure PIC-COBM reads. A rise of 2.1 a minute with no cap took the coal to the feeder high limit, ABC-004A M.0137
+   forced FIC-CM MANUAL, HIC-BM and PIC-COBM followed, the pressure overshot (131 / 129.7) and the load sagged or the drum tripped.
+   LEAD is the test operator's step (TRAINER SETTING), not a plant value */
+const LEAD = 0.5;
 /* the HB pressure at the MSVs, ata, for a load in MW (the sliding line is given by % of 150 MW; below its first point, its first point) */
 const hbAta = mw => SJ.at(PMS, Math.max(PMS[0][0], (mw / 150) * 100));
 /* the line drop of this minute, evaluated in the page or the headless world */
 const DROP_JS = "(typeof anMsDrop === 'function' ? anMsDrop(AN.unit, AN.unit.ms, AN.unit.mhp).msv : (+AN.unit.kln || 0) * AN.unit.ms * AN.unit.ms)";
 const goal = (mw, drop) => hbAta(mw) - 1.0332 + (isFinite(drop) ? drop : 0);
-/* the next SV after dtMin minutes, rate limited both ways */
-const next = (sv, g, dtMin) => (sv > g ? Math.max(g, sv - RATE * dtMin) : Math.min(g, sv + RATE * dtMin));
-module.exports = { RATE, hbAta, DROP_JS, goal, next };
+/* the next SV after dtMin minutes, rate limited both ways; rising, at most LEAD above the pressure pv (pv not given: no cap) */
+const next = (sv, g, dtMin, pv) =>
+  sv > g ? Math.max(g, sv - RATE * dtMin) : Math.min(g, sv + RATE * dtMin, isFinite(pv) ? Math.max(sv, pv + LEAD) : Infinity);
+module.exports = { RATE, LEAD, hbAta, DROP_JS, goal, next };
