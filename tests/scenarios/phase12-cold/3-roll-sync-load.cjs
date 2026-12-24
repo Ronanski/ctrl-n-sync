@@ -7,7 +7,8 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
  const MODE = await H.page.evaluate(SC.MODE_JS); console.log('start type', MODE, 'roll', SC.rollP(MODE), 'kg/cm2');
  /* the pressure the operator holds: the start type's curve against the unit load (was a fixed 123); no load = the roll pressure */
- const PT = u => SC.shPct(MODE, ((+u.MW || 0) / 150) * 100);
+ /* the curve at the load ORDERED (TCS target load TCE970-1, U.tcsT), not the MW: with the generator on the governor reference the MW follows the pressure, so a curve read at the MW chases itself up (Warm stage 4 2026-12-24: 45 -> 58 MW, 100 -> 123 kg/cm2) */
+ const PT = u => SC.shPct(MODE, ((Number.isFinite(u.ld) && u.ld > 0 ? u.ld : +u.MW || 0) / 150) * 100);
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  /* YUI 2026-12-24 (live run rehearsal 2 at speed x1, coordinator: the station goes to AUTO as soon as the logic allows): ABC-010 lets the
@@ -45,7 +46,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  const ditlOpen = (d, re) => H.LV ? H.page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (let r = 0; r < 30; r++) if (new RegExp(re).test(String((DUI.rowInfo(sd, r) || {}).svc || ''))) return r; return -1; }, [d, re]).then(r => (r < 0 ? 'none' : H.press(d, r))) : H.page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); } for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (new RegExp(re).test(v)) return r + ' ' + WORLD.dpress(sd.name, r); } return 'none'; }, [d, re]);
  
  const cep = async () => { if (await H.page.evaluate(() => /RUNNING[^|]*=0/.test(''))) return; const o = await H.outs('DITL-61A', 'A RUNNING'); if (/=0$/.test(o) && await H.page.evaluate(() => AN_CYC.levels().hw > -150)) console.log('CEP A start', await H.press('DITL-61A', 1)); };
- const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
+ const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, ld: U.tcsT, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
  let rb = 85, lpOn = 1, roll = null, exc = null, sync = null, load = null, cl = parseFloat((await H.g('FICCL1061A')).split('/')[2]) || 10, lvA = onA ? 1 : 0;
  /* Warm / Hot (from a 150 MW trip): the turbine trip of that trip is still latched (U.tc.trip) and the ATS AUTO does not stay on; the
     operator presses TURBINE RESET (TCS TA-1 RESET P.B., AN.turbine('tripreset')) once the trip inputs are clear */

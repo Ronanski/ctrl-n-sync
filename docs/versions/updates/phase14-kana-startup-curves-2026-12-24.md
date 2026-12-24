@@ -27,3 +27,8 @@
   - Stage 5:
     - Cold, from phase14/app-now-45mw-lineup-fixed-2026-12-24 (98 kg/cm2, on the curve): the load-up runs, 45 -> 65 MW in 70 min with the pressure on the curve (123.7 ~ 126.5), no trip. The TCS steps wait for the pressure, so the climb is slower than 0.57 MW/min.
     - Hot, from the new stage 3 Hot 45 MW save, skipping stage 4 (feeder A only): turbine trip at minute 50, at the coal master hand-over (FIC-CM REMOTE output 5 %). The old operator (123, 3 MW/min) on the same save trips the same way at minute 51, so the cause is the missing stage 4, not this change.
+    - Hot, after stage 4 (three feeders, 45 MW held 30 min at 114.6): stage 5 passes the coal master hand-over with no trip, 45 -> 58 MW in 110 min (the 2 h plant-time cap ended the piece). The minute 50 trip came from skipping stage 4.
+  - Warm, chain from the 120 kg/cm2 stage 2 save: stage 3 rolls, syncs and reaches 45 MW (three pieces, the 2 h cap), no trip.
+- Two test-operator fixes found on the way:
+  - Stage 3, initial load: the HP bypass SV is set to the curve or the pressure, whichever is higher. The curve alone (80 at Warm, pressure 120) opened the bypass fully and dropped the pressure to 84.
+  - Stages 3 ~ 6 read the curve at the load ORDERED (TCS target load, U.tcsT), not at the MW. On the governor reference the MW follows the pressure, so a curve read at the MW chased itself up (Warm stage 4: 45 -> 58 MW, 100 -> 123 kg/cm2).

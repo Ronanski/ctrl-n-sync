@@ -9,7 +9,8 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  const MODE = await H.page.evaluate(SC.MODE_JS); console.log('start type', MODE, 'load rate', SC.rateMW(MODE), 'MW/min, pressure to', SC.topP(MODE), 'kg/cm2 at 40 %');
  /* the pressure the operator holds until the boiler master AUTO: the start type's curve at the load (was a fixed 123); from the AUTO the
     one SV rule of base.cjs mspGuard (tools/model/msp-sv.cjs) */
- const PT = u => SC.shPct(MODE, ((+u.MW || 0) / 150) * 100);
+ /* the curve at the load ORDERED (TCS target load TCE970-1, U.tcsT), not the MW: with the generator on the governor reference the MW follows the pressure, so a curve read at the MW chases itself up (Warm stage 4 2026-12-24: 45 -> 58 MW, 100 -> 123 kg/cm2) */
+ const PT = u => SC.shPct(MODE, ((Number.isFinite(u.ld) && u.ld > 0 ? u.ld : +u.MW || 0) / 150) * 100);
  const out = process.argv[4] || 'c-150.json';
  const num = (s, i) => parseFloat(String(s).split(' ')[1].split('/')[i]);
  const pv = async t => num(await H.g(t), 0), mv = async t => num(await H.g(t), 2), mode = async t => (await H.g(t)).replace(/.*\d/, '');
@@ -17,7 +18,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  const adr = (a, sh) => H.page.evaluate(([a, sh]) => { for (const s of AN.sheets) { if (sh && s.name !== sh) continue; const T = s.S; if (!T) continue; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === a) return +T.rt.v[n]; } return null; }, [a, sh]);
  /* a CRT push button of an analog sheet (hmi-mock.js data-apb): the input of that address at 1 for 2.5 s of plant time, then 0 */
  const apb = async (sh, a) => { const set = x => H.page.evaluate(([sh, a, x]) => { const T = AN.sheets.find(s => s.name === sh).S; let k = 0; for (const n of T.ext) { const t = T.lab[n] && String(T.lab[n].t).trim(); if (t === a && T.rt.force[n] === undefined) { T.rt.ext[n] = x; k++; } } AN.settle(); return k; }, [sh, a, x]); const k = await set(1); await H.run(2.5); await set(0); return k; };
- const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc, Tfw: parseFloat(U.hpT2) || 0 }; });
+ const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, ld: U.tcsT, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc, Tfw: parseFloat(U.hpT2) || 0 }; });
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  const lvl = () => pv('LICBR1001');
  const tags = ['PICHR1003', 'PICHR1391', 'FICFW1007', 'LICBR1001', 'FIC-CF', 'FIC-CM', 'HS-COAL', 'FICFA1071', 'FICFA1081', 'AICFG112', 'PIC-COBM', 'HIC-BM', 'EIC-TM', 'HIC-ULD', 'TICBR1130', 'TICBR1140', 'TICBR1150', 'TICMS1004', 'TICHR1002', 'PICFG108'];
