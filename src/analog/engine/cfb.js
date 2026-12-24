@@ -462,10 +462,26 @@ function anBedStep(U, dt, rpm, pa, fa) {
   if (!isFinite(U.bedI)) U.bedI = U.cold ? K.tCold : K.t0;
   const sol = K.kA * (U.coalR || 1) * (isFinite(U.cbn) ? U.cbn : (U.Fc || 0) * (U.burn || 0)) + K.kL * (U.lmQ || 0);
   U.bedIn = K.kB * sol + (U.sdQ || 0);
+  /* Phase 14 AOI 2026-12-25 (coordinator item 3: cold sand joined the bed at the bed temperature, heat from nothing): the solids that
+     enter the bed COLD and stay in it: the sand (sand silo 770 ~ 777, no heater on the sand system in the documents read, so at the site
+     ambient U.Tamb) and the bottom share kB of the coal ash (the ash comes with the coal at the ambient; the coal heating value is a
+     25 C basis, FHI P2S7 Tab 2). The unit.js bed balance heats them to the bed (qSd, quartz enthalpy anBedH, the bed's own cp: the ash
+     has no design cp). The limestone residue kB x kL x lmQ is not cold here: unit.js qLm already heats all the stone to the bed.
+     The fly share of the coal ash (1 - kB) is not heated in the bed: it leaves with the gas and gives its heat back in the backpass;
+     the gas side carries no solids, so that pair (heat taken, heat given) stays out together (fly ash sensible at the air heater
+     outlet ~0.09 % of the fuel, FHI loss list, phase14/aoi-150mw-loss-list-2026-12-24.md). */
+  U.bedInC = K.kB * K.kA * (U.coalR || 1) * (isFinite(U.cbn) ? U.cbn : (U.Fc || 0) * (U.burn || 0)) + (U.sdQ || 0);
+  U.bedInL = K.kB * K.kL * (U.lmQ || 0);
   /* beta.21: the rest of the solids leaves the cyclones as fly ash (T/H), to the air heater hoppers and the ESP (boiler.js anAphStep) */
   U.flyA = (1 - K.kB) * sol;
   U.bedOut = K.q * rpm;
   U.bedI = Math.max(0, U.bedI + ((U.bedIn - U.bedOut) * dt) / 3600);
+  /* the enthalpy the bed's mass flows carry across its boundary, kJ, summed (numbers only): cold solids in at the ambient, the
+     limestone residue in at the bed (heated by qLm), the ash coolers out at the bed. A judge that corrects the efficiency with the
+     change of the stored heat (anStoredE, which counts bedI x anBedH(Tb)) takes this off, so a filling or draining bed counts only the
+     heat that really crossed the boundary (coordinator item 4, 2026-12-25) */
+  if (typeof anBedH === 'function' && isFinite(U.Tb))
+    U.bedHx = (U.bedHx || 0) + (((U.bedInC || 0) * anBedH(U.Tamb) + (U.bedInL || 0) * anBedH(U.Tb) - U.bedOut * anBedH(U.Tb)) / 3.6) * dt;
   /* the solids held in the cyclone legs (t) */
   U.bedLeg = U.bedLeg || 0;
   const mv = (K.loop * (pa > 106 ? 1 : 0) * dt) / 3600,

@@ -53,7 +53,7 @@ const sv = JSON.parse(fs.readFileSync(svp, 'utf8'));
         WORLD.tick(0.5);
         const b = AN.unit.bbQ;
         if (b) {
-          q += (b.fuel - b.lm - b.tl - b.airG - b.sus - b.br) * 0.5;
+          q += (b.fuel - b.lm - b.tl - (b.sd || 0) - b.airG - b.sus - b.br) * 0.5;
           cb += b.Cb / 120;
         }
       }

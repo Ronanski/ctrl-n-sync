@@ -146,7 +146,17 @@ const judge = (v, tg, tol, kind) => {
       const fuel = U.Fc * 3662 * 4.1868 / 3600 + (U.oilF || 0) * 42700 / 3.6 / 1000; /* MW, LHV Tab 2 */
       const mOut = U.ms + (U.mb || 0) + (U.msb || 0) + (U.msv || 0), mDr = mOut - w1 - w2, ts = BAL.tsat(U.Pd), hg = hs(U.Pd, ts + 0.01);
       const MWq = (m, dh) => m / 3.6 * dh / 1000;
-      const steam = MWq(U.mEco || 0, (H.hEco || 0) - hw(tfw)) + MWq(mDr, hg - (H.hEco || 0)) + MWq(mOut, hs(U.Pms, H.ms) - hg) + MWq(hrhQ, hs(U.Prh, H.rh) - hs(U.Prh + 1.5, tcr));
+      /* AOI 2026-12-25 (coordinator item 2): THE SPRAY WATER IS STEAM HEAT TOO. The SH spray is the final feedwater after the No.2 HP
+         heater (fw.js beta.374, PD-017, port fw.spray_src h): it bypasses the economizer and the drum, enters the SH at its own enthalpy
+         and leaves as main steam, so the boiler heats it from h_spray to hg (the rest, hg -> h_ms, is in the SH term mOut). The RH spray
+         (feed pump discharge, x.hbp) joins the reheater inlet: the RH term counts it from the cold reheat, so it is heated from h_bp to
+         h_cr too. Was counted nowhere: at 150 MW 13.6 T/H x (2650 - 1062) = 6.0 MW, 1.6 points of efficiency. Definition: ASME PTC 4
+         input-output, output = every steam flow leaving x its enthalpy - every water flow entering x its own enthalpy (each spray at its
+         entry). FHI prints only the result (P2S7 Tab 3, 90.9 % LHV) and no method or loss breakdown; a heat-loss figure does not
+         depend on the spray at all, so both methods count the spray water's heating */
+      const spP = U.pt && U.pt['fw.spray_src'], hSp = spP && isFinite(+spP.h) ? +spP.h : hw(tfw), hBp = spP && spP.x && isFinite(+spP.x.hbp) ? +spP.x.hbp : hw(isFinite(U.tSr) ? U.tSr : tfw);
+      const steam = MWq(U.mEco || 0, (H.hEco || 0) - hw(tfw)) + MWq(mDr, hg - (H.hEco || 0)) + MWq(mOut, hs(U.Pms, H.ms) - hg) + MWq(hrhQ, hs(U.Prh, H.rh) - hs(U.Prh + 1.5, tcr)) +
+        MWq(w1 + w2, hg - hSp) + MWq(U.wrhs || 0, hs(U.Prh + 1.5, tcr) - hBp);
       return {
         /* RIN 2026-11-27: the HB rows are ATA (U.Pms / U.Prh are gauge kg/cm2: + 1.0332), and the reheat rows read the turbine's own
            ports (src/analog/engine/ports.js crh.rh_in, hrh; written by RIN since PR 669). Before 669 the ports are empty: the old
@@ -199,7 +209,7 @@ const judge = (v, tg, tol, kind) => {
            LN17 of the HS-O2 bias) and its mode */
         TAFsv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S; if (!T) return NaN; for (const n in T.lab) if (T.lab[n] && T.lab[n].t === 'SI0021') return +T.rt.v[n]; return NaN; })(),
         O2sv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'), d = b && b._pins && b._pins.dev; return d && d.i ? +T.rt.v[d.i[0]] : NaN; })() /* AOI 2026-11-29, corrected MARIA 2026-11-29: the O2 set point the trim really controls to = the DEV input of AICFG112 = the output of the SV switch AMT #11 (REMOTE: SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 = S1-LN16 + LN17), through AMT M.0103; LOCAL: the faceplate COS) */,
-        O2mv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'); return b ? { v: +T.rt.v[b.o[b.o.length - 1]], lo: b.p.lo, hi: b.p.hi } : null; })() /* the trim output and its MV limits (S1-MDL010 ML 0 / MH 50 -> LN15 0.8 ~ 1.0) */, RHsv: sv('TICHR1002A') /* the RH outlet set point of ABC-020 (S2-LN6 of the lagged load) */, O2md: (() => { try { return L.modeOf(L.fp('AICFG112')); } catch (e) { return null; } })() /* the DCS air demands: PA = S1-LN12 + LN14, SA = the rest of LN5 (AOI 2026-11-27; FICFA1071 / FICFA1081 both REMOTE on the ABC-006 LN5 air demand, OPERATOR_GUIDE 1.2 and 5.4) */, O2: U.o2v, O2bal: window.LS_FG && typeof LS_FG.o2dry === 'function' ? LS_FG.o2dry(U.Fc, air.reduce((a, b) => a + (b || 0), 0) - (U.aphLkT || 0)) : NaN /* AOI: the dry O2 the FHI Tab 2 mole balance gives at this coal and the FURNACE air (fan air less the APH seal leak U.aphLkT, which joins the gas after the analyzers; 2026-11-29) (the judge below the DCS minimum air) */, eff: fuel > 0 ? (100 * steam) / fuel : NaN, sE: window.LS_FG && typeof LS_FG.storedE === 'function' ? LS_FG.storedE() : NaN /* kJ, the heat the plant holds (cfb.js anStoredE): the sweep judge takes dE/dt off the coal on a ramp */, trip: !!(AN.soeTrip && AN.soeTrip().mft.on)
+        O2mv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'); return b ? { v: +T.rt.v[b.o[b.o.length - 1]], lo: b.p.lo, hi: b.p.hi } : null; })() /* the trim output and its MV limits (S1-MDL010 ML 0 / MH 50 -> LN15 0.8 ~ 1.0) */, RHsv: sv('TICHR1002A') /* the RH outlet set point of ABC-020 (S2-LN6 of the lagged load) */, O2md: (() => { try { return L.modeOf(L.fp('AICFG112')); } catch (e) { return null; } })() /* the DCS air demands: PA = S1-LN12 + LN14, SA = the rest of LN5 (AOI 2026-11-27; FICFA1071 / FICFA1081 both REMOTE on the ABC-006 LN5 air demand, OPERATOR_GUIDE 1.2 and 5.4) */, O2: U.o2v, O2bal: window.LS_FG && typeof LS_FG.o2dry === 'function' ? LS_FG.o2dry(U.Fc, air.reduce((a, b) => a + (b || 0), 0) - (U.aphLkT || 0)) : NaN /* AOI: the dry O2 the FHI Tab 2 mole balance gives at this coal and the FURNACE air (fan air less the APH seal leak U.aphLkT, which joins the gas after the analyzers; 2026-11-29) (the judge below the DCS minimum air) */, eff: fuel > 0 ? (100 * steam) / fuel : NaN, sE: window.LS_FG && typeof LS_FG.storedE === 'function' ? LS_FG.storedE() : NaN /* kJ, the heat the plant holds (cfb.js anStoredE): the sweep judge takes dE/dt off the coal on a ramp */, bHx: isFinite(U.bedHx) ? U.bedHx : NaN /* kJ, the enthalpy the bed's mass flows carried across its boundary (cfb.js anBedStep) */, trip: !!(AN.soeTrip && AN.soeTrip().mft.on)
       };
     });
     const win = async () => {
@@ -215,7 +225,11 @@ const judge = (v, tg, tol, kind) => {
          (cfb.js AN_SP: lining back 8.4 h), which reaches the steam as if it were fuel: at 45 MW after a 3 h settle the stored heat
          (anStoredE, the sweep judge's ramp term) still falls 1.76 MW. The judged efficiency = steam / (fuel + the stored heat released
          over the window); the raw ratio stays as effRaw */
-      const n = S.length, rel = n > 1 && isFinite(S[0].sE) && isFinite(S[n - 1].sE) ? -(S[n - 1].sE - S[0].sE) / ((n - 1) * 60) / 1000 : 0 /* MW */;
+      /* AOI 2026-12-25 (coordinator item 4): a filling or draining bed changes the store by its mass (bedI x h at the bed), not by heat:
+         the stored heat released = - (change of the store - the enthalpy its mass flows carried in and out), so sand in cold and ash
+         out hot count as what crossed the boundary (bHx), not as heat given to the steam */
+      const dX = n => (isFinite(S[n - 1].bHx) && isFinite(S[0].bHx) ? S[n - 1].bHx - S[0].bHx : 0);
+      const n = S.length, rel = n > 1 && isFinite(S[0].sE) && isFinite(S[n - 1].sE) ? -(S[n - 1].sE - S[0].sE - dX(n)) / ((n - 1) * 60) / 1000 : 0 /* MW */;
       const fuelMW = isFinite(o.coal.m) ? o.coal.m * 3662 * 4.1868 / 3600 : NaN;
       o.effRaw = o.eff;
       if (isFinite(fuelMW) && fuelMW > 0 && isFinite(rel)) o.eff = { m: (o.eff.m * fuelMW) / (fuelMW + rel), lo: (o.eff.lo * fuelMW) / (fuelMW + rel), hi: (o.eff.hi * fuelMW) / (fuelMW + rel) };
