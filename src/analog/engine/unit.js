@@ -5172,7 +5172,7 @@ function anUnitStepX(dt, mso) {
        187 C (printed 187.0). IF97 (steam.js); wet = saturation; no steam = the pipe cools to the room as TT-MS1022 */
     const spL = U.spr && U.spr.find(z => z.v[0] === 'DITL-66');
     if (spL) {
-      const mlp = +U.qlp || 0,
+      const mlp = (+U.qlp || 0) + (+U.hrWw || 0) / 1000 /* T/H: + the warming steam of XV-HR1010-1 (turbine.js anHrWarm), into the LP side */,
         wl = Math.max(0, +U.lpbW || 0),
         P2 = (isFinite(U.Pvlo) ? U.Pvlo : isFinite(U.cdP) ? U.cdP : 1.0332) - 1.0332,
         trh = U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : NaN;
@@ -5182,22 +5182,26 @@ function anUnitStepX(dt, mso) {
           hw = 4.19 * (isFinite(U.cdT) ? U.cdT : U.Tamb);
         tl = steamTph(P2, (mlp * hs + wl * hw) / (mlp + wl));
       }
-      const t1012 = lag(
-        'lpb',
-        isFinite(tl)
-          ? tl
-          : X.T.lpb != null
-            ? X.T.lpb + ((U.Tamb - X.T.lpb) * dt) / (20 * U.tauT)
-            : (() => {
-                /* first scan (a start, a load): the pipe at the reading the loop has now (bumpless) */
-                const x = AN.sheets.find(y => y.name === 'ABC-052'),
-                  b = x && x.S && x.S.procs ? x.S.procs.find(z => (z.txt || [])[1] === 'TICHR1012') : null,
-                  q = b && x.S.rt.pm ? x.S.rt.pm[b.id] : null,
-                  v = b && b.proc && b.proc.pv != null ? +x.S.rt.v[b.proc.pv] : NaN;
-                return q && isFinite(q.y) ? q.y : isFinite(v) && v > 0 ? v : U.Tamb;
-              })(),
-        U.tauT
-      );
+      /* KANA 2026-12-24: with no steam the line HR-1-008 (28" STD, insulation HW2 50 mm) cools to the room at its own steel over
+         insulation loss, C / UA = 9.8 h (turbine.js AN_PIPE), as a plain first order step. Before: 20 x tauT went through the lag
+         again, so the fall was (dt / tauT) slower than written (497 -> 487.5 C in 10 min at 150 MW, about 7.8 h) */
+      const tauL = AN_PIPE.cw / AN_PIPE.ua008,
+        t1012 = isFinite(tl)
+          ? lag('lpb', tl, U.tauT)
+          : X.T.lpb != null && isFinite(X.T.lpb)
+            ? (X.T.lpb += ((U.Tamb - X.T.lpb) * Math.min(dt, tauL)) / tauL)
+            : lag(
+                'lpb',
+                (() => {
+                  /* first scan (a start, a load): the pipe at the reading the loop has now (bumpless) */
+                  const x = AN.sheets.find(y => y.name === 'ABC-052'),
+                    b = x && x.S && x.S.procs ? x.S.procs.find(z => (z.txt || [])[1] === 'TICHR1012') : null,
+                    q = b && x.S.rt.pm ? x.S.rt.pm[b.id] : null,
+                    v = b && b.proc && b.proc.pv != null ? +x.S.rt.v[b.proc.pv] : NaN;
+                  return q && isFinite(q.y) ? q.y : isFinite(v) && v > 0 ? v : U.Tamb;
+                })(),
+                U.tauT
+              );
       if (isFinite(t1012)) spL.pr.hx = Math.max(U.Tamb, t1012);
     }
     const tcr = lag(

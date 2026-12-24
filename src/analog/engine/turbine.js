@@ -872,27 +872,49 @@ function anTbSpeed(U, tb, dt, on, Pm, Pe) {
    warming solenoid valve open command") and the LP bypass valve outlet temperature TT-HR1010 (STN102 AI0870, 0 ~ 600 C), which DITL-83
    reads: in AUTO (M.0632) the valve opens after an ON DELAY with TT-HR1010 < 250 C and closes at > 330 C (or the CLOSE PB). Flow
    diagram PD-012: the warming line passes hot reheat steam around PCV-HR1010 into the LP bypass line to the condenser. TT-HR1010
-   (CALC): the hot reheat steam (PV of TICHR1002, RH outlet; pressure U.Prh) throttled at constant enthalpy to the condenser pressure
-   (steam.js IAPWS-IF97 region 2), the share of it as the existing TICHR1012 rule (full with the warming valve open or with the LP bypass
-   passing 3 % of the MCR flow, source.js). Without steam the line goes to its rest value: snapshot (150 MW, XV-HR1010-1 closed in
-   MANUAL, PCV-HR1010 1.3 %), TT-HR1010 228 C (5.png 005 REHEATER STEAM, 152.5 MW), scaled to the ambient with the boiler water
-   temperature as the sootblower drains (AN_SB.dr).
-   NO-SOURCE: the warming line size (its flow), the warm-up lag tauH 300 s and the cooling lag tauC 1800 s, the rest-value scaling */
-const AN_HRW = { rest: 228, tauH: 300, tauC: 1800 };
+   (CALC): the steam passing (below) and the wall of its line.
+   KANA 2026-12-24 (was NO-SOURCE: a warm-up lag 300 s, a cooling lag 1800 s and a rest value 228 C from a control room screen, Rule 0):
+   the flow and the pipe are now the design ones.
+   - XV-HR1010-1 (Copes-Vulcan sheet, LP bypass valve file p.3; PD-012 Rev 2 draws it on the valve body, no line of its own): 1" on / off,
+     max Cv 3, 540 kg/h at 35.7 kg/cm2 a 538 C through a fixed orifice into the LP side of PCV-HR1010; the sheet's other cases (100 kg/h
+     at 6.7 / 527 C, 110 kg/h at 6.9 / 428 C) follow a choked orifice, flow ~ P1 / sqrt(T1): 540 x 6.7 / 35.7 x sqrt(811 / 800) = 102,
+     540 x 6.9 / 35.7 x sqrt(811 / 701) = 112. Sister unit read (YUI 12-22 D: reads 3.4).
+   - TT-HR1010 sits on the valve outlet line HR-1-007 (28" STD, A335 P91, insulation HW6 225 mm; line list K1AU3-L1-0-011 p.25, piping
+     numbering K1AU3-P1-0-001 p.5 / 6). It reads the wall of that pipe: anPipeWall below (per metre: steel 90.7 kJ/K, loss through the
+     insulation 0.753 W/K, inside the steam passing by Dittus-Boelter). With no steam the line cools to the room with C / UA = 33 h;
+     there is no rest value: after a long run with the valve shut it is at the room. The warming steam (and any LP bypass steam) is the
+     hot reheat throttled at constant enthalpy to the condenser (IF97). */
+const AN_HRW = { w0: 540 /* kg/h */, P0: 35.7 /* kg/cm2 a */, T0: 538 /* C */ };
+/* the wall of an insulated 28" STD steam pipe, per metre (KANA 2026-12-24, CALC):
+   cw   steel 28" STD (OD 711.2, wall 9.53 mm): 0.02101 m2 x 7,850 kg/m3 x 0.55 kJ/kg K (Cr-Mo steel near 300 C) = 90.7 kJ/K;
+   ua   loss: mineral fibre (ASTM C547 Type II, the insulation of K1AU3-P1-0-001: k about 0.06 W/m K at a mean near 230 C, the
+        standard's table) over ln(r2 / r1), in series with the cladding film 10 W/m2 K (natural convection + radiation, textbook):
+        HR-1-007 225 mm: 2 pi 0.06 / ln(0.5806 / 0.3556) = 0.769, film 36.5 -> 0.753 W/K (C / UA = 33.5 h);
+        HR-1-008 50 mm: 2 pi 0.06 / ln(0.4056 / 0.3556) = 2.865, film 25.5 -> 2.576 W/K (C / UA = 9.8 h);
+   h    inside: Nu = 0.023 Re^0.8 Pr^0.3 (Dittus-Boelter, at least 3.66 laminar), Re = 4 m / (pi D mu), low pressure superheated steam
+        mu 2.44e-5 Pa s, k 0.0545 W/m K, Pr 0.95 (IAPWS, 1 bar 400 C). 540 kg/h: h = 3.2 W/m2 K (wall time 3.3 h); 171.8 T/H: about 300.
+   Implicit step (stable at any dt) */
+const AN_PIPE = { cw: 90.7e3, di: 0.6921, ua007: 0.753, ua008: 2.576, mu: 2.44e-5, k: 0.0545, pr: 0.985 };
+function anPipeWall(T, Ts, m, ua, Ta, dt) {
+  const K = AN_PIPE,
+    f = m > 0 && isFinite(Ts),
+    Re = (4 * Math.max(0, m)) / (Math.PI * K.di * K.mu),
+    hp = f ? (Math.max(3.66, 0.023 * Math.pow(Re, 0.8) * K.pr) * K.k * Math.PI) : 0 /* h x the inside perimeter = Nu k pi */;
+  return (K.cw * T + dt * (hp * (f ? Ts : T) + ua * Ta)) / (K.cw + dt * (hp + ua));
+}
 function anHrWarm(U, dt) {
   const K = AN_HRW,
     Ta = isFinite(U.Tamb) ? U.Tamb : 30,
     Prh = Math.max(0, +U.Prh || 0),
     Trh = typeof srcPv === 'function' ? srcPv('ABC-019', 'TICHR1002') : NaN,
     op = typeof anDitlRun === 'function' && anDitlRun('DITL-83@22') === 1,
-    m0 = U.m0 > 0 ? U.m0 : 474,
-    f = op ? 1 : Math.max(0, Math.min(1, (+U.qlp || 0) / (0.03 * m0))),
-    Pc = isFinite(U.cdP) ? U.cdP - 1.033 : 0;
+    Pc = isFinite(U.cdP) ? U.cdP - 1.033 : 0,
+    T1 = isFinite(Trh) ? Math.max(Trh, steamTsat(Prh)) : steamTsat(Prh),
+    ww = op && Prh > 0.5 ? K.w0 * ((Prh + 1.0332) / K.P0) * Math.sqrt((K.T0 + 273.15) / (T1 + 273.15)) : 0 /* kg/h */,
+    m = ww / 3600 + Math.max(0, +U.qlp || 0) / 3.6 /* kg/s (U.qlp T/H) */,
+    Ts = m > 0 && Prh > 0.5 && isFinite(Trh) ? steamTph(Pc, steamH(Prh, Trh)) : NaN;
   U.hrW = op ? 1 : 0;
-  const Tw = isFinite(U.Tw) ? U.Tw : Ta,
-    rest = Ta + (K.rest - Ta) * Math.max(0, Math.min(1, (Tw - Ta) / (steamTsat(AN_SB.dr.P0) - Ta)));
-  let tg = rest;
-  if (f > 0 && Prh > 0.5 && isFinite(Trh)) tg = rest + Math.max(0, steamTph(Pc, steamH(Prh, Trh)) - rest) * f;
-  if (!isFinite(U.hrT10)) U.hrT10 = rest;
-  U.hrT10 += (tg - U.hrT10) * Math.min(1, dt / (tg > U.hrT10 ? K.tauH : K.tauC));
+  U.hrWw = ww;
+  if (!isFinite(U.hrT10)) U.hrT10 = Ta;
+  U.hrT10 = anPipeWall(U.hrT10, Ts, m, AN_PIPE.ua007, Ta, dt);
 }
