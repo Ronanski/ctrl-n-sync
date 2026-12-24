@@ -46,6 +46,9 @@ const LINEUP = {
   chem: ['tspA', 'amnA', 'chzA'],
   /* the ABC stations (faceplate A) */
   abc: ['TICAS1001', 'TICAS1017', 'PICAS1005', 'PICDO1008', 'PICCD1104', 'HICBR1391'],
+  /* the SV the operator types with the A of a station (tools/model/operator-values.cjs key): the deaerator pegging stays a backup on
+     load (PEG_SV 1.0 below HB case 7 1.03 kg/cm2 g); a Warm / Hot start comes to the sync with the trip SV 3.5 of M.0124 still in it */
+  abcSv: { PICCD1104: 'PEG_SV' },
   /* the ABC stations a sheet forces to MANUAL at low load or after a trip and that never return by themselves (.MAN holds, CLAUDE.md 2): the
      operator puts them back to A once the force is gone, checked again on every guard round (base.cjs backGuard), not once, because a
      load-down below the force limit and back sets them MANUAL again. Found 2026-12-23 (KANA scan: station MANUAL in a save, AUTO in the
