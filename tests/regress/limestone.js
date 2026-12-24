@@ -1,9 +1,9 @@
 // 3.2.1 (SEULGI : PLANT MODEL, boiler side: LIMESTONE INJECTION, src/analog/engine/boiler.js AN_LM; docs/versions/v3.2.1/
 // LIMESTONE_SAND_PLANT_MODEL.md). The one world ON (ABC + DITL), plant model ON. The field switches of the Rotofeed answer the
 // solenoid commands of the DITL-LS drawings (IO list station 104). Checks:
-//  150 MW at rest (snapshot 19.PNG "limestone feeding sequence STOP"): every dome valve closed and sealed: ZSC rows made, seal
+//  150 MW start in service, then brought to rest (FEEDER STOP, PLANT EMERGENCY STOP 70 s): every dome valve closed and sealed: ZSC rows made, seal
 //    pressure switches PS-LM1812 / PS-LM1815 made, no CLOSE FAULT (DITL-LS160 ~ LS190 OUT6), no seal alarm (DITL-LS220 B.1250 ~ B.1253),
-//    PT-LM1811 0.0 / PT-LM1812 0.1 kg/cm2 on the DITL-LS60 analog rows (19.PNG PILM1811 0.0, PILM1812 0.1);
+//    PT-LM1811 holds with its vessel closed, PT-LM1812 under the conveying LOW 0.5 kg/cm2 (DITL-LS230);
 //  control air isolation HV01 closed (O&M L5-3 3.5.4: the seals deflate): seal switches open, after the fault timer the lock /
 //    dispensing dome valve CLOSE FAULT (the drawing's on-delay 15 s; the O&M 2.8 writes 5 s) and B.1250 / B.1251 (O&M 2.10.2 / 2.10.6 "not closed and sealed");
 //  HV01 open again: the seals inflate, the faults clear.
@@ -58,15 +58,11 @@ const html =
     AN.plantLoad150();
     DITL150.apply();
     await run(20);
-    z.rest = snap();
-    AN.swValve('HV01', 0); /* the field operator closes the control air of the pneumatic panel */
-    await run(3);
-    z.hv3 = snap();
-    await run(15);
-    z.hv = snap();
-    AN.swValve('HV01', 100);
-    await run(10);
-    z.back = snap();
+    /* YUI 2026-12-24: the 150 MW start has the limestone IN SERVICE (DITL150 line-up "L-1311 ROTO FEEDER running", feeding at load):
+       the isolating valve latch (DITL-LS212 row 10 M.184C, SET / RESET) is reset only by its drawing's OR of PLANT EMERGENCY STOP,
+       MFT, 52G1 / 52L1 OPEN, ALL COAL FEEDERS STOP (rows 17 ~ 20, each on its timer). The "at rest" checks below were made on the start
+       as if it were at rest (a screen snapshot); the system is first brought to rest by the drawing's own path: FEEDER STOP (DITL-LS110
+       row 9 M.1848), then PLANT EMERGENCY STOP held 70 s (row 17, timer TR440 60 s) */
     const set = (n, row, v) => {
       WORLD.live = true;
       const ok = WORLD.dset(sh(n).name, row, v);
@@ -78,6 +74,21 @@ const html =
       await run(1);
       set(n, row, false);
     };
+    z.feed = { run: i('DITL-LS10', 10), all: i('DITL-LS10', 11), sw: i('DITL-LS212', 9) };
+    await press('DITL-LS110', 8); /* CRT: FEEDER STOP */
+    set('DITL-LS212', 16, true); /* PLANT EMERGENCY STOP held */
+    await run(70);
+    set('DITL-LS212', 16, false);
+    await run(20);
+    z.rest = snap();
+    AN.swValve('HV01', 0); /* the field operator closes the control air of the pneumatic panel */
+    await run(3);
+    z.hv3 = snap();
+    await run(15);
+    z.hv = snap();
+    AN.swValve('HV01', 100);
+    await run(10);
+    z.back = snap();
     const iso = () => ({
       sw: i('DITL-LS212', 9),
       sol: [11, 12, 13, 14, 15, 16, 17, 18].map(r => o('DITL-LS212', r)),
@@ -103,12 +114,20 @@ const html =
   });
   const s = r.rest;
   ck(
+    r.feed.run === 1 && r.feed.all === 1 && r.feed.sw === 1,
+    '150 MW start: limestone in service (ROTOFEEDER RUNNING, ISOLATING VALVES ALL OPENED, M.184C held) ' + JSON.stringify(r.feed)
+  );
+  ck(
     s.cf.every(x => x === 0) && s.al.every(x => x === 0) && s.seal.every(x => x === 1) && s.zsc.every(x => x === 1),
     '150 MW at rest: dome valves closed and sealed, no close fault, no seal alarm ' + JSON.stringify(s)
   );
+  /* YUI 2026-12-24: was "= 0.0 / 0.1 kg/cm2 (19.PNG)", numbers of a screen snapshot (user rule 2026-11-28: no snapshot value, not even
+     as a check). At rest every valve of the lock vessel is closed (dome valves ZSC made, vent and balance valves closed: no CLOSE FAULT),
+     so PT-LM1811 holds what the vessel had (no flow in or out); the conveying air is closed, so PT-LM1812 is under the conveying LOW
+     limit 0.5 kg/cm2 of DITL-LS230 (CONV. PRESS. LOW LIMIT) */
   ck(
-    s.p[0] === 0 && s.p[1] === 0.1,
-    'PT-LM1811 / PT-LM1812 on DITL-LS60 = 0.0 / 0.1 kg/cm2 (19.PNG) ' + JSON.stringify(s.p)
+    Math.abs(r.back.p[0] - s.p[0]) < 1e-6 && s.p[1] < 0.5,
+    'PT-LM1811 holds with its vessel closed, PT-LM1812 under the conveying LOW 0.5 kg/cm2 (DITL-LS230) at rest ' + JSON.stringify([s.p, r.back.p])
   );
   ck(
     r.hv3.seal.every(x => x === 0) &&
