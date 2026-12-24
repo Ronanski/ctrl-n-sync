@@ -1707,6 +1707,8 @@
     'gen.87tu': 'Unit transformer TR-1A1 internal fault (87T differential operates)',
     'gen.51nu': 'Unit transformer TR-1A1 6.9 kV earth fault (51N neutral overcurrent operates)',
     /* KANA 2026-12-25: the GMCB does not part on a trip command (elec.js an52gStep): the generator motors, the 32 relay operates */
+    /* KANA 2026-12-25: the stand-by of HBT12 lost (elec.js anHbtInit: 2AM-PT U < 0.15 Un blocks the transfer) */
+    'el.2am': 'Unit 2 6.6 kV bus 2AM dead (no stand-by for the bus transfer HBT12)',
     'gen.52gbf': 'Generator breaker 52G fails to open on a trip (stuck breaker, the generator motors)',
     /* Phase 11 (YUI): the generator breaker trips open alone, the turbine stays on (elec.js anElec52gTrip): a full load rejection */
     'gen.52g': 'Generator breaker 52G trips open (breaker trip, turbine not tripped)',

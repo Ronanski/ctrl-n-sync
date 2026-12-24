@@ -22,7 +22,7 @@
      tcs-tpc.js). The instructor raises the fault (world.js 'gen.87tu' internal fault, 'gen.51nu' 6.9 kV earth fault): a fault inside the
      zone, so the relay operates whatever its pickup. OPEN, not printed in any document read (E1-0-105, E1-0-106, GEE-2015-0173,
      GSE-2013-0083): the RET670 settings (87T minimum operate current and slopes, 51N pickup and time delay); the model operates in the
-     scan the fault stands, no time delay. Not modelled: the HBT transfer itself (elec.js: BUS 1AM stays fed, as after a good transfer).
+     scan the fault stands, no time delay. 86AT initiates the HBT12 transfer (elec.js anHbtInit).
    - The lockout relays are hand reset (RESET of the relay, here AN.turbine('gen', { op: 'reset86' })), refused while the cause stands.
      Only this reset: the TURBINE RESET no longer resets them (12-23; tcs-trip.js tcsTripReset, one path per action).
    AN.turbine('gen', { op, v }): op 'syn' v 'AUTO' | 'MAN'; 'avr' v 'AUTO' | 'MAN'; 'v+' / 'v-' (7-90R); 'n+' / 'n-' (7-65); 'close52g'; 'close41' / 'open41' (TCA587);
@@ -51,7 +51,11 @@ function tcsLo86(U) {
   /* the unit transformer RET670 (header): 87T or 51N -> 86AT, hand reset */
   if (W && W.ft && (W.ft.has('gen.87tu') || W.ft.has('gen.51nu'))) {
     const w = [W.ft.has('gen.87tu') ? '87T' : '', W.ft.has('gen.51nu') ? '51N' : ''].filter(Boolean).join(', ');
-    if (!L.at) ev('UNIT TRANSF. TR-1A1 PROTECTION (' + w + ') OPERATED: LOCKOUT RELAY 86AT');
+    if (!L.at) {
+      ev('UNIT TRANSF. TR-1A1 PROTECTION (' + w + ') OPERATED: LOCKOUT RELAY 86AT');
+      /* 86AT trips VCB 1AM and initiates HBT12 (E1-0-106 sheet 1; E1-0-109 sheet 028 "1AM 86AT1 TRIP"): elec.js anHbtInit */
+      if (typeof anHbtInit === 'function') anHbtInit(U, '1AM 86AT1 TRIP');
+    }
     L.at = true;
   }
   if (L.at) op('86AT', 'UNIT TRANSF./6.6kV SWGR (87T,51N) OPERATED');
