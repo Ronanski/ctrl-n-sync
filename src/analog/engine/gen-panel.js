@@ -14,12 +14,21 @@
      33 / 66). Causes: the OR of the TCS sheets SH-G-5A (86G-A) / SH-G-6A (86G-B) on the relay contacts of the generator model (24, 27,
      32, 59; elec.js anGenRelay) and 86T (the transformer protections behind it are not in these papers: the instructor operates 86T,
      world.js 'gen.86t'). 87G, 40, 46, 51V, 50, 59GN have no state in the model.
+   - UNIT TRANSF./6.6kV SWGR (87T, 51N) (GEE-2015-0173 rows 31 / 66, an input of 86G-A and of 86G-B; Phase 14 KANA 2026-12-25): the RET670
+     of the 6.9 kV incomer of the unit transformer TR-1A1 (K1AU3-E1-0-106, ABB XZS1-11832-A01-I2-S: sheet 1 single line, sheet 23 terminal
+     diagram). Its 87T (differential, CT 4000/5 A BCT) and 51N (neutral overcurrent, CT of NGR-1A1) trip through the lockout 86AT, which
+     trips the generator breaker and GCB2310 (to RCP2310, K1AU3-E1-0-105 RCP 2310 schematic (2) A07: 87T/51N TRIP), initiates the 6.9 kV
+     bus transfer HBT and gives "87T/51/50N/51N TR1A1 Heavy Fault", "87T Trip", "51N Trip" to the GPP and the TCS (TCPn052 B5 / B6,
+     tcs-tpc.js). The instructor raises the fault (world.js 'gen.87tu' internal fault, 'gen.51nu' 6.9 kV earth fault): a fault inside the
+     zone, so the relay operates whatever its pickup. OPEN, not printed in any document read (E1-0-105, E1-0-106, GEE-2015-0173,
+     GSE-2013-0083): the RET670 settings (87T minimum operate current and slopes, 51N pickup and time delay); the model operates in the
+     scan the fault stands, no time delay. Not modelled: the HBT transfer itself (elec.js: BUS 1AM stays fed, as after a good transfer).
    - The lockout relays are hand reset (RESET of the relay, here AN.turbine('gen', { op: 'reset86' })), refused while the cause stands.
      Only this reset: the TURBINE RESET no longer resets them (12-23; tcs-trip.js tcsTripReset, one path per action).
    AN.turbine('gen', { op, v }): op 'syn' v 'AUTO' | 'MAN'; 'avr' v 'AUTO' | 'MAN'; 'v+' / 'v-' (7-90R); 'n+' / 'n-' (7-65); 'close52g'; 'close41' / 'open41' (TCA587);
    'reset86'. Returns '' or why it was refused.
    AN.genPanel() -> the panel (AN.gen() is the meters of the generator, api.js): syn, avr, f41, c52g, kV, hz, gridHz, slip (Hz), dv (%), th (deg, the synchroscope), r25 (25 operated now),
-   x84 (generator voltage established), asd (ASD1 in use), efd (pu field), fr (MANUAL set point), lo86 { a, b, t, why }, msg. */
+   x84 (generator voltage established), asd (ASD1 in use), efd (pu field), fr (MANUAL set point), lo86 { a, b, t, at, why }, msg. */
 function tcsLo86(U) {
   const L = U.lo86 || (U.lo86 = { a: false, b: false, t: false, why: '' }),
     W = typeof window !== 'undefined' ? window.WORLD : null,
@@ -39,6 +48,13 @@ function tcsLo86(U) {
     ev('GEN. TRANSF. LOCKOUT RELAY (86T) OPERATED');
   }
   if (L.t) op('86T', 'GEN. TRANSF. LOCKOUT RELAY (86T)');
+  /* the unit transformer RET670 (header): 87T or 51N -> 86AT, hand reset */
+  if (W && W.ft && (W.ft.has('gen.87tu') || W.ft.has('gen.51nu'))) {
+    const w = [W.ft.has('gen.87tu') ? '87T' : '', W.ft.has('gen.51nu') ? '51N' : ''].filter(Boolean).join(', ');
+    if (!L.at) ev('UNIT TRANSF. TR-1A1 PROTECTION (' + w + ') OPERATED: LOCKOUT RELAY 86AT');
+    L.at = true;
+  }
+  if (L.at) op('86AT', 'UNIT TRANSF./6.6kV SWGR (87T,51N) OPERATED');
   /* Phase 11 (YUI): the coils of 86G-A / 86G-B = the OR of the protection relay (A) / (B) of the TCS sheets SH-G-5A / SH-G-6A (gor,
      310SD03-743 sheets 13 / 15: each relay with its timer and its 52G / 60FL gating), the contacts fed by the generator model
      (elec.js anGenRelay, port relay.gen). Before: only the 32 relay, timed and latched in turbine.js anRp32 beside the sheet */
@@ -60,11 +76,14 @@ function tcsGprWhy(U) {
 /* the reset of the lockout relays: 86T first (its cause is the instructor's fault), then 86G-A / B (no cause standing) */
 function tcsLo86Reset(U) {
   const L = U.lo86;
-  if (!L || !(L.a || L.b || L.t)) return '';
+  if (!L || !(L.a || L.b || L.t || L.at)) return '';
   const W = typeof window !== 'undefined' ? window.WORLD : null;
   if (L.t && W && W.ft && W.ft.has('gen.86t'))
     return 'RESET refused: 86T is still operated by the transformer protection';
   L.t = false;
+  if (L.at && W && W.ft && (W.ft.has('gen.87tu') || W.ft.has('gen.51nu')))
+    return 'RESET refused: 86AT is still operated by the unit transformer protection (87T / 51N)';
+  L.at = false;
   if (tcsGor('G-5A') || tcsGor('G-6A')) return 'RESET refused: a generator protection relay is still operated' + tcsGprWhy(U);
   L.a = L.b = false;
   L.why = '';
@@ -189,7 +208,7 @@ AN.genPanel = () => {
     asd: !!g.x25,
     efd: f(g.efd),
     fr: f(g.fr),
-    lo86: { a: !!L.a, b: !!L.b, t: !!L.t, why: L.why || '' },
+    lo86: { a: !!L.a, b: !!L.b, t: !!L.t, at: !!L.at, why: L.why || '' },
     msg: g.last || ''
   };
 };
