@@ -103,7 +103,8 @@ module.exports = async (html, sp) => {
       /* A only with the PV at its SV (OPERATOR_GUIDE 5.11 "AICFG112 A ... kapag malapit sa SV ang O2"): the guard pressed the O2 trim A at
          O2 11 % against its SV 3.5 at 68 MW (Cold stage 5, 2026-12-24) */
       if (md === 'MAN' && Math.abs(pv - sv) <= Math.max(0.5, 0.02 * Math.abs(sv))) { await T('auto', t); console.log('back to AUTO:', await g(t)); } }
-    for (const t of LINEUP.backRem) await page.evaluate(t => { if (LS_LIVE.modeOf(LS_LIVE.fp(t)) === 'AUTO') TOP.rem(t); }, t); };
+    /* through T: the live run presses R by the mouse (the page of the station has no TOP; live line-up from cold 2026-12-24 stopped here) */
+    for (const t of LINEUP.backRem) if ((await page.evaluate(t => LS_LIVE.modeOf(LS_LIVE.fp(t)), t)) === 'AUTO') await T('rem', t); };
   /* the main steam pressure set point (KANA 2026-12-23, tools/model/msp-sv.cjs, the one place for every test operator): once PIC-COBM is
      in AUTO, the operator moves its SV to the HB pressure at the MSVs + the line drop of the load (126.58 at 150 MW, 125.56 at 90 MW) at
      2.1 kg/cm2 a minute, up or down, on every guard round (the load ramps too). Before: the Cold operator held SV 123, no design source */
@@ -113,7 +114,7 @@ module.exports = async (html, sp) => {
     if (md !== 'AUTO' || !isFinite(sv)) { mspT = null; return; }
     const g = MSP.goal(mw, drop), dt = mspT == null ? 0 : Math.min(1, (simT - mspT) / 60); mspT = simT; /* at most one minute of slide a round (a long guard step in between, e.g. the draft changeover, is no step of the SV) */
     const nx = MSP.next(sv, g, dt, isFinite(pv) ? pv : sv); /* rising: at most MSP.LEAD above the pressure (AOI 2026-12-24: uncapped, 123 -> 126.6 at 2.1 a minute took the coal to 99.8 T/H and both masters to MANUAL) */
-    if (Math.abs(nx - sv) > 1e-3) await page.evaluate(v => ((WORLD.live = true), TOP.auto('PIC-COBM', v)), nx); };
+    if (Math.abs(nx - sv) > 1e-3) await T('auto', 'PIC-COBM', nx); /* through T: by the mouse in a live run */ };
   /* furnace draft HYDRAULIC CONTROL select (ABC-008 M.0200 / M.0202): NOT scripted yet, findings 2026-12-24 in
      docs/versions/updates/phase14-kana-typed-numbers-audit-2026-12-24.md section 1 */
   let cepN = 0;
