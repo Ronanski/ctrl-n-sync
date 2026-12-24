@@ -32,9 +32,13 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI Fig 5 BOILE
    /* the REMOTE status reaches the OPEN logic on the next scan: run 3 s before the press */
    await H.run(3); return r0 >= 0 ? 'row ' + r0 + ' ' + (await H.press(d, r0)) : 'no OPEN PB'; };
  const heat = () => H.page.evaluate(() => { const U = AN.unit; return 'DA ' + (U.da ? U.da.T.toFixed(0) : '?') + ' C, HPH out ' + U.hpT2 + ' C, MOV ' + JSON.stringify(U.hpMov) + ' coal ' + U.Fc.toFixed(1) + ' O2 ' + (+U.o2v).toFixed(1); });
- let pLo = 1e9, pHi = -1e9, lmax = 0, n150 = 0, n90 = 0, n45 = 0, phase = 'heat', done = {}, coalAt150 = null, tgt = null, tLd = null;
+ let mBad = '', pLo = 1e9, pHi = -1e9, lmax = 0, n150 = 0, n90 = 0, n45 = 0, phase = 'heat', done = {}, coalAt150 = null, tgt = null, tLd = null;
  /* resume (argv[5] = 'd45'): start from the 90 MW save of this stage (heaters, RH and 90 MW for 30 min already passed there) */
  const from = process.argv[5] || ''; if (from === 'd45') { phase = 'd45'; await H.T('man', 'HIC-ULD', OV.v('LOAD_45')); log('ULD 45 (resume from the 90 MW save)'); }
+ /* resume (argv[5] = 'd90'): a save taken on the way down to 90 MW or in its hold (-m / -120 saves; the heaters already in). The 2 h local
+    piece ends before the 90 MW hold does from the 150 MW start (KANA 2026-12-24): the next piece goes on at ULD 90, not back to the heater step */
+ if (from === 'd90') { phase = 'd90'; await H.T('man', 'HIC-MWRL', SC.rateMW('down')); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90 (resume on the way to 90 MW)'); }
+ const crossed = {}; /* save points on the way down (coordinator 2026-12-24: 150, 120, 90, 60, 45 MW) */
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (u.m % 3) return 0; if (u.Pms > (PT(u) + 3) && dp > -0.3) return -0.5; if (u.Pms < (PT(u) - 5) && dp < 0.3) return 0.5; return 0; };
  await H.run(5); log('start', await modes()); log('start', await heat());
@@ -85,13 +89,15 @@ log('RH temperature', await rhAuto());
      if (m % 10 === 0) log('m' + m, 'BU-CMD by hand: HIC-BM ' + (b + k).toFixed(1) + ' %, TCS target ' + tgt.toFixed(1)); }
    /* load: 150 held while the heaters go in and the masters return, then ULD 90, then 45 */
    if (phase === 'heat' && m > 30 && /AUTO/.test(await mode('EIC-TM')) && u.MW > 147) { n150++; if (n150 >= 10) { phase = 'd90'; coalAt150 = u.Fc; await say('150 MW with heaters, ' + await heat()); await H.save(out.replace('.json', '-150hx.json')); await H.T('man', 'HIC-MWRL', SC.rateMW('down')); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }
+   if (((phase === 'd90' && Math.abs(u.MW - 90) < 2) || (phase === 'd45' && Math.abs(u.MW - 45) < 2)) && !mBad) { const b = await H.holdModes(); if (b) { mBad = phase + ' minute ' + m + ': ' + b; log('HOLD FAIL, out of mode at ' + mBad); } }
    if (phase === 'd90' && Math.abs(u.MW - 90) < 2) { n90++; if (n90 >= 30) { phase = 'd45'; await say('90 MW held 30 min'); await H.save(out.replace('.json', '-90.json')); await H.T('man', 'HIC-ULD', OV.v('LOAD_45')); log('ULD 45'); } }
    if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; pLo = Math.min(pLo, u.Pms); pHi = Math.max(pHi, u.Pms); if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
+   for (const [k, w] of [['120', 120], ['60', 60]]) if (!crossed[k] && phase !== 'heat' && u.MW <= w) { crossed[k] = 1; await H.save(out.replace('.json', '-' + k + '.json')); await say(k + ' MW save'); }
    if (m % 10 === 0) await say('m' + m + ' ' + phase + ' ' + (await heat()) + (process.env.VB ? ' ' + (await modes()) : ''));
    /* a resume point every 20 min (live run 2026-12-24: a 1 h piece stopped at 63.6 MW with no save to go on from) */
    if (m % 20 === 0) await H.save(out.replace('.json', '-m.json'));
  }
  if (H.cd) console.log('CONDENSATE hotwell ' + H.cd.hw.map(x => x.toFixed(0)).join(' ~ ') + ' mm, deaerator ' + H.cd.da.map(x => x.toFixed(0)).join(' ~ ') + ' mm, level alarms: ' + ([...H.cd.a].slice(0, 20).join(' | ') || 'none'));
- const ok = (from === 'd45' || (coalAt150 != null && n90 >= 30)) && n45 >= 30 && lmax < 150;
+ const ok = !mBad && (from === 'd45' || ((coalAt150 != null || from === 'd90') && n90 >= 30)) && n45 >= 30 && lmax < 150; if (mBad) console.log('stations out of their hold mode: ' + mBad);
  console.log((ok ? 'PASS' : 'FAIL') + ' coal at 150 MW with heaters ' + (coalAt150 == null ? '-' : coalAt150.toFixed(1)) + ' T/H, 90 MW ' + n90 + ' min, 45 MW ' + n45 + ' min (MSP ' + pLo.toFixed(1) + ' ~ ' + pHi.toFixed(1) + '), drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
  await H.browser.close(); process.exit(ok ? 0 : 1); })();

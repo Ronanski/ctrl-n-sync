@@ -38,7 +38,7 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    /* the REMOTE status reaches the OPEN logic on the next scan: run 3 s before the press */
    await H.run(3); return r0 >= 0 ? 'row ' + r0 + ' ' + (await H.press(d, r0)) : 'no OPEN PB'; };
  const heat = () => H.page.evaluate(() => { const U = AN.unit; return 'DA ' + (U.da ? U.da.T.toFixed(0) : '?') + ' C, HPH out ' + U.hpT2 + ' C, MOV ' + JSON.stringify(U.hpMov) + ' coal ' + U.Fc.toFixed(1) + ' O2 ' + (+U.o2v).toFixed(1); });
- let lo = 1e9, hi = -1e9, lmax = 0, n150 = 0, n45 = 0, tgt = 45, down = 0, done = {};
+ let mBad = '', lo = 1e9, hi = -1e9, lmax = 0, n150 = 0, n45 = 0, tgt = 45, down = 0, done = {};
  /* coal by hand while the masters are not in AUTO: the coal answers the pressure only after minutes (bed heat), so a step of 0.5 every
     3 min, and none while the pressure already moves the right way (> 0.3 kg/cm2 a minute) */
  const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (H.hx) { /* while the heaters go in (a large, slow heat step): coal by the
@@ -147,11 +147,12 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    if (!done.rh && u.MW > 90) await once('rh', rhAuto);
    /* tallies: 150 MW for 30 min, then down to 45 MW */
    if (done.bm) { const sv = num(await H.g('PIC-COBM'), 1); lo = Math.min(lo, u.Pms - sv); hi = Math.max(hi, u.Pms - sv); }
+   if (!down && u.MW > 147 && !mBad) { const b = await H.holdModes(); if (b) { mBad = 'minute ' + m + ': ' + b; log('HOLD FAIL, out of mode at ' + mBad); } }
    if (!down && u.MW > 147) { n150++; if (n150 === 1) { await H.save(out.replace('.json', '-reach.json')); await say('150 MW reached at minute ' + m); console.log('  modes ' + await modes()); } if (n150 >= 30) { down = m; await H.save(out); await say('150 MW held 30 min'); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }
    if (down && u.MW < 92) { n45++; if (n45 >= 30) { await say('90 MW held 30 min at minute ' + m); await H.save(out.replace('.json', '-down90.json')); break; } }
    if (m % 20 === 0) await H.save(out.replace('.json', '-last.json')); /* a save point to look at a stall */
    if (m % 10 === 0 || process.env.VB) await say('m' + m + (process.env.VB ? ' ' + (await H.g('FICFW1007')) + ' ' + (await H.g('LICBR1001')) + ' ' + (await H.g('PICMS1006')) + ' ' + (await H.g('PICMS1002')) + ' ' + (await H.g('TICBR1130')) + ' Pd ' + (await H.page.evaluate(() => AN.unit.Pd.toFixed(1))) : ''));
  }
- const ok = n150 >= 30 && n45 >= 30 && lo > -8 && hi < 8 && lmax < 150;
+ const ok = !mBad && n150 >= 30 && n45 >= 30 && lo > -8 && hi < 8 && lmax < 150; if (mBad) console.log('stations out of their hold mode: ' + mBad);
  console.log((ok ? 'PASS' : 'FAIL') + ' 150 MW ' + n150 + ' min, back at 90 MW ' + n45 + ' min, MSP - SV ' + lo.toFixed(1) + ' .. ' + hi.toFixed(1) + ', drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
  await H.browser.close(); process.exit(ok ? 0 : 1); })();

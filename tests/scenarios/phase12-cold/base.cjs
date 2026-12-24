@@ -173,5 +173,17 @@ module.exports = async (html, sp) => {
   /* LIVE keeps its own 1920 x 1080 screen: live.cjs clicks by that size (r7 / r8 2026-12-24: the page shrank to 1600 x 900 here, so
      the page list below y 900 and the Plant menu were off the screen while the click tool took them as visible) */
   if (shotDir) { if (!LV) await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
-  return { browser, page, errs, run, T, press, tcs, LV, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
+  /* hold judge (coordinator 2026-12-24, after a Hot 150 MW hold passed with the masters dropped to MANUAL at minute 2): the masters and the
+     main stations in their load-hold mode, read every minute of a hold. A master in MANUAL is not a failure while the drawing's
+     back-up command holds it there: BU-CMD M.2013 (ABC-001C: steam flow < 220 T/H, HP bypass or blow-off open, turbine trip),
+     CLAUDE.md 10. Returns the stations out of their mode, '' when all are in it */
+  const HOLD_MODE = { 'PIC-COBM': 'AUTO', 'HIC-BM': 'AUTO', 'EIC-TM': 'AUTO', 'FIC-CM': 'REM', 'HS-COAL': 'REM', FICFA1071: 'REM', FICFA1081: 'REM', FICFW1007: 'REM', LICBR1001: 'AUTO' },
+    BU_HELD = ['PIC-COBM', 'HIC-BM', 'EIC-TM'];
+  const holdModes = async () => {
+    const bu = await page.evaluate(() => { for (const sh of AN.sheets) { if (sh.name !== 'ABC-001C' || !sh.S) continue; const T = sh.S; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === 'M.2013') return +T.rt.v[n] > 0.5; } return false; });
+    const bad = [];
+    for (const [t, w] of Object.entries(HOLD_MODE)) { const md = String(await g(t)).replace(/.*\d/, ''); if (!md.includes(w) && !(bu && BU_HELD.includes(t))) bad.push(t + ' ' + md.trim()); }
+    return bad.join(', ');
+  };
+  return { browser, page, errs, run, T, press, tcs, LV, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard, holdModes };
 };
