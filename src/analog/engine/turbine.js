@@ -335,7 +335,7 @@ function tbPath(I, o) {
     H = Object.assign({ x5: 787.1 * k, da: 736.3 * k, l3: 676.7 * k, l2: 642.6 * k, l1: 614.6 * k, x: 570.1 * k }, o0 ? o0.H : {}),
     sv = (p, h) => Math.sqrt(Math.max(1e-9, p * steamVhM(p * TB_A, h)));
   P.c = Pc;
-  const hhr = tbHt(Math.max(Pc, P.hrh), isFinite(I.Thr) ? I.Thr : 538),
+  const hhr = isFinite(I.Hhr) && I.Hhr > 0 ? I.Hhr : tbHt(Math.max(Pc, P.hrh), isFinite(I.Thr) ? I.Thr : 538) /* the IP inlet enthalpy carried from the reheater (anHrT U.hHrIn, AOI 2026-12-24) */,
     /* a draw is signed: below 0 the heater shell sends steam BACK into the turbine (Phase 11 RIN 2026-11-28: the shell and its
        saturated water flash when the stage pressure falls, through the extraction line until its non-return valve shuts; the heater
        parts NANA / MEI write it in ext.w_hp / ext.w_lp). The back steam enters at the saturated vapour enthalpy of the stage pressure */
