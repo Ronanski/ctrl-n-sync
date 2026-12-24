@@ -20,3 +20,10 @@ No logic, tag, alarm or link change (no MOC record): a screen path to an existin
 
 ## Tested
 The live 100 -> 150 MW click run on a station build of this branch (result in the PR).
+
+## Second stop: turbine trip from the test operator (stage 5)
+With the EOP fixed, the live run tripped the turbine ("HP TURBINE INLET/EXHAUST STEAM DIFF. PRESS. VERY HIGH") about 20 plant
+minutes after the save was loaded. The save had the LP bypass PICHR1003 already in REMOTE; the stage 5 step "LP bypass A 7.6 then R"
+put it back to AUTO and typed the SV down to 7.6 by the arrows. 7.6 is the SV BEFORE the sync (operator-values LP_BYP_SV); at 100 MW
+the reheat is ~17 ~ 20 kg/cm2, so the bypass opened to MV 94 %, the reheat pressure fell and the TCS tripped the turbine; the drum
+fell to -421 mm. Fix (test operator only, tests/scenarios/phase12-cold/5-load-to-150mw.cjs): an LP bypass already in REMOTE is left there.
