@@ -77,7 +77,16 @@ function anCharTau(T, o2, ur) {
      the back of the lining = the rest of the 780 MJ/K (642 MJ/K).
    - face to back: fireclay k 1.2 W/m K (textbook) over 0.15 m between the layer centres: 1.2 x 1,200 / 0.15 = 9.6 kW/K.
    Lining fully soaked: the gas leaves at the furnace exit temperature (no loss term: 75 mm calcium silicate behind, P4S1) */
-const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, aCy: 1200 /* m2, lining area (above) */, lCy: 7.1 /* m, beam length (above) */, mF: 138e3, mB: 642e3, kAB: 9.6 };
+const AN_FG = {
+  cpG: 1.15,
+  ash: 0.0682,
+  mCy: 780e3,
+  aCy: 1200 /* m2, lining area (above) */,
+  lCy: 7.1 /* m, beam length (above) */,
+  mF: 138e3,
+  mB: 642e3,
+  kAB: 9.6
+};
 /* gas film conductance kW/K of the cyclone lining: gas tg to the hot face tf (C) */
 function anFgHA(tg, tf) {
   const K = AN_FG,
@@ -291,7 +300,12 @@ function anBbMeanH(phi, a, b) {
    CALC: 25 C 0.742, 500 C 1.203, 860 C 1.170 kJ/kg K. Below 298 K the 298 K value. The scan integrates m cp(T) dT, so the stored heat of
    anStoredE uses the same integral (anBedH, no latent heat at the alpha / beta change: the scan has none either). Steady states do not
    change (Cb is only in dTb/dt). */
-const AN_QZ = { M: 60.0843, Tt: 847, a: [-6.076591, 251.6755, -324.7964, 168.5604, 0.002548], b: [58.75, 10.279, -0.131384, 0.02521, 0.025601] };
+const AN_QZ = {
+  M: 60.0843,
+  Tt: 847,
+  a: [-6.076591, 251.6755, -324.7964, 168.5604, 0.002548],
+  b: [58.75, 10.279, -0.131384, 0.02521, 0.025601]
+};
 function anBedCp(T) {
   const K = Math.max(298, Math.min(1996, (isFinite(T) ? T : 25) + 273.15)),
     c = K < AN_QZ.Tt ? AN_QZ.a : AN_QZ.b,
@@ -312,7 +326,8 @@ function anBedH(T) {
 /* gas radiation (WSGG) + convection of the upper furnace gas at tg to the walls at tw, kW/K (AN_BB above) */
 function anBbUag(tg, tw) {
   const B = AN_BB;
-  const K1 = tg + 273.15, K2 = tw + 273.15;
+  const K1 = tg + 273.15,
+    K2 = tw + 273.15;
   if (!isFinite(K1) || !isFinite(K2)) return B.aUp * B.hcUp;
   if (tg > 200 && tg - tw > 1 && typeof anHxEps === 'function')
     return B.aUp * (B.hcUp + (B.fwUp * anHxEps(tg, B.lUp) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tw));
@@ -342,26 +357,52 @@ function anBbUag(tg, tw) {
 const AN_PSD = {
   coal: { F: 6.07, d50: 1.1e-3, d99: 7.5e-3 },
   lime: { F: 12 * 0.59, d50: 0.4e-3 },
-  bot: 0.2, Wt: 194.2, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
-  cyc: { w: 1.985, h: 6.392, lb: 8.437, lc: 9.748 }, A: 15.5067 * 7.6835
+  bot: 0.2,
+  Wt: 194.2,
+  rhoP: 2650,
+  eps: 0.55,
+  mu: 4.47e-5,
+  rhoG: 0.314,
+  gMcr: 184.2,
+  cyc: { w: 1.985, h: 6.392, lb: 8.437, lc: 9.748 },
+  A: 15.5067 * 7.6835
 };
 function anBedPsd() {
   if (AN_PSD.out) return AN_PSD.out;
-  const P = AN_PSD, J = AN_BB.jl, g = 9.81, N = 160,
+  const P = AN_PSD,
+    J = AN_BB.jl,
+    g = 9.81,
+    N = 160,
     ut = d => {
       const ds = d * Math.cbrt((P.rhoG * (P.rhoP - P.rhoG) * g) / P.mu ** 2),
         us = 1 / (18 / ds ** 2 + 0.591 / Math.sqrt(ds));
       return us * Math.cbrt((P.mu * (P.rhoP - P.rhoG) * g) / P.rhoG ** 2);
     },
-    n = Math.log(Math.log(100) / Math.log(2)) / Math.log(P.coal.d99 / P.coal.d50) /* Rosin-Rammler spread from d50 and d99 */,
+    n =
+      Math.log(Math.log(100) / Math.log(2)) /
+      Math.log(P.coal.d99 / P.coal.d50) /* Rosin-Rammler spread from d50 and d99 */,
     cdf = (d, d50) => 1 - Math.exp(-((d / (d50 / Math.log(2) ** (1 / n))) ** n)),
     e = Array.from({ length: N + 1 }, (_, i) => 5e-6 * (12e-3 / 5e-6) ** (i / N)),
     d = e.slice(1).map((x, i) => Math.sqrt(x * e[i])),
-    C = P.cyc, Ne = (C.lb + C.lc / 2) / C.h, vi = P.gMcr / 2 / P.rhoG / (C.w * C.h),
+    C = P.cyc,
+    Ne = (C.lb + C.lc / 2) / C.h,
+    vi = P.gMcr / 2 / P.rhoG / (C.w * C.h),
     d50c = Math.sqrt((9 * P.mu * C.w) / (2 * Math.PI * Ne * vi * (P.rhoP - P.rhoG))),
-    F = d.map((_, i) => ((P.coal.F * (cdf(e[i + 1], P.coal.d50) - cdf(e[i], P.coal.d50)) + P.lime.F * (cdf(e[i + 1], P.lime.d50) - cdf(e[i], P.lime.d50))) / 3.6)),
-    U = d.map(ut), c = (P.A * P.rhoP * (1 - P.eps)) / (P.Wt * 1000),
-    el = d.map((x, i) => (1 - 1 / (1 + (d50c / x) ** 2)) * c * Math.max(0, J.U0 - U[i]) * Math.exp((-J.K * J.H) / Math.max(J.U0 - U[i], 0.05))),
+    F = d.map(
+      (_, i) =>
+        (P.coal.F * (cdf(e[i + 1], P.coal.d50) - cdf(e[i], P.coal.d50)) +
+          P.lime.F * (cdf(e[i + 1], P.lime.d50) - cdf(e[i], P.lime.d50))) /
+        3.6
+    ),
+    U = d.map(ut),
+    c = (P.A * P.rhoP * (1 - P.eps)) / (P.Wt * 1000),
+    el = d.map(
+      (x, i) =>
+        (1 - 1 / (1 + (d50c / x) ** 2)) *
+        c *
+        Math.max(0, J.U0 - U[i]) *
+        Math.exp((-J.K * J.H) / Math.max(J.U0 - U[i], 0.05))
+    ),
     dr = (P.bot * F.reduce((a, x) => a + x, 0)) / (P.Wt * 1000),
     solve = R => {
       const W = new Array(N).fill(0);
@@ -369,24 +410,38 @@ function anBedPsd() {
       for (let i = N - 1; i >= 0; i--) {
         const k = R / (e[i + 1] - e[i]);
         W[i] = (F[i] + inflow) / (el[i] + dr + k);
-        inflow = W[i] * k * (e[i] / e[i + 1]) ** 3 /* the mass that shrinks into the next finer class; the rest leaves as fines */;
+        inflow =
+          W[i] *
+          k *
+          (e[i] / e[i + 1]) ** 3 /* the mass that shrinks into the next finer class; the rest leaves as fines */;
       }
       return W;
     };
-  let lo = 1e-14, hi = 1e-6;
+  let lo = 1e-14,
+    hi = 1e-6;
   for (let k = 0; k < 200; k++) {
     const R = Math.sqrt(lo * hi);
     solve(R).reduce((a, x) => a + x, 0) > P.Wt * 1000 ? (lo = R) : (hi = R);
   }
-  const W = solve(Math.sqrt(lo * hi)), sw = W.reduce((a, x) => a + x, 0), ut_ = [], x_ = [];
-  W.forEach((w, i) => { if (U[i] < 1.25 * J.U0) { ut_.push(U[i]); x_.push(w / sw); } });
+  const W = solve(Math.sqrt(lo * hi)),
+    sw = W.reduce((a, x) => a + x, 0),
+    ut_ = [],
+    x_ = [];
+  W.forEach((w, i) => {
+    if (U[i] < 1.25 * J.U0) {
+      ut_.push(U[i]);
+      x_.push(w / sw);
+    }
+  });
   return (AN_PSD.out = { ut: ut_, x: x_, d50c, R: Math.sqrt(lo * hi) });
 }
 /* the circulating solids share phi at the top at the gas velocity share u (Johnsson & Leckner per size class, AN_BB jl and anBedPsd above;
    u capped 1.2 as before; a class slower than its terminal velocity stays in the bed) */
 function anBbPhiV(u) {
   if (!(u > 0.05)) return 0;
-  const J = AN_BB.jl, S = anBedPsd(), us = Math.min(1.2, u),
+  const J = AN_BB.jl,
+    S = anBedPsd(),
+    us = Math.min(1.2, u),
     f = V => S.ut.reduce((a, t, i) => a + S.x[i] * Math.exp((-J.K * J.H) / Math.max(V - t, 0.05)), 0),
     pj = f(J.U0 * us) / f(J.U0);
   return Math.max(0, pj);
@@ -397,11 +452,15 @@ function anBbPanF(tu, tm, phi) {
     /* beta.290: the gas of the lane between two panels (beam lPan), per m2 of panel face, kW/m2 K */
     hL = tg => {
       if (!(tg > 200) || !(tg - tm > 1) || typeof anHxEps !== 'function') return 0;
-      const K1 = tg + 273.15, K2 = tm + 273.15;
+      const K1 = tg + 273.15,
+        K2 = tm + 273.15;
       return B.hcUp + (B.fwUp * anHxEps(tg, B.lPan) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tm);
     },
     gA = hL(B.tuA);
-  return B.fgP * (gA > 0 && isFinite(tu) ? hL(tu) / gA : 0) + (1 - B.fgP) * Math.sqrt(anBbMeanH(phi, B.xP, 1)) /* beta.334: the panels' own height */;
+  return (
+    B.fgP * (gA > 0 && isFinite(tu) ? hL(tu) / gA : 0) +
+    (1 - B.fgP) * Math.sqrt(anBbMeanH(phi, B.xP, 1)) /* beta.334: the panels' own height */
+  );
 }
 /* the upper furnace suspension of the bed balance (unit step): exit tgF and mean Tu of the gas + circulating solids that leave the bed
    at Tb, with the walls (Uw, sink Tw) and the SH panels (Up, sink Tp); uag at the wall zone mean of the last scan (tu0).
@@ -417,7 +476,9 @@ function anBbPanF(tu, tm, phi) {
    than the whole-height mean (CALC at the 90 MW save point: 783 against 826 C), which is where the panel heat was too high. */
 function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
   const B = AN_BB,
-    Uw = anBbUag(isFinite(tu0) ? tu0 : Tb, Tw) + Math.sqrt(anBbMeanH(phi, B.xW, 1)) * B.uaS /* beta.282: h ~ rho^0.5 (AN_BB); beta.334: over the walls' height */,
+    Uw =
+      anBbUag(isFinite(tu0) ? tu0 : Tb, Tw) +
+      Math.sqrt(anBbMeanH(phi, B.xW, 1)) * B.uaS /* beta.282: h ~ rho^0.5 (AN_BB); beta.334: over the walls' height */,
     Cs = gcp + phi * B.cSol,
     Ut = Uw + up.U;
   if (!(Cs > 0.01) || !(Ut > 0)) return { tgF: Tb, Tu: Tb, TuW: Tb, TuP: Tb, Uw, qW: 0, qP: 0 };
@@ -456,7 +517,17 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
 /* The loop: the cyclones catch the solids and the seal pots give them back while the fluidizing air blows. Below the FA blower flow low low of ABC-006
    (20 T/H) the seal pots stop passing: the solids stay in the cyclone legs and the bed empties, and they come back with the air. The rate is
    NO-SOURCE: the circulation rate is not in the documents. */
-const AN_BI = { dp0: 1630 /* mmH2O, FHI P2S7 Fig 9, the overall furnace DP at t0 */, t0: (1630 * 15.507 * 7.684) / 1000 /* t, FHI P2S7 Fig 9 x grate (T2), see above */, tCold: 100, kA: 0.0682, kL: 0.59, kB: 0.2, q: 0.8, faLL: 20, loop: 60 };
+const AN_BI = {
+  dp0: 1630 /* mmH2O, FHI P2S7 Fig 9, the overall furnace DP at t0 */,
+  t0: (1630 * 15.507 * 7.684) / 1000 /* t, FHI P2S7 Fig 9 x grate (T2), see above */,
+  tCold: 100,
+  kA: 0.0682,
+  kL: 0.59,
+  kB: 0.2,
+  q: 0.8,
+  faLL: 20,
+  loop: 60
+};
 function anBedStep(U, dt, rpm, pa, fa) {
   const K = AN_BI;
   if (!isFinite(U.bedI)) U.bedI = U.cold ? K.tCold : K.t0;
@@ -502,16 +573,56 @@ function anBedStep(U, dt, rpm, pa, fa) {
    (3.6); and Tab 3 "excess air 20 %" is dry 3.54 / wet 3.09 against Fig 7 3.6 (CALC, scratchpad fg.js). The data sheet of AT-FG1122 /
    1123 (in situ or extractive) is a PC read; until it is read the design basis is used. Short of air the O2 is 0 and airR > 1 (CO). */
 const AN_FUEL = (() => {
-  const c = { C: 0.4297, H: 0.0275, O: 0.1142, N: 0.0059, S: 0.0149, A: 0.0682, M: 0.3396 } /* DESIGN-SRC: FHI P2S7 Tab 2 */,
-    o = { C: 0.864, H: 0.127 } /* diesel, TEXTBOOK TYPICAL No. 2 distillate (Penn State FSC 430 fuel oil table, see above) */,
-    W = { C: 12.011, H2: 2.016, O2: 31.998, N2: 28.013, S: 32.06, H2O: 18.015, CO2: 44.009, SO2: 64.064, air: 28.965, CaCO3: 100.086, N2a: (28.965 - 0.2095 * 31.998) / 0.7905 /* atmospheric N2 with its argon, 28.16 */ },
+  const c = {
+      C: 0.4297,
+      H: 0.0275,
+      O: 0.1142,
+      N: 0.0059,
+      S: 0.0149,
+      A: 0.0682,
+      M: 0.3396
+    } /* DESIGN-SRC: FHI P2S7 Tab 2 */,
+    o = {
+      C: 0.864,
+      H: 0.127
+    } /* diesel, TEXTBOOK TYPICAL No. 2 distillate (Penn State FSC 430 fuel oil table, see above) */,
+    W = {
+      C: 12.011,
+      H2: 2.016,
+      O2: 31.998,
+      N2: 28.013,
+      S: 32.06,
+      H2O: 18.015,
+      CO2: 44.009,
+      SO2: 64.064,
+      air: 28.965,
+      CaCO3: 100.086,
+      N2a: (28.965 - 0.2095 * 31.998) / 0.7905 /* atmospheric N2 with its argon, 28.16 */
+    },
     xO2 = 0.2095;
   /* O2 needed, kmol per kg of fuel */
-  const nCoal = r => ({ C: (c.C * r) / W.C, H2: (c.H * r) / W.H2, S: (c.S * r) / W.S, O2: (c.O * r) / W.O2, N2: (c.N * r) / W.N2, W: (1 - r * (1 - c.M)) / W.H2O }),
+  const nCoal = r => ({
+      C: (c.C * r) / W.C,
+      H2: (c.H * r) / W.H2,
+      S: (c.S * r) / W.S,
+      O2: (c.O * r) / W.O2,
+      N2: (c.N * r) / W.N2,
+      W: (1 - r * (1 - c.M)) / W.H2O
+    }),
     need = n => n.C + n.H2 / 2 + n.S - (n.O2 || 0),
     c1 = nCoal(1),
     o1 = { C: o.C / W.C, H2: o.H / W.H2, S: 0, O2: 0, N2: 0, W: 0 };
-  return { c, o, W, xO2, nCoal, need, o1, afs: (need(c1) / xO2) * W.air /* 5.46 kg air per kg coal (CALC, Tab 2) */, afo: (need(o1) / xO2) * W.air /* 14.3 */ };
+  return {
+    c,
+    o,
+    W,
+    xO2,
+    nCoal,
+    need,
+    o1,
+    afs: (need(c1) / xO2) * W.air /* 5.46 kg air per kg coal (CALC, Tab 2) */,
+    afo: (need(o1) / xO2) * W.air /* 14.3 */
+  };
 })();
 /* the gas of the furnace, per hour: cb coal burnt T/H, r coal dry share (U.coalR), oil T/H, air T/H into the furnace (dry), lm limestone
    T/H, cap S taken up (share), stm steam of a wall leak T/H. Out: kmol/h of each gas, wet / dry total, O2 % wet and dry, mass T/H, the
@@ -527,7 +638,10 @@ function anFgMol(cb, r, oil, air, lm, cap, stm) {
     o2n = k * F.need(nc) + q * F.need(F.o1) + (cp * nS) / 2 /* kmol/h of O2 the fuel and the sulphation take */,
     nA = (Math.max(0, air) * 1000) / W.air,
     n = {
-      CO2: k * nc.C + q * F.o1.C + (Math.max(0, lm) * 1000 * 0.9366) / W.CaCO3 /* calcination, DESIGN-SRC: FHI P2S7 Tab 3 p2 */,
+      CO2:
+        k * nc.C +
+        q * F.o1.C +
+        (Math.max(0, lm) * 1000 * 0.9366) / W.CaCO3 /* calcination, DESIGN-SRC: FHI P2S7 Tab 3 p2 */,
       H2O: k * (nc.H2 + nc.W) + q * F.o1.H2 + (Math.max(0, stm) * 1000) / W.H2O,
       SO2: nS * (1 - cp),
       N2: nA * (1 - F.xO2) + k * nc.N2 /* the air part at N2a (argon in it) */,
@@ -535,7 +649,9 @@ function anFgMol(cb, r, oil, air, lm, cap, stm) {
     },
     wet = n.CO2 + n.H2O + n.SO2 + n.N2 + n.O2,
     dry = wet - n.H2O,
-    m = (n.CO2 * W.CO2 + n.H2O * W.H2O + n.SO2 * W.SO2 + nA * (1 - F.xO2) * W.N2a + k * nc.N2 * W.N2 + n.O2 * W.O2) / 1000;
+    m =
+      (n.CO2 * W.CO2 + n.H2O * W.H2O + n.SO2 * W.SO2 + nA * (1 - F.xO2) * W.N2a + k * nc.N2 * W.N2 + n.O2 * W.O2) /
+      1000;
   return {
     n,
     wet,
@@ -543,7 +659,7 @@ function anFgMol(cb, r, oil, air, lm, cap, stm) {
     o2w: wet > 0 ? (100 * n.O2) / wet : 20.95,
     o2d: dry > 0 ? (100 * n.O2) / dry : 20.95,
     m,
-    airN: (o2n / F.xO2) * W.air / 1000,
+    airN: ((o2n / F.xO2) * W.air) / 1000,
     airR: nA > 0 ? o2n / (nA * F.xO2) : 0
   };
 }
@@ -589,7 +705,9 @@ function anStoredEp(U) {
     KANA:
       n(U.Cw) * B.kW * n(U.Tw) +
       AN_STORE.cs * n(U.kWe) * n(U.Pd) +
-      (AN_STORE.csh || 0) * n(U.kWe) * n(U.Psn) /* Phase 11 KANA 2026-11-29: the SH + main steam line node (unit.js anShNode) */ +
+      (AN_STORE.csh || 0) *
+        n(U.kWe) *
+        n(U.Psn) /* Phase 11 KANA 2026-11-29: the SH + main steam line node (unit.js anShNode) */ +
       hx,
     RIN: AN_RHPIPE.M * n(U.TpR)
   };
@@ -611,22 +729,43 @@ function anPortsAoi(U, o) {
   const x = anFgX(o.fgm),
     cp = T => (isFinite(T) ? anHxCp(T) : null),
     gCy = Array.isArray(U.gCy) && isFinite(U.gCy[0]) ? U.gCy[0] : null;
-  anPortSet(U, 'coal.feed', { m: o.F, x: { burnt: o.Fb } } /* fed by the running feeders; x.burnt = volatiles + char burning now */);
+  anPortSet(
+    U,
+    'coal.feed',
+    { m: o.F, x: { burnt: o.Fb } } /* fed by the running feeders; x.burnt = volatiles + char burning now */
+  );
   /* the furnace air: the fan inlet flows less the air heater seal leak (anAphLeak), at the air heater outlet temperature (anAphStep).
      P (kg/cm2 abs): SA = PIFA1088, written with that transmitter in anUnitStep0. PA (no transmitter after the air heater): the PAF
      outlet on the D2-003 system curve (boiler.js U.fnPaP, mmH2O g) less the duct 30 + air heater 100 mmH2O of D2-003 at the fan
      flow 387.62 T/H (AN_FD.pa.Lah), square of the fan flow: the same law as PIFA1088 for SA */
   const rPa = Math.max(0, o.av0 ? +o.av0[0] || 0 : 0) / AN_FD.pa.Q;
-  anPortSet(U, 'air.pa', { m: o.av[0], T: o.tPa, P: isFinite(U.fnPaP) ? Math.max(0, U.fnPaP - AN_FD.pa.Lah * rPa * rPa) / 1e4 + 1.0332 : null });
+  anPortSet(U, 'air.pa', {
+    m: o.av[0],
+    T: o.tPa,
+    P: isFinite(U.fnPaP) ? Math.max(0, U.fnPaP - AN_FD.pa.Lah * rPa * rPa) / 1e4 + 1.0332 : null
+  });
   anPortSet(U, 'air.sa', { m: o.av[1], T: o.tSa });
   anPortSet(U, 'air.fa', { m: o.av[2], T: U.Tamb } /* the FA blowers take room air, no heater on PD-021 */);
   /* the gas leaving the cyclones into the backpass (anHxRun U.gCy of the last scan; the mole balance gas incl. a wall leak steam) */
   anPortSet(U, 'gas.fe', { m: o.fgm.m, T: gCy, cp: cp(gCy), x });
   anPortSet(U, 'q.wall', { Q: o.qSol } /* kW to the furnace walls: upper walls + through the lower refractory */);
-  anPortSet(U, 'q.panel', { Q: o.qPan, T: U.Tu } /* kW to the in-furnace SH panels (hx.js, from the upper furnace mean Tu) */);
+  anPortSet(
+    U,
+    'q.panel',
+    { Q: o.qPan, T: U.Tu } /* kW to the in-furnace SH panels (hx.js, from the upper furnace mean Tu) */
+  );
   /* after the air heater: the ID fan gas (U.mIdG = furnace gas + APH seal leak air + economizer leak steam) at the APH gas outlet */
-  anPortSet(U, 'gas.stack', { m: isFinite(U.mIdG) ? U.mIdG : null, T: isFinite(U.aphGo) ? U.aphGo : null, cp: cp(U.aphGo), x });
-  anPortSet(U, 'ash.bed', { m: isFinite(U.bedOut) ? U.bedOut : 0, T: U.Tb } /* the screw coolers take bed solids at the bed temperature */);
+  anPortSet(U, 'gas.stack', {
+    m: isFinite(U.mIdG) ? U.mIdG : null,
+    T: isFinite(U.aphGo) ? U.aphGo : null,
+    cp: cp(U.aphGo),
+    x
+  });
+  anPortSet(
+    U,
+    'ash.bed',
+    { m: isFinite(U.bedOut) ? U.bedOut : 0, T: U.Tb } /* the screw coolers take bed solids at the bed temperature */
+  );
   anPortSet(U, 'ash.fly', { m: isFinite(U.flyA) ? U.flyA : 0 });
   /* the store: no cycle water or steam in this part; E = bed, linings, cyclone, char (anStoredEp), MJ */
   anPortSet(U, 'store.AOI', { mw: 0, E: anStoredEp(U).AOI / 1000 });
