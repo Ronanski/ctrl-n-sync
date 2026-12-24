@@ -95,6 +95,7 @@ const AN_PORTS = {
     'lp.bypass': { by: 'RIN', to: ['MEI'], kind: 'steam', v: ['m', 'h'], note: 'LP bypass after its spray into the condenser', d150: { m: 0 }, src: 'HB PPE-14-0725 case 1 has no such flow: closed at load' },
     'gs.spill': { by: 'RIN', to: ['MEI'], kind: 'steam', v: ['m', 'h'], note: 'steam seal regulator spill-over to the No.1 LP heater shell (HP gland leaks C less the GSC and LP gland seals)', d150: { m: 1.027 }, src: 'HB PPE-14-0725 R1 case 1 SSR_to_LP1 1027 kg/h at 767.6 kcal/kg' },
     'gs.leak': { by: 'RIN', to: ['MEI'], kind: 'steam', v: ['m', 'h'], note: 'gland leak-off to the gland steam condenser', d150: {} },
+    'gs.lps': { by: 'RIN', to: ['MEI'], kind: 'steam', v: ['m', 'h'], note: 'LP gland seal steam from the seal header into the LP exhaust hood, to the condenser (AOI 2026-12-24)', d150: { m: 0.372 }, src: 'HB PPE-14-0725 R1 Gland and leak flows: LP_exh_hood_spray_or_leak_to_cond 372 kg/h in every case 1 ~ 9' },
     'gs.supply': { by: 'SUZU', to: ['RIN'], kind: 'steam', v: ['m', 'P', 'T', 'h'], note: 'gland steam seal supply from the auxiliary steam', d150: {} },
     /* ---- condenser, condensate, deaerator ---- */
     'cd': { by: 'MEI', to: ['RIN', 'SUZU', 'NANA'], kind: 'signal', v: ['P', 'T', 'Q'], note: 'condenser pressure, saturation, heat to sea water (x = {QA, QB})', d150: {} },
@@ -229,11 +230,11 @@ function anHeatParts(U) {
   part(
     'RIN',
     kw(m('ms.draw'), hS) + kw(m('hrh'), hH) + kw(m('gs.supply'), hh('gs.supply')) + kw(m('spray.hpb'), hBp),
-    kw(m('crh.rh_in'), hC) + kw(m('crh.aux'), hC) + ext + extL + kw(m('lp.exh'), hh('lp.exh')) + kw(m('lp.bypass'), hh('lp.bypass')) + kw(m('lk.b'), hh('lk.b')) + kw(m('gs.spill'), hh('gs.spill')) + kw(m('gs.leak'), hh('gs.leak')) + kw(m('rh.vent'), hh('rh.vent')) + (g('shaft') && isFinite(+g('shaft').W) ? +g('shaft').W * 1000 : 0) + Q('q.loss.RIN')
+    kw(m('crh.rh_in'), hC) + kw(m('crh.aux'), hC) + ext + extL + kw(m('lp.exh'), hh('lp.exh')) + kw(m('lp.bypass'), hh('lp.bypass')) + kw(m('lk.b'), hh('lk.b')) + kw(m('gs.spill'), hh('gs.spill')) + kw(m('gs.leak'), hh('gs.leak')) + kw(m('gs.lps'), hh('gs.lps')) + kw(m('rh.vent'), hh('rh.vent')) + (g('shaft') && isFinite(+g('shaft').W) ? +g('shaft').W * 1000 : 0) + Q('q.loss.RIN')
   );
   part(
     'MEI',
-    kw(m('lp.exh'), hh('lp.exh')) + kw(m('lp.bypass'), hh('lp.bypass')) + kw(m('gs.spill'), hh('gs.spill')) + kw(m('gs.leak'), hh('gs.leak')) + kw(m('ej.steam'), hh('ej.steam')) + extL + kw(m('hph.emerg'), hh('hph.emerg')) + kw(m('mu'), hMu),
+    kw(m('lp.exh'), hh('lp.exh')) + kw(m('lp.bypass'), hh('lp.bypass')) + kw(m('gs.spill'), hh('gs.spill')) + kw(m('gs.leak'), hh('gs.leak')) + kw(m('gs.lps'), hh('gs.lps')) + kw(m('ej.steam'), hh('ej.steam')) + extL + kw(m('hph.emerg'), hh('hph.emerg')) + kw(m('mu'), hMu),
     kw(m('cd.out'), hh('cd.out')) + Q('cd')
   );
   part(
