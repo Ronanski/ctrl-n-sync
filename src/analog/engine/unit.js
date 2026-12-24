@@ -4130,6 +4130,7 @@ function anHxRun(U, dt, tsat) {
       Tsp: U.tSp,
       Tsr: U.tSr,
       Prh: U.Prh,
+      Pcr: U.pt && U.pt['crh.rh_in'] && isFinite(+U.pt['crh.rh_in'].P) ? +U.pt['crh.rh_in'].P - 1.0332 : NaN /* the cold reheat pressure at the HP exhaust, kg/cm2 g (turbine.js port crh.rh_in, the last pass): the pressure Tcr belongs to (AOI 2026-12-24) */,
       mRh,
       Tcr: tcr,
       mEco: U.mEco,
