@@ -114,6 +114,7 @@ Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14
   - 90 MW: pumasa ang main steam 539.8, SH outlet 540.4, bed 885, furnace exit 758.8; bagsak ang SH spray 6.3 (design 0).
   - 45 MW: pumasa ang main steam 508.7, SH outlet 509.4 (507), cold reheat temperature 327.5; bagsak ang cold / hot reheat flow (139.7 / 130.0, mas kaunting singaw dahil mas mainit), economizer outlet 301.5 (295), furnace exit 585.5 (610).
   - Ang efficiency rows ay hinuhusgahan ulit sa steady na bed (ang unang judge ay drain laban sa puno ng bed).
+- MAHALAGA: ang pag-abot sa design ng main steam sa 45 at 90 MW ay nakasandal sa lumang panel anchor (62.5 MW, uaP), na inayos para tumama sa Fig 10 spray (labag sa rule 0). Ang bagong area ay nagbabago lang kung paano bumababa ang duty sa part load; ang laki ay galing pa rin sa anchor. Kapag kinuwenta nang forward mula sa drawing at published law (walang anchor), mga 13 MW ang panels sa 45 MW at bumabalik ang main steam sa dati. Kaya HINDI ito patunay na nahanap na ang sanhi ng mababang main steam sa 45 MW.
 - Natitirang bukas sa Set A: (a) ang panels sa 150 / 90 MW ay mas mataas pa rin dahil ang laki ng duty ay ang lumang anchor (uaP, inayos sa Fig 10 spray) at ang mas malaking gas share ng bagong area ay hindi bumababa sa part load; (b) malamig ang furnace exit sa 45 MW dahil maliit ang init na dinadala ng solids pataas (Cs ~0.2 MW/K laban sa kailangang 0.25 ~ 0.43) at dagdag na 2.9 MW ng panels.
 
 ### Bukas na item: bed v3 + iisang wall / panel law (set 1 at set 2, AOI 2026-12-24)
