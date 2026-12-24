@@ -20,8 +20,8 @@ const r=await page.evaluate(async()=>{
   for(let k=0;k<100&&!DITL150.on;k++)await new Promise(r=>setTimeout(r,100));
   o.on=DITL150.on;o.rep=DITL150.rep&&{want:DITL150.rep.want,miss:DITL150.rep.miss.length};
   o.mft=out('03A',63);o.bfwp=out('23A',55);o.idf=out('25A',55);o.paf=out('26A',55);o.saf=out('27A',55);o.fab=out('28A',55);o.cf=out('19',57);
-  /* KANA 2026-12-25: the old check compared the DITL outputs with the running bits of the screen snapshot (hmi-op.js AN_HMI_DI, AN.hmiDI).
-     Phase 11 Rule 0 (PR 752, ditl150.js line 513) removed those snapshot bits from the 150 MW start: no snapshot value is a check. The
+  /* KANA 2026-12-25: the old check compared the DITL outputs with screen running bits (hmi-op.js AN_HMI_DI, AN.hmiDI).
+     Phase 11 Rule 0 (PR 752, ditl150.js line 513) removed those bits from the 150 MW start: no screen value is a check. The
      running state is checked below by the drawing outputs themselves (MFT reset, BFWP A / IDF / PAF / SAF / FAB A / feeder A running) */
   /* 60 s of the one world with the ABC */
   const all=AN.sheets.filter(s=>s.S&&!/ABC-000/.test(s.name));for(let k=0;k<120;k++){for(const s of all)AN.stepSet(s,.5);WORLD.tick(.5)}
