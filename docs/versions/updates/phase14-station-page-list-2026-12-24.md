@@ -29,3 +29,8 @@ Station build of this branch, save point `phase14/hot-down-90mw-2026-12-21.json`
 page list (Heater drains, Furnace wall air dampers, Bottom ash recycle, Turbine operation, Turbine valves and excitation), and the
 faceplate of LICHD11011 opens from the Heater drains page (PV -5.1 mm, SV -3, AUTO). Not tested: the other six pages one by one (same
 code path).
+
+## Guard
+
+`tools/check/station-pages.cjs` (Checks, core): every page of the app (`hx-page-*.js` `page({ id, group, title })`) must be in
+`GROUPS` / `TCS_GROUPS` of `station.js`. On the list before this fix it fails with the 11 pages above; now PASS 33 / 33.
