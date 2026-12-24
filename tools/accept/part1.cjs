@@ -394,7 +394,9 @@ const judge = (v, tg, tol, kind) => {
     if (FROM) gm = FROM.leg.gm;
     const LEGEND = {}, EVERY = +process.env.SAVE_EVERY || 6, T0 = Date.now(), IDX = [];
     let nextSave = EVERY;
+    const SSV = require(path.join(root, 'tools/model/station-sv.cjs'));
     const savePt = async () => {
+      { const d = await SSV.diff(page); if (d.length) throw new Error('judge save with a set point off the sourced list (tools/model/station-sv.cjs): ' + d.join('; ')); }
       const o = await page.evaluate(() => ({ kf: AN.engState.capture(), kd: (typeof ditlCapture === 'function' ? ditlCapture : window.DITL.ditlCapture)(), ver: 'sweep save ' + Math.round(AN.unit.MW) + ' MW' }));
       o.leg = { stage, done, gm, OP, R };
       const nm = 'm' + String(Math.round(gm)).padStart(3, '0');
@@ -435,6 +437,10 @@ const judge = (v, tg, tol, kind) => {
     await page.evaluate(() => { if (LS_LIVE.modeOf(LS_LIVE.fp('AICFG112')) === 'AUTO') TOP.rem('AICFG112'); }) /* MARIA 2026-11-29: ABC-002 AMT #11 is the SV switch of AICFG112: REMOTE = SI0053 (RAMPB of SI0052 = LAG 180 s of SI0318 =
        S1-LN16 BM -> O2 demand + LN17 HS-O2 bias), LOCAL = the faceplate COS. In LOCAL the drawn O2 curve LN16 reaches nothing, so with the
        trim in AUTO the operator selects R once at the start of every leg (also the 150 MW start), before the first scan */;
+    /* AOI 2026-12-25 (coordinator): every station on its LOCAL set point gets its sourced value at the start of every leg, the operator
+       typing it on the faceplate (tools/model/station-sv.cjs; the saves and the 150 MW start carried screen values: TICBR1140 462, the
+       blow-off 128, the heater levels -3 / -6, ...). Every save point of the judge is checked against the same list */
+    { const d = await SSV.apply(page); if (d.length) console.log('station SVs to the sourced list: ' + d.join(', ')); }
     const runL = async n => { STEADY.length = 0; for (let m = done; m < n; m++) { await run(1); await onMinute(); if (await steady()) { console.log('settled at', stage, 'minute', done); break; } } };
     const runOpL = async n => { STEADY.length = 0; for (let m = done; m < n; m++) { await run(1); await operate(); await onMinute(); if (await steady()) { console.log('settled at', stage, 'minute', done); break; } } };
     try {
@@ -517,6 +523,7 @@ const judge = (v, tg, tol, kind) => {
       if (at('win45')) R[45] = await win();
     } catch (e) { if (e !== LEGEND) throw e; }
     if (process.env.SAVE_END) {
+      { const d = await SSV.diff(page); if (d.length) throw new Error('judge end save with a set point off the sourced list (tools/model/station-sv.cjs): ' + d.join('; ')); }
       const o = await page.evaluate(() => ({ kf: AN.engState.capture(), kd: (typeof ditlCapture === 'function' ? ditlCapture : window.DITL.ditlCapture)(), ver: 'leg end ' + Math.round(AN.unit.MW) + ' MW' }));
       o.leg = { stage, done, gm, OP, R };
       fs.writeFileSync(process.env.SAVE_END, JSON.stringify(o));
