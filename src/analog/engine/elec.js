@@ -244,3 +244,55 @@ function anGenRelay(U) {
     r32b: b(p <= K.rp[1])
   };
 }
+/* ===== the generator breaker 52G as its own device (Phase 14 KANA 2026-12-25, coordinator: "a real breaker") =====
+   Before, a turbine trip set the machine off and 52G open in the same scan. Now a trip of 52G is a COMMAND (the trip coils 1 / 2 from the
+   GPP, the open commands from the SYN and the ATS: GMCB control terminal list, K1AU3-E1-0-115 p71) and the contacts part after the rated
+   interrupting time of the breaker; the generator current stops only then. Until then the machine stays on the line: after a turbine trip
+   with the valves shut the shaft power falls below the losses and the generator MOTORS (unit.js anGenW: MW = shaft power - losses < 0),
+   which the reverse power relay 32 sees (anGenRelay r32a / r32b, GEE-2015-0173) -> 86G-A / 86G-B -> the trip coils again.
+   - Rated interrupting time 75 ms: DESIGN-SRC nameplate of the GMCB, ALSTOM FKG1N (K1AU3-E1-0-115 p5, VS173629NPD01D sheet 2, serial
+     173629 0200 XX, 2014): trip command to the end of the arcing, i.e. to zero current.
+   - "52G fails to open" (world.js 'gen.52gbf', the instructor): the coils are energized, the contacts stay closed, the machine motors
+     from the grid. NO breaker failure relay of 52G is in the papers read: the 50BF / 86BF of K1AU3-E1-0-105 (RCP 2310, schematic (2)
+     A07 / (4) A09) is the one of GCB2310 = 52L1 (initiated "FOR 87T" and "FOR 50/51, 50N/51N 50BF LOGIC", X31-5 / 7); the GPP of MHPS
+     (7X7SKB1104) is not on file. So the stuck 52G is cleared by the operator: 52L1 open (Plant menu, Trips). Then the machine has no
+     source (the field breaker 41 is opened by 86G-A / B, GEE-2015-0173): its current stops with the contacts still closed; the model
+     then takes the normal open path (st 'roll' -> 'off'), so the 52G indication reads open from there (not modelled: closed contacts
+     with no current) */
+const AN_52G = { tInt: 0.075 /* s, rated interrupting time, ALSTOM FKG1N nameplate (above) */ };
+const an52gOn = U => !!U.tb && (U.tb.st === 'sync' || U.tb.st === 'load');
+/* a trip / open command to 52G (why: the source, for the event list); it stands until the contacts part */
+function an52gTrip(U, why) {
+  const b = U.g52b || (U.g52b = { cmd: '', t: 0, stuck: false });
+  if (!an52gOn(U) || b.cmd) return;
+  b.cmd = why || 'TRIP';
+  b.t = 0;
+}
+/* the breaker over a step: true when the contacts parted (or the stuck machine lost its last source) in this step */
+function an52gStep(U, dt) {
+  const b = U.g52b;
+  if (!b || !b.cmd) return false;
+  if (!an52gOn(U)) {
+    b.cmd = '';
+    b.stuck = false;
+    return false;
+  }
+  const W = typeof window !== 'undefined' ? window.WORLD : null,
+    stuck = !!(W && W.ft && W.ft.has('gen.52gbf')),
+    ev = m => {
+      if (typeof window !== 'undefined' && window.lsEventAdd && !(window.ENG && ENG.mode === 'mirror')) lsEventAdd('GEN', 'GEN', m);
+    };
+  b.t += dt;
+  if (b.t < AN_52G.tInt) return false;
+  if (stuck && !(U.el && U.el.l52 === false)) {
+    if (!b.stuck) ev('52G FAILED TO OPEN: trip command "' + b.cmd + '" standing, 52G still closed after ' + (AN_52G.tInt * 1000).toFixed(0) + ' ms');
+    b.stuck = true;
+    return false;
+  }
+  if (typeof tcsGcb === 'function') tcsGcb(U, false);
+  Object.assign(U.tb, { st: 'roll', xfer: false, tgt: 0, aim: 0 });
+  ev(stuck ? '52G STILL CLOSED, NO SOURCE: 52L1 open, generator current zero' : '52G OPENED (' + b.cmd + '), ' + (b.t * 1000).toFixed(0) + ' ms after the command');
+  b.cmd = '';
+  b.stuck = false;
+  return true;
+}

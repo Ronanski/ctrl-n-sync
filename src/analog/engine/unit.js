@@ -4334,7 +4334,17 @@ function anUnitStep0(dt) {
   /* Start at 150 MW: no ATS program, the trip logic of the IBD runs all the same (tcs-trip.js) */
   else if (!trip) tcsTripScan(U, dt);
   else tcsTripHold(U, dt);
-  if (trip && tb.st !== 'off') {
+  /* the generator breaker (elec.js an52gStep, KANA 2026-12-25): a trip / open command standing from an earlier scan */
+  if (typeof an52gStep === 'function') an52gStep(U, dt);
+  if (trip && tb.st !== 'off' && (tb.st === 'sync' || tb.st === 'load') && typeof an52gTrip === 'function') {
+    /* ST TRIP gives 52G its trip command (IBD TA-6); the contacts part after the breaker's interrupting time (elec.js). Until then the
+       machine stays on the line with the valves shutting: the generator motors (anGenW), the reverse power relay 32 sees it */
+    const was = !!(U.g52b && U.g52b.cmd);
+    an52gTrip(U, 'ST TRIP (TA-6)');
+    if (!was) an52gStep(U, dt); /* a command of this scan: the breaker acts within it (75 ms < the step) */
+    if (tb.st === 'sync' || tb.st === 'load') tb.icv = Math.max(0, tb.icv - dt / AN_TBV.icv);
+  }
+  if (trip && tb.st !== 'off' && !(tb.st === 'sync' || tb.st === 'load')) {
     /* the machine is lost at any start: stop valves shut, 52G open by ST TRIP (IBD TA-6, 310SD03-743 sheet 4 E-1), no transfer, no DCS mode, the ATS off (310SC90-775
        page 6). Coming back is the ATS again, there is no reload on reset: at Start 150 MW the ATS program starts here */
     tb.icv = Math.max(0, tb.icv - dt / AN_TBV.icv);

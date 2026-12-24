@@ -61,6 +61,9 @@ function tcsLo86(U) {
   const ga = tcsGor('G-5A'),
     gb = tcsGor('G-6A');
   if (ga || gb) op('GPR', 'GENERATOR PROTECTION RELAY' + (ga && gb ? 'S (A) AND (B)' : ga ? ' (A)' : ' (B)') + tcsGprWhy(U), ga, gb);
+  /* 86G-A / 86G-B energize the GMCB trip coils 1 / 2 (C.B. Trip 1 / 2 Command from the GPP, K1AU3-E1-0-115 p71): a command to 52G,
+     which opens after its interrupting time (elec.js an52gTrip / an52gStep) */
+  if ((L.a || L.b) && typeof an52gTrip === 'function') an52gTrip(U, L.a && L.b ? '86G-A / 86G-B' : L.a ? '86G-A' : '86G-B');
   return L;
 }
 /* the OR of a protection relay sheet to its lockout relay (tcs-sheets.js program) */
