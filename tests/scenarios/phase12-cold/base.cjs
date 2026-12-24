@@ -6,6 +6,7 @@ const fs = require('fs');
 const { open } = require('/home/user/ctrl-n-sync/tests/regress/lib.js');
 const { LINEUP, lineup150, reinstate } = require('./lineup150.cjs');
 const MSP = require('/home/user/ctrl-n-sync/tools/model/msp-sv.cjs');
+const OVv = require('/home/user/ctrl-n-sync/tools/model/operator-values.cjs').v; /* typed numbers: one place, source beside each */
 module.exports = async (html, sp) => {
   /* LIVE=1 (Part 3, live run; YUI 2026-12-23): the same operator, done by visible clicks in the real app (live.cjs): html is then the
      app's address (the Beta site or a station build), the save point is loaded through its Plant menu, time runs on the app's own
@@ -86,7 +87,7 @@ module.exports = async (html, sp) => {
     if (!(await page.evaluate(() => (AN.unit.MW || 0) > 40 && (AN.unit.Fc || 0) > 5))) return;
     luDone = 1;
     const r = await page.evaluate(([L, f]) => (0, eval)('(' + f + ')')(L), [LINEUP, lineup150.toString()]);
-    for (const t of LINEUP.abc) await T('auto', t);
+    for (const t of LINEUP.abc) await (LINEUP.abcSv && LINEUP.abcSv[t] ? T('auto', t, OVv(LINEUP.abcSv[t])) : T('auto', t));
     console.log('on-load line-up: ' + r.join(', ') + ', AUTO ' + LINEUP.abc.join(' / ')); };
   /* No.1 LP heater into service once on load (lineup150.cjs LINEUP.reinstate, KANA 2026-12-24): one REINSTATE HTR #1 press a guard round
      while its inlet / outlet MOV is FULLY CLOSED or its bypass FULLY OPEN (the sheets open it in steps) */
