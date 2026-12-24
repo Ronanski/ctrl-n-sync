@@ -14,3 +14,6 @@ The values do not change. They stay NO-SOURCE, and each one now names the limits
   - Floor: the FHI RH outlet 35.1 kg/cm2 at MCR, so the valve stays shut at every load. The app holds 33.9 at 150 MW.
   - Ceiling: the reheater safety valve set pressure, which is not in the docs.
 - Still needed: the Hitachi / MHPS start-up reheat curve, the PCV-AS1010 sizing sheet, and the RH safety valve set pressures.
+- PC filename search (2026-12-24):
+  - The PCV-AS1010 sizing sheet (Copes-Vulcan) sizes the main steam supply to hold the header at 11.0 ~ 11.4 kg/cm2 g. That is the same header pressure as the cold reheat supply, so no split is printed and AUX_STEAM_SV stays NO-SOURCE. A value of 11 would let the main steam supply open at load, where the header sits near 10.2.
+  - The section I safety valve manual (GE Consolidated 1700) is the generic maker manual, with no set pressures. The RH safety valve set pressure is still open.
