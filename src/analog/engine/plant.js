@@ -1258,6 +1258,13 @@ function anProcStep(S, dt) {
          Same mass balance as before (AN_CYC.rate = 1 / (drum area x density)), no limit but the drum itself. q.y is the level */
       const rhoD = anWaterRho(typeof AN_UNIT !== 'undefined' && isFinite(AN_UNIT.Tw) ? AN_UNIT.Tw : 30) / 1000 /* t/m3 */;
       if (!isFinite(q.vw) || q.y !== q.yW) q.vw = anDrumWaterV(q.y - (q.yW === undefined ? q.sw || 0 : 0)) - (isFinite(q.vs) && isFinite(q.vr0) ? q.vs - q.vr0 : 0) /* a start, a load, a level set */;
+      /* Phase 14 KANA 2026-12-24 (whole-plant balance, AOI finding phase14/aoi-drum-sh-store-finding-2026-12-24.md): the drum water is a
+         MASS; q.vw is its volume at the density of this scan. When the saturation temperature moves with the pressure the same water
+         takes another volume (heated: it swells into the drum, cooled: it shrinks), its mass stays. Before, q.vw stayed and the mass
+         vw x rhoD moved with no flow: 0.1 ~ 0.26 T/H after a sootblower blow at 150 MW (drum / SH balance alone, the only term left
+         there). Not across a load or a level set (q.vw taken again above) */
+      else if (isFinite(q.rhoP) && q.rhoP > 0 && rhoD > 0) q.vw *= q.rhoP / rhoD;
+      q.rhoP = rhoD;
       q.vw += (dt * (ffw - fst - loss - lhdQ - tlQ)) / 3600 / rhoD;
       /* Phase 11 balance (YUI 2026-12-05): fst is the steam that LEAVES the SH outlet. The steam the boiler holds (drum space, risers, SH,
          main steam line: hx.js anKanaSteam, IF97) changes with the pressure, and that steam is made from this water: the water gives
