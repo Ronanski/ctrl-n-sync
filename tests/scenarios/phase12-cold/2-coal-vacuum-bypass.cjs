@@ -63,7 +63,9 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    { const tb = await H.page.evaluate(() => AN.unit.Tb), dt = tb - (H.tb0 ?? tb); H.tb0 = tb; H.cl = H.cl ?? 10;
      const c0 = H.cl; if (tb < 720 && dt <= 0 && H.cl < 30) H.cl += 1; else if (tb > 800 && H.cl > 10) H.cl -= 1;
      if (H.cl !== c0) await H.T('man', 'FICCL1061A', H.cl); }
-   if (!asDone && await H.page.evaluate(() => AN.tcs().aux.asv)) { asDone = 1; await H.T('man', 'PICAS1004', OV.v('AUX_STEAM_OPEN')); await go(120); await H.T('auto', 'PICAS1004', OV.v('AUX_STEAM_SV')); console.log('aux steam', await H.g('PICAS1004'), await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1))); }
+   if (!asDone && await H.page.evaluate(() => AN.tcs().aux.asv)) { asDone = 1; await H.T('man', 'PICAS1004', OV.v('AUX_STEAM_OPEN')); await go(120); await H.T('auto', 'PICAS1004', OV.v('AUX_STEAM_SV'));
+     /* the deaerator pegging into service on the aux header: before the extraction exists it is the only steam that heats the feedwater (KANA 2026-12-24, PEG_SV DERIVED) */
+     await H.T('auto', 'PICCD1104', OV.v('PEG_SV')); console.log('aux steam', await H.g('PICAS1004'), await H.g('PICCD1104'), await H.page.evaluate(() => (+AN.tcs().Pa).toFixed(1))); }
    /* condensate pump A stops on hotwell low-low: the operator starts it again once the hotwell is back (DITL-61A START) */
    if (await H.page.evaluate(() => { const a = S.sheets.find(z => z.name.endsWith('DITL-61A')); return a && DUI.outVal(a, 5) === 0 && AN_CYC.levels().hw > -150; })) { console.log('CEP A restart', await H.page.evaluate(() => JSON.stringify(LS_OP.dmotor(S.sheets.find(z => z.name.endsWith('DITL-61A')).name, 1)))); }
    const ax = []; for (let j = 0; j < 3; j++) ax.push(await H.page.evaluate(() => window.__aux()));
