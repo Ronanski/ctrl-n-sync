@@ -660,8 +660,15 @@ function tcsMetal(U, c, s, dt) {
   if (!isFinite(c.Trho)) c.Trho = c.Trh;
   c.Thpo += ((c.Thp - c.Thpo) * Math.min(dt, TCS.tauHpO)) / TCS.tauHpO;
   c.Trho += ((c.Trh - c.Trho) * Math.min(dt, TCS.tauRhO)) / TCS.tauRhO;
-  /* shell expansion (HP side), mm: 3 mm at about 180 C (page 20 question 2 > 3 mm after the 1800 rpm soak; IBD TD-4 3 mm ON / 2.5 OFF; the linear law is NO-SOURCE) */
-  c.sexp = Math.max(0, (c.Thp - Ta) * 0.02);
+  /* shell expansion (HP side), mm, the front standard against the foundation (ZE-STn001; the ATS wants > 3 mm after the 1800 rpm soak,
+     page 20 question 2; IBD TD-4 3 mm ON / 2.5 OFF). KANA 2026-12-24 (was 0.02 mm a C, NO-SOURCE): the casing grows from its fixed point,
+     an axial key at the LP centre 837.5 mm from No.2 bearing, so 5,712.5 mm to No.1 bearing (6,550 bearing span), and the front
+     standard rides with it. DESIGN, sister unit of the same SF-33.5 150 MW design (MHPS maintenance manual 2-1-2 p.65 / p.71, outline
+     310PB64-391, Turbine Expansion Arrangements STIE-14850): free expansion cold to hot at No.1 bearing 24.0 mm. CALC: linear in the
+     casing (outer wall) metal rise from the ambient to the rated main steam 541 C (FHI P2S7): 24.0 / 511 = 0.047 mm a C. Check without
+     the grade (not in the docs): 24.0 / 5,712.5 mm / 511 C = 8.2e-6 per C at the inner metal rise, below the 12 ~ 13e-6 of a Cr-Mo
+     casing steel because the casing mean runs cooler than the first stage metal, as it should */
+  c.sexp = Math.max(0, ((isFinite(c.Thpo) ? c.Thpo : c.Thp) - Ta) * (24.0 / (541 - 30)));
   return Ta;
 }
 /* the turbine auxiliaries and the plant values the ATS criteria read (aux steam, gland, metal, shell expansion, bearing oil temperature,

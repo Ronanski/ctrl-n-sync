@@ -6,7 +6,7 @@
  "src/analog/engine/pkg.js": 1,
  "src/analog/engine/plant.js": 6,
  "src/analog/engine/source.js": 1,
- "src/analog/engine/tcs.js": 5,
+ "src/analog/engine/tcs.js": 4,
  "src/analog/engine/turbine.js": 2,
  "src/analog/engine/unit.js": 39,
  "src/digital/parts/03b-sim.js": 1,
