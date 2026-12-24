@@ -1295,6 +1295,7 @@ function tcsOil(U, dt) {
   U.loCop = c.cop.slice();
   U.loCopAu = c.copAu.slice();
   U.loEopR = !!c.eop;
+  U.loEopAu = !!c.eopAu; /* the EOP AUTO / MANUAL of its motor standard (TCE310 B006, PB AUTO / MANUAL inside, 310SC90-794 sheet 14) */
   U.loVex = !!c.vex;
   U.loRst = rst ? 1 : 0;
 }
