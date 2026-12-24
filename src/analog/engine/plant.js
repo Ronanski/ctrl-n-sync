@@ -453,7 +453,20 @@ function anCycFlows(t) {
      time, +4.65 T/H at 150 MW.) With no unit model (no starting state) there is no steam to split */
   const U1 = typeof AN_UNIT !== 'undefined' && AN_UNIT.on && isFinite(AN_UNIT.daIn) ? AN_UNIT : null,
     tbDa = U1 ? U1.daIn - (U1.da && isFinite(U1.da.wp) ? U1.da.wp : 0) : 0;
-  return { fda, frec, hwIn: mt - tbDa + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
+  /* AOI 2026-12-24: the auxiliary steam header (SUZU unit.js anAuxStep, ports crh.aux / ej.steam / gs.supply). The cold reheat steam
+     it takes through PCV-AS1020 (crh.aux) is turbine steam that does NOT come back through the turbine: it leaves the reheater
+     (turbine.js tbPath) and goes on to the deaerator pegging (counted in U.daIn as U.da.wp), the ejector motive steam and the gland
+     seal supply. The ejector steam condenses in the SJAE and drains to the condenser (HB PPE-14-0725 "SJAE drain"), the gland seal
+     supply ends in the gland steam condenser / LP glands and so in the condenser: both come back to the hotwell. Before, mt counted the
+     take-off as hotwell water AND the pegging put it in the deaerator: 6.8 T/H made from nothing at 45 MW (whole-plant mass balance
+     residual -6.4 T/H), and the ejector and gland supply left the cycle (0.46 T/H) */
+  const pg = id => (U1 && U1.pt && U1.pt[id] && isFinite(+U1.pt[id].m) ? Math.max(0, +U1.pt[id].m) : 0),
+    auxNet = pg('crh.aux') - pg('ej.steam') - pg('gs.supply'),
+    /* the RH spray and the HP bypass spray (fw.js U.wrhs / U.whps): deaerator water through the BFWP 3rd stage into the reheater
+       (unit.js U.rr), back to the hotwell through the IP / LP turbine or the LP bypass; before, neither the deaerator nor the reheater
+       had them (AOI 2026-12-24) */
+    rhSp = pg('spray.rh') + pg('spray.hpb');
+  return { fda, frec, rhSp, hwIn: mt - tbDa - auxNet + rhSp + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
 }
 AN_CYC.flows = anCycFlows;
 /* one water inventory: kg of water per mm of level of each vessel, so the three levels add up to one balance.
@@ -736,7 +749,7 @@ AN_CYC.levels = () => ({ ...AN_CYC.y });
 AN_CYC.rate = (x, L) => 1000 / 3600 / AN_CYC.kgmm[x](L);
 AN_CYC.net = () => {
   const f = anCycFlows('net');
-  return f.mu + f.hwIn + f.daIn - (AN_CYC.dl || 0);
+  return f.mu + f.hwIn + f.daIn - (AN_CYC.dl || 0) - f.rhSp;
 };
 function anProcStep(S, dt) {
   const rt = S.rt,
@@ -1203,6 +1216,11 @@ function anProcStep(S, dt) {
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && AN_UNIT.msb > 0) lhdQ += AN_UNIT.msb;
       /* 3.2.4-beta.1: the drum and SH safety valves (unit.js AN_SV) too */
       if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && AN_UNIT.msv > 0) lhdQ += AN_UNIT.msv;
+      /* AOI 2026-12-24: the main steam the aux steam header takes through PCV-AS1010 (port ms.aux, unit.js anMsAux) leaves the drum water
+         too, as the sootblower steam above (it goes on to the deaerator pegging, the ejectors and the gland seals). Before, only the
+         heat chain (unit.js mOut / anShNode) took it: opening the pegging at 150 MW made 3 ~ 4 T/H from nothing for the minutes the
+         header drew on the main steam (tests/lanes/model/balance.cjs) */
+      if (typeof AN_UNIT !== 'undefined' && AN_UNIT.on && typeof anMsAux === 'function') lhdQ += anMsAux(AN_UNIT);
       AN_CYC.mbd = mbdQ;
       /* 3.2.3 CONTINUOUS BLOWDOWN (flow diagram K1AU3-PD-019: MV-BD1002, DITL-38 #MV-BD1002, line
          BD-1-003). The water that leaves the drum besides the main steam at 150 MW (pr.integLoss, 15 T/H, MB-019 item 22) is
@@ -1295,7 +1313,7 @@ function anProcStep(S, dt) {
         const tgt = Math.max(lo, Math.min(lo + span, f.fda + f.frec));
         q.y += (1 - Math.exp(-dt / Math.max(pr.T, 0.05))) * (tgt - q.y);
       } else if (pr.cyc === 'hw') q.y += dt * AN_CYC.rate('hw') * (f.hwIn + f.mu - f.fda);
-      else q.y += dt * AN_CYC.rate('da', q.y) * (f.fda + f.daIn - AN_CYC.ffw);
+      else q.y += dt * AN_CYC.rate('da', q.y) * (f.fda + f.daIn - AN_CYC.ffw - f.rhSp) /* - the RH and HP bypass spray (BFWP 3rd stage), AOI 2026-12-24 */;
       q.y = Math.max(lo, Math.min(lo + span, q.y));
       if (pr.cyc === 'hw' || pr.cyc === 'da') AN_CYC.y[pr.cyc] = q.y;
       q.h.length = 0;

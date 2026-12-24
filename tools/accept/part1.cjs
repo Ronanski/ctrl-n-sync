@@ -131,16 +131,22 @@ const judge = (v, tg, tol, kind) => {
          extraction U.hpF2 plus the HP bypass (unit.js mRh, HB 400.9 T/H) */
       const crh = Math.max(0, U.ms * 0.973 + (U.mhp || 0));
       const hrh = Math.max(0, (U.mhp || 0) + U.ms * 0.973 - (isFinite(U.hpF2) ? U.hpF2 : 0));
+      /* AOI 2026-12-24: the heat the reheater gives = the steam that really goes through it (port hrh, turbine.js tbPath: the HP exhaust
+         less the No.6 draw and the cold reheat the aux header takes, PCV-AS1020 port crh.aux). The estimate above counts the aux take-off
+         as reheated steam: at 45 MW with 6.8 T/H to the aux header that is about 0.8 MW of reheat that never happens, in the heat rate and
+         the efficiency (the same fault unit.js mRh had). HB TGHR is on the hot reheat flow (case 7: 134,834 kg/h). The estimate stays only
+         where the port is not written */
+      const hrP = U.pt && U.pt['hrh'], hrhQ = hrP && isFinite(+hrP.m) && isFinite(+hrP.P) ? +hrP.m : hrh;
       /* the HB final feedwater is the turbine side flow; the boiler feedwater of the model also carries the drum blowdown (CBD + MBD) */
       const bd = typeof AN_CYC !== 'undefined' ? Math.max(0, (+AN_CYC.cbd || 0) + (+AN_CYC.mbd || 0)) : 0;
       const tcr = U.xt && U.xt.T && isFinite(U.xt.T.cr) ? U.xt.T.cr : NaN;
       const tfw = U.tt && isFinite(U.tt['TT-FW1160']) ? U.tt['TT-FW1160'] : U.hpT2;
       /* turbine heat rate: heat to the cycle (main steam over the final feedwater + reheat) per kWh, kcal/kWh */
-      const qT = (U.ms / 3.6) * (hs(U.Pms, H.ms) - hw(tfw)) + (hrh / 3.6) * (hs(U.Prh, H.rh) - hs(U.Prh + 1.5, tcr));
+      const qT = (U.ms / 3.6) * (hs(U.Pms, H.ms) - hw(tfw)) + (hrhQ / 3.6) * (hs(U.Prh, H.rh) - hs(U.Prh + 1.5, tcr));
       const fuel = U.Fc * 3662 * 4.1868 / 3600 + (U.oilF || 0) * 42700 / 3.6 / 1000; /* MW, LHV Tab 2 */
       const mOut = U.ms + (U.mb || 0) + (U.msb || 0) + (U.msv || 0), mDr = mOut - w1 - w2, ts = BAL.tsat(U.Pd), hg = hs(U.Pd, ts + 0.01);
       const MWq = (m, dh) => m / 3.6 * dh / 1000;
-      const steam = MWq(U.mEco || 0, (H.hEco || 0) - hw(tfw)) + MWq(mDr, hg - (H.hEco || 0)) + MWq(mOut, hs(U.Pms, H.ms) - hg) + MWq(hrh, hs(U.Prh, H.rh) - hs(U.Prh + 1.5, tcr));
+      const steam = MWq(U.mEco || 0, (H.hEco || 0) - hw(tfw)) + MWq(mDr, hg - (H.hEco || 0)) + MWq(mOut, hs(U.Pms, H.ms) - hg) + MWq(hrhQ, hs(U.Prh, H.rh) - hs(U.Prh + 1.5, tcr));
       return {
         /* RIN 2026-11-27: the HB rows are ATA (U.Pms / U.Prh are gauge kg/cm2: + 1.0332), and the reheat rows read the turbine's own
            ports (src/analog/engine/ports.js crh.rh_in, hrh; written by RIN since PR 669). Before 669 the ports are empty: the old

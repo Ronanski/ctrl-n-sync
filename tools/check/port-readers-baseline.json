@@ -1,0 +1,30 @@
+{
+ "note": "ports with a reader named in ports.js that no src file reads, judged one by one 2026-12-24 (AOI): MIRROR = the same flow or state is passed through a U field, counted once; SIGNAL = a state, no flow; BOUNDARY = leaves the plant, no reader. None carries a flow or heat that goes missing (the four that did, crh.aux / ms.aux / ej.steam / gs.supply, and spray.rh / spray.hpb, are read now)",
+ "unread": {
+  "coal.feed": "MIRROR, solid fuel: cfb.js uses U.Fc (feeder flows) directly; not water / steam; heat in the furnace energy check of cfb.js",
+  "lime.feed": "MIRROR, solid: cfb.js uses the limestone feed of the unit (U fields); not water / steam",
+  "sand.feed": "MIRROR, solid: bed inventory of cfb.js from the sand feed in U; not water / steam",
+  "oil.guns": "MIRROR, fuel oil: burner heat taken from the gun states in cfb.js; not water / steam",
+  "air.pa": "MIRROR, air: hx.js / cfb.js take the PA flow and air heater outlet from U (fans, aph); no flow lost",
+  "air.fa": "MIRROR, air: fluidizing blower air in cfb.js from U; no reader named",
+  "gas.fe": "MIRROR, gas: KANA hx.js takes the furnace exit gas from U.tgF / U.mG / U.fgM directly",
+  "q.wall": "MIRROR, heat: KANA takes the wall heat B.kW from the boiler step directly (unit.js anHxStep inputs)",
+  "q.panel": "MIRROR, heat: KANA takes the panel heat from U (hx.js inputs Tb / phi)",
+  "wall.T": "SIGNAL, temperature: written from U.Tw (hx.js), which the boiler parts read directly",
+  "panel.T": "SIGNAL, temperature: written from the hx.js scan result o.Tp, which the bed balance takes from that result directly",
+  "gas.eco_out": "MIRROR, gas: written from U.mG and U.aphGi, which the air heater step (boiler.js anAphStep) computes and uses itself",
+  "gas.stack": "BOUNDARY gas out (no reader named): stack loss is in the efficiency of part1.cjs from U",
+  "ash.bed": "MIRROR, solid: the ash coolers (unit.js) take the bottom ash flow from U fields",
+  "ash.fly": "MIRROR, solid: fly ash to the hoppers from U; not water / steam",
+  "ash.out": "BOUNDARY solid out (no reader named); not water / steam",
+  "fw.eco_in": "MIRROR, water: KANA takes the feedwater to the economizer from AN_CYC.fdr and U.hpT2 (the same values)",
+  "fw.spray_src": "SIGNAL, water state: the spray enthalpy is taken from U.hpT2 / U.tSr in fw.js and hx.js",
+  "spray.sh": "MIRROR, water: the SH spray U.w1s / U.w2s is taken off the drum water and given by the deaerator in plant.js (fst, fwSp) directly",
+  "ms.sh_out": "MIRROR, steam state: RIN takes U.Pms / U.Tt directly",
+  "ms.draw": "MIRROR, steam: the drum balance takes U.ms + U.mb directly (plant.js fst)",
+  "hrh.rh_out": "MIRROR, steam state: RIN takes U.hxO.rh directly (unit.js anHrT)",
+  "gs.leak": "MIRROR with a design constant: the GSC steam is HB 421 kg/h in every case (AN_TB.ssr.gsc); its heat warms the condensate by the HB duty share (unit.js AN_SJAE_F); its water is in the CV steam counted to the hotwell",
+  "aux.hdr": "SIGNAL, header state: the deaerator takes the pegging enthalpy from aux.peg (same h)",
+  "ccw": "DECLARED ONLY: no part writes it and none reads it (the closed cooling water has no flow in the model)"
+ }
+}
