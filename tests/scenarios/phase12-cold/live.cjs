@@ -371,7 +371,11 @@ module.exports = async o => {
       const q = await p.evaluate(() => { const r = [...document.querySelectorAll('.st-cr')].find(e => /\b1\.2\b/.test(e.textContent) && e.getBoundingClientRect().width > 0); const b = r && [...r.querySelectorAll('button')].find(b => /^(Bypass|Press again: Bypass)$/.test(b.textContent.trim())); if (!b) return null; const R = b.getBoundingClientRect(); return { x: R.x + R.width / 2, y: R.y + R.height / 2 }; });
       if (!q) { await log('NO HMI PATH: criterion 1.2 Bypass (not on the Start-up criteria page now)'); return 'NO HMI PATH'; }
       await clickAt(q.x, q.y); await nap(400); await clickAt(q.x, q.y); await log('criterion 1.2 Bypass pressed (twice: Press again)'); return ''; }
-    if (cmd === 'tce') { await log('NO HMI PATH: TCS CRT port', arg && arg.port, '(the HX page Turbine operation is not in the station page list)'); return 'NO HMI PATH'; }
+    /* a CRT push button of the TCS operator station (stage 3 ANN RESET: CRT:TCE050.TCE050_1_IKR / _IYS): the page Turbine operation of
+       the Turbine station list (src/station/station.js TCS_GROUPS 'turbine-operation', card "Turbine alarm reset"); live roll 2026-12-24
+       stopped here because the tool still said the page was not in the list */
+    if (cmd === 'tce' && arg && /^CRT:/.test(arg.port || '')) return (await crt(arg.port, 'Turbine operation')) ? '' : 'NO HMI PATH';
+    if (cmd === 'tce') { await log('NO HMI PATH: TCS port', arg && arg.port); return 'NO HMI PATH'; }
     if (cmd === 'gen' && arg && arg.op === 'reset86') { await page('Generator panel'); const ok = await click('button', '^Reset lockout relays', 'Reset lockout relays'); await log('generator panel: Reset lockout relays', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
     const b = TPB[cmd];
     if (!b) { await log('NO HMI PATH: TCS', cmd, JSON.stringify(arg)); return 'NO HMI PATH'; }

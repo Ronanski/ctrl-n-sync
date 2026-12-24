@@ -34,3 +34,8 @@ field change at one sheet did not reach the other sheets.
 - Live test by clicks, 90 MW save `phase14/hot-down-90mw-2026-12-21.json`: HICHR1002A M then A, TICHR1002A A, then SV LOGIC (REMOTE):
   all took; HICHR1002B M put A and TICHR1002A in MAN, then A on B, A, TICHR1002A and SV LOGIC brought all back. Pictures before and after
   each press: `phase14/live-rehearsal-2026-12-23/hichr1002-auto-90mw/`.
+
+## Live tool: the TCS CRT push buttons
+- `tests/scenarios/phase12-cold/live.cjs` tcs: a CRT port (stage 3 ANN RESET `CRT:TCE050.TCE050_1_IKR` / `_IYS`) is pressed on the page
+  Turbine operation of the Turbine station list (`src/station/station.js` TCS_GROUPS, card "Turbine alarm reset"). The tool still said
+  the page was not in the list and the live roll stopped there (2026-12-24, save at roll pressure 60 kg/cm2).
