@@ -461,8 +461,12 @@ function anCycFlows(t) {
      take-off as hotwell water AND the pegging put it in the deaerator: 6.8 T/H made from nothing at 45 MW (whole-plant mass balance
      residual -6.4 T/H), and the ejector and gland supply left the cycle (0.46 T/H) */
   const pg = id => (U1 && U1.pt && U1.pt[id] && isFinite(+U1.pt[id].m) ? Math.max(0, +U1.pt[id].m) : 0),
-    auxNet = pg('crh.aux') - pg('ej.steam') - pg('gs.supply');
-  return { fda, frec, hwIn: mt - tbDa - auxNet + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
+    auxNet = pg('crh.aux') - pg('ej.steam') - pg('gs.supply'),
+    /* the RH spray and the HP bypass spray (fw.js U.wrhs / U.whps): deaerator water through the BFWP 3rd stage into the reheater
+       (unit.js U.rr), back to the hotwell through the IP / LP turbine or the LP bypass; before, neither the deaerator nor the reheater
+       had them (AOI 2026-12-24) */
+    rhSp = pg('spray.rh') + pg('spray.hpb');
+  return { fda, frec, rhSp, hwIn: mt - tbDa - auxNet + rhSp + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
 }
 AN_CYC.flows = anCycFlows;
 /* one water inventory: kg of water per mm of level of each vessel, so the three levels add up to one balance.
@@ -745,7 +749,7 @@ AN_CYC.levels = () => ({ ...AN_CYC.y });
 AN_CYC.rate = (x, L) => 1000 / 3600 / AN_CYC.kgmm[x](L);
 AN_CYC.net = () => {
   const f = anCycFlows('net');
-  return f.mu + f.hwIn + f.daIn - (AN_CYC.dl || 0);
+  return f.mu + f.hwIn + f.daIn - (AN_CYC.dl || 0) - f.rhSp;
 };
 function anProcStep(S, dt) {
   const rt = S.rt,
@@ -1309,7 +1313,7 @@ function anProcStep(S, dt) {
         const tgt = Math.max(lo, Math.min(lo + span, f.fda + f.frec));
         q.y += (1 - Math.exp(-dt / Math.max(pr.T, 0.05))) * (tgt - q.y);
       } else if (pr.cyc === 'hw') q.y += dt * AN_CYC.rate('hw') * (f.hwIn + f.mu - f.fda);
-      else q.y += dt * AN_CYC.rate('da', q.y) * (f.fda + f.daIn - AN_CYC.ffw);
+      else q.y += dt * AN_CYC.rate('da', q.y) * (f.fda + f.daIn - AN_CYC.ffw - f.rhSp) /* - the RH and HP bypass spray (BFWP 3rd stage), AOI 2026-12-24 */;
       q.y = Math.max(lo, Math.min(lo + span, q.y));
       if (pr.cyc === 'hw' || pr.cyc === 'da') AN_CYC.y[pr.cyc] = q.y;
       q.h.length = 0;

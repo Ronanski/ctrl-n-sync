@@ -4100,7 +4100,15 @@ function anHxRun(U, dt, tsat) {
     /* the reheater steam: the HP turbine exhaust less the No.2 HP heater extraction (U.hpF2, its drain) and the HP gland leak-off
        (2.7 % of the HP steam: HEAT_BALANCE.md 458.7 T/H to the turbine, 401 T/H to the reheater, 45.15 T/H No.2 HPH), plus the HP
        bypass */
-    mRh = Math.max(0, (U.mhp || 0) + Math.max(0, U.ms * 0.973 - (isFinite(U.hpF2) ? U.hpF2 : 0)));
+    /* AOI 2026-12-24: the reheater steam of the turbine steam path (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands,
+       the No.6 extraction and the aux header take-off, plus the HP bypass) + the HP bypass spray water (fw.js U.whps, it joins the
+       bypass steam before the cold reheat). Before: its own estimate, ms x 0.973 - No.2 HPH + bypass, which kept heating the cold reheat
+       steam the aux header had taken (6.8 T/H at 45 MW) and left the bypass spray out: one reheater flow now, as the reheater mass
+       balance (anUnitStepX U.rr). The old estimate stays only until the steam path has run once */
+    mRh =
+      U.tbS && U.tbS.f && isFinite(U.tbS.f.rh)
+        ? Math.max(0, U.tbS.f.rh / 1000 + Math.max(0, U.whps || 0))
+        : Math.max(0, (U.mhp || 0) + Math.max(0, U.ms * 0.973 - (isFinite(U.hpF2) ? U.hpF2 : 0)));
   const H = anHxStep(
     U,
     {
@@ -4897,7 +4905,10 @@ function anUnitStep0(dt) {
     anPortSet(U, 'rh.vent', { m: qrb + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
     /* in: the HP exhaust to the reheater (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands and the No.6 extraction) + the
        HP bypass; before: the whole main steam U.ms + U.mhp */
-    U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
+    /* AOI 2026-12-24: + the RH spray (TCV-FW1150, U.wrhs, at the reheater inlet) and the HP bypass spray (TCV-FW1060, U.whps, into the
+       bypass steam), water from the BFWP 3rd stage (fw.js; ports spray.rh / spray.hpb named NANA as reader, none read them): they
+       become reheater steam. The deaerator gives them (plant.js, deaerator level) and the condenser gets them back (anCycFlows) */
+    U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 + Math.max(0, U.wrhs || 0) + Math.max(0, U.whps || 0) - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
   }
   /* live Cold start F12 (user 2026-11-13 "may steam naba sa reheat line?"): an empty reheater reads 0 kg/cm2 on PT-HR1003-1 / -2, a live
      4 mA signal. Written as exactly 0 the SELECT CIRCUIT of ABC-052 (SI0180) took both as lost and held its last value 0.6 kg/cm2 on
