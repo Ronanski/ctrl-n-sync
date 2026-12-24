@@ -449,7 +449,11 @@ function anHxStep(U, I, dt) {
   const Prh = Math.max(0, I.Prh || 0),
     wrh = Math.max(0, I.wrh || 0),
     mcr = Math.max(0, I.mRh || 0),
-    hcr = anHxHs(Prh, isFinite(I.Tcr) ? I.Tcr : steamTsat(Prh)),
+    /* AOI 2026-12-24 (whole-cycle heat residual, tools/model/heat-parts.cjs): the steam into the reheater is the HP exhaust at ITS state, the
+       cold reheat temperature Tcr at the cold reheat pressure Pcr; the line to the reheater is adiabatic, the pressure it loses is a
+       throttle at constant enthalpy. Before, Tcr was read at the reheater OUTLET pressure Prh: at the same temperature a lower pressure is
+       a higher enthalpy, about 8 kJ/kg x 403 T/H = 1.5 MW of heat from nothing at 150 MW (boiler heat residual -1.72 -> -0.20 MW) */
+    hcr = anHxHs(isFinite(I.Pcr) && I.Pcr > 0 ? I.Pcr : Prh, isFinite(I.Tcr) ? I.Tcr : steamTsat(Prh)),
     mR = mcr + wrh,
     sR = [];
   let hR = mR > 0.5 ? (mcr * hcr + wrh * hsr) / mR : hcr;
@@ -589,6 +593,14 @@ function anPortsKana(U, o) {
   anPortSet(U, 'ms.vent', { m: mv, h: mv > 0 ? ((mBo + mSs) * (hsh != null ? hsh : hg) + mDs * hg) / mv : hg, x: { blowoff: mBo, svSh: mSs, svDrum: mDs } });
   anPortSet(U, 'tl.out', { m: (U.tlW || 0) + (U.tlE || 0) } /* a tube leak: its water leaves the drum balance (plant.js tlQ) into the gas */);
   anPortSet(U, 'hrh.rh_out', { T: Trh, h: Trh != null ? steamH(Prh, Trh) : null });
+  /* heat ports (AOI 2026-12-24, an export of the same chain): the steam / water side heat of each backpass and in-furnace bank (hx.js qS,
+     kW) and the drum loss to the room (unit.js U.qLd, kW). The water walls are q.wall (cfb.js) */
+  const qS = U.hxO && U.hxO.qS;
+  if (qS) {
+    const sm = v => (Array.isArray(v) ? v.reduce((a, b) => a + (+b || 0), 0) : +v || 0);
+    anPortSet(U, 'q.bank', { Q: Object.keys(qS).reduce((a, k) => a + sm(qS[k]), 0), x: Object.fromEntries(Object.keys(qS).map(k => [k, sm(qS[k])])) });
+  }
+  anPortSet(U, 'q.loss.KANA', { Q: +U.qLd || 0, x: { drum: +U.qLd || 0 } });
   /* the store */
   const rhoD = isFinite(cyc.rhoD) ? cyc.rhoD : anWaterRho(U.Tw) / 1000,
     mWat = (isFinite(AN_THERM.mo) ? AN_THERM.mo / 1000 : 0) + (isFinite(cyc.vw) ? cyc.vw * rhoD : 0),

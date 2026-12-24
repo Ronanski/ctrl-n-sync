@@ -198,6 +198,54 @@ function anPortTick(U, dt) {
   }
   U.ptBal = B;
 }
+/* THE HEAT OF EACH PART (AOI 2026-12-24, coordinator item after PR 918: whole-cycle heat residual). A read of the ports only: kW in and out
+   of the water / steam side of each part, m (T/H) x h (kJ/kg) / 3.6 + Q (kW) + W; the same h on both sides of a flow between two parts, so the
+   parts add up to the whole cycle. res = in - out (the change of the store is taken by the caller over a window: store.<part>.E, MJ).
+   Not in it: the gas side (AOI), the generator (YUI). Boundary: in = the gas heat to the water walls (q.wall) and to the banks (q.bank),
+   the make-up water, the BFWP shaft power (q.pump.NANA); out = the shaft work, the heat to the sea water (cd Q), the blowdown, vents,
+   sootblower steam, tube leaks, the losses each part writes (q.loss.<part>). A flow with no port here is a finding, not a fill */
+function anHeatParts(U) {
+  const g = id => anPortGet(U, id),
+    m = id => (g(id) && isFinite(+g(id).m) ? +g(id).m : 0),
+    hh = (id, f) => (g(id) && isFinite(+g(id)[f || 'h']) ? +g(id)[f || 'h'] : NaN),
+    x = (id, k) => (g(id) && g(id).x && isFinite(+g(id).x[k]) ? +g(id).x[k] : 0),
+    kw = (mm, h) => (mm > 0 && isFinite(h) ? (mm / 3.6) * h : 0),
+    Q = id => (g(id) && isFinite(+g(id).Q) ? +g(id).Q : 0),
+    hS = hh('ms.sh_out'),
+    hC = hh('crh.rh_in'),
+    hH = hh('hrh.rh_out'),
+    hFw = hh('fw.spray_src'),
+    hBp = g('fw.spray_src') && g('fw.spray_src').x && isFinite(+g('fw.spray_src').x.hbp) ? +g('fw.spray_src').x.hbp : NaN,
+    hMu = g('mu') && isFinite(+g('mu').T) ? 4.1868 * +g('mu').T : NaN /* make-up water near the room: cp 4.1868 (IF97 at 30 C 125.7 vs 125.6) */,
+    ext = ['hp2', 'hp1', 'da'].reduce((a, k) => a + kw(x('ext.w_hp', k), hh('ext.' + k)), 0),
+    extL = ['lp3', 'lp2', 'lp1'].reduce((a, k) => a + kw(x('ext.w_lp', k), hh('ext.' + k)), 0),
+    P = {};
+  const part = (k, i, o) => (P[k] = { in: +i.toFixed(1), out: +o.toFixed(1), res: +(i - o).toFixed(1) });
+  part(
+    'KANA',
+    kw(m('fw.eco_in'), hh('fw.eco_in')) + kw(m('spray.sh'), hFw) + kw(m('spray.rh'), hBp) + kw(m('crh.rh_in'), hC) + Q('q.wall') + Q('q.bank'),
+    kw(m('ms.draw') + m('ms.aux'), hS) + kw(m('ms.sb'), hh('ms.sb')) + kw(m('ms.vent'), hh('ms.vent')) + kw(m('hrh'), hH) + kw(m('bd.out'), hh('bd.out')) + kw(m('tl.out'), hh('bd.out')) + Q('q.loss.KANA')
+  );
+  part(
+    'RIN',
+    kw(m('ms.draw'), hS) + kw(m('hrh'), hH) + kw(m('gs.supply'), hh('gs.supply')) + kw(m('spray.hpb'), hBp),
+    kw(m('crh.rh_in'), hC) + kw(m('crh.aux'), hC) + ext + extL + kw(m('lp.exh'), hh('lp.exh')) + kw(m('lp.bypass'), hh('lp.bypass')) + kw(m('lk.b'), hh('lk.b')) + kw(m('gs.spill'), hh('gs.spill')) + kw(m('gs.leak'), hh('gs.leak')) + kw(m('rh.vent'), hh('rh.vent')) + (g('shaft') && isFinite(+g('shaft').W) ? +g('shaft').W * 1000 : 0) + Q('q.loss.RIN')
+  );
+  part(
+    'MEI',
+    kw(m('lp.exh'), hh('lp.exh')) + kw(m('lp.bypass'), hh('lp.bypass')) + kw(m('gs.spill'), hh('gs.spill')) + kw(m('gs.leak'), hh('gs.leak')) + kw(m('ej.steam'), hh('ej.steam')) + extL + kw(m('hph.emerg'), hh('hph.emerg')) + kw(m('mu'), hMu),
+    kw(m('cd.out'), hh('cd.out')) + Q('cd')
+  );
+  part(
+    'NANA',
+    kw(m('cd.out'), hh('cd.out')) + ext + kw(m('aux.peg'), hh('aux.peg')) + kw(m('lk.b'), hh('lk.b')) + (g('q.pump.NANA') && isFinite(+g('q.pump.NANA').W) ? +g('q.pump.NANA').W : 0),
+    kw(m('fw.eco_in'), hh('fw.eco_in')) + kw(m('spray.sh'), hFw) + kw(m('spray.rh') + m('spray.hpb'), hBp) + kw(m('hph.emerg'), hh('hph.emerg'))
+  );
+  part('SUZU', kw(m('ms.aux'), hS) + kw(m('crh.aux'), hC), kw(m('aux.peg'), hh('aux.peg')) + kw(m('ej.steam'), hh('ej.steam')) + kw(m('gs.supply'), hh('gs.supply')));
+  const t = Object.values(P).reduce((a, v) => a + v.res, 0);
+  P.all = { res: +t.toFixed(1) };
+  return P;
+}
 /* the balance and sweep tools read the ports in the page */
-if (typeof window !== 'undefined') window.LS_PORTS = { AN_PORTS, anPortGet, anPortBalance, anPortTick };
-if (typeof module !== 'undefined' && module.exports) module.exports = { AN_PORTS, AN_PBAL, anPortSet, anPortGet, anPortBalance, anPortTick };
+if (typeof window !== 'undefined') window.LS_PORTS = { AN_PORTS, anPortGet, anPortBalance, anPortTick, anHeatParts };
+if (typeof module !== 'undefined' && module.exports) module.exports = { AN_PORTS, AN_PBAL, anPortSet, anPortGet, anPortBalance, anPortTick, anHeatParts };
