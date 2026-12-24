@@ -128,6 +128,9 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    if (m === 1) console.log('XV-CD1114 AUTO', H.LV ? await H.press('DITL-66', 4) : await H.page.evaluate(() => { WORLD.live = true; return WORLD.dset(S.sheets.find(x => x.name.endsWith('DITL-66')).name, 4, true); }));
    if (m === 11) console.log('MV-MS1391', await ditlOpen('DITL-38 #MV-MS1391', 'OPEN P\\.?B\\.?$'));
    if (m === 3 || m === 13) console.log('MS MOVs', await H.outs('DITL-38 #MV-MS1392', 'FULL'), '|', await H.outs('DITL-38 #MV-MS1391', 'FULL'), 'Pmsv', await H.page.evaluate(() => AN.unit.Pmsv));
+   /* the turbine takes its main steam through MV-MS1391 (U.msG): shut, the HEAT SOAK CONTROL of the acceleration (TCE207 A007) hands the speed to
+      the CVs with no steam behind them and the roll stalls (YUI 2026-12-25). A refused open stops the run here, not 2 h later */
+   if (m === 13 && !/FULL OPENED · CRT=1/.test(await H.outs('DITL-38 #MV-MS1391', 'FULL OPENED'))) throw new Error('MV-MS1391 did not open (DITL-38)');
    if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
    /* ATS: AUTO on, HOLD OFF once the hold condition has cleared; a refused step is logged (TCS 310SC90-775) */
    /* the ATS state is read; each push is H.tcs (a click on the Turbine start / Turbine operation page in LIVE) */
@@ -144,6 +147,11 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
          if (f[1]) r += 'CRI 1.2 BYPASS ' + (await H.tcs('tce', { port: 'CRT:TCA550.m2.BYPASS', ms: 1500 }));
          if (r) console.log('m' + m + ' TCS panel:', r); }
      if (roll == null && u.rpm > 50) { roll = m; console.log('ROLLING at', m); }
+     /* ROLL_TEST=1 (YUI 2026-12-25, roll stall): the roll test from a pre-roll save of any start type: the ATS from the rub check to 1800 rpm
+        within 120 plant minutes of the roll, no trip (an MFT stops the run in go()). tests/scenarios/phase14-roll-1800.cjs runs it per save */
+     if (process.env.ROLL_TEST) { const pf = 'roll test at ' + u.Pms.toFixed(1) + ' kg/cm2 (' + MODE + '): ';
+       if (roll != null && u.rpm >= 1785) { console.log('PASS ' + pf + 'rub check -> ' + u.rpm.toFixed(0) + ' rpm, ' + (m - roll) + ' min after the roll'); await H.browser.close(); process.exit(0); }
+       if ((roll == null && m >= 90) || (roll != null && m - roll > 120)) { console.log('FAIL ' + pf + (roll == null ? 'no roll in 90 min' : 'at ' + u.rpm.toFixed(0) + ' rpm ' + (m - roll) + ' min after the roll')); await H.browser.close(); process.exit(1); } }
      if (sync == null && u.MW > 0.5 && u.step >= 5) { sync = m; console.log('SYNC at', m, 'MW', u.MW.toFixed(1)); await H.T('rem', 'PICHR1003'); } }
      /* Cold 2026-12-21: the TCS sheet keeps CRI 1.5 REHEAT STEAM PRESS. NOT LOW (TCA532 CPL A003, 7.0 barg) in the step execution criteria
         of steps 1 ~ 5 (TCA551 m1 EX K 011111000), so the SYNCH. & INITIAL LOAD step does not finish while the reheat pressure is low.
