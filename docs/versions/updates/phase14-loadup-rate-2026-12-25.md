@@ -27,3 +27,10 @@ No app code, logic, tag or link changed.
 
 Between m60 and m90 the load rose 0.48 MW a minute, against the curve's 0.57. Drum -48 ~ +24 mm, no trip. MSP peaked once at 128.2,
 inside the curve + 3 band. The run was stopped at 67.7 MW, so the rest of the load-up is not judged here.
+
+## Also: live roll, criteria 1.2 bypassed again when the page shows it (stage 3)
+In the first live roll by clicks (x5, from save-hp-warming-m180-before-roll), the operator bypassed 1.2 TCS NORMAL once, before the roll.
+The bypass of a criterion lasts only while a step asks it (CRI MONT.MD, 310SC90-795 sheet 11). Between step 1 and step 2 nothing
+asked 1.2, so the bypass dropped. In the rub check the generator frequency AI is under its range (< 55 Hz), so 1.2 was not met again.
+The ATS waited at step 2 while the turbine coasted to 13 rpm. The test operator now presses the 1.2 Bypass whenever the page shows it,
+not only before the roll. This is the logic as drawn, so the operator does it again.

@@ -142,7 +142,10 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
         the AI / valve diagnostics latch an abnormal until it (AI DIAG.MD, VALVE DIAGNOSIS FFS), e.g. the MSV LVDT while the MSV opens.
         The generator frequency AI (TCA321, 55 ~ 65 Hz) reads under its range at a low speed and keeps CRI 1.2 TCS NORMAL not OK, so the
         operator takes CRI 1.2 out with its CRITERIA BYPASS push button (CRI MONT.MD on TCA550) */
-     if (roll == null && m >= 2) { const f = await H.page.evaluate(() => { const p = AN.tce(), g = k => +p.v[p.idx.get(k)] > 0.5; return [g('TCA822:or003') || g('TCA822:or004'), g('TCA550:m2.EX') || g('TCA550:m2.STPIN')]; }); let r = '';
+     /* YUI 2026-12-25 (live roll at x5): the bypass of a criterion lasts only while a step asks it (CRI MONT.MD, 310SC90-795 sheet 11);
+        between step 1 and step 2 nothing asks 1.2, the bypass drops, and in the rub check at < 55 Hz 1.2 is not met again: the ATS waited at
+        step 2 with the turbine coasting to 13 rpm. The operator presses the bypass again whenever the page shows it (not only before the roll) */
+     if (m >= 2) { const f = await H.page.evaluate(() => { const p = AN.tce(), g = k => +p.v[p.idx.get(k)] > 0.5; return [g('TCA822:or003') || g('TCA822:or004'), g('TCA550:m2.EX') || g('TCA550:m2.STPIN')]; }); let r = '';
          if (f[0]) r += 'ANN RESET ' + (await H.tcs('tce', { port: 'CRT:TCE050.TCE050_1_IKR', ms: 1500 })) + (await H.tcs('tce', { port: 'CRT:TCE050.TCE050_1_IYS', ms: 1500 }));
          if (f[1]) r += 'CRI 1.2 BYPASS ' + (await H.tcs('tce', { port: 'CRT:TCA550.m2.BYPASS', ms: 1500 }));
          if (r) console.log('m' + m + ' TCS panel:', r); }
