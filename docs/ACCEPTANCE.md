@@ -106,6 +106,22 @@ Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14
 - Ang air heater gas out row ay binasa ulit sa tamang target (128.4 °C, hiwalay na PR): walang nagbago ang estado sa nozzle judge.
 - Kaya hindi naipasok. Walang ibang kombinasyon na susubukan hangga't walang bagong ebidensya.
 
+### Set A: nozzle DP + as-built SH panels + counterflow SH / RH banks (AOI 2026-12-25, PR na ito)
+
+- Ipinasok: (1) air nozzle DP (FHI D2-0-003 R0 p.2), bed reference 131.9 t (dati 194.2); (2) as-built na geometry ng SH panels (K1AU3-B-0-003 p.7 = K1AU3C-201): 973.9 m2 (dati 610), lane 577.9 mm, view factor sa furnace core 0.374; (3) counterflow ng finishing SH at reheater banks (KANA, K1AU3-B-0-003 C-001, K1AU3-B-0-008 R-001). Hindi ginalaw ang anchors (panels 62.5 MW, walls) at ang anyo ng bed.
+- Settled judge, parehong operator at parehong simula sa main (phase14/aoi-setA-judge-2026-12-25.md). Walang trip; hawak ang pressure sa tatlong load.
+  - 150 MW: bagsak ang economizer outlet 299.1 (303), SH spray 17.0 (12.4); pumasa ang furnace DP curve.
+  - 90 MW: pumasa ang main steam 539.8, SH outlet 540.4, bed 885, furnace exit 758.8; bagsak ang SH spray 6.3 (design 0).
+  - 45 MW: pumasa ang main steam 508.7, SH outlet 509.4 (507), cold reheat temperature 327.5; bagsak ang cold / hot reheat flow (139.7 / 130.0, mas kaunting singaw dahil mas mainit), economizer outlet 301.5 (295), furnace exit 585.5 (610).
+  - Ang efficiency rows ay hinuhusgahan ulit sa steady na bed (ang unang judge ay drain laban sa puno ng bed).
+- Natitirang bukas sa Set A: (a) ang panels sa 150 / 90 MW ay mas mataas pa rin dahil ang laki ng duty ay ang lumang anchor (uaP, inayos sa Fig 10 spray) at ang mas malaking gas share ng bagong area ay hindi bumababa sa part load; (b) malamig ang furnace exit sa 45 MW dahil maliit ang init na dinadala ng solids pataas (Cs ~0.2 MW/K laban sa kailangang 0.25 ~ 0.43) at dagdag na 2.9 MW ng panels.
+
+### Bukas na item: bed v3 + iisang wall / panel law (set 1 at set 2, AOI 2026-12-24)
+
+- Set 1 = nozzle + bed v3 + as-built panels + iisang forward law sa walls at panels (h ~ rho^0.5, iisang constant mula sa design wall duty 149.1 MW, beta 0.03 na walang dokumento) + KANA banks, tinanggal ang dalawang anchor. Fixed coal 30 min: 150 MW spray 19.8 (main 15.3), bed 844.6, exit 824.4; 90 MW main steam 535.9, spray 8.4; 45 MW MFT bago minuto 10 sa beta 0.02 / 0.03 / 0.05. Sa 45 MW, walls 99.3 MW (main 59.3) at panels 38.9 (13.3): phi 0.336 laban sa 0.017.
+- Set 2 = set 1 + init na dinadala ng solids = iisang constant x net upward flux ng v3 classes (inayos sa 90 MW). 150 MW spray 19.8, main steam 536.6; 90 MW exit 705.4, main steam 531.1, kinuha ng upper zone 144.6 MW laban sa design 125.4; 45 MW walang trip pero exit 563.4, bed 713.2.
+- Bukas pa: ang column density ng v3 6.57 kg/m3 laban sa Fig 9 17.3. Ang nananatiling tama: ang as-built panels, iisang heat law sa walls at panels, at ang solids heat bilang flux. Mga file: phase14/aoi-set-screens-2026-12-24.md, aoi-solids-heat-inverse-2026-12-24.md, aoi-above-bed-burning-inverse-2026-12-24.md, aoi-above-bed-form-2026-12-25.md.
+
 ### Bukas na item: ang 3.2 % na nawawalang init ng coal ay hindi mula sa dokumento (AOI 2026-12-24)
 
 - Sa app, 3.2 % ng init ng coal ang itinuturing na nawawala (unburnt carbon, abo, CO: `cfb.js` AN_BB fUC). Ang numerong ito ay galing sa takbo ng model mismo (ang kulang ng sariling balance ng app para umabot sa 90.9 %), hindi sa dokumento. Minarkahan na ito sa code bilang "NOT FROM A DOCUMENT".

@@ -319,13 +319,13 @@ function anHxGas(Tm, g, m, Tg, rf, a) {
    app's own gas gives 302.3 / 294.3 C where the app gave 300.4 / 291.0). The factor a = R one-metal / R counterflow (>= 1) multiplies
    both effectivenesses, so the steady exchange is the counterflow one and M stays the bank's MEAN metal for its heat store. The SH /
    RH banks keep the one-metal form (their panel UA uaP is a CALC through this chain; a change there is its own item). Returns a */
-function anHxCfA(g, mg, Tg, Tm, rf, mw, m0) {
+function anHxCfA(g, mg, Tg, Tm, rf, mw, m0, Ps) {
   if (!(mg > 0.01) || !(mw > 0.5) || !isFinite(Tg) || !isFinite(Tm) || Tg <= Tm) return 1;
   const rA = rf > 0 ? (1000 * rf) / anHxA(g) : 0,
     UAg = 1 / (1 / Math.max(1e-6, anHxUA(g, mg, Tg, Tm)) + rA),
     Cg = mg * anHxCp(Tg),
     nW = AN_HX.ntu0 * Math.pow(mw / m0, -0.2),
-    Cw = (mw / 3.6) * Math.max(4, anHxHw(Tm + 0.5) - anHxHw(Tm - 0.5)),
+    Cw = (mw / 3.6) * (Ps > 0 /* steam section: cp at its pressure */ ? Math.max(1.8, anHxHs(Ps, Tm - 5) - anHxHs(Ps, Tm - 6)) : Math.max(4, anHxHw(Tm + 0.5) - anHxHw(Tm - 0.5))),
     eg = 1 - Math.exp(-UAg / Cg),
     ew = 1 - Math.exp(-nW),
     UA = 1 / (1 / UAg + 1 / (nW * Cw)),
@@ -336,6 +336,12 @@ function anHxCfA(g, mg, Tg, Tm, rf, mw, m0) {
   return Math.max(1, (1 / (Cg * eg) + 1 / (Cw * ew)) * e * Cmin);
 }
 /* the whole chain, one scan. I = inputs (numbers), U.hxM = the metal temperatures (numbers only: SAVE keeps U as JSON) */
+/* KANA 2026-12-24: the finishing SH F3..F1 (K1AU3-B-0-003 C-001) and the reheater R4..R1 (K1AU3-B-0-008 R-001) are counterflow sections
+   too: each section with one metal temperature took 4 ~ 15 % less heat than its counterflow e-NTU (anHxCfA with the steam cp at the
+   section pressure). CFV keeps the factors of the last scan (fin SH f, RH r) and the reheater flow / pressure of the last scan (the gas
+   side runs before the steam side in one scan); numbers only, read by the screen tools as window.CFV */
+const CFV = { r: [1, 1, 1, 1], f: [1, 1, 1], mR: 0, Prh: 1 };
+if (typeof window !== 'undefined') window.CFV = CFV;
 function anHxStep(U, I, dt) {
   const K = AN_HX;
   anHxPcNow = isFinite(I.pC) && I.pC > 0 ? I.pC : K.pC;
@@ -397,7 +403,8 @@ function anHxStep(U, I, dt) {
   const gR4 = [];
   let tR = gWl.Tg;
   for (let i = 3; i >= 0; i--) {
-    gR4[i] = anHxGas(M.rh[i], K.gR[i], mGR, tR, Rf['r' + i]);
+    CFV.r[i] = anHxCfA(K.gR[i], mGR, tR, M.rh[i], Rf['r' + i], CFV.mR, K.rh[i][1], CFV.Prh);
+    gR4[i] = anHxGas(M.rh[i], K.gR[i], mGR, tR, Rf['r' + i], CFV.r[i]);
     tR = gR4[i].Tg;
   }
   const mWe = Math.max(0, I.mEco || 0),
@@ -408,7 +415,8 @@ function anHxStep(U, I, dt) {
   const gF = [];
   let tS = gWl.Tg;
   for (let i = 2; i >= 0; i--) {
-    gF[i] = anHxGas(M.fsh[i], K.gF[i], mGS, tS, Rf['f' + i]);
+    CFV.f[i] = anHxCfA(K.gF[i], mGS, tS, M.fsh[i], Rf['f' + i], Math.max(0, I.mOut || 0), K.fsh[i][1], Math.max(1, I.Pms || I.Pd || 1));
+    gF[i] = anHxGas(M.fsh[i], K.gF[i], mGS, tS, Rf['f' + i], CFV.f[i]);
     tS = gF[i].Tg;
   }
   cfA.e3 = anHxCfA(K.gE3, mGS, tS, M.e3, Rf.e3, mWe, K.e3[1]);
@@ -473,7 +481,7 @@ function anHxStep(U, I, dt) {
     sF = [];
   let hF = hD2;
   for (let i = 0; i < 3; i++) {
-    sF[i] = anHxSide(M.fsh[i], mOut, K.fsh[i][1], Pm + ((2 - i) * (Pd - Pm)) / 3, hF, false);
+    sF[i] = anHxSide(M.fsh[i], mOut, K.fsh[i][1], Pm + ((2 - i) * (Pd - Pm)) / 3, hF, false, CFV.f[i]);
     if (isFinite(sF[i].h)) hF = sF[i].h;
   }
   /* reheater: cold reheat + RH spray at its inlet */
@@ -486,10 +494,11 @@ function anHxStep(U, I, dt) {
        a higher enthalpy, about 8 kJ/kg x 403 T/H = 1.5 MW of heat from nothing at 150 MW (boiler heat residual -1.72 -> -0.20 MW) */
     hcr = anHxHs(isFinite(I.Pcr) && I.Pcr > 0 ? I.Pcr : Prh, isFinite(I.Tcr) ? I.Tcr : steamTsat(Prh)),
     mR = mcr + wrh,
+    _cfv = ((CFV.mR = mcr + wrh), (CFV.Prh = Math.max(1, Prh))),
     sR = [];
   let hR = mR > 0.5 ? (mcr * hcr + wrh * hsr) / mR : hcr;
   for (let i = 0; i < 4; i++) {
-    sR[i] = anHxSide(M.rh[i], mR, K.rh[i][1], Prh, hR, false);
+    sR[i] = anHxSide(M.rh[i], mR, K.rh[i][1], Prh, hR, false, CFV.r[i]);
     if (isFinite(sR[i].h)) hR = sR[i].h;
   }
   /* economizer water */

@@ -260,9 +260,18 @@ const AN_BB = {
      90 MW (Tu 850, phi 0.2): panel factor 0.65 -> 0.60, about 3 MW less to the SH. Was fgP 106.9 / 264.5 = 0.404 (beta.286, the wall
      split; the 17:35 note of report 286 said the lane changes only the size of fgP, not its part-load slope: wrong, the size IS the
      slope, because the solids part falls with phi^0.5 and the gas part does not) */
-  fgP: (610 * (0.0514 + 0.01)) / 152.2,
-  aPan: 610 /* m2, panel faces (K1AU3C-201, CALC above) */,
-  lPan: 1.03 /* m, lane beam between two panels */,
+  /* Phase 14 AOI 2026-12-24 (as-built panel geometry, K1AU3-B-0-003 p.7 = K1AU3C-201 AS BUILT, K1AU3-B-0-001 p.16, AOI PC read
+     phase14/aoi-sh-panel-layout-2026-12-24.md): 28 panels x 2 faces x 1.1907 m outside width (20 tubes 44.45 OD, pitch 60.3) x mean
+     exposed height 14.605 m (front FL 27,874 ~ 41,596, rear FL 26,262 ~ 41,750) = 973.9 m2 projected (CALC; was 610 from a 609.6 mm
+     width). Lane between rows 622.3 - 44.45 = 577.9 mm, panel depth 1.19 m: crossed strings, the share of a face that sees the two open
+     lane ends (the furnace core, beam lUp) fOp = 2 (L + W - sqrt(L^2 + W^2)) / (2 L) = 0.374 (CALC); the rest sees the lane (beam lPan
+     1.04 m = 1.8 x the 577.9 mm gap, the slab mean beam, CALC). fgP = the lane gas share at the design anchor: 973.9 x (0.0514 x 1.243 + 0.01) / 152.2, where
+     1.243 = (0.374 eps(lUp) + 0.626 eps(1.04)) / eps(1.03), the old lane beam, at tuA 846.6 C (CALC, anHxEps). The anchor duty uaP (hx.js) is
+     NOT changed here: the panel level at 150 MW stays the beta.262 anchor (open item, ACCEPTANCE) */
+  fgP: (973.9 * (0.0514 * 1.243 + 0.01)) / 152.2,
+  fOp: 0.374,
+  aPan: 973.9 /* m2, see above */,
+  lPan: 1.04 /* m, see above */,
   tuA: 846.6 /* the panel zone mean at the design anchor (Phase 11 zoned profile CALC, AN_BB uaS above; was 849.9 the whole-height mean, beta.348 D9) */,
   /* 1.0.0-beta.334 (JENNIE, whole boiler balance 2026-11-23, plant-study/15-boiler-balance-2026-11-23.md): THE SOLIDS DENSITY ALONG
      THE HEIGHT. The law of beta.282 (Kunii & Levenspiel) makes the density fall with the height as e^(-a h), a = c / U, and phi is its
@@ -342,7 +351,7 @@ function anBbUag(tg, tw) {
 const AN_PSD = {
   coal: { F: 6.07, d50: 1.1e-3, d99: 7.5e-3 },
   lime: { F: 12 * 0.59, d50: 0.4e-3 },
-  bot: 0.2, Wt: 194.2, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
+  bot: 0.2, Wt: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, AN_BI t0 (Phase 14 AOI 2026-12-23, was 194.2 from Fig 9 with the nozzles in) */, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
   cyc: { w: 1.985, h: 6.392, lb: 8.437, lc: 9.748 }, A: 15.5067 * 7.6835
 };
 function anBedPsd() {
@@ -398,7 +407,7 @@ function anBbPanF(tu, tm, phi) {
     hL = tg => {
       if (!(tg > 200) || !(tg - tm > 1) || typeof anHxEps !== 'function') return 0;
       const K1 = tg + 273.15, K2 = tm + 273.15;
-      return B.hcUp + (B.fwUp * anHxEps(tg, B.lPan) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tm);
+      return B.hcUp + (B.fwUp * ((B.fOp || 0) * anHxEps(tg, B.lUp) + (1 - (B.fOp || 0)) * anHxEps(tg, B.lPan)) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tm);
     },
     gA = hL(B.tuA);
   return B.fgP * (gA > 0 && isFinite(tu) ? hL(tu) / gA : 0) + (1 - B.fgP) * Math.sqrt(anBbMeanH(phi, B.xP, 1)) /* beta.334: the panels' own height */;
@@ -456,7 +465,16 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
 /* The loop: the cyclones catch the solids and the seal pots give them back while the fluidizing air blows. Below the FA blower flow low low of ABC-006
    (20 T/H) the seal pots stop passing: the solids stay in the cyclone legs and the bed empties, and they come back with the air. The rate is
    NO-SOURCE: the circulation rate is not in the documents. */
-const AN_BI = { dp0: 1630 /* mmH2O, FHI P2S7 Fig 9, the overall furnace DP at t0 */, t0: (1630 * 15.507 * 7.684) / 1000 /* t, FHI P2S7 Fig 9 x grate (T2), see above */, tCold: 100, kA: 0.0682, kL: 0.59, kB: 0.2, q: 0.8, faLL: 20, loop: 60 };
+/* Phase 14 AOI 2026-12-23 (coordinator: like for like with Fig 9): THE DESIGN BED IS THE WEIGHT OVER THE GRATE, NOT THE WINDBOX DP. The
+   overall DP taps (DPT-FG1081 / 1082) read from the windbox (GL+12600, under the grate GL+15600, E2-0-102 p.42), so Fig 9 (1630 at MCR)
+   is nozzles + bed. The FHI fan specification D2-0-003 Rev A Ch. 1-3 gives both at MCR: furnace at the PA entry 1,092 mmH2O and the
+   nozzles 550 (boiler.js AN_FD.pa); the furnace top is -15 (ID fan system, same doc), so the bed weighs 1,092 + 15 = 1,107 mmH2O and the
+   windbox to the top reads 1,107 + 550 = 1,657 (Fig 9: 1630). Check over Fig 9, not an input: one bed weight + the nozzle law at the
+   FHI Fig 12 PA (40 / 60 / 100 %: 245 / 236 / 354 T/H, linear between): with the 550 taken at the Fig 12 PA 354 at MCR, 1370 / 1351 /
+   1416 / 1489 / 1528 / 1569 / 1657; at the D2-003 fan flow 387.62, 1327 / 1311 / 1365 / 1426 / 1458 / 1492 / 1566; Fig 9 1380 / 1380 /
+   1440 / 1510 / 1550 / 1578 / 1630 at 40 / 60 / 70 / 80 / 85 / 90 / 100 % lies between the two, with the same shape (the flat 40 ~ 60 %
+   is the PA held at minimum). Was dp0 1630 = t0 194.2 t: the nozzles were counted as bed */
+const AN_BI = { dp0: 1092 + 15 /* mmH2O, the bed over the grate at MCR (D2-0-003, above) */, t0: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, 131.9: the bed x grate (T2) */, tCold: 100, kA: 0.0682, kL: 0.59, kB: 0.2, q: 0.8, faLL: 20, loop: 60 };
 function anBedStep(U, dt, rpm, pa, fa) {
   const K = AN_BI;
   if (!isFinite(U.bedI)) U.bedI = U.cold ? K.tCold : K.t0;
