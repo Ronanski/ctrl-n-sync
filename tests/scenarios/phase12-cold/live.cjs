@@ -172,6 +172,11 @@ module.exports = async o => {
     if (!(await where(`#plantws [data-open="loop:${t}"]`))) { await closeAny(); await page(pg[1]); }
     if (!(await click(`#plantws [data-open="loop:${t}"]`, '', 'loop ' + t))) return null;
     await nap(900);
+    /* the faceplate of the loop before can lie over this loop's symbol: the click then lands on that faceplate and the arrows
+       move the wrong valve (oil valves B / C / D, light-off rehearsal 2026-12-24). The open faceplate must be this loop's,
+       else close it and click the symbol once more */
+    if (!(await fp()).includes(t)) { await closeAny(); await nap(400); if (!(await click(`#plantws [data-open="loop:${t}"]`, '', 'loop ' + t))) return null; await nap(900); }
+    if (!(await fp()).includes(t)) { await log('NOT FOUND on the screen: faceplate of', t); return null; }
     return t;
   };
   const read = tag => p.evaluate(t => { const f = LS_LIVE.fp(t); return { pv: +LS_LIVE.pvOf(f), sv: +LS_LIVE.svOf(f), mv: +LS_LIVE.mvOf(f), mode: LS_LIVE.modeOf(f) }; }, tag);
