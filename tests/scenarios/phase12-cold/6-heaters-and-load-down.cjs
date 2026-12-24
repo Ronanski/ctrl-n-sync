@@ -81,13 +81,18 @@ log('RH temperature', await rhAuto());
       123 +- 3, but the pressure of the load (msp-sv.cjs goal: HB sliding line + line drop, the SV of every other test operator) is ~126
       below 90 MW, so MSP 126.6 ~ 127 held the steps for most minutes (10 steps in 80 min). Now (KANA 2026-12-24) the FHI Fig 5 curve gives both
       the pressure (PT) and the rate (1.17 MW a plant minute), and the step follows the plant clock */
+   /* KANA 2026-12-25 (load-down below 60 MW at 0.1 ~ 0.2 MW a minute, Fig 5 asks 0.43 ~ 0.56): on the governor reference the MW follows the
+      pressure, and Fig 5 drops the pressure 26 kg/cm2 from 40 % to 30 % (about 1 kg/cm2 a minute at its own rate). The rule above braked
+      every pressure fall (- 1.0 dP), so the pressure fell about 0.3 a minute. Step test at 54 MW (HIC-BM -2 %): coal burns within 1 min,
+      bed 7 ~ 8 min, heat to the water about 6 min; the plant was not the limit. Now the brake is on the rate error against the fall the
+      curve plans at its own load rate (dPT = slope of SH_P.down x the Fig 5 rate), and the TCS step waits on that rate error */
    if (phase === 'd45' && !/AUTO/.test(await mode('HIC-BM'))) {
-     const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const k = Math.max(-1, Math.min(1, 0.05 * (PT(u) - u.Pms) - 1.0 * dP));
+     const dP = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; const pt = PT(u), lp = (Math.min(tgt ?? u.MW, u.MW) / 150) * 100, dPT = tgt != null && tgt > 45 ? -(SC.shPct('down', lp) - SC.shPct('down', lp - 1)) * SC.rateDownPct(lp) : 0 /* the pressure fall a minute the Fig 5 curve plans at its own load rate (kg/cm2 per % x % a minute) */, eR = dP - dPT; const k = Math.max(-1, Math.min(1, 0.05 * (pt - u.Pms) - 1.0 * eR));
      const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); if (Math.abs(k) >= 0.1) await H.T('man', 'HIC-BM', Math.max(0, b + k));
      /* the Fig 5 step per PLANT minute: in LIVE a pass of this loop takes more than one plant minute (the clicks run at x1 while the plant
         runs), so the step follows the plant clock AN.unit.t, not the pass count (YUI r7 2026-12-24: 0.47 MW/min with a step per pass) */
      const tNow = await H.page.evaluate(() => AN.unit.t), dm = tLd == null ? 1 : Math.max(0, (tNow - tLd) / 60); tLd = tNow;
-     if (tgt == null) tgt = u.MW; if (u.cur < 0 && Math.abs(u.Pms - PT(u)) < OV.v('MSP_HAND_BAND') && Math.abs(dP) < 0.5 * Math.max(1, dm) && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW) - SC.rateMWdownAt((Math.min(tgt, u.MW) / 150) * 100) * dm); /* the Fig 5 segment rate */ await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE.down }); }
+     if (tgt == null) tgt = u.MW; if (u.cur < 0 && Math.abs(u.Pms - PT(u)) < OV.v('MSP_HAND_BAND') && Math.abs(eR) < 0.5 * Math.max(1, dm) && tgt > 45) { tgt = Math.max(45, Math.min(tgt, u.MW) - SC.rateMWdownAt((Math.min(tgt, u.MW) / 150) * 100) * dm); /* the Fig 5 segment rate */ await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE.down }); }
      if (m % 10 === 0) log('m' + m, 'BU-CMD by hand: HIC-BM ' + (b + k).toFixed(1) + ' %, TCS target ' + tgt.toFixed(1)); }
    /* load: 150 held while the heaters go in and the masters return, then ULD 90, then 45 */
    if (phase === 'heat' && m > 30 && /AUTO/.test(await mode('EIC-TM')) && u.MW > 147) { n150++; if (n150 >= 10) { phase = 'd90'; coalAt150 = u.Fc; await say('150 MW with heaters, ' + await heat()); await H.save(out.replace('.json', '-150hx.json')); await H.T('man', 'HIC-MWRL', SC.rateMW('down')); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }
