@@ -86,13 +86,18 @@ const judge = (v, tg, tol, kind) => {
       if (Math.abs(y - s.sv) >= 1) await page.evaluate(v => TOP.auto('DPICFG108', v), y);
     };
     /* the sand make-up (Phase 14 AOI 2026-12-23): the same operator rule as the Cold chain (tests/scenarios/phase12-cold/base.cjs
-       solids): sand runs while the overall furnace DP (DPICFG108 PV) is under the design 1630 mmH2O and is stopped above it
+       solids): sand runs while the overall furnace DP (DPICFG108 PV) is under its set point and is stopped above it
        (DITL-771 row 2 START / row 3 STOP). A leg from a save point carries the sand state of the save, so the first minute sets it */
     let sandOn = null;
     const sandOp = async () => {
       const dp = await page.evaluate(() => { const L = window.LS_LIVE; return +L.pvOf(L.fp('DPICFG108')); });
       if (!isFinite(dp)) return;
-      const want = dp < 1630;
+      /* AOI 2026-12-25 (coordinator, rule 0): the sand stops at the DPICFG108 set point the operator holds (bedDp above: FHI Fig 9 within
+         the ABC-009A SV limits 1450 ~ 2100), one rule for every load; before, 1630 (the MCR value) was used at every load and filled the
+         45 / 90 MW bed to the MCR DP */
+      const sv = await page.evaluate(() => { const L = window.LS_LIVE; return +L.svOf(L.fp('DPICFG108')); });
+      if (!isFinite(sv)) return;
+      const want = dp < sv;
       if (sandOn === want) return;
       sandOn = want;
       const sp = (sh, r) => page.evaluate(([sh, r]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, r); }, [sh, r]);
@@ -342,11 +347,15 @@ const judge = (v, tg, tol, kind) => {
            its own target): ff = MV x dMW / MW, in 1 % presses. The pressure part (d / 3 presses) is as before */
         if (OP.mwRef == null) OP.mwRef = s.MW;
         const ff = isFinite(s.bmMv) && s.MW > 1 ? (s.bmMv * (s.MW - OP.mwRef)) / s.MW : 0,
-          q = d / 3 + ff,
-          np = Math.max(1, Math.min(5, Math.round(Math.abs(q))));
+          q = d / 3 + ff;
         if (OP.n - (OP.last || -9) >= 3 && (Math.abs(d) >= 0.5 || Math.abs(ff) >= 0.5) && (OP.last = OP.n)) {
           OP.mwRef = s.MW;
-          for (let k = 0; k < np; k++) await fpBtn('ABC-001C', 'HIC-BM', q > 0 ? '▲' : '▼');
+          /* AOI 2026-12-25 (coordinator: the 45 MW coal cycled 30.6 <-> 34.8 T/H every ~20 min): whole 1 % presses (1 % = ~1.3 T/H
+             at 45 MW) cannot hold a coal between two steps, so the error walked to the dead band and back (a quantisation limit
+             cycle). The operator now types the HIC-BM output by the amount d / 3 + ff asks (0.1 % resolution, at most 5 % a time,
+             same 3 min wait and dead band): at a steady load it sets the coal and leaves it */
+          const mv0 = await page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))), dq = Math.max(-5, Math.min(5, Math.round(q * 10) / 10));
+          if (isFinite(mv0) && dq) await page.evaluate(v => TOP.man('HIC-BM', v), Math.max(0, Math.min(100, mv0 + dq)));
         }
       }
       /* the O2 trim AICFG112 (ABC-002) is forced MANUAL below 220 T/H (M.0102 / M.0103); the operator puts it at 50 % = neutral
