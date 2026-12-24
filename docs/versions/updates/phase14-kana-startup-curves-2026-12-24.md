@@ -24,3 +24,6 @@
     - Cold, from the new stage 2 save: 70 min held at 56.5 ~ 60.4. All pressure and temperature roll criteria are OK. The roll waits on 1.21 MSV OPEN (the turbine reset of the old 12-02 save), not on pressure. The bed falls to 480 C with coal at its minimum (Fig 2: furnace 483 C at the roll).
     - Hot (phase14/hot-presync-2026-12-19): rolls at minute 1, syncs at minute 2, 45 MW at minute 40, the pressure going 122 -> 113 toward the curve.
   - Stage 5 from the old Cold / Warm 45 MW saves (held at 123) trips. The curve asks 100 at 45 MW, the coal cut drops the bed (Cold, FURNACE TEMP. INADEQUATE at minute 14) or the turbine trips (Warm, minute 9). These saves do not fit the curve. A chain run with the new operator comes up to 45 MW at 100.
+  - Stage 5:
+    - Cold, from phase14/app-now-45mw-lineup-fixed-2026-12-24 (98 kg/cm2, on the curve): the load-up runs, 45 -> 65 MW in 70 min with the pressure on the curve (123.7 ~ 126.5), no trip. The TCS steps wait for the pressure, so the climb is slower than 0.57 MW/min.
+    - Hot, from the new stage 3 Hot 45 MW save, skipping stage 4 (feeder A only): turbine trip at minute 50, at the coal master hand-over (FIC-CM REMOTE output 5 %). The old operator (123, 3 MW/min) on the same save trips the same way at minute 51, so the cause is the missing stage 4, not this change.
