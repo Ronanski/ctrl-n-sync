@@ -46,4 +46,16 @@ const topP = mode => { const p = SH_P[kind(mode)]; return p[p.length - 1][1]; };
 const rateMW = mode => +(RATE[kind(mode)] * 1.5).toFixed(2);
 /* the start type in the page: the TCS START-UP MODE */
 const MODE_JS = "(AN.unit.tc && AN.unit.tc.mode) || 'cold'"; /* tcs.js c.mode: amb / c1 / c2 / warm / hot */
-module.exports = { MCR, SH_P, RATE, kind, shP, shPct, rollP, topP, rateMW, MODE_JS };
+/* the load-down rate of Fig 5 by segment (KANA 2026-12-24): the figure prints the time of each point, 100 % at 0 h, 60 % at 0.85 h,
+   40 % at 2.0 h, 30 % at 2.45 h, 15 % at 4.0 h, so the operator's rate is the slope of the segment the load is in: 0.78 % a minute above
+   60 %, 0.29 from 60 to 40 %, 0.37 from 40 to 30 %, 0.16 below. One rate of 0.78 for 90 -> 45 MW walked the load down 2.7 times
+   faster than the figure, the Fig 5 pressure (126 -> 100 from 40 to 30 %) could not follow and the steps waited on the pressure
+   (Hot 2026-12-24: 57.5 -> 55.1 MW in 30 min) */
+const DOWN_T = [[100, 0], [60, 0.85], [40, 2.0], [30, 2.45], [15, 4.0]];
+const rateDownPct = pct => {
+  for (let i = 1; i < DOWN_T.length; i++) if (pct > DOWN_T[i][0] + 1e-9 || i === DOWN_T.length - 1) return (DOWN_T[i - 1][0] - DOWN_T[i][0]) / ((DOWN_T[i][1] - DOWN_T[i - 1][1]) * 60);
+  return RATE.down;
+};
+/* MW a minute (150 MW = 100 %) at the unit load pct, % MCR */
+const rateMWdownAt = pct => rateDownPct(Math.max(0, +pct || 0)) * 1.5;
+module.exports = { MCR, SH_P, RATE, DOWN_T, kind, shP, shPct, rollP, topP, rateMW, rateDownPct, rateMWdownAt, MODE_JS };
