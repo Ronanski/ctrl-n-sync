@@ -20,3 +20,6 @@ Docs only. The app model is not changed.
 ## Dagdag (2026-12-24): ang 3.2 % ng nawawalang init ng coal
 - Bagong bukas na item sa docs/ACCEPTANCE.md: ang 3.2 % (cfb.js fUC) ay galing sa takbo ng model, hindi sa dokumento; ang fly ash ay nagbibigay ng 1.81 %; ang 1.43 % ng 9.1 % na loss ng FHI ay walang nakalimbag na hati.
 - Sa code, komento lang: ang fUC ay minarkahang "NOT FROM A DOCUMENT". Hindi binago ang value.
+
+## Dagdag (2026-12-24): ang air nozzle DP
+- Bagong bukas na item sa docs/ACCEPTANCE.md: ang bed reference ay may kasamang air nozzle DP (FHI D2-0-003 R0 p.2, 550 mmH2O). Ang nozzle lang at ang nozzle + 1.81 % na unburnt ay parehong may mas masamang row sa 150 / 90 MW (nakalista), kaya hindi naipasok. Walang code na binago.

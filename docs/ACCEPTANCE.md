@@ -97,6 +97,15 @@ Desisyon (team, 2026-12-24): naka-park ang bed v3, ang wall law at ang hiwalay n
 
 Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14/aoi-combined-150mw-2026-12-24.md, aoi-combined-90-45-info-2026-12-24.md, aoi-loop-rank-2026-12-24.md, aoi-one-correction-table-2026-12-24.md, aoi-wall-law-trial-2026-12-24.md (kasama ang hiwalay na share).
 
+### Bukas na item: ang air nozzle DP ay binibilang bilang bed (AOI 2026-12-24)
+
+- Napatunayang mali sa app: ang bed inventory reference (`cfb.js` AN_BI t0 194.2 t) ay mula sa FHI Fig 9 na 1630 mmH2O. Pero ang furnace DP taps ay nasa windbox (GL+12600, E2-0-102 p.42), kaya kasama sa basa ang air nozzles: 550 mmH2O sa MCR PA (FHI K1AU3-D2-0-003 R0 p.2; furnace sa PA entry 1,092, furnace top -15). Ang tunay na bed sa MCR ay mga 132 t, hindi 194 t. Kaya sa 150 MW ay 0.77 lang ang solids share ng app at mga 25 °C na mainit ang bed at exit.
+- Sinubok (settled, parehong saves at test operator, 150 / 90 / 45 MW; phase14/aoi-nozzle-judge-2026-12-24.md):
+  - Nozzle lang: gumaganda ang furnace DP at coal sa 150 MW, ang SH outlet at bed sa 90 MW, at lahat sa 45 MW. Pero lumala ang 5 row: 150 MW economizer outlet 299.9 (FAIL), SH spray curve 8.18 laban sa 12.17, cold reheat temperature curve 375.6; 90 MW air heater gas in 295.5; 90 MW furnace exit curve 775.3 laban sa 773.1.
+  - Nozzle + 1.81 % na unburnt (isang pares, pinangalanan bago ang resulta): sa 150 MW lumala ang economizer outlet 299.8, boiler efficiency 92.09, SH spray curve 9.04 laban sa 12.43, at cold reheat temperature curve 375.3. Itinigil ang 90 / 45 MW dahil bagsak na.
+- Ang air heater gas out row ay binasa ulit sa tamang target (128.4 °C, hiwalay na PR): walang nagbago ang estado sa nozzle judge.
+- Kaya hindi naipasok. Walang ibang kombinasyon na susubukan hangga't walang bagong ebidensya.
+
 ### Bukas na item: ang 3.2 % na nawawalang init ng coal ay hindi mula sa dokumento (AOI 2026-12-24)
 
 - Sa app, 3.2 % ng init ng coal ang itinuturing na nawawala (unburnt carbon, abo, CO: `cfb.js` AN_BB fUC). Ang numerong ito ay galing sa takbo ng model mismo (ang kulang ng sariling balance ng app para umabot sa 90.9 %), hindi sa dokumento. Minarkahan na ito sa code bilang "NOT FROM A DOCUMENT".
