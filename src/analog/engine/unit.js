@@ -155,6 +155,8 @@ function anMsT(U, Tsh, ms, mhp, Pa, part) {
     lo = 0.05 * 460 /* T/H */,
     h0 = steamH(U.Pms, Tsh),
     dh = (3.6 * q18) / Math.max(lo, t) + (part === 'msv' ? (3.6 * q12) / Math.max(lo, a) : 0);
+  /* heat ports (AOI 2026-12-24, an export, no change to the law): the heat the line takes from the steam, kW, on the turbine inlet call */
+  if (part === 'msv') U.qLms = (q18 * t) / Math.max(lo, t) + (q12 * a) / Math.max(lo, a);
   return steamPhM(Math.max(0.01, Pa) * 0.0980665, h0 - dh).T - 273.15;
 }
 /* the hot reheat line heat loss (AOI 2026-12-23, coordinator: the IP inlet temperature from the line, not the reheater outlet): class HW6
@@ -172,6 +174,7 @@ function anHrT(U, Trh, m, Pa) {
     Pg = Pa - 1.0332 + anHrDrop(U, m, Pa - 1.0332),
     h0 = steamH(Math.max(0.01, Pg), Trh),
     dh = (3.6 * q) / Math.max(0.05 * 460, Math.max(0, +m || 0));
+  U.qLhr = (q * Math.max(0, +m || 0)) / Math.max(0.05 * 460, Math.max(0, +m || 0)) /* heat ports (AOI 2026-12-24): the heat the line takes from the steam, kW */;
   return steamPhM(Pa * 0.0980665, h0 - dh).T - 273.15;
 }
 /* the hot reheat line, reheater outlet (PT-HR1001) to the turbine end (PT-HR1003): dp0 kg/cm2 at m0 T/H and the design state (Po kg/cm2 G,
@@ -4682,6 +4685,7 @@ function anUnitStep0(dt) {
     const qW = qSol / B.kW,
       qL = U.kamb * Math.max(0, (U.Tw - U.Tamb) / 300);
     U.qW = qW;
+    U.qLd = qL * B.kW /* heat ports (AOI 2026-12-24): the drum loss to the room, kW (an export, no change to the law) */;
     /* beta.258: boiling, one T/H of steam made takes the heat from the water of the economizer outlet to saturated vapour (kWe kW per
        T/H; hx.js gives the economizer outlet), not the 554 kW of the old lump that carried the superheat too. The storage of the water
        and the steel (Cw, in units of 554 kW) and the room loss go by 554 / kWe. The drum gives the steam leaving the boiler less the
