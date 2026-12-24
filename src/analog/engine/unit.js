@@ -1603,6 +1603,7 @@ function anCdDuty(U) {
     q({ m: W.d1, h: W.h1 }) +
     q(anPortGet(U, 'hph.emerg')) +
     q(anPortGet(U, 'lp.bypass')) +
+    q(anPortGet(U, 'gs.lps')) /* the LP gland seal steam (AOI 2026-12-24) */ +
     q({ m: +U.lpbW || 0, h: anCdHw(isFinite(U.cdT) ? U.cdT : Ts) })
   );
 }
