@@ -20,3 +20,6 @@ tests/scenarios/phase12-cold/5-load-to-150mw.cjs: each minute, a blow-off in AUT
 
 ## Tested
 Warm piece run from the stalled save (b923 build: main + PRs 919, 920, 923). Results are in the thread report.
+
+## Also: base.cjs requires by relative path
+AOI found this. tests/scenarios/phase12-cold/base.cjs required lib.js, msp-sv.cjs and operator-values.cjs by absolute /home/user/ctrl-n-sync paths, since PR 920. From another checkout (a worktree, or the CI runner path), that loads the wrong copy or fails. They are now relative to the file. Checked with `node -e "require('./tests/scenarios/phase12-cold/base.cjs')"`.

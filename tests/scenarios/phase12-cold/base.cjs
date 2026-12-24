@@ -3,10 +3,10 @@
    steps as fast as the CPU goes (fast forward). Usage of every stage: node <stage>.cjs dist/logic-sim-*.html <save.json> */
 // shared browser harness: load a save, expose run/T/outs/state
 const fs = require('fs');
-const { open } = require('/home/user/ctrl-n-sync/tests/regress/lib.js');
+const { open } = require('../../regress/lib.js');
 const { LINEUP, lineup150, reinstate } = require('./lineup150.cjs');
-const MSP = require('/home/user/ctrl-n-sync/tools/model/msp-sv.cjs');
-const OVv = require('/home/user/ctrl-n-sync/tools/model/operator-values.cjs').v; /* typed numbers: one place, source beside each */
+const MSP = require('../../../tools/model/msp-sv.cjs');
+const OVv = require('../../../tools/model/operator-values.cjs').v; /* typed numbers: one place, source beside each */
 module.exports = async (html, sp) => {
   /* LIVE=1 (Part 3, live run; YUI 2026-12-23): the same operator, done by visible clicks in the real app (live.cjs): html is then the
      app's address (the Beta site or a station build), the save point is loaded through its Plant menu, time runs on the app's own
