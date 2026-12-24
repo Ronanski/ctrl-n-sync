@@ -45,24 +45,28 @@
     get: k => call(() => localStorage.getItem('st-' + k)),
     set: (k, v) => call(() => localStorage.setItem('st-' + k, v))
   };
-  /* the pages of the unit in the order an operator walks the plant; a page that is not in the app is left out */
+  /* the pages of the unit in the order an operator walks the plant; a page that is not in the app is left out.
+     YUI 2026-12-24 (live run rehearsal, load-down at x1): 11 of the 33 approved pages had no place in this list, so the operator could
+     not reach them in the app (the heater drain level controllers LICHD11011 ~ 11062 of ABC-035 ~ 039 were on none of these pages).
+     Added in their own group of the app (hx-page-*.js group): wall air dampers, heater drains, industrial water, bottom ash recycle,
+     control system, the three DCS pages of the turbine words and the three TCS push button pages */
   const GROUPS = [
     ['', ['overview', '@soe']],
     [
       'Fuel and air',
-      ['coal', 'limestone-sand', 'oil-burners', 'combustion-air', 'furnace-gas', 'purge-trip', 'sootblowers']
+      ['coal', 'limestone-sand', 'oil-burners', 'combustion-air', 'wall-dampers', 'furnace-gas', 'purge-trip', 'sootblowers']
     ],
-    ['Steam', ['drum-steam', 'reheat-steam', 'extraction', 'aux-steam', 'generator', '@gen']],
-    ['Water', ['feedwater', 'condensate', 'sea-water', 'makeup-cooling', 'sampling']],
-    ['Auxiliaries', ['compressed-air', 'ash']]
+    ['Steam', ['drum-steam', 'reheat-steam', 'extraction', 'aux-steam', 'generator', '@gen', 'turbine-interface', 'turbine-states', 'turbine-readings']],
+    ['Water', ['feedwater', 'condensate', 'heater-drains', 'sea-water', 'makeup-cooling', 'industrial-water', 'sampling']],
+    ['Auxiliaries', ['compressed-air', 'ash', 'ash-recycle', 'control-system']]
   ];
   /* The turbine has its own control system (TCS) with its own operator station, apart from the DCS of the plant (Hitachi TC-14-116,
      section 5.1 / 5.2): its pages are a list of their own, reached with the Plant / Turbine switch of the page list. */
   const TCS_GROUPS = [
     ['', ['turbine']],
-    ['Operation', ['@criteria', '@load']],
+    ['Operation', ['turbine-operation', '@criteria', '@load']],
     ['Protection', ['@trip', '@vtest', '@ost']],
-    ['Auxiliaries', ['turbine-oil']]
+    ['Auxiliaries', ['turbine-oil', 'turbine-motors', 'turbine-valves']]
   ];
   /* pages the frame draws itself (their id starts with @): a list read from the turbine control of the app, no drawing */
   const OWN = {
