@@ -137,9 +137,9 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  /* 1.3 / 1.5 light-off: plant air (atomizing), DOP A, HICDO1012 / PICDO1008, each burner S.A. damper 16 % and oil FCV 25 % (ignition
     positions), SAF vane 16 %, then BURNER "ON" P.B. (DITL-09 row 9), one at a time */
  await field('DITL-114', 5, 'PA compressor A local start'); if (!(await runO('DITL-31'))) { await rem('DITL-31', 'DOP A'); await R(3); await H.T('motor', 'DITL-31', true); }
- /* the first-out annunciator still holds the TURBINE TRIP of the 150 MW trip: RESET FIRST OUT (M.0517, DITL-05 / 06 row 2) so a new
-    trip shows its own cause */
- console.log('reset first out', await H.press('DITL-05', 1), await fo());
+ /* RESET FIRST OUT (M.0517, DITL-05 / 06 row 2) is an output of the furnace purge (DITL-02 out 8, "02-58" on both rows): no operator
+    press of its own (the press on the DITL-05 row was a JS write over a linked row, removed 2026-12-24) */
+ console.log('first out', await fo());
  await H.T('man', 'HICDO1012', OV.v('OIL_PRESS_VALVE')); await H.T('auto', 'PICDO1008'); await H.T('man', 'FICFA1081', OV.v('SAF_IGNITION'));
  for (const b of 'ABCD') {
    const sfx = b === 'A' ? '' : ' #' + b;

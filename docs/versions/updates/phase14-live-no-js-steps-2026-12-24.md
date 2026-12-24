@@ -14,8 +14,9 @@ against the logic sheet and the page where the plant has it, then given a screen
 - Air compressors (IA C-0704A, PA C-0703A; DITL-113 / 114 row 6 RUNNING, a local panel start): the page Instrument and plant air has
   them, and their FIELD faceplate has START (hmi-mock.js `sti`). The tool did not find them (their binding is `sti` and the sheet name
   carries a note). Fixed in `live.cjs` itemOf. Probe: both started by the faceplate.
-- First out reset (DITL-05 row 2 M.0517 RESET FIRST OUT, also DITL-06): no page had it. Added a screen push button cubicle on the page
-  Purge and trip (`hx-sys-pb.js` FORST, state DITL-05 out 28 NO TRIP PRESENT); its RESET is always offered in RUN.
+- First out reset (DITL-05 / DITL-06 row 2 M.0517 RESET FIRST OUT): both rows read DITL-02 output row 8 "RESET FIRST OUT" (FROM
+  "02-58"), an output of the furnace purge. It has no push button of its own: the old JS press wrote over a linked row. The press is
+  dropped (W1 logs the first out only); a button first added for it was removed after the address check.
 - Drum level low-low interlock bypass (DITL-03E row 26 M.0550 BYPASS P.B., row 28 M.0551 BYPASS RESET P.B., state out 27): added
   beside it on Purge and trip (LLBYP). Probe: BYPASS and BYPASS RESET pressed.
 - Ash cooler AUTO / MANUAL SEQUENCE (DITL-21C row 8 M.2120, row 16 M.2121, state out 4 USED AUTO SEQUENCE): added on the page Ash and
@@ -41,20 +42,21 @@ against the logic sheet and the page where the plant has it, then given a screen
   Start-up criteria buttons in LIVE). Without LIVE the same AN.turbine calls as before.
 
 ## Addresses of the new screen push buttons (probe on the station build: the button's address = the logic row's address)
-- First out reset: DITL-05 row 2 M.0517 RESET FIRST OUT (state out 28). The same address is DITL-06 row 2.
 - Drum level low-low bypass: DITL-03E row 26 S4 M.0550 and row 28 S4 M.0551 (state out 27). The source rows are DITL-72 rows 3 / 8 (station 4).
 - Ash cooler sequence: DITL-21C row 8 M.2120, row 16 M.2121 (state out 4).
 - Bottom ash conveyors reset: DITL-BA61 row 17 M.0906 B.A RESET_HMI (and EMERGENCY STOP row 18 M.0921). Seen at 1 on BA61, BA62, BA63,
   BA65, BA66, BA67, BA68, BA69 (every row with M.0906).
-- FINDING (app, before this change, the same with the old JS press): a press of M.0517 on DITL-05 is not seen on DITL-06 row 2, and a press
-  of M.0550 on DITL-72 is not seen on DITL-03E row 26 (watched every 20 ms). One address, one signal: a link of the app, to be fixed
-  separately (moc).
+- The drum level low-low bypass S4 M.0550 is a station 104 memory read only by DITL-03E (DITL-72 M.0550 is another station's memory
+  of the same number, the deaerator emergency drain): one reader, no link missing. The check of every shared address of the app (QA
+  trace) is its own change.
 
 ## Tested
 - Station build of this branch, save point from the live Cold line-up (`w1-burners`, four burners on), mouse clicks: compressors,
   low-low bypass and reset, ash cooler sequence, ash reset, sea water outlet valve, MV-MU1001 REMOTE then OPEN, sand isolating valves.
-  First out reset (locked with no trip present, fixed: always offered) and DAMPER CONTROL after the Ash page (fixed: page list
-  scroll) probed again on the next build: both pressed.
+  DAMPER CONTROL after the Ash page (fixed: page list scroll) probed again on the next build: pressed.
+- Live Cold line-up from the real Cold start to four burners on, LIVE_ALLOW_JS unset (x1, 65 plant min): no trip, purge 280 s,
+  four burners in service, drum level -9 ~ +45 mm. LIVE SUMMARY: clicks, with 0 steps by JS. Two loops asked for AUTO have no AUTO
+  button (HICHR1002A / B, hand stations): left in MANUAL, as on the screen.
 - Live first coal to the roll pressure (save cold-coal-permit-40ksc-2026-12-02, x1, before this change): roll pressure 60 reached, no
   trip, 0 NOT FOUND; its only screen gap was MV-MU1001 OPEN without REMOTE (fixed here).
 - 150 MW start, sand: START alone refused (SYSTEM READY 0); isolating valves OPEN by faceplate then START: SYSTEM ON, vent fan on.
@@ -63,4 +65,4 @@ against the logic sheet and the page where the plant has it, then given a screen
   operator-numbers, no-snapshot pass; MOC no controlled item changed.
 
 ## Not tested
-- A whole live stretch with `LIVE_ALLOW_JS` unset (next rehearsals run that way and report "clicks, with N steps by JS").
+- The later stretches with `LIVE_ALLOW_JS` unset (next rehearsals run that way).

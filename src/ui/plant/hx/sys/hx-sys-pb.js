@@ -125,9 +125,6 @@
        DITL-05 input row 2 M.0517 "RESET FIRST OUT" (the first out latch of the boiler trip; the same address is row 2 of DITL-06),
        STATUS = output row 28 "NO TRIP PRESENT". DITL-03E input row 26 S4 M.0550 "DRUM LEVEL L.L. INTERLOCK BYPASS P.B." and row 28
        S4 M.0551 "... BYPASS RESET P.B." (the Cold fill below the L.L. switch), STATUS = output row 27 "DRUM LEVEL L.L. INTERLOCK BYPASS" */
-    pt.mach.FORST = pbf('First out reset', 'Boiler trip first out reset (screen push button)', 'DITL-05', 27, 'NO TRIP PRESENT', [['RESET FIRST OUT', 1]], 'TRIP PRESENT');
-    /* the RESET is its own press, always offered in RUN (a reset with no trip present does nothing): not locked by the status row */
-    pt.mach.FORST.df.free = 1;
     pt.mach.LLBYP = pbf('Drum level low-low bypass', 'Drum level low-low interlock bypass (screen push buttons)', 'DITL-03E', 26, 'BYPASSED', [['BYPASS', 25], ['BYPASS RESET', 27]], 'NOT BYPASSED');
   }
   /* DIESEL AND BURNERS (live Cold start 2026-11-13, finding F10: the igniter and burner ON / OFF push buttons were on no page). DITL-09 /
