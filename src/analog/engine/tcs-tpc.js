@@ -11,7 +11,7 @@
    Phase 6 TCS (lane 1, 2026-11-26, lane 0 read of the PI/O cards TCPn901 / n902, phase6-tcs-tpc-sources-2026-11-26.md): TCPn052 B5 / B6 =
    TCPn901-5 / -6 UNIT TRANSF. PROTECTION OPERATED GEN. PROTECTION A / B (87T, 51N) and TCPn054 B5 / B6 = TCPn902-5 / -6 50BF-86BF FOR GEN.
    PROTECTION A / B, both from CUSTOMER (the generator protection panel). The model has only the 32 reverse power relay of that panel
-   (gen-panel.js tcsLo86, 86G-A); the 50BF relay (of GCB2310 = 52L1, K1AU3-E1-0-105) is not modelled, so TCPn054 B5 / B6 keep 0 (no relay operated) until it is.
+   (gen-panel.js tcsLo86, 86G-A); TCPn054 B5 / B6 = 86BF2310, the breaker failure of GCB2310 = 52L1 (elec.js an52lStep, K1AU3-E1-0-105 A09).
    Phase 14 (KANA 2026-12-25): TCPn052 B5 / B6 = the unit transformer RET670 lockout 86AT (87T / 51N, gen-panel.js U.lo86.at; its terminal
    diagram K1AU3-E1-0-106 XZS1-11832-A01-I2-S sheet 23 gives "87T Trip" and "51N Trip" to the TCS) */
 const TCS_TPC = (() => {
@@ -42,6 +42,8 @@ const TCS_TPC = (() => {
   put(52, 'B8', ib('TA-9', 19)); /* generator lockout relay B */
   put(52, 'B5', U => (U.lo86 && U.lo86.at ? 1 : 0)); /* UNIT TRANSF. PROTECTION OPERATED GEN. PROTECTION A (87T, 51N) */
   put(52, 'B6', U => (U.lo86 && U.lo86.at ? 1 : 0)); /* the same for GEN. PROTECTION B */
+  put(54, 'B5', U => (U.lo86 && U.lo86.bf ? 1 : 0)); /* 50BF-86BF FOR GEN. PROTECTION A: 86BF2310 (elec.js an52lStep, KANA 2026-12-25) */
+  put(54, 'B6', U => (U.lo86 && U.lo86.bf ? 1 : 0)); /* 50BF-86BF FOR GEN. PROTECTION B */
   put(50, 'B9', ib('TA-1', 10)); /* turbine manual trip PB 1 / PB 2 of the central control room */
   put(52, 'B9', ib('TA-1', 10));
   [50, 51, 52, 53, 54, 55].forEach(s => put(s, 'B16', () => 1)); /* P.S. NORMAL: no power fault in the model */

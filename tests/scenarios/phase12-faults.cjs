@@ -200,6 +200,30 @@ E_('gen.86t', {
   src: 'GEE-2015-0173 rows 33 / 66; gen-panel.js tcsLo86; DITL-03A row 19; DITL-05 / 06',
   ans: (E, s0, a) => ({ ok: a.end.g52 === 0 && a.end.tb !== 'load' && a.mftAt != null && a.fo.some(f => /TURBINE TRIP/.test(f)), w: '52G1 ON ' + a.end.g52 + ', turbine ' + a.end.tb + ', MFT ' + (a.mftAt == null ? 'none' : a.mftAt + ' s, ' + a.fo.join(', ')) })
 });
+E_(['gen.87tu', 'gen.51nu'], {
+  seenT: '86AT operated, 86G-A and 86G-B lock out', seen: (E, s0, a) => { const L = U_(E, 'lo86') || {}; return { ok: !!(L.at && L.a && L.b), w: '86AT ' + !!L.at + ', 86G-A ' + !!L.a + ', 86G-B ' + !!L.b }; },
+  ansT: 'the unit trips (52G open, turbine tripped, MFT by the turbine trip); HBT12 moves BUS 1AM to unit 2, no black-out',
+  src: 'K1AU3-E1-0-106 sheets 1 / 23; GEE-2015-0173 rows 31 / 66; K1AU3-E1-0-109 sheet 028; gen-panel.js, elec.js anHbtInit',
+  ans: (E, s0, a) => { const h = J(E, `(AN.elec() || {}).hbt`), bo = J(E, `WORLD.ft.has('el.1am')`); return { ok: a.end.g52 === 0 && a.end.tb !== 'load' && h === 1 && !bo, w: '52G1 ON ' + a.end.g52 + ', turbine ' + a.end.tb + ', HBT12 ' + h + ', black-out ' + bo }; }
+});
+E_('gen.52gbf', {
+  seenT: 'the fault stands (52G only fails on a trip command)', seen: (E, s0, a) => ({ ok: J(E, `WORLD.ft.has('gen.52gbf')`), w: 'fault set' }),
+  ansT: 'no trip command, so nothing happens: the unit stays on load, no MFT',
+  src: 'elec.js an52gStep (the stuck breaker acts on a command only); tests/regress/gen_52g_breaker.js for the trip',
+  ans: (E, s0, a) => ({ ok: noMft(a) && a.end.g52 === 1, w: 'turbine ' + a.end.tb + ', 52G1 ON ' + a.end.g52 })
+});
+E_('gen.52lbf', {
+  seenT: 'the fault stands (GCB2310 only fails on a trip command)', seen: (E, s0, a) => ({ ok: J(E, `WORLD.ft.has('gen.52lbf')`), w: 'fault set' }),
+  ansT: 'no trip command, so nothing happens: the unit stays on load, no MFT',
+  src: 'elec.js an52lStep; tests/regress/elec_52l_50bf.js for the trip',
+  ans: (E, s0, a) => ({ ok: noMft(a), w: 'turbine ' + a.end.tb })
+});
+E_('el.2am', {
+  seenT: 'unit 2 bus 2AM dead (the stand-by of HBT12)', seen: (E, s0, a) => ({ ok: J(E, `WORLD.ft.has('el.2am')`), w: 'fault set' }),
+  ansT: 'BUS 1AM stays on TR-1A1: nothing trips, no MFT (only a later transfer would be blocked)',
+  src: 'K1AU3-E1-0-109 sheets 003 / 028; elec.js anHbtInit; tests/regress/elec_hbt12.js for the blocked transfer',
+  ans: (E, s0, a) => ({ ok: noMft(a) && !J(E, `WORLD.ft.has('el.1am')`), w: 'turbine ' + a.end.tb })
+});
 E_('gen.52g', {
   seenT: '52G1 open (DITL-89 GCB 52G1 ON 0)', seen: (E, s0, a) => ({ ok: a.end.g52 === 0, w: '52G1 ON ' + a.end.g52 }),
   ansT: 'full load rejection: the turbine is not tripped and holds its own speed on house load, no MFT (the 52G trip alone is no MFT cause)',

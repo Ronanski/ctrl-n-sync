@@ -60,7 +60,9 @@ function anElec(U) {
   U = U || AN_UNIT;
   if (!U || !U.on) return null;
   /* beta.277: a read only; the panels call it on the page mirror, where it made U.el the Worker does not have (the step makes it) */
-  const e = U.el || { l52: true },
+  const e0 = U.el || { l52: true },
+    /* 86BF2310 trips the NGCP breakers at the far end: with GCB2310 still closed the 230 kV side is dead (elec.js an52lStep) */
+    e = e0.ngcp ? Object.assign({}, e0, { l52: false }) : e0,
     tb = U.tb || {},
     g52 = tb.st === 'sync' || tb.st === 'load',
     G = typeof anGenEl === 'function' ? anGenEl() : null,
@@ -131,8 +133,14 @@ function anElec52gTrip(U) {
     lsEventAdd('GEN', 'GEN', 'GENERATOR BREAKER 52G TRIPPED OPEN at ' + Math.round(+U.MW || 0) + ' MW (breaker trip, turbine not tripped)');
   return true;
 }
-function anElecStep(U) {
+function anElecStep(U, dt) {
   anElec52gTrip(U);
+  /* the line breaker GCB2310 = 52L1 and its breaker failure 50BF / 86BF (below), then HBT12 when TR-1A1 has lost both sources */
+  if (typeof an52lStep === 'function' && dt > 0) an52lStep(U, dt);
+  if (U.el && !U.el.hbt && !U.el.bo && typeof anHbtInit === 'function') {
+    const t = U.tb || {};
+    if (!(t.st === 'sync' || t.st === 'load') && (U.el.l52 === false || U.el.ngcp) && U.on) anHbtInit(U, 'GCB 2310 and GCB-G1 OPEN');
+  }
   let hT;
   const e = U.el,
     tb = U.tb || {},
@@ -342,9 +350,74 @@ function anHbtBack(U) {
   if (!e.hbt) return 'BUS 1AM is already on TR-1A1';
   const tb = U.tb || {},
     live = tb.st === 'sync' || tb.st === 'load' || e.l52;
-  if (!live) return 'MANUAL transfer refused: TR-1A1 is dead (52L1 and 52G open), no 1AM-PT voltage';
   if (U.lo86 && U.lo86.at) return 'MANUAL transfer refused: 86AT stands (1AM 86 trip)';
+  if (!live) return 'MANUAL transfer refused: TR-1A1 is dead (52L1 and 52G open), no 1AM-PT voltage';
   delete e.hbt;
   if (typeof window !== 'undefined' && window.lsEventAdd) lsEventAdd('ELEC', 'ELEC', 'HBT12 MANUAL TRANSFER: VCB 1AM CLOSED, AM12-TIE OPEN; BUS 1AM back on TR-1A1');
+  return '';
+}
+/* ===== GCB2310 = 52L1 as a device, and its breaker failure 50BF -> 86BF2310 (Phase 14 KANA 2026-12-25, coordinator item 1) =====
+   K1AU3-E1-0-105 RCP 2310 (as built 2017-06-22):
+   - schematic (2) A07: the GCB2310 trip circuits: 87T/51N TRIP, 86T TRIP, 86BF TRIP, OPEN COMMAND, 50/51 50N/51N TRIP. K1AU3-E1-0-106
+     sheet 1: the 86 of the unit transformer (86AT) trips GCB2310 too. In the model the trip commands are 86T and 86AT (gen-panel.js).
+   - the 50BF of GCB2310 (REC670 "50BF/62") is started "FOR 87T 50BF LOGIC" and "FOR 50/51, 50N/51N 50BF LOGIC" (X31-5 / 7).
+   - schematic (4) A09: the contacts of 86BF2310 go to the GPP "50BF-86BF OPERATED" (X09-1/2, 7/8: gen. protection A and B ->
+     86G-A / 86G-B, GEE-2015-0173 rows 30 / 65), the GCP, the NGCP TRIP CB COIL 1&2 (the far end breakers of the 230 kV line), the
+     HBT12 trip circuit (1AM) and TCS-5 MTR&ATR PROTECTION OPERATED 3 / 6.
+   Rated interrupting time 50 ms = 3 cycles at 60 Hz: STANDARD (IEEE C37.06 preferred ratings, 3 cycles for the 242 kV class; the
+   GCB2310 nameplate is not in the documents read). OPEN, not printed: the 50BF current pickup and the 62 timer of the REC670. The
+   model calls the failure on the first scan after the interrupting time with the contacts still closed.
+   Fault 'gen.52lbf' (world.js): GCB2310 fails to open. 86BF2310 then: 86G-A / B (unit trip, 52G trip command), the NGCP far end
+   breakers open (U.el.ngcp: the 230 kV side dead, GCB2310 still closed), HBT12 moves BUS 1AM to unit 2, TCPn054 B5 / B6 (tcs-tpc.js).
+   86BF is reset on the panel once the fault is cleared: the repaired breaker opens on the command still standing and NGCP closes its
+   end again (the line is back); the operator closes 52L1 (Plant menu) and transfers 1AM back (HBT12 MANUAL). Not modelled: TCS-5
+   MTR&ATR PROTECTION OPERATED 3 / 6 (no TCS-5 input in the model) */
+const AN_52L = { tInt: 0.05 /* s, 3 cycles, IEEE C37.06 (above) */ };
+function an52lTrip(U, why) {
+  const e = U.el;
+  if (!e || e.l52 === false) return;
+  const b = e.b52l || (e.b52l = { cmd: '', t: 0 });
+  if (b.cmd) return;
+  b.cmd = why || 'TRIP';
+  b.t = 0;
+}
+function an52lStep(U, dt) {
+  const e = U.el,
+    b = e && e.b52l;
+  if (!b || !b.cmd) return;
+  if (e.l52 === false) {
+    b.cmd = '';
+    return;
+  }
+  const W = typeof window !== 'undefined' ? window.WORLD : null,
+    stuck = !!(W && W.ft && W.ft.has('gen.52lbf')),
+    ev = m => {
+      if (typeof window !== 'undefined' && window.lsEventAdd && !(window.ENG && ENG.mode === 'mirror')) lsEventAdd('ELEC', 'ELEC', m);
+    };
+  b.t += dt;
+  if (b.t < AN_52L.tInt) return;
+  if (stuck) {
+    if (!e.bf86) {
+      e.bf86 = true;
+      e.ngcp = true;
+      ev('GCB2310 (52L1) FAILED TO OPEN on "' + b.cmd + '": 50BF2310 -> LOCKOUT RELAY 86BF2310 OPERATED');
+      ev('86BF2310: NGCP far end breakers TRIPPED, 230 kV line dead (GCB2310 still closed)');
+      if (typeof anHbtInit === 'function') anHbtInit(U, '86BF2310 (HBT12 trip circuit)');
+    }
+    return;
+  }
+  e.l52 = false;
+  ev('GCB2310 (52L1) OPENED (' + b.cmd + '), ' + Math.round(b.t * 1000) + ' ms after the command');
+  b.cmd = '';
+}
+/* the reset of 86BF2310 (gen-panel.js reset): refused while the breaker fault stands */
+function an52lBfReset(U) {
+  const e = U.el,
+    W = typeof window !== 'undefined' ? window.WORLD : null;
+  if (!e || !e.bf86) return '';
+  if (W && W.ft && W.ft.has('gen.52lbf')) return 'RESET refused: 86BF2310 stands, GCB2310 has not been repaired (breaker failure)';
+  e.bf86 = false;
+  e.ngcp = false;
+  if (typeof window !== 'undefined' && window.lsEventAdd) lsEventAdd('ELEC', 'ELEC', '86BF2310 reset; NGCP far end breakers closed again, the 230 kV line is back');
   return '';
 }
