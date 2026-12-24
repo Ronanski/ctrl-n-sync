@@ -1,8 +1,12 @@
 // 3.2.3 (SOHEE): two shut-off valves of the turbine steam that the plant model did not use (INSTRUMENT_VALVE_COVERAGE "WALA"):
 //   - MV-TS1003 extraction no. 3 to the deaerator (DITL-96; PD-013; 02.png 100.4 % at load): source.js Pex3 x its position. Shut,
 //     the deaerator gets no extraction 3 (the pressure floor of PICCD1104 goes);
-//   - XV-HR1010-1 LP bypass warming valve (DITL-83, O.0846) and TT-HR1010 (AI0870) that DITL-83 reads (unit.js AN_HRW): 150 MW rest
-//     228 C (5.png, valve closed in MANUAL); AUTO opens it below 250 C (after its ON DELAY) and closes it above 330 C.
+//   - XV-HR1010-1 LP bypass warming valve (DITL-83, O.0846) and TT-HR1010 (AI0870) that DITL-83 reads (turbine.js AN_HRW): AUTO opens it
+//     below 250 C (after its ON DELAY) and closes it above 330 C.
+//   KANA 2026-12-24: TT-HR1010 is the wall of its 28" line (turbine.js anPipeWall, design flow and pipe): with the valve shut a long time it
+//   is at the room (was 228 C from a control room screen, Rule 0); the warming steam (540 kg/h at 35.7 kg/cm2 a, Copes-Vulcan sheet) heats
+//   the wall with a time of about 3.3 h, so one hour of AUTO from the room opens it and warms the line part way; the close above 330 C is
+//   seen from a wall put at 320 C.
 // Usage: node tests/regress/extraction_warming.js [html]
 const { open } = require('./lib.js');
 const fs = require('fs');
@@ -68,28 +72,36 @@ const html =
     o.back = st();
     /* XV-HR1010-1 in AUTO (DITL-83 row 10 M.0632 AUTO SELECTED) */
     hold = () => WORLD.dset('DITL-83', 0, true);
-    let opened = 0, closed = 0, last = UU().hrW, Tmax = 0, Tmin = 999, tOpen = null;
+    let opened = 0, closed = 0, last = UU().hrW, Tmax = 0, tOpen = null, ww = 0, prh = 0;
     await run(3600, () => {
       if (UU().hrW !== last) {
         if (UU().hrW) { opened++; if (tOpen == null) tOpen = UU().hrT10; } else closed++;
         last = UU().hrW;
       }
-      if (opened) { Tmax = Math.max(Tmax, UU().hrT10); if (closed) Tmin = Math.min(Tmin, UU().hrT10); }
+      if (UU().hrW) { ww = UU().hrWw; prh = UU().Prh; }
     });
-    o.auto = { opened, closed, Tmax: r1(Tmax), Tmin: r1(Tmin), tOpen: r1(tOpen), now: st() };
+    const T1h = UU().hrT10, open1h = UU().hrW;
+    /* the close: the wall put at 320 C with the valve open (a fixture), then the warming steam takes it over 330 C */
+    UU().hrT10 = 320;
+    await run(1800, () => {
+      if (UU().hrW !== last) { if (UU().hrW) opened++; else closed++; last = UU().hrW; }
+      Tmax = Math.max(Tmax, UU().hrT10);
+    });
+    o.auto = { opened, closed, Tmax: r1(Tmax), tOpen: r1(tOpen), T1h: r1(T1h), open1h, ww: r1(ww), prh: r1(prh), now: st() };
     hold = null;
     return o;
   });
   console.log(JSON.stringify(r));
   ck(Math.abs(r.cold.T10 - 30) < 1 && r.cold.w === 0, `Cold: TT-HR1010 ${r.cold.T10} C (ambient), warming valve closed`);
   ck(r.l150.ts3 === 100 && r.l150.pex3 > 4, `150 MW: MV-TS1003 ${r.l150.ts3} %, extraction 3 pressure to the deaerator ${r.l150.pex3} kg/cm2`);
-  ck(Math.abs(r.l150.T10 - 228) < 5 && r.l150.w === 0 && r.l150.avw.length > 0 && r.l150.avw.every(x => Math.abs(x - r.l150.T10) < 0.5), `150 MW: TT-HR1010 ${r.l150.T10} C (5.png 228), XV-HR1010-1 closed, DITL-83 reads ${r.l150.avw.join(' / ')}`);
+  ck(r.l150.T10 > 25 && r.l150.w === 0 && r.l150.avw.length > 0 && r.l150.avw.every(x => Math.abs(x - r.l150.T10) < 0.5), `150 MW: TT-HR1010 ${r.l150.T10} C (the wall the start state carries; with the valve shut it falls toward the room over about 33 h), XV-HR1010-1 closed, DITL-83 reads ${r.l150.avw.join(' / ')}`);
   ck(r.shut.ts3 < 1 && r.shut.pex3 === 0, `MV-TS1003 shut: no extraction 3 to the deaerator (${r.shut.pex3})`);
   ck(r.back.ts3 === 100 && r.back.pex3 > 4, `MV-TS1003 open again: ${r.back.pex3} kg/cm2`);
-  const a = r.auto;
+  const a = r.auto, wSheet = 540 * ((a.prh + 1.0332) / 35.7);
   ck(a.opened >= 1 && a.tOpen < 250, `AUTO: XV-HR1010-1 opens below 250 C (at ${a.tOpen} C)`);
-  ck(a.closed >= 1 && a.Tmax > 330 && a.Tmax < 345, `AUTO: it closes above 330 C (peak ${a.Tmax} C)`);
-  ck(a.opened >= 2 && a.Tmin < 250 && a.Tmin > 240, `AUTO: cools, opens again below 250 C (low ${a.Tmin} C; ${a.opened} opens, ${a.closed} closes in 1 h)`);
+  ck(Math.abs(a.ww - wSheet) / wSheet < 0.06, `AUTO: warming steam ${a.ww} kg/h at hot reheat ${a.prh} kg/cm2 (Copes-Vulcan sheet 540 kg/h at 35.7 ata, choked: ${wSheet.toFixed(0)})`);
+  ck(a.open1h && a.T1h > a.tOpen + 30 && a.T1h < 330, `AUTO: after 1 h the line is warming, still open (${a.tOpen} -> ${a.T1h} C; wall time about 3.3 h)`);
+  ck(a.closed >= 1 && a.Tmax >= 330 && a.Tmax < 345, `AUTO: it closes above 330 C (peak ${a.Tmax} C)`);
   ck(errs.length === 0, 'no page error' + (errs.length ? ': ' + errs.join(' | ') : ''));
   console.log(fail ? 'FAILED ' + fail : 'ALL PASS');
   await browser.close();
