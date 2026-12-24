@@ -58,6 +58,15 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    if (u.m % 3) return 0; if (u.Pms > (PT(u) + 3) && dp > -0.3) return -0.5; if (u.Pms < (PT(u) - 5) && dp < 0.3) return 0.5; return 0; };
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
+ /* a run resumed from a save taken after the hand-over (a c-150-last piece, or a user's save mid load-up): the steps already done
+    stay done. Without this the coal step (m 2) typed HS-COAL MAN and FIC-CF AUTO again and the masters fell out of AUTO: Warm
+    2026-12-24 from a 133 MW save with PIC-COBM / HIC-BM / EIC-TM AUTO and ULD 150 (the save keeps them, read back on the reload), the
+    drum swung -131 / +236 mm (H.H. 254) while the operator handed over a second time. The modes are read, not assumed. */
+ if (/AUTO/.test(await mode('PIC-COBM')) && /AUTO/.test(await mode('HIC-BM')) && /REM/.test(await mode('FIC-CM'))) {
+   for (const k of ['coal', 'tadbs', 'air', 'cf', 'cm', 'bm']) done[k] = 1;
+   if (/AUTO/.test(await mode('EIC-TM'))) { done.tm = 1; tgt = Math.max(tgt, (await U()).MW); }
+   if (done.tm && num(await H.g('HIC-ULD'), 2) >= OV.v('LOAD_150') - 0.5) done.uld = 1;
+   log('resumed after the hand-over:', Object.keys(done).join(' '), '|', await modes()); }
  for (let m = 1; m <= 900; m++) {
    { const b = await H.burnersOut(m); if (b) log('m' + m, b); } /* OPERATOR_GUIDE 2.6: no start-up burner left in service under coal */
    await H.run(60); await H.hwGuard(); /* hotwell / make-up bypass guard (base.cjs) */ if (await mft()) { console.log('MFT at minute ' + m + ' (TCS trip: ' + (await H.page.evaluate(() => AN.unit.tc && AN.unit.tc.trip)) + '): ' + ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ') + ' | standing: ' + (await H.why()) + ' | lvl ' + (await lvl()).toFixed(0)); break; }
