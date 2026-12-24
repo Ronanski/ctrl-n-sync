@@ -660,8 +660,15 @@ function tcsMetal(U, c, s, dt) {
   if (!isFinite(c.Trho)) c.Trho = c.Trh;
   c.Thpo += ((c.Thp - c.Thpo) * Math.min(dt, TCS.tauHpO)) / TCS.tauHpO;
   c.Trho += ((c.Trh - c.Trho) * Math.min(dt, TCS.tauRhO)) / TCS.tauRhO;
-  /* shell expansion (HP side), mm: 3 mm at about 180 C (page 20 question 2 > 3 mm after the 1800 rpm soak; IBD TD-4 3 mm ON / 2.5 OFF; the linear law is NO-SOURCE) */
-  c.sexp = Math.max(0, (c.Thp - Ta) * 0.02);
+  /* shell expansion (HP side), mm, the front standard against the foundation (ZE-STn001; the ATS wants > 3 mm after the 1800 rpm soak,
+     page 20 question 2; IBD TD-4 3 mm ON / 2.5 OFF). KANA 2026-12-24 (was 0.02 mm a C, NO-SOURCE): the casing grows from its fixed point,
+     an axial key at the LP centre 837.5 mm from No.2 bearing, so 5,712.5 mm to No.1 bearing (6,550 bearing span), and the front
+     standard rides with it. DESIGN, sister unit of the same SF-33.5 150 MW design (MHPS maintenance manual 2-1-2 p.65 / p.71, outline
+     310PB64-391, Turbine Expansion Arrangements STIE-14850): free expansion cold to hot at No.1 bearing 24.0 mm. CALC: linear in the
+     casing (outer wall) metal rise from the ambient to the rated main steam 541 C (FHI P2S7): 24.0 / 511 = 0.047 mm a C. Check without
+     the grade (not in the docs): 24.0 / 5,712.5 mm / 511 C = 8.2e-6 per C at the inner metal rise, below the 12 ~ 13e-6 of a Cr-Mo
+     casing steel because the casing mean runs cooler than the first stage metal, as it should */
+  c.sexp = Math.max(0, ((isFinite(c.Thpo) ? c.Thpo : c.Thp) - Ta) * (24.0 / (541 - 30)));
   return Ta;
 }
 /* the turbine auxiliaries and the plant values the ATS criteria read (aux steam, gland, metal, shell expansion, bearing oil temperature,
@@ -890,7 +897,12 @@ function tcsStep(U, dt) {
     case 4 /* EXCITATION (page 23): AVR start, generator voltage OK */:
       {
         const g = tcsGen(U);
-        g.ex = true;
+        /* Phase 14 (YUI 2026-12-24, live run at speed x1): the EXCITATION AUTO START is a pulse of ATS step 4 (G-4), so the field breaker
+           request waits for the sheet's STEP 4 EXECUTING (TCA524 STEP CONTROL MD). Before, it went out as soon as the model stepped in:
+           the voltage came up before the sheet took the step 4 select, the select is refused while criteria D4 already stand
+           (310SC90-795 sheet 8: SELECTED set "not criteria Dn") and the ATS waited at EXCITATION for good (seen at x1, not at x5) */
+        const shEx = typeof tcsShNet === 'function' ? +tcsShNet('TCA524:md.EXEC') : NaN;
+        if (!isFinite(shEx) || shEx > 0.5) g.ex = true;
         c.exc = g.f41;
         /* beta.236: the voltage comes from the field physics (tcs-gen.js): GENERATOR VOLTAGE OK = inside the ASD window, 2 % */
 
@@ -994,7 +1006,15 @@ function tcsStep(U, dt) {
      bearing outlet    TIGE1007 / 1008 = the cooler outlet + the oil rise (each bearing's loss in proportion to its oil);
      low limits        MOP AUTO start 5.6 = TCS logic TCE300 CPL A030 LL 5.6 (HL 6.1); COP AUTO start 133 = TCE305 CPL A005 LL 133 (HL 138);
                        EOP start 1.05 = IBD TB-5 (also the turning gear start, Operation Manual p.31);
-     pressures follow with a lag of 1.5 s (NO-SOURCE), so a stopped running pump lets the header fall and the standby in AUTO start. */
+     pressures follow with a lag tau, so a stopped running pump lets the header fall and the standby in AUTO start. KANA 2026-12-24,
+                       CALC (was 1.5 s, NO-SOURCE): the oil is stiff, so the header follows the pump head, and a centrifugal head goes as
+                       the speed squared. A stopped MOP coasts against its own load torque (~ speed^2): w = w0 / (1 + t / tc), tc =
+                       J w0^2 / P, so the head falls as 1 / (1 + t / tc)^2 and reaches 1 / e at t = 0.65 tc, the lag of a first order
+                       fall. w0 = 377 rad/s (3600 rpm), P = 75 kW (the MOP motor rating, Operation Manual p.31 / lube oil unit: the
+                       documented shaft power bound), J = 0.6 kg m2 (MAKER CATALOGUE: a 75 kW 2 pole IEC 280 frame motor, e.g. ABB
+                       M3BP 280SMA 2; the pump impeller adds little): tc = 0.6 x 377^2 / 75000 = 1.14 s, tau = 0.65 x 1.14 = 0.74 s.
+                       A shaft power below the rating (the hydraulic power is 29 kW: 2,700 L/min at 6.6 kg/cm2) gives a longer lag, up
+                       to about 1.3 s at a pump efficiency of 0.7; the 0.74 s is the short end */
 const TCS_OIL = {
   mop: 6.63,
   brg: 1.84 /* kg/cm2g, design bearing oil 0.18 MPa(g), 310SD14-354 */,
@@ -1007,7 +1027,7 @@ const TCS_OIL = {
   brgLo: 1.05 /* IBD TB-5 EOP start */,
   pur: 3.0 /* kg/cm2, DERIVED (above) */,
   vac: -35,
-  tau: 1.5,
+  tau: 0.74 /* s, CALC: MOP coast-down (above) */,
   /* the control oil accumulator T-1935: V L, N2 precharge p0 kg/cm2g (Hitachi TEQ p859), demand q L/min (at most one COP, 310PB64-455) */
   acc: { V: 80, p0: 102, q: 60 }
 };

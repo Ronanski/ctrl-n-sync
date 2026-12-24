@@ -91,20 +91,31 @@ module.exports = async o => {
   if (o.save) {
     await plantMenu();
     await p.locator('button', { hasText: /^\s*Open file/ }).first().waitFor({ state: 'visible', timeout: 20000 });
-    await nap(800);
-    let fc = null;
-    for (let k = 0; k < 3 && !fc; k++) {
-      const q = await where('button', '^Open file');
-      await moveTo(q.x, q.y);
-      [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null), p.mouse.click(q.x, q.y)]);
-      if (!fc) { await shot('open-file-no-dialog-' + k); await nap(1500); }
+    await nap(3000); /* the menu settles (its save list is read from storage) before the press */
+    let lr = null;
+    for (let tr = 0; tr < 3 && !lr; tr++) {
+      let fc = null;
+      for (let k = 0; k < 3 && !fc; k++) {
+        const q = await where('button', '^Open file');
+        await moveTo(q.x, q.y);
+        [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 15000 }).catch(() => null), p.mouse.click(q.x, q.y)]);
+        if (!fc) { await shot('open-file-no-dialog-' + k); await nap(1500); }
+      }
+      /* the file dialog of the system is outside the page: when Playwright did not catch it (seen 1 run in 6 on a busy machine), the file
+         is given to the file input the button opens, as the operator picking it in that dialog */
+      if (fc) { await nap(600); await fc.setFiles(o.save); }
+      else { const fi = p.locator('input[type=file]'); if (!(await fi.count())) throw new Error('the Open file... button opened no file dialog');
+        await fi.first().setInputFiles(o.save); await log('file dialog not caught: the save file given to the file input of Open file'); }
+      /* the imported save point is the row named "imported" (app.js lsSaves.imp): its Load. A large save takes the app a while to read
+         on a busy machine: the operator waits for the row to show */
+      const lr0 = p.locator('div,li,tr', { hasText: /^\s*imported/ }).locator('button', { hasText: /^\s*Load\s*$/ }).last();
+      /* the import shows as the row "imported"; seen once in 5 runs on a busy machine: no row after the file was given. The operator
+         opens the file again */
+      const ok = await lr0.waitFor({ state: 'visible', timeout: 60000 }).then(() => true).catch(() => false);
+      if (ok) lr = lr0; else { await shot('no-imported-row-' + tr); await log('the save point did not show after Open file: opened again'); }
     }
-    if (!fc) throw new Error('the Open file... button opened no file dialog');
-    await nap(600);
-    await fc.setFiles(o.save);
-    await nap(2500);
-    /* the imported save point is the row named "imported" (app.js lsSaves.imp): its Load */
-    const lb = await p.locator('div,li,tr', { hasText: /^\s*imported/ }).locator('button', { hasText: /^\s*Load\s*$/ }).last().boundingBox(),
+    if (!lr) throw new Error('the save file did not load after 3 Open file presses');
+    const lb = await lr.boundingBox(),
       ld = { x: lb.x + lb.width / 2, y: lb.y + lb.height / 2 };
     await clickAt(ld.x, ld.y);
     /* the app asks for a second press ("Press again: Load") before it replaces the running plant */
@@ -118,7 +129,7 @@ module.exports = async o => {
     if (await where('button', '^Load$')) await click('button', '^×$|^✕$', 'close the Plant menu');
   }
   /* ---- the plant clock: speed and run, by their buttons ---- */
-  const speed = async x => { await click('button', '^Speed ×'); await nap(400); if (!(await click('button,[role=menuitem],li', '^×' + x + '$', 'speed ×' + x))) return; await log('speed ×' + x); };
+  const speed = async x => { if (+x === 1) { await log('speed ×1 (the app starts at ×1)'); return; } await click('button', '^Speed ×'); await nap(400); if (!(await click('button,[role=menuitem],li', '^×' + x + '$', 'speed ×' + x))) return; await log('speed ×' + x); };
   const running = () => p.evaluate(() => !!(AN.run && !AN.view));
   const run = async () => { if (await running()) return; await click('button', '^Paused$', 'Paused (press = run)'); await nap(800); await log('RUN', (await running()) ? 'running' : 'NOT RUNNING'); };
   const pause = async () => { if (!(await running())) return; await click('button', '^Running$|^Paused$', 'Running (press = pause)'); await nap(500); };
@@ -129,7 +140,11 @@ module.exports = async o => {
   const curPage = () => p.evaluate(() => { const h = document.querySelector('header h1, .st-title, .st-top h1'); return h ? h.textContent.trim() : ''; });
   const page = async title => {
     if (await where('#plantws .hx-page') && (await p.evaluate(t => [...document.querySelectorAll('nav *, aside *')].some(e => e.getAttribute && e.getAttribute('aria-current') && e.textContent.trim() === t), title))) return true;
-    const ok = await click('nav a, nav button, aside a, aside button, aside li, aside div', '^' + title.replace(/[()]/g, '.') + '$', 'page ' + title);
+    const SEL = 'nav a, nav button, aside a, aside button, aside li, aside div', re = '^' + title.replace(/[()]/g, '.') + '$';
+    /* a page inside a closed group of the page list: the group is opened first (its name, HX.pages group) */
+    /* a page of the other tab of the page list (Plant / Turbine): that tab first */
+    for (const tab of ['Turbine', 'Plant']) { if (await where(SEL, re)) break; if (await where(SEL, '^' + tab + '$')) { await click(SEL, '^' + tab + '$', 'page list ' + tab); await nap(700); } }
+    const ok = await click(SEL, re, 'page ' + title);
     await nap(2200);
     return ok;
   };
@@ -176,7 +191,8 @@ module.exports = async o => {
       for (let w = 0; w < 8; w++) { await nap(150); const r2 = await read(t); const v2 = which === 'mv' || !isFinite(r2.sv) || r2.sv === null ? r2.mv : /MAN/.test(r2.mode) ? r2.mv : r2.sv; if (Math.abs(v2 - v) >= small * 0.5) break; } }
     const r = await read(t); await log(tag, 'set to', x, '->', JSON.stringify(r)); return true; };
   /* a TCS CRT push button drawn on a turbine page (a hook 'crt:<port>') */
-  const crt = async (port, title) => { const sel = `#plantws [data-hook="crt:${port}"]`; if (!(await where(sel))) await page(title || 'Turbine operation'); const ok = await click(sel, '', 'CRT ' + port); await log('CRT', port, ok ? 'pressed' : 'NO HMI PATH'); return ok; };
+  const crtPg = {}; /* the page where each CRT port was found */
+  const crt = async (port, title) => { const sel = `#plantws [data-hook="crt:${port}"]`; if (!(await where(sel))) for (const pg of title ? [title] : [crtPg[port]].concat(TURB).filter(Boolean)) { await page(pg); if (await where(sel)) { crtPg[port] = pg; break; } } const ok = await click(sel, '', 'CRT ' + port); await log('CRT', port, ok ? 'pressed' : 'NO HMI PATH'); return ok; };
   const closeFp = async () => { if (await fp()) await click('#plfp button', '^✕$', 'close faceplate'); };
   /* ---- the operator primitives of the test operator (base.cjs), done by clicks ---- */
   /* T('man' | 'auto' | 'rem', tag, value): the loop faceplate (M / A / R, then the arrows) */
@@ -233,8 +249,27 @@ module.exports = async o => {
   /* TCS commands: the push buttons of the Turbine start page (data-tpb) and the CRT of the Turbine operation page */
   const TPB = { tripreset: 1, holdoff: 1, trip: 1, shutdown: 1, roll: 1, excite: 1, sync: 1, loadup: 1, normal: 1, warm: 'roll', prep: 'roll', rub: 'roll', accel: 'roll' };
   const tcs = async (cmd, arg) => {
-    if (cmd === 'tce') return (await crt(arg && arg.port)) ? '' : 'NO HMI PATH';
-    if (cmd === 'auto') { const ok = await crtLabel('Automatic turbine start-up', arg ? 'Auto' : 'Off'); return ok ? '' : 'NO HMI PATH'; }
+    /* the automatic start-up panel of the Turbine station page "Start-up criteria" (src/station/station.js criteria(): Automatic start-up
+       on / off, Hold, Hold off, the nine step buttons with "Press again" to confirm, a Bypass beside each criterion). The CRT cards of
+       the HX page "Turbine operation" are not in the station's page list */
+    const SC = 'Start-up criteria', STEP = { warm: 'HP turbine warming', prep: 'Preparation', rub: 'Turbine rub check', accel: 'Acceleration', excite: 'Excitation', sync: 'Synchronizing and initial load', normal: 'Normal operation', shutdown: 'Turbine shut-down' };
+    const scBtn = async (re, what) => { if (!(await where('button', re))) await page(SC); return click('button', re, what); };
+    if (cmd === 'auto') {
+      if (!(await where('button', '^Automatic start-up$'))) await page(SC);
+      const on = await p.locator('button', { hasText: /^Automatic start-up$/ }).first().getAttribute('aria-pressed').catch(() => null);
+      if ((on === 'true') === !!arg) return '';
+      const ok = await scBtn('^Automatic start-up$', 'Automatic start-up ' + (arg ? 'on' : 'off')); await log('TCS ATS', arg ? 'on' : 'off', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
+    if (cmd === 'holdoff' || cmd === 'hold') { const ok = await scBtn(cmd === 'hold' ? '^Hold$' : '^Hold off$', cmd); await log('TCS', cmd, ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
+    if (STEP[cmd]) { const n = STEP[cmd]; let ok = await scBtn('^' + n + '$', 'step ' + n); await nap(500);
+      if (ok && (await where('button', '^Press again: ' + n + '$'))) ok = await click('button', '^Press again: ' + n + '$', 'Press again: ' + n);
+      await log('TCS step', n, ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
+    /* the criterion 1.2 TCS NORMAL bypass (stage 3: CRT:TCA550.m2.BYPASS): the Bypass beside it on the same page */
+    if (cmd === 'tce' && arg && /TCA550\.m2\.BYPASS/.test(arg.port)) {
+      await page(SC);
+      const q = await p.evaluate(() => { const r = [...document.querySelectorAll('.st-cr')].find(e => /\b1\.2\b/.test(e.textContent) && e.getBoundingClientRect().width > 0); const b = r && [...r.querySelectorAll('button')].find(b => /^(Bypass|Press again: Bypass)$/.test(b.textContent.trim())); if (!b) return null; const R = b.getBoundingClientRect(); return { x: R.x + R.width / 2, y: R.y + R.height / 2 }; });
+      if (!q) { await log('NO HMI PATH: criterion 1.2 Bypass (not on the Start-up criteria page now)'); return 'NO HMI PATH'; }
+      await clickAt(q.x, q.y); await nap(400); await clickAt(q.x, q.y); await log('criterion 1.2 Bypass pressed (twice: Press again)'); return ''; }
+    if (cmd === 'tce') { await log('NO HMI PATH: TCS CRT port', arg && arg.port, '(the HX page Turbine operation is not in the station page list)'); return 'NO HMI PATH'; }
     if (cmd === 'gen' && arg && arg.op === 'reset86') { await page('Generator panel'); const ok = await click('button', '^Reset lockout relays', 'Reset lockout relays'); await log('generator panel: Reset lockout relays', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
     const b = TPB[cmd];
     if (!b) { await log('NO HMI PATH: TCS', cmd, JSON.stringify(arg)); return 'NO HMI PATH'; }
@@ -247,27 +282,33 @@ module.exports = async o => {
        mode): the operator types them, as on the TCS panel. The load down of AOI 2026-12-23 (PR 900: 0.6 MW a minute) is this press
        with a lower target each minute */
     if (k === 'loadup' && arg != null) {
-      const mw = typeof arg === 'object' ? arg.mw : arg, rate = Math.max(0.5, Math.min(5, (typeof arg === 'object' && arg.rate) || 2));
+      const mw = typeof arg === 'object' ? arg.mw : arg, rate = typeof arg === 'object' && arg.rate ? Math.max(0.5, Math.min(5, arg.rate)) : null;
+      /* no rate given: the operator keeps the rate the box shows (the TCS setting), as the headless test (AN.turbine('loadup', MW)) does;
+         rehearsal 2 typed 2 %/min (3 MW/min) and loaded faster than the test operator it copies */
       for (const [what, x] of [['target load', mw], ['rate', rate]]) {
         await nap(700);
         const box = p.locator('input:not([readonly]):visible');
         if (!(await box.count().catch(() => 0))) { await log('LOAD UP: no question box (DCS control mode: the TCS follows the DCS)'); break; }
-        await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250);
+        if (x != null) { await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250); }
         if (!(await click('button', '^OK$', 'OK'))) await p.keyboard.press('Enter');
-        await log('LOAD UP:', what, x);
+        await log('LOAD UP:', what, x == null ? 'kept as shown' : x);
       }
     }
     return '';
   };
   /* a CRT button by its card title and label on the Turbine operation page */
+  /* the Turbine tab of the page list names its pages shorter than their titles (Turbine operation = "Operation" ...): a CRT button is
+     looked for on each of them */
+  const TURB = ['Operation', 'Speed and load', 'Start-up criteria', 'Protection', 'Turbine trip', 'Valve tests', 'Overspeed test', 'Turbine start'];
   const crtLabel = async (card, label) => {
-    await page('Turbine operation');
-    const q = await p.evaluate(([card, label]) => { const t = [...document.querySelectorAll('#plantws text')].find(x => x.textContent.trim() === card); if (!t) return null; const tr = t.getBoundingClientRect();
-      const bs = [...document.querySelectorAll('#plantws [data-hook^="crt:"]')].map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => e.textContent.trim().startsWith(label) && r.y > tr.y && r.y < tr.y + 60 && Math.abs(r.x - tr.x) < 420).sort((a, b) => a[1].y - b[1].y);
-      if (!bs.length) return null; const r = bs[0][1]; return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, [card, label]);
+    let q = null;
+    for (const pg of TURB) { await page(pg); q = await findCrt(card, label); if (q) break; }
     if (!q) { await log('NO HMI PATH: CRT', card, label); return false; }
     await clickAt(q.x, q.y); await log('CRT', card, label, 'pressed'); return true;
   };
+  const findCrt = (card, label) => p.evaluate(([card, label]) => { const t = [...document.querySelectorAll('#plantws text')].find(x => x.textContent.trim() === card); if (!t) return null; const tr = t.getBoundingClientRect();
+      const bs = [...document.querySelectorAll('#plantws [data-hook^="crt:"]')].map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => e.textContent.trim().startsWith(label) && r.y > tr.y && r.y < tr.y + 60 && Math.abs(r.x - tr.x) < 420).sort((a, b) => a[1].y - b[1].y);
+      if (!bs.length) return null; const r = bs[0][1]; return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, [card, label]);
   return { page: p, b, ctx, errs, acts, log, shot, click, clickAt, moveTo, where, speed, run, pause, wait, pageTo: page, openLoop, read, mode, setVal, crt, closeFp, plantMenu, T, press, tcs, crtLabel, closeAny,
     close: async () => { await ctx.close(); await b.close(); } };
 };

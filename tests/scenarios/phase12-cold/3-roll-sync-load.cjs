@@ -6,21 +6,17 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
 (async () => { const H = await require('./base.cjs')(process.argv[2], process.argv[3]);
  const lv = () => H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B')));
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
- /* Phase 14 (YUI 2026-12-13, ATS load up on the TCS sheets at the TCS rate, TCA768A hot table 1 %/min below 22.5 MW; before the model went
-    5 %/min): from the 52G close the feedwater is the main valve by hand (OPERATOR_GUIDE 7.4: LICBR1001A M, FICFW1007.MV follows it,
-    start-up valve LICBR1001B M 0), moved +-3 % each 20 s toward the steam flow trimmed by the level and its trend. The steam meter does not see the HP bypass steam, so
-    FW = MSF is not the steam made; the single-element AUTO (FW 0 at +60 mm for 3 min with 140 T/H of steam) took the drum to L.L. */
- /* LIVE (rehearsal 2, 2026-12-23): with LICBR1001A in MAN the FICFW1007 output follows the LICBR1001A output (OPERATOR_GUIDE 7.4), so the
-    operator moves the valve with the LICBR1001A arrows only; FICFW1007 ▲ ▼ are taken back by it (the JS test writes both, the same value) */
- const fw3 = async () => { const st = await H.page.evaluate(() => AN.unit.tb.st); if (st !== 'load' && st !== 'sync') return; const l = await lv();
-   if (!H.fw3) { H.fw3 = 1; H.noB = 1; H.amv = parseFloat((await H.g('LICBR1001A')).split('/')[2]) || 10; await H.T('man', 'FICFW1007', H.LV ? null : H.amv); await H.T('man', 'LICBR1001A', H.amv); await H.T('man', 'LICBR1001B', OV.v('SHUT')); console.log('FW main valve by hand', H.amv, await H.g('FICFW1007')); }
-   /* each 20 s the operator sets the feedwater to the steam flow (U.Qs: after the 52G close the HP bypass is shut and the meter FIQMS1031 sees
-      all the steam), less 0.5 T/H per mm of level and 1.5 T/H per mm of rise in the 20 s, and moves the main valve +-3 % toward it (about
-      10 T/H per %). Warm 2026-12-20: on level and trend alone (FW 0 at +109 mm while 127 T/H of steam left) the swell at the load-up
-      turned into drum H.H. (each 10 s) or L.L. (each 20 s) */
-   H.k3 = (H.k3 || 0) + 1; if (H.k3 % 2) return;
-   const dl = l - (H.l0 ?? l); H.l0 = l; const q = await H.page.evaluate(() => [+AN.unit.Qs, +LS_LIVE.pvOf(LS_LIVE.fp('FICFW1007'))]);
-   const d = Math.round(Math.max(-3, Math.min(3, (q[0] - 0.5 * l - 1.5 * dl - q[1]) / 10))); if (d) { H.amv = Math.max(0, Math.min(100, H.amv + d)); await H.T('man', 'LICBR1001A', H.amv); if (!H.LV) await H.T('man', 'FICFW1007', H.amv); } };
+ /* YUI 2026-12-24 (live run rehearsal 2 at speed x1, coordinator: the station goes to AUTO as soon as the logic allows): ABC-010 lets the
+    level controller LICBR1001A run in AUTO on the main valve (single element) while the start-up valve LICBR1001B is MANUAL (M.0227 =
+    NOT LICBR1001B.MAN; OPERATOR_GUIDE 4.2); FICFW1007 stays force MANUAL under 100 T/H (M.0228) and follows LICBR1001A.MV. Nothing in the
+    drawing holds it in MANUAL after the 52G close. From the 52G close the operator puts the start-up valve to MANUAL 0 and LICBR1001A to
+    AUTO SV 0 once. Checked from hot-presync-2026-12-19 (sync -> 42 MW: drum -85 ~ +38 mm, no trip; by hand it was -101 ~ +40) and
+    cold-synced-initial-load-2026-12-22. Before (since 2026-12-13) the test operator moved the main valve by hand: a clicking operator
+    could not keep up at x1 (+95 -> -220 mm in 3 min, L.L. MFT). The 2026-12-12 single element L.L. was before the step program moved to the
+    TCS sheets (the load-up ran at 5 %/min) */
+ const fw3 = async () => { if (H.fw3) return; const st = await H.page.evaluate(() => AN.unit.tb.st); if (st !== 'load' && st !== 'sync') return;
+   H.fw3 = 1; H.noB = 1; await H.T('man', 'LICBR1001B', OV.v('SHUT')); await H.T('auto', 'LICBR1001A', OV.v('DRUM_LVL_SV'));
+   console.log('FW single element AUTO on the main valve', await H.g('LICBR1001A'), await H.g('FICFW1007')); };
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
    const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
