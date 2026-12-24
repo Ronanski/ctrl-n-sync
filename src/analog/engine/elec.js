@@ -249,7 +249,7 @@ function anGenRelay(U) {
    GPP, the open commands from the SYN and the ATS: GMCB control terminal list, K1AU3-E1-0-115 p71) and the contacts part after the rated
    interrupting time of the breaker; the generator current stops only then. Until then the machine stays on the line: after a turbine trip
    with the valves shut the shaft power falls below the losses and the generator MOTORS (unit.js anGenW: MW = shaft power - losses < 0),
-   which the reverse power relay 32 sees (anGenRelay r32a / r32b, GEE-2015-0173) -> 86G-A / 86G-B -> the trip coils again.
+   which the reverse power relay 32 sees (anGenRelay, GEE-2015-0173 p.16: 2nd step -0.013 pu, 10 s on SH-G-5A / 6A) -> 86G-A / 86G-B -> the trip coils again.
    - Rated interrupting time 75 ms: DESIGN-SRC nameplate of the GMCB, ALSTOM FKG1N (K1AU3-E1-0-115 p5, VS173629NPD01D sheet 2, serial
      173629 0200 XX, 2014): trip command to the end of the arcing, i.e. to zero current.
    - "52G fails to open" (world.js 'gen.52gbf', the instructor): the coils are energized, the contacts stay closed, the machine motors

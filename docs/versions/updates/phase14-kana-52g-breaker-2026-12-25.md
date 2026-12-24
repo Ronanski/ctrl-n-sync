@@ -7,7 +7,7 @@
   - The 75 ms fit inside one 0.5 s scan, so a normal turbine trip opens 52G when it did before.
 - **Fault** `gen.52gbf` (`src/world/world.js`, Plant menu group "Electrical and generator"): "Generator breaker 52G fails to open on a trip". The coils are energized and the contacts stay closed.
   - The steam is gone and the shaft power falls below the losses. The generator MOTORS from the grid: MW = shaft power − losses, about −2.9 MW at 150 MW start (`anGenW`, no new number).
-  - The existing reverse power relay 32 (GEE-2015-0173, −0.008 pu, 5 s) operates 86G-A and 86G-B. Their trip command finds 52G still stuck.
+  - The existing reverse power relay 32 (GEE-2015-0173 p.16, 2nd step −0.013 pu = −2.3 MW, its 10 s timer d32 on SH-G-5A / 6A) operates 86G-A and 86G-B. Their trip command finds 52G still stuck.
   - The operator clears it by opening 52L1 (Plant menu, Trips). The machine then has no source: 86G has opened the field breaker 41 (GEE-2015-0173). Its current is zero and the turbine coasts down.
 
 ## Sources

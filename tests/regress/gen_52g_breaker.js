@@ -3,7 +3,7 @@
 //     GMCB, 75 ms (ALSTOM FKG1N nameplate, K1AU3-E1-0-115 p5): the 75 ms fit in the 0.5 s scan that takes the command, so the machine is off when it was before.
 // (2) the instructor fault "52G fails to open" (world.js 'gen.52gbf'): after the same trip the contacts stay closed, the steam is gone and
 //     the generator MOTORS from the grid (MW = shaft power - losses < 0, unit.js anGenW); the reverse power relay 32 (GEE-2015-0173,
-//     -0.008 pu, 5 s) operates 86G-A / 86G-B; 52G still stays closed. No 52G breaker failure relay is in the papers read (the 50BF /
+//     2nd step -0.013 pu = -2.3 MW, timer d32 10 s of SH-G-5A / 6A) operates 86G-A / 86G-B; 52G still stays closed. No 52G breaker failure relay is in the papers read (the 50BF /
 //     86BF of K1AU3-E1-0-105 is the one of GCB2310 = 52L1): the operator opens 52L1 (Plant menu, Trips); the machine then has no source,
 //     its current is zero and the turbine coasts down. Usage: node tests/regress/gen_52g_breaker.js [html]
 const {open}=require('./lib.js');const fs=require('fs');
