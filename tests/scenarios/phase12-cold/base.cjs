@@ -12,7 +12,7 @@ module.exports = async (html, sp) => {
      app's address (the Beta site or a station build), the save point is loaded through its Plant menu, time runs on the app's own
      clock (LIVE_SPEED, default 10) and T / press / tcs are clicks on the pages and faceplates; reads stay JS */
   const LV = process.env.LIVE ? await require('./live.cjs')({ url: /^(https?|file):/.test(html) ? html : require('url').pathToFileURL(require('path').resolve(html)).href,
-    save: sp === 'cold' ? null : sp, shots: process.env.SHOT, video: process.env.VIDEO, headed: !!process.env.HEADED }) : null;
+    save: sp === 'cold' ? null : sp, start: sp === 'cold' ? 'Cold' : undefined, shots: process.env.SHOT, video: process.env.VIDEO, headed: !!process.env.HEADED }) : null;
   const { browser, page, errs } = LV ? { browser: LV.b, page: LV.page, errs: LV.errs } : await open(html);
   if (LV) { await LV.speed(+(process.env.LIVE_SPEED || 10)); await LV.run(); }
   else { await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx && window.DITL150, null, { timeout: 180000 });
@@ -104,7 +104,8 @@ module.exports = async (html, sp) => {
       /* A only with the PV at its SV (OPERATOR_GUIDE 5.11 "AICFG112 A ... kapag malapit sa SV ang O2"): the guard pressed the O2 trim A at
          O2 11 % against its SV 3.5 at 68 MW (Cold stage 5, 2026-12-24) */
       if (md === 'MAN' && Math.abs(pv - sv) <= Math.max(0.5, 0.02 * Math.abs(sv))) { await T('auto', t); console.log('back to AUTO:', await g(t)); } }
-    for (const t of LINEUP.backRem) await page.evaluate(t => { if (LS_LIVE.modeOf(LS_LIVE.fp(t)) === 'AUTO') TOP.rem(t); }, t); };
+    /* through T: the live run presses R by the mouse (the page of the station has no TOP; live line-up from cold 2026-12-24 stopped here) */
+    for (const t of LINEUP.backRem) if ((await page.evaluate(t => LS_LIVE.modeOf(LS_LIVE.fp(t)), t)) === 'AUTO') await T('rem', t); };
   /* the main steam pressure set point (KANA 2026-12-23, tools/model/msp-sv.cjs, the one place for every test operator): once PIC-COBM is
      in AUTO, the operator moves its SV to the HB pressure at the MSVs + the line drop of the load (126.58 at 150 MW, 125.56 at 90 MW) at
      2.1 kg/cm2 a minute, up or down, on every guard round (the load ramps too). Before: the Cold operator held SV 123, no design source */
@@ -114,7 +115,7 @@ module.exports = async (html, sp) => {
     if (md !== 'AUTO' || !isFinite(sv)) { mspT = null; return; }
     const g = MSP.goal(mw, drop), dt = mspT == null ? 0 : Math.min(1, (simT - mspT) / 60); mspT = simT; /* at most one minute of slide a round (a long guard step in between, e.g. the draft changeover, is no step of the SV) */
     const nx = MSP.next(sv, g, dt, isFinite(pv) ? pv : sv); /* rising: at most MSP.LEAD above the pressure (AOI 2026-12-24: uncapped, 123 -> 126.6 at 2.1 a minute took the coal to 99.8 T/H and both masters to MANUAL) */
-    if (Math.abs(nx - sv) > 1e-3) await page.evaluate(v => ((WORLD.live = true), TOP.auto('PIC-COBM', v)), nx); };
+    if (Math.abs(nx - sv) > 1e-3) await T('auto', 'PIC-COBM', nx); /* through T: by the mouse in a live run */ };
   /* furnace draft HYDRAULIC CONTROL select (ABC-008 M.0200 / M.0202): NOT scripted yet, findings 2026-12-24 in
      docs/versions/updates/phase14-kana-typed-numbers-audit-2026-12-24.md section 1 */
   let cepN = 0;
@@ -169,6 +170,8 @@ module.exports = async (html, sp) => {
   const airGuard = async () => { const [oil, coal] = await page.evaluate(() => [(AN.unit.oilF || 0) > 0.01, (AN.unit.Fc || 0) > 0.1]); if (!oil) return;
     for (const t of coal ? ['FICFA1081', 'FICFA1071'] : ['FICFA1081']) { const s = await g(t), pv = parseFloat(s.split(' ')[1]), mv = parseFloat(s.split('/')[2]) || 0;
       if (/MAN/.test(s) && pv < 230 && mv < 80) await T('man', t, Math.min(80, mv + 2)); } };
-  if (shotDir) { await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
+  /* LIVE keeps its own 1920 x 1080 screen: live.cjs clicks by that size (r7 / r8 2026-12-24: the page shrank to 1600 x 900 here, so
+     the page list below y 900 and the Plant menu were off the screen while the click tool took them as visible) */
+  if (shotDir) { if (!LV) await page.setViewportSize({ width: 1600, height: 900 }); await shot('start-' + require('path').basename(String(sp), '.json')); }
   return { browser, page, errs, run, T, press, tcs, LV, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard };
 };

@@ -71,9 +71,17 @@ module.exports = async o => {
   };
   const click = async (sel, txt, what) => {
     let q = await where(sel, txt);
-    for (let k = 0; q && k < 12 && (q.y > H - 60 || q.y < 50 || q.x > W - 20 || q.x < 180); k++) {
-      await moveTo(Math.min(W - 300, Math.max(400, q.x)), Math.min(H - 120, Math.max(150, q.y)));
-      await p.mouse.wheel(q.x > W - 20 ? 300 : q.x < 180 ? -300 : 0, q.y > H - 60 ? 300 : q.y < 50 ? -300 : 0); await nap(250); q = await where(sel, txt); }
+    /* off the screen: the wheel over the list that holds it. The page list (left, x < 180) scrolls by itself: the wheel goes over the
+       list (r7 2026-12-24: Condensate / Heater drains / sea water pages below the fold, the wheel went to the plant page and the
+       click landed off the screen, so the page never changed) */
+    /* x < 180 is the left column (page list, Plant menu): only a plant page item (#plantws) can hide behind it */
+    const ws = /#plantws/.test(sel), off = q => (ws ? q.y > H - 60 || q.y < 50 || q.x > W - 20 || q.x < 180 : q.y - q.h / 2 < 0 || q.y + q.h / 2 > H);
+    for (let k = 0; q && k < 12 && off(q); k++) {
+      if (!ws && q.x < 180) { await moveTo(90, H / 2); await p.mouse.wheel(0, q.y > H - 60 ? 300 : -300); }
+      else { await moveTo(Math.min(W - 300, Math.max(400, q.x)), Math.min(H - 120, Math.max(150, q.y)));
+        await p.mouse.wheel(q.x > W - 20 ? 300 : q.x < 180 ? -300 : 0, q.y > H - 60 ? 300 : q.y < 50 ? -300 : 0); }
+      await nap(250); q = await where(sel, txt); }
+    if (q && off(q)) q = null;
     if (!q) { await log('NOT FOUND on the screen:', what || sel + (txt ? ' ' + txt : '')); return false; }
     await clickAt(q.x, q.y);
     return true;
@@ -84,7 +92,11 @@ module.exports = async o => {
   await p.locator('button,div', { hasText: /^\s*150 MW\s*Normal operation/ }).last().waitFor({ timeout: 180000 });
   await nap(800);
   /* the start chooser of the station is in a shadow root: its row is found by the Playwright locator (it reads through it) */
-  { const bx = await p.locator('button,div', { hasText: /^\s*150 MW\s*Normal operation/ }).last().boundingBox(); await clickAt(bx.x + bx.width / 2, bx.y + bx.height / 2); }
+  /* o.start: the row of the chooser ('150 MW' default, 'Cold', 'Warm', 'Hot'; the Cold row = AN.loadStart('cold', true), src/ui/shell/app.js,
+     the same as the headless 'cold' of base.cjs). Before, a live 'cold' run started at 150 MW (line-up rehearsal 2026-12-24) */
+  { const row = { '150 MW': /^\s*150 MW\s*Normal operation/, Cold: /^\s*Cold\s*Start-up from zero/, Warm: /^\s*Warm\s*About/, Hot: /^\s*Hot\s*Shortly/ }[o.start || '150 MW'];
+    if (!row) throw new Error('live start: no row ' + o.start);
+    const bx = await p.locator('button,div', { hasText: row }).last().boundingBox(); await clickAt(bx.x + bx.width / 2, bx.y + bx.height / 2); await log('start row:', o.start || '150 MW'); }
   await p.waitForFunction(() => window.AN && AN.startState && !AN._loading, null, { timeout: 240000 });
   await nap(2500);
   const plantMenu = async () => { if (!(await where('button', '^Load$'))) await click('button', '^Plant menu$'); await nap(700); };
@@ -159,14 +171,29 @@ module.exports = async o => {
     const pg = await pageOfLoop(t);
     if (!pg) { await log('NO HMI PATH: loop', t, 'is on no page'); return null; }
     if (!(await where(`#plantws [data-open="loop:${t}"]`))) await page(pg[1]);
+    /* an open faceplate can sit over the page list or the page (r7 2026-12-24: heater drain loops not found after HIC-ULD):
+       close it, open the page again, then the loop once more */
+    if (!(await where(`#plantws [data-open="loop:${t}"]`))) { await closeAny(); await page(pg[1]); }
     if (!(await click(`#plantws [data-open="loop:${t}"]`, '', 'loop ' + t))) return null;
     await nap(900);
+    /* the faceplate of the loop before can lie over this loop's symbol: the click then lands on that faceplate and the arrows
+       move the wrong valve (oil valves B / C / D, light-off rehearsal 2026-12-24). The open faceplate must be this loop's,
+       else close it and click the symbol once more */
+    if (!(await fp()).includes(t)) { await closeAny(); await nap(400); if (!(await click(`#plantws [data-open="loop:${t}"]`, '', 'loop ' + t))) return null; await nap(900); }
+    if (!(await fp()).includes(t)) { await log('NOT FOUND on the screen: faceplate of', t); return null; }
     return t;
   };
   const read = tag => p.evaluate(t => { const f = LS_LIVE.fp(t); return { pv: +LS_LIVE.pvOf(f), sv: +LS_LIVE.svOf(f), mv: +LS_LIVE.mvOf(f), mode: LS_LIVE.modeOf(f) }; }, tag);
   const MODE = { MAN: '^(M|MAN)$', AUTO: '^(A|AUTO)$', REM: '^(R|REM|C|CAS)$' };
   const mode = async (tag, m) => { const t = await openLoop(tag); if (!t) return false; const r0 = await read(t); if (new RegExp(m.slice(0, 3)).test(r0.mode)) return true;
-    const ok = await click('#plfp button', MODE[m], tag + ' ' + m); await nap(1200); const r1 = await read(t); await log(tag, m, ok ? 'pressed' : 'NO BUTTON', '->', r1.mode); return ok; };
+    if (m === 'REM' && /SV: from the logic path/.test(await fp())) return true; /* no-REMOTE loop already on its logic SV (SV: LOGIC) */
+    let ok = await click('#plfp button', MODE[m], tag + ' ' + m);
+    /* a loop with an SV switch but no REMOTE in the drawing (TICHR1002A, r8 2026-12-24): no R button; its logic SV is the
+       "SV: LOGIC" button in the Engineering fold of the same faceplate (src/ui/hmi/hmi.js modeRow) */
+    if (!ok && m === 'REM' && (await where('#plfp details.fpe summary', ''))) {
+      if (!(await p.evaluate(() => { const d = document.querySelector('#plfp details.fpe'); return d && d.open; }))) await click('#plfp details.fpe summary', '', tag + ' Engineering');
+      await nap(400); ok = await click('#plfp button', '^SV: LOGIC$', tag + ' SV: LOGIC'); }
+    await nap(1200); const r1 = await read(t); await log(tag, m, ok ? 'pressed' : 'NO BUTTON', '->', r1.mode); return ok; };
   /* a value by the arrow buttons of the faceplate (the box itself takes no keys): the big arrow while far, the small one near; the
      step of each arrow is in its title ("+5 MW") */
   const setVal = async (tag, x, which) => { const t = await openLoop(tag); if (!t) return false;
@@ -282,14 +309,14 @@ module.exports = async o => {
        mode): the operator types them, as on the TCS panel. The load down of AOI 2026-12-23 (PR 900: 0.6 MW a minute) is this press
        with a lower target each minute */
     if (k === 'loadup' && arg != null) {
-      const mw = typeof arg === 'object' ? arg.mw : arg, rate = typeof arg === 'object' && arg.rate ? Math.max(0.5, Math.min(5, arg.rate)) : null;
+      const mw = typeof arg === 'object' ? arg.mw : arg, rate = typeof arg === 'object' && arg.rate ? Math.max(0.01, Math.min(5, arg.rate)) : null;
       /* no rate given: the operator keeps the rate the box shows (the TCS setting), as the headless test (AN.turbine('loadup', MW)) does;
          rehearsal 2 typed 2 %/min (3 MW/min) and loaded faster than the test operator it copies */
       for (const [what, x] of [['target load', mw], ['rate', rate]]) {
         await nap(700);
         const box = p.locator('input:not([readonly]):visible');
         if (!(await box.count().catch(() => 0))) { await log('LOAD UP: no question box (DCS control mode: the TCS follows the DCS)'); break; }
-        if (x != null) { await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(1)), { delay: 60 }); await nap(250); }
+        if (x != null) { await p.keyboard.press('Control+A'); await p.keyboard.type(String(+(+x).toFixed(2)), { delay: 60 }); await nap(250); }
         if (!(await click('button', '^OK$', 'OK'))) await p.keyboard.press('Enter');
         await log('LOAD UP:', what, x == null ? 'kept as shown' : x);
       }

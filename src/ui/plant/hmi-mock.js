@@ -448,12 +448,14 @@
             const mw = x.trim() ? +x : NaN;
             if (!(mw >= 4.5 && mw <= 150)) return void say('Target not changed. Type a number from 4.5 to 150 MW.');
             const y = await lsAskText(
-              'Load-up rate, %/min (0.5 ~ 5; 5 %/min = 7.5 MW/min):',
-              String(Math.round(r0 * 10) / 10)
+              'Load-up rate, %/min (more than 0, up to 5; 5 %/min = 7.5 MW/min):',
+              String(Math.round(r0 * 100) / 100)
             );
             if (y == null) return;
             const rt = y.trim() ? +y : NaN;
-            if (!(rt >= 0.5 && rt <= 5)) return void say('Target not changed. Type a rate from 0.5 to 5 %/min.');
+            /* 0 ~ 5 %/min: AO TCE970-2 MAX TURBINE LOAD UP RATE 0 ~ 5 %/MIN (turbine.js rateUp); the box had a floor 0.5 with no source,
+               so the FHI Cold start-up rate 0.38 %/min (P2S7 Fig 2) could not be typed (2026-12-24) */
+            if (!(rt > 0 && rt <= 5)) return void say('Target not changed. Type a rate more than 0, up to 5 %/min.');
             const r = press({ mw, rate: rt });
             if (typeof r === 'string' && r) say(r);
           })();
