@@ -32,8 +32,12 @@ No app code, logic, tag or link changed (no MOC record).
 - Warm, /mnt/project-files/phase14/preroll/warm-preroll-80-2026-12-24.json (KANA, after PR 919): `PASS roll test at 120.8 kg/cm2
   (warm): rub check -> 1946 rpm, 29 min after the roll`. The save is named for the Warm roll pressure 80 but the main steam was
   120.8 kg/cm2 at the roll.
-- Hot 109, /mnt/project-files/phase14/preroll/hot-preroll-109-2026-12-24.json and Hot 122, /mnt/project-files/phase14/hot-preroll-2026-12-12.json:
-  running when this was written; results in the PR.
+- Hot 109, /mnt/project-files/phase14/preroll/hot-preroll-109-2026-12-24.json (KANA, after PR 919): `PASS roll test at 108.7 kg/cm2
+  (hot): rub check -> 2005 rpm, 27 min after the roll`.
+- Hot 122, /mnt/project-files/phase14/hot-preroll-2026-12-12.json (old save, before the 12-20 Warm / Hot chain fixes): `FAIL no roll in
+  90 min`. Not a roll fault: the turbine trip of that save stays latched, TURBINE RESET answers "Trip still held by: TURBINE TRIP OIL
+  PRESS. VERY LOW TRIP, HP TURBINE EXHAUST STEAM TEMP. VERY HIGH TRIP" (the trip logic holding as drawn), so the ATS never starts. The
+  save is retired as a roll start; the Hot case of the test is the 109 kg/cm2 save.
 
 ## Every press the app refused (coordinator 2026-12-25: make the guard general)
 - base.cjs now records every WORLD.dpress / WORLD.dset that returns false (headless and live) and the next H.run stops the run with
