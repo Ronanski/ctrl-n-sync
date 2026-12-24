@@ -199,8 +199,25 @@ const AN_BB = {
      100.8, uaS 184.7 kW/K; panel zone mean TuP 846.6 C (tuA below), uaP 76.7 each (AN_HX); tgF 840.0 (CALC, AOI container
      /tmp/claude-0/sol/anc.cjs, the app's laws in a vm; energy check Cs (Tb - tgF) - walls - panels = 0) */
   tbA: 860,
-  cSol: 10211,
-  uaS: 184.7 /* kW/K, Phase 11 zoned profile CALC above (was 185.8, the one-zone profile) */,
+  /* Phase 14 AOI 2026-12-25 (Set C, coordinator): THE FITTED PANEL ANCHOR IS OUT. cSol / uaS above and AN_HX uaP were set so that the
+     SH panels take 62.5 MW at 150 MW, a number fitted (beta.262) to the FHI Fig 10 spray, and the walls took the whole evaporating duty
+     although the furnace holds 6 evaporator panels (K1AU3E-201, K1AU3-B-0-005 p.11 as built; AOI PC read phase14/pc-reads-2026-12-25/
+     aoi-evaporator-panel-read-2026-12-25.md): 6 panels x 2 faces x 2.4638 m x 14.318 m mean exposed = 423 m2 projected, the same counting
+     rule as the SH panels 973.9 m2 (aPan). Now ONE solids level for all three furnace surfaces:
+     - hS (kW/m2 K at phi 1): the solids part of h ~ rho^0.5 (Basu & Nag h = 40 rho^0.5, published scatter ~2x), the same per m2 on the
+       upper walls 1,199 m2, the evaporator panels 423 m2 and the SH panels 973.9 m2, each on the mean density of its own height
+       (anBbMeanH). DESIGN-BALANCE LEVEL on a published law: walls + evaporator panels + SH panels = the FHI design balance at MCR
+       149.1 + 72.8 = 221.9 MW (evaporating 158.4 less the refractory 9.3; SH panels 72.8 from Tab 3-1 with HB reheat 400,944 and the
+       damper / AH gas flows, phase14/pc-reads-2026-12-22/aoi-fhi-mcr-duties-temps-read-2026-12-24.md) at the design bed 860 C and exit
+       840 C (Fig 8), drum 338.5 C, panel metals 412.7 / 465.8 C (the sinks of the old anchor). The split between the three surfaces is
+       NOT pinned: only the total is. CALC (anBbSus and anBbPanF themselves in a vm, phase14/aoi-setC-hs-check-2026-12-25.cjs): hS 0.0998 kW/m2 K at phi 1
+       (= 40 rho^0.5 at rho 6.2 kg/m3, inside Basu's range); the model then gives SH panels 69.0 MW at MCR (tgF 840.0) against the design 72.8
+       (-5 %, an open miss, not a pass) and walls + evaporator panels 152.9.
+     - cSol: the solids heat flow of the same balance, Cs = 221.9 MW / (860 - 840) K = 11,095 kW/K less the gas 237: 10,858 kW/K. */
+  cSol: 221.9e3 / (860 - 840) - 237,
+  hS: 0.0998 /* kW/m2 K at phi 1, see above */,
+  aEv: 423 /* m2, the 6 evaporator panels, see above */,
+  get uaS() { return this.hS * this.aUp; } /* kW/K, the walls' solids part at phi 1 (was 184.7, the fitted anchor) */,
   uaL: 18,
   uaBR: 30.8 /* kW/K, bed -> refractory centre (beta.263, see the bed balance) */,
   uaRW: 43.1 /* kW/K, refractory centre -> water */,
@@ -409,8 +426,10 @@ function anBbPanF(tu, tm, phi) {
       const K1 = tg + 273.15, K2 = tm + 273.15;
       return B.hcUp + (B.fwUp * ((B.fOp || 0) * anHxEps(tg, B.lUp) + (1 - (B.fOp || 0)) * anHxEps(tg, B.lPan)) * 5.67e-11 * (K1 ** 4 - K2 ** 4)) / (tg - tm);
     },
-    gA = hL(B.tuA);
-  return B.fgP * (gA > 0 && isFinite(tu) ? hL(tu) / gA : 0) + (1 - B.fgP) * Math.sqrt(anBbMeanH(phi, B.xP, 1)) /* beta.334: the panels' own height */;
+    hs = B.hS;
+  /* Set C (AOI 2026-12-25): the conductance of a panel is aPan / 2 x (lane gas hL + hS x the solids of its height); AN_HX uaP1 / uaP2 =
+     aPan / 2 x hS, so this factor is hL / hS + the solids share (was the fgP split of the fitted 62.5 MW anchor) */
+  return (isFinite(tu) ? hL(tu) / hs : 0) + Math.sqrt(anBbMeanH(phi, B.xP, 1));
 }
 /* the upper furnace suspension of the bed balance (unit step): exit tgF and mean Tu of the gas + circulating solids that leave the bed
    at Tb, with the walls (Uw, sink Tw) and the SH panels (Up, sink Tp); uag at the wall zone mean of the last scan (tu0).
@@ -428,7 +447,7 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
   const B = AN_BB,
     Uw = anBbUag(isFinite(tu0) ? tu0 : Tb, Tw) + Math.sqrt(anBbMeanH(phi, B.xW, 1)) * B.uaS /* beta.282: h ~ rho^0.5 (AN_BB); beta.334: over the walls' height */,
     Cs = gcp + phi * B.cSol,
-    Ut = Uw + up.U;
+    Ut = Uw + up.U + (B.aEv ? B.aEv * B.hS : 0);
   if (!(Cs > 0.01) || !(Ut > 0)) return { tgF: Tb, Tu: Tb, TuW: Tb, TuP: Tb, Uw, qW: 0, qP: 0 };
   const zone = (Tin, U, Ts) => {
       /* one zone: conductance U spread over it, sink Ts: its outlet and its mean */
@@ -438,10 +457,14 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
     },
     uw = Uw / (1 - B.xW) /* wall conductance per share of height */,
     zB = zone(Tb, uw * (B.xP - B.xW), Tw),
-    Uc = uw * (1 - B.xP) + up.U,
-    Tsc = (uw * (1 - B.xP) * Tw + up.U * up.T) / Uc,
+    /* Set C (AOI 2026-12-25): the 6 evaporator panels hang in the panel zone (bottom FL 27,332.5 = x 0.597, the SH panels' zone xP);
+       gas as the walls per m2 (widely spaced panels see the furnace beam) + the solids level hS on their height; their heat goes to
+       the drum circulation with the walls (qW) */
+    Ue = B.aEv ? (B.aEv / B.aUp) * anBbUag(isFinite(tu0) ? tu0 : Tb, Tw) + B.aEv * B.hS * Math.sqrt(anBbMeanH(phi, B.xP, 1)) : 0,
+    Uc = uw * (1 - B.xP) + Ue + up.U,
+    Tsc = ((uw * (1 - B.xP) + Ue) * Tw + up.U * up.T) / Uc,
     zC = zone(zB.out, Uc, Tsc),
-    qW = uw * (B.xP - B.xW) * (zB.mean - Tw) + uw * (1 - B.xP) * (zC.mean - Tw),
+    qW = uw * (B.xP - B.xW) * (zB.mean - Tw) + (uw * (1 - B.xP) + Ue) * (zC.mean - Tw),
     qP = up.U * (zC.mean - up.T);
   return {
     tgF: zC.out,

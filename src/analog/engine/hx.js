@@ -130,8 +130,10 @@ const AN_HX = {
      AN_BB (bed 860, Tu 849.9 C): 33.25 MW / (849.9 - 412.7) = 76.0 and 29.27 MW / (849.9 - 465.8) = 76.2 kW/K: 76.1 each (CALC) */
   /* Phase 11 (AOI 2026-11-29): the panels now see the mean of their own zone (unit.js / cfb.js anBbSus TuP 846.6 C at the anchor):
      the same design panel heat 62.52 MW at 150 MW gives 76.7 each (CALC with the anchor, cfb.js AN_BB uaS) */
-  uaP1: 76.7 /* kW/K SH panel #1 */,
-  uaP2: 76.7 /* kW/K SH panel #2 */,
+  /* Set C (AOI 2026-12-25): the fitted 62.5 MW anchor is out; each panel = half of the as-built 973.9 m2 x the one solids level hS of
+     cfb.js AN_BB (design balance at MCR, see there); the gas lane is in anBbPanF */
+  get uaP1() { return typeof AN_BB !== 'undefined' ? (AN_BB.aPan / 2) * AN_BB.hS : 48.7; } /* kW/K SH panel #1 at phi 1 (was 76.7) */,
+  get uaP2() { return typeof AN_BB !== 'undefined' ? (AN_BB.aPan / 2) * AN_BB.hS : 48.7; } /* kW/K SH panel #2 at phi 1 (was 76.7) */,
   /* [metal kJ/K, design steam / water flow T/H] */
   wl: [17663, 447.6],
   p1: [70652, 447.6],
@@ -403,7 +405,7 @@ function anHxStep(U, I, dt) {
   const gR4 = [];
   let tR = gWl.Tg;
   for (let i = 3; i >= 0; i--) {
-    CFV.r[i] = anHxCfA(K.gR[i], mGR, tR, M.rh[i], Rf['r' + i], CFV.mR, K.rh[i][1], CFV.Prh);
+    CFV.r[i] = anHxCfA(K.gR[i], mGR, tR, M.rh[i], Rf['r' + i], isFinite(M.cfMR) ? M.cfMR : 0, K.rh[i][1], isFinite(M.cfPrh) ? M.cfPrh : 1) /* last scan's reheater flow / pressure live on U.hxM, so SAVE / LOAD keeps them */;
     gR4[i] = anHxGas(M.rh[i], K.gR[i], mGR, tR, Rf['r' + i], CFV.r[i]);
     tR = gR4[i].Tg;
   }
@@ -494,7 +496,7 @@ function anHxStep(U, I, dt) {
        a higher enthalpy, about 8 kJ/kg x 403 T/H = 1.5 MW of heat from nothing at 150 MW (boiler heat residual -1.72 -> -0.20 MW) */
     hcr = anHxHs(isFinite(I.Pcr) && I.Pcr > 0 ? I.Pcr : Prh, isFinite(I.Tcr) ? I.Tcr : steamTsat(Prh)),
     mR = mcr + wrh,
-    _cfv = ((CFV.mR = mcr + wrh), (CFV.Prh = Math.max(1, Prh))),
+    _cfv = ((CFV.mR = M.cfMR = mcr + wrh), (CFV.Prh = M.cfPrh = Math.max(1, Prh))),
     sR = [];
   let hR = mR > 0.5 ? (mcr * hcr + wrh * hsr) / mR : hcr;
   for (let i = 0; i < 4; i++) {
