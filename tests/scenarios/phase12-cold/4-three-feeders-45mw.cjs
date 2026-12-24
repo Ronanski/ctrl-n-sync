@@ -67,6 +67,9 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    if (m === 1) console.log('MV-MS1392', await ditlOpen('DITL-38 #MV-MS1392', 'OPEN P\\.?B\\.?$'));
    if (m === 11) console.log('MV-MS1391', await ditlOpen('DITL-38 #MV-MS1391', 'OPEN P\\.?B\\.?$'));
    if (m === 3 || m === 13) console.log('MS MOVs', await H.outs('DITL-38 #MV-MS1392', 'FULL'), '|', await H.outs('DITL-38 #MV-MS1391', 'FULL'), 'Pmsv', await H.page.evaluate(() => AN.unit.Pmsv));
+   /* the turbine takes its main steam through MV-MS1391 (U.msG): shut, the HEAT SOAK CONTROL of the acceleration (TCE207 A007) hands the speed to
+      the CVs with no steam behind them and the roll stalls (YUI 2026-12-25). A refused open stops the run here, not 2 h later */
+   if (m === 13 && !/FULL OPENED · CRT=1/.test(await H.outs('DITL-38 #MV-MS1391', 'FULL OPENED'))) throw new Error('MV-MS1391 did not open (DITL-38)');
    if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
    /* ATS: AUTO on, HOLD OFF once the hold condition has cleared; a refused step is logged (TCS 310SC90-775) */
    /* read the TCS state (read only), then each press by H.tcs: the Start-up criteria buttons in LIVE (was AN.turbine in the page) */

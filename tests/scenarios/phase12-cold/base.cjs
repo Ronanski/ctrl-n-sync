@@ -28,7 +28,13 @@ module.exports = async (html, sp) => {
   else { const sv = JSON.parse(fs.readFileSync(sp, 'utf8'));
     await page.evaluate(async sv => { AN.run = false; WORLD.set(true); await DITL150.savePut({ kf: sv.kf, kd: sv.kd, ver: sv.ver || '' }); AN.run = false; }, sv); }
   const run0 = s => ((simT += s) > 7200 && spNo('a run of more than 2 h plant time (' + Math.round(simT / 60) + ' min)'), page.evaluate(async n => { const C = AN.sheets.find(s => s.name === 'ABC-001C'); for (let j = 0; j < n * 2; j++) { WORLD.live = true; AN.stepSet(C, 0.5); WORLD.tick(0.5); if (j % 200 === 199) await new Promise(r => setTimeout(r, 0)); } }, s));
-  const run = s => (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s));
+  /* PRESS REFUSED stops the run (coordinator 2026-12-25 after the MV-MS1391 roll stall): WORLD.dpress / dset return false when the app does
+     not take a press (no sheet, or the world not running: dock-eng.js live()); that is never a permissive of the drawing (those act on
+     the pressed signal inside the logic). Every refused press of any stage is recorded on the page and the next H.run throws with it */
+  await page.evaluate(() => { const W = window.WORLD; if (!W || W.__rf) return; W.__rf = []; for (const k of ['dpress', 'dset']) { const f = W[k];
+    W[k] = (nm, row, v) => { const r = f(nm, row, v); if (r === false) W.__rf.push(k + ' ' + nm + ' row ' + (+row + 1) + (W.on && W.live ? '' : ' (world not running)')); return r; }; } });
+  const refused = async () => { const r = await page.evaluate(() => (window.WORLD && WORLD.__rf ? WORLD.__rf.splice(0) : [])); if (r.length) throw new Error('PRESS REFUSED by the app: ' + r.join('; ')); };
+  const run = async s => { await refused(); const r = await (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s)); await refused(); return r; };
   /* a step that has no on-screen path (coordinator 2026-12-24: JS is read-only in a live test): headless it just runs; LIVE it is
      logged and counted, and the run STOPS unless LIVE_ALLOW_JS=1 (then the report says "clicks, with N steps by JS") */
   const jsSteps = [];
@@ -54,7 +60,10 @@ module.exports = async (html, sp) => {
   const ditl = async (d, re) => { const [rr, pr] = await page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); const v = r => String((DUI.rowInfo(sd, r) || {}).svc || ''), R = [];
       for (let r = 0; r < 30; r++) if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v(r)) && !DUI.rowVal(sd, r)) R.push(r); let P = -1; for (let r = 0; r < 30; r++) if (new RegExp(re).test(v(r))) { P = r; break; } return [R, P]; }, [d, re]);
     if (LV) { for (const r of rr) await LV.press(d, r, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + (await LV.press(d, pr)); }
-    return page.evaluate(([d, rr, pr]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (const r of rr) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + WORLD.dpress(sd.name, pr); }, [d, rr, pr]); };
+    /* WORLD.live first, as press() below: between two H.run the scan job is idle and clears it (world.js scanJob), and WORLD.dpress refuses a
+       press then (dock-eng.js live()). The Cold stage 3 opened MV-MS1391 this way at minute 11: refused, the turbine had no main steam
+       (only the warming bypass MV-MS1392) and the ATS acceleration stalled at 40 rpm (YUI 2026-12-25) */
+    return page.evaluate(([d, rr, pr]) => { WORLD.live = true; const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (const r of rr) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + WORLD.dpress(sd.name, pr); }, [d, rr, pr]); };
   /* a TCS command (AN.turbine): the push button of its page in LIVE */
   const tcs = (cmd, arg) => (LV ? LV.tcs(cmd, arg) : page.evaluate(([c, a]) => AN.turbine(c, a), [cmd, arg]));
   const press = (sh, i) => LV ? LV.press(sh, i) : page.evaluate(([sh, i]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, i); }, [sh, i]);
