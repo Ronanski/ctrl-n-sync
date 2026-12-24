@@ -142,16 +142,19 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
         the AI / valve diagnostics latch an abnormal until it (AI DIAG.MD, VALVE DIAGNOSIS FFS), e.g. the MSV LVDT while the MSV opens.
         The generator frequency AI (TCA321, 55 ~ 65 Hz) reads under its range at a low speed and keeps CRI 1.2 TCS NORMAL not OK, so the
         operator takes CRI 1.2 out with its CRITERIA BYPASS push button (CRI MONT.MD on TCA550) */
-     if (roll == null && m >= 2) { const f = await H.page.evaluate(() => { const p = AN.tce(), g = k => +p.v[p.idx.get(k)] > 0.5; return [g('TCA822:or003') || g('TCA822:or004'), g('TCA550:m2.EX') || g('TCA550:m2.STPIN')]; }); let r = '';
+     /* YUI 2026-12-25 (live roll at x5): the bypass of a criterion lasts only while a step asks it (CRI MONT.MD, 310SC90-795 sheet 11);
+        between step 1 and step 2 nothing asks 1.2, the bypass drops, and in the rub check at < 55 Hz 1.2 is not met again: the ATS waited at
+        step 2 with the turbine coasting to 13 rpm. The operator presses the bypass again whenever the page shows it (not only before the roll) */
+     if (m >= 2) { const f = await H.page.evaluate(() => { const p = AN.tce(), g = k => +p.v[p.idx.get(k)] > 0.5; return [g('TCA822:or003') || g('TCA822:or004'), g('TCA550:m2.EX') || g('TCA550:m2.STPIN')]; }); let r = '';
          if (f[0]) r += 'ANN RESET ' + (await H.tcs('tce', { port: 'CRT:TCE050.TCE050_1_IKR', ms: 1500 })) + (await H.tcs('tce', { port: 'CRT:TCE050.TCE050_1_IYS', ms: 1500 }));
          if (f[1]) r += 'CRI 1.2 BYPASS ' + (await H.tcs('tce', { port: 'CRT:TCA550.m2.BYPASS', ms: 1500 }));
          if (r) console.log('m' + m + ' TCS panel:', r); }
      if (roll == null && u.rpm > 50) { roll = m; console.log('ROLLING at', m); }
      /* ROLL_TEST=1 (YUI 2026-12-25, roll stall): the roll test from a pre-roll save of any start type: the ATS from the rub check to 1800 rpm
         within 120 plant minutes of the roll, no trip (an MFT stops the run in go()). tests/scenarios/phase14-roll-1800.cjs runs it per save */
-     if (process.env.ROLL_TEST) { const pf = 'roll test at ' + u.Pms.toFixed(1) + ' kg/cm2 (' + MODE + '): ';
-       if (roll != null && u.rpm >= 1785) { console.log('PASS ' + pf + 'rub check -> ' + u.rpm.toFixed(0) + ' rpm, ' + (m - roll) + ' min after the roll'); await H.browser.close(); process.exit(0); }
-       if ((roll == null && m >= 90) || (roll != null && m - roll > 120)) { console.log('FAIL ' + pf + (roll == null ? 'no roll in 90 min' : 'at ' + u.rpm.toFixed(0) + ' rpm ' + (m - roll) + ' min after the roll')); await H.browser.close(); process.exit(1); } }
+     if (process.env.ROLL_TEST) { const pf = 'roll test at ' + u.Pms.toFixed(1) + ' kg/cm2 (' + MODE + '): ', to = +process.env.ROLL_TEST === 3600 ? 3585 : 1785 /* ROLL_TEST=3600: to rated speed (live run, 240 min) */, lim = to > 2000 ? 240 : 120;
+       if (roll != null && u.rpm >= to) { console.log('PASS ' + pf + 'rub check -> ' + u.rpm.toFixed(0) + ' rpm, ' + (m - roll) + ' min after the roll'); await H.browser.close(); process.exit(0); }
+       if ((roll == null && m >= 90) || (roll != null && m - roll > lim)) { console.log('FAIL ' + pf + (roll == null ? 'no roll in 90 min' : 'at ' + u.rpm.toFixed(0) + ' rpm ' + (m - roll) + ' min after the roll')); await H.browser.close(); process.exit(1); } }
      if (sync == null && u.MW > 0.5 && u.step >= 5) { sync = m; console.log('SYNC at', m, 'MW', u.MW.toFixed(1)); await H.T('rem', 'PICHR1003'); } }
      /* Cold 2026-12-21: the TCS sheet keeps CRI 1.5 REHEAT STEAM PRESS. NOT LOW (TCA532 CPL A003, 7.0 barg) in the step execution criteria
         of steps 1 ~ 5 (TCA551 m1 EX K 011111000), so the SYNCH. & INITIAL LOAD step does not finish while the reheat pressure is low.

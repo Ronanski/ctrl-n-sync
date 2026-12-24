@@ -60,6 +60,12 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    if (u.m % 3) return 0; if (u.Pms > (PT(u) + 3) && dp > -0.3) return -0.5; if (u.Pms < (PT(u) - 5) && dp < 0.3) return 0.5; return 0; };
  const once = async (k, f) => { if (!done[k]) { done[k] = 1; const r = await f(); log(k, r == null ? '' : r); } };
  await H.run(5);
+ /* the set points first (coordinator 2026-12-25, live 100 -> 150 MW from a save with the masters still MANUAL): every station in AUTO is put
+    on its sourced SV of tools/model/station-sv.cjs (AOI, PR 938) by the operator typing it on the faceplate (H.T: a click in LIVE) */
+ { let SV = null; try { SV = require('../../../tools/model/station-sv.cjs'); } catch (e) {}
+   if (SV) { const r = await SV.read(H.page), fix = [];
+     for (const [t, x] of Object.entries(r)) { const w = SV.want(t); if (x.m === 'AUTO' && typeof w === 'number' && !(Math.abs(x.sv - w) < 1e-6)) { await H.T('auto', t, w); fix.push(t + ' ' + x.sv + ' -> ' + w); } }
+     log('set points (station-sv.cjs):', fix.join(', ') || 'all on their sourced SV', '| still differ:', (await SV.diff(H.page)).join(', ') || 'none'); } }
  /* a run resumed from a save taken after the hand-over (a c-150-last piece, or a user's save mid load-up): the steps already done
     stay done. Without this the coal step (m 2) typed HS-COAL MAN and FIC-CF AUTO again and the masters fell out of AUTO: Warm
     2026-12-24 from a 133 MW save with PIC-COBM / HIC-BM / EIC-TM AUTO and ULD 150 (the save keeps them, read back on the reload), the
@@ -117,12 +123,17 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    if (!done.bm && done.cm) {
      /* a target step only while the last one is done (cur < 0) and MSP is above the curve - 2, at the start type's FHI load rate (Cold 0.38 /
         Warm 0.53 / Hot 0.57 %/min; was 1 %/min): a larger step drew MSP down to 95 */
-     const dq = u.Pms - (H.tP ?? u.Pms); H.tP = u.Pms; const r = u.cur < 0 && u.Pms >= PT(u) - 2 && dq >= 0 && tgt < u.MW + 3 ? SC.rateMW(MODE) : 0; if (r) { tgt = Math.min(150, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE[SC.kind(MODE)] }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
+     /* YUI 2026-12-25 (Cold 45 -> 65 MW took 4 h, the FHI curve asks 0.38 % a minute; the same brake KANA found going down, PR 939): MSP sat at
+        122.9 ~ 123.0, just under the old gate PT - 2 = 123, and dq >= 0 stopped every step on a pressure noise of 0.01. The step now waits
+        on the rate error against the rise the curve plans at its own load rate (dPT = slope of SH_P x RATE, 0 on the flat top above 40 %)
+        and on the hand-over band around the curve (MSP_HAND_BAND), as stage 6 */
+     const dq = u.Pms - (H.tP ?? u.Pms); H.tP = u.Pms; const lq = (Math.max(tgt ?? u.MW, u.MW) / 150) * 100, dPT = (SC.shPct(MODE, lq + 1) - SC.shPct(MODE, lq)) * SC.RATE[SC.kind(MODE)], eR = dq - dPT;
+     const r = u.cur < 0 && u.Pms >= PT(u) - OV.v('MSP_HAND_BAND') && eR > -0.5 && tgt < u.MW + 3 ? SC.rateMW(MODE) : 0; if (r) { tgt = Math.min(150, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE[SC.kind(MODE)] }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
      /* HIC-BM by the pressure error and its rate each minute (+1.5 / -1 % at most); lowered only above 126 (OPERATOR_GUIDE 5.6: near the
         minimum air a lower HIC-BM cuts the fuel demand at LN40). With the heaters in, +0.5 % every 2 min let MSP fall to 96 */
      const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; /* the stage 6 rate rule (BU-CMD, MSP 121.5 ~ 128.6): 0.25 / 1.5 lifted the coal 30 -> 46 T/H in 10 min at MSP 116 and the drum went
         L.L. (2026-12-04): the coal shows in MSP only after ~10 ~ 15 min */
-     let kb = Math.max(-1, Math.min(1, 0.05 * (PT(u) - u.Pms) - 1.0 * dp)); if (kb < 0 && u.Pms < (PT(u) + 3) && dp <= 1) kb = 0; /* lowered below 126 only against a rise faster than the Fig 1 rate */
+     let kb = Math.max(-1, Math.min(1, 0.05 * (PT(u) - u.Pms) - 1.0 * (dp - dPT))); if (kb < 0 && u.Pms < (PT(u) + 3) && dp <= 1) kb = 0; /* the brake on the rate error (dp - dPT), not on every rise the curve itself plans (YUI 2026-12-25, as PR 939) */ /* lowered below 126 only against a rise faster than the Fig 1 rate */
      if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', b + kb); } }
    /* spray water shut-off valves DITL-32 / 32 #B (1st stage) and DITL-33 / 33 #B (2nd stage) OPEN P.B.: closed, they hold the spray
       controllers in MANUAL (ABC-011 M.0234 = I.0011 AND I.0091 = SOV CLOSED). The OPEN P.B. is the operator's way here (AUTO is a held CRT
