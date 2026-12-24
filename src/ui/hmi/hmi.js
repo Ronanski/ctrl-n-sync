@@ -877,16 +877,20 @@
         fine = /%/.test(u || '') ? 1 : niceStep(span),
         coarse = fine * 5;
       inp.onchange = () => set(+inp.value);
-      const manB = E('button', {
-        cls: 'b',
-        txt: 'MAN',
-        title: tag + '.MAN: MANUAL status (ON / OFF) on every sheet that uses this tag',
-        on: () => {
-          const ns = modeNetsByTag(tag, MODEK.MAN),
-            on = !ns.some(([S2, n]) => S2.rt.ext[n] > 0.5);
-          ns.forEach(([S2, n]) => setIn(S2, n, on ? 1 : 0));
-        }
-      });
+      /* the A / M of the station (live Cold line-up 2026-12-24: HICHR1002A / B had one MAN toggle, no AUTO to press): the drawing gives
+         the station an A/M status with an AUTO-MV leg (ABC-020 "A/M", "AUTO-MV", HICHR1002A.MAN / HICHR1002B.MAN); A clears and M sets
+         the .MAN address on every sheet that uses this tag (the same nets as before). A station with no .MAN on the sheets has no A / M */
+      const manNets = () => modeNetsByTag(tag, MODEK.MAN),
+        isMan = () => manNets().some(([S2, n]) => S2.rt.ext[n] > 0.5),
+        setMan = on => {
+          manNets().forEach(([S2, n]) => setIn(S2, n, on ? 1 : 0));
+          try {
+            window.lsEventAdd && lsEventAdd(sh.name, 'DCS', 'Operator: ' + tag + (on ? ' MAN' : ' AUTO'));
+          } catch (e) {}
+        },
+        hasAM = manNets().length > 0,
+        autoB = E('button', { cls: 'b', txt: 'A', title: tag + ' AUTO: the output follows its AUTO-MV input (' + tag + '.MAN = 0)', on: () => setMan(false) }),
+        manB = E('button', { cls: 'b', txt: 'M', title: tag + ' MANUAL: the output is set by the operator (' + tag + '.MAN = 1)', on: () => setMan(true) });
       body.append(
         E('div', { cls: 'fp fpx fpman', 'data-tag': tag }, [
           E('div', { cls: 'fpt', txt: desc || tag }),
@@ -906,17 +910,19 @@
           ]),
           E('div', { cls: 'tg' }, [
             E('b', { txt: tag }),
-            E('span', { txt: '[' + fmt(lo) + ' ~ ' + fmt(hi) + (u ? ' ' + u : '') + ']' + (stn ? '  ' + stn : '') }),
-            manB
-          ])
+            E('span', { txt: '[' + fmt(lo) + ' ~ ' + fmt(hi) + (u ? ' ' + u : '') + ']' + (stn ? '  ' + stn : '') })
+          ].concat(hasAM ? [autoB, manB] : []))
         ])
       );
       live.push(() => {
         const v = S.rt.v[b.o[0]];
         bar.style.height = Math.max(0, Math.min(100, ((v - lo) / span) * 100)) + '%';
         if (document.activeElement !== inp && isFinite(v)) inp.value = +v.toFixed(3);
-        const ns = modeNetsByTag(tag, MODEK.MAN);
-        manB.classList.toggle('on', ns.some(([S2, n]) => S2.rt.ext[n] > 0.5));
+        if (hasAM) {
+          const m = isMan();
+          manB.classList.toggle('on', m);
+          autoB.classList.toggle('on', !m);
+        }
       });
     });
     if (only) return;

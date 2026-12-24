@@ -25,6 +25,7 @@
   "breaks.B4_alarmNoSetPoint": 9
  },
  "zero": [
+  "share.notReached",
   "io.nanSource",
   "fx.fxUnresolved",
   "tcs.ibdMissing",

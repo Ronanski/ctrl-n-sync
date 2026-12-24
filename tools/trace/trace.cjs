@@ -450,6 +450,7 @@ const has = (txt, tag) => {
     const t = r ? (b.cells[i + ':' + col] || []).map(x => x.t).join(' ') : '';
     return s._inst && WORLD.showText ? WORLD.showText(s, t) : t;
   };
+  const shareRows = []; /* tools/trace/share.cjs: input rows by station + own address */
   const ditl = [],
     dByKey = new Map();
   for (const s of allD()) {
@@ -630,6 +631,7 @@ const has = (txt, tag) => {
                               ? 'NONE (FROM not linked)'
                               : 'NONE';
       }
+      if (isIn && ad && stn && /^(S\d\s+)?[IMB]\.[0-9A-F]{4}$/.test(String(ad))) shareRows.push({ s, i, key: 'S' + stn + ' ' + String(ad).replace(/^S\d\s+/, '') });
       const row = {
         sh: s.name,
         stn,
@@ -1158,11 +1160,17 @@ const has = (txt, tag) => {
       ['sh', 'stn', 'row', 'adr', 'tags', 'loc', 'from', 'src', 'moving', 'text']
     )
   );
+  /* one address = one signal: every sheet that reads a station's address sees a change at its source (share.cjs) */
+  const SH = require('./share.cjs').share(E, shareRows);
+  C.share = { groups: SH.groups, notReached: SH.notReached.length };
+  console.log('SHARED ADDRESSES: ' + SH.groups + ' on 2+ sheets, ' + SH.notReached.length + ' where a change does not reach every sheet');
+  for (const x of SH.notReached) console.log('  NOT REACHED ' + x);
   fs.writeFileSync(
     path.join(OUT, 'trace.json'),
     JSON.stringify(
       {
         counts: C,
+        shareNotReached: SH.notReached,
         B1abc: B1abc.map(x => x.sh + ' ' + x.name),
         B1ditl: B1ditl.map(x => x.sh + ' r' + x.row + ' ' + x.text + (x.from ? ' FROM ' + x.from : '')),
         B2: B2.map(x => 'S' + x.stn + ' ' + x.key + ' ' + x.tag),
