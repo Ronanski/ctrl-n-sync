@@ -46,7 +46,11 @@ module.exports = async o => {
   const nap = ms => p.waitForTimeout(ms);
   const t0 = Date.now();
   const stamp = async () => { const t = await p.evaluate(() => (window.AN && AN.unit ? AN.unit.t : 0)).catch(() => 0); return 'plant ' + (t / 60).toFixed(1) + ' min, wall ' + ((Date.now() - t0) / 60000).toFixed(1) + ' min'; };
-  const log = async (...a) => { const s = (await stamp()) + ' | ' + a.join(' '); acts.push(s); console.log(s); };
+  /* a step the screen cannot do ("NO HMI PATH ...") is counted; the run STOPS on it unless LIVE_ALLOW_JS=1 (coordinator 2026-12-24:
+     nothing falls back to JS unseen). base.cjs prints the count at the end */
+  const noPath = [];
+  const log = async (...a) => { const s = (await stamp()) + ' | ' + a.join(' '); acts.push(s); console.log(s);
+    if (/NO HMI PATH/.test(a.join(' '))) { noPath.push(a.join(' ').replace(/ \| buttons:.*/, '')); if (process.env.LIVE_ALLOW_JS !== '1') throw new Error('live run: ' + a.join(' ') + ' (LIVE_ALLOW_JS=1 runs on and counts it)'); } };
   let mx = W / 2, my = H / 2, nShot = 0;
   /* a human move: a curve of small steps, then the press */
   const moveTo = async (x, y) => { const n = Math.max(8, Math.min(30, Math.round(Math.hypot(x - mx, y - my) / 40))); await p.mouse.move(x, y, { steps: n }); mx = x; my = y; await nap(120); };
@@ -156,6 +160,10 @@ module.exports = async o => {
     /* a page inside a closed group of the page list: the group is opened first (its name, HX.pages group) */
     /* a page of the other tab of the page list (Plant / Turbine): that tab first */
     for (const tab of ['Turbine', 'Plant']) { if (await where(SEL, re)) break; if (await where(SEL, '^' + tab + '$')) { await click(SEL, '^' + tab + '$', 'page list ' + tab); await nap(700); } }
+    /* the page list scrolls: a page above or below its view (after the Ash page the Fuel and air group is scrolled out) is brought into
+       view first, as the operator's mouse wheel does (probe 2026-12-24: DAMPER CONTROL NOT FOUND after the Ash page) */
+    { const L = p.locator(SEL).filter({ hasText: new RegExp(re) }).first(); if (await L.count()) { const bx = await L.boundingBox().catch(() => null); if (bx) { await p.mouse.move(bx.x + 20, Math.min(Math.max(bx.y, 120), 900)); }
+        await L.scrollIntoViewIfNeeded().catch(() => {}); await nap(300); } }
     const ok = await click(SEL, re, 'page ' + title);
     await nap(2200);
     return ok;
@@ -236,26 +244,87 @@ module.exports = async o => {
   const itemOf = (sheet, row) => p.evaluate(([sheet, row]) => { const cand = [];
     const nm = String(sheet).replace(/^\(\w+\)\s*/, '').replace(/^#\d+\s*/, '');
     for (const d of HX.pages) { const all = d.plan ? d.plan.items : (d.lanes || []).flatMap(L => L.items.flatMap(c => (Array.isArray(c) ? c : [c])));
-      const hit = v => typeof v === 'string' && /^DITL/.test(v) && (v === nm || v.endsWith(' ' + nm) || nm.endsWith(v));
+      /* bind.d may carry a note ("DITL-113 (local panel start)"); bind.sti = [sheet, RUNNING row, TRIP row] of a machine started at its
+         local panel (the air compressors: live line-up 2026-12-24 "no page item drives DITL-113", their page Instrument and plant air) */
+      const hit = v => (Array.isArray(v) ? hit(v[0]) : typeof v === 'string' && /^DITL/.test(v) && ((v = v.replace(/\s*\(.*\)$/, '')) === nm || v.endsWith(' ' + nm) || nm.endsWith(v)));
       for (const it of all) { if (!it) continue;
-        if (it.k === 'mach') { const m = HXREG.machines[it.mach]; if (m && Object.values(m.bind || {}).some(hit)) cand.push({ page: d.title, open: 'mach:' + it.mach, m }); }
+        if (it.k === 'mach') { const m = HXREG.machines[it.mach]; if (m && Object.values(m.bind || {}).some(hit)) cand.push({ page: d.title, open: 'mach:' + it.mach, m });
+          /* push buttons of the machine on another sheet (bind.df.pbs [label, row, address, .., .., sheet]: the bottom ash conveyors' START /
+             STOP are rows of DITL-BA61, their state is DITL-BA59; live run 2026-12-24 "no page item drives DITL-BA61") */
+          else if (m && m.bind && m.bind.df && (m.bind.df.pbs || []).some(q => q[5] && hit(q[5]) && (row == null || q[1] === row))) cand.push({ page: d.title, open: 'mach:' + it.mach, m, pbs: 1 });
+          /* an auxiliary of the machine (bind.aux [button, sheet]: the BFWP lube oil pumps DITL-22): its button on the machine faceplate
+             opens the auxiliary's own faceplate (live Cold line-up 2026-12-24: "no page item drives DITL-22", the pump never started) */
+          for (const [lab, sh] of (m && m.bind && m.bind.aux) || []) if (hit(sh)) cand.push({ page: d.title, open: 'mach:' + it.mach, aux: lab }); }
         /* a valve: hx-app.js bindOf (the machine registry, else HXREG.sample.valves[tag].bind) */
         if (it.k === 'valve') { const m = HXREG.machines[it.valve], v = HXREG.sample && HXREG.sample.valves && HXREG.sample.valves[it.valve];
           if ((m && m.bind && hit(m.bind.mov)) || (v && hit(v.bind))) cand.push({ page: d.title, open: 'valve:' + it.valve, m: m || v }); } } }
     /* two machines on one sheet (debris filters S-1502 / S-1504 on DITL-39): the one whose push buttons list the row */
     const own = cand.find(c => row != null && c.m && c.m.bind && c.m.bind.df && (c.m.bind.df.pbs || []).some(q => q[1] === row));
-    const c = own || cand[0]; return c ? { page: c.page, open: c.open } : null; }, [sheet, row]);
+    /* two valves on one MOV sheet (DITL-28C: XV-FA1055-A2 "TO SILENCE", -A3 "OUTLET SOV"): the one whose bind.tg (~ part of the row name)
+       is in the row name */
+    let rn = ''; try { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(nm)); rn = row == null ? '' : String(DREAD.inName(a, row)); } catch (e) {}
+    const byTg = cand.length > 1 && rn ? cand.find(q => q.m && q.m.bind && typeof q.m.bind.tg === 'string' && /^~/.test(q.m.bind.tg) && rn.indexOf(q.m.bind.tg.slice(1)) >= 0) : null;
+    const c = own || byTg || cand.find(q => !q.aux) || cand[0]; return c ? { page: c.page, open: c.open, aux: c.aux } : null; }, [sheet, row]);
   const rowName = (sheet, row) => p.evaluate(([sh, r]) => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); try { return DREAD.inName(a, r).replace(/^Input row \d+ · /, ''); } catch (e) { return ''; } }, [sheet, row]);
   const fpButtons = () => p.evaluate(() => { const f = [...document.querySelectorAll('#fpop,#fpop2,.fpo-box,#plfp')].filter(x => x.getBoundingClientRect().width > 0);
     return f.flatMap(x => [...x.querySelectorAll('button')].filter(b => b.getBoundingClientRect().width > 0 && !b.disabled).map(b => b.textContent.trim())); });
-  const WORDS = ['START', 'STOP', 'OPEN', 'CLOSE', 'AUTO', 'MAN', 'REMOTE', 'LOCAL', 'RESET', 'ON', 'OFF', 'RUN'];
+  const WORDS = ['START', 'STOP', 'OPEN', 'CLOSE', 'AUTO', 'MAN', 'REMOTE', 'LOCAL', 'RESET', 'ON', 'OFF', 'RUN', 'BYPASS'];
+  /* the items of every page (HX.pages: a plan or lanes) in the page */
+  const ITEMS = "d => (d.plan ? d.plan.items : (d.lanes || []).flatMap(L => L.items.flatMap(c => (Array.isArray(c) ? c : [c])))).filter(Boolean)";
+  /* a machine of the field (bind.fld: local panel equipment, the chemical dosing pumps, the oil purifier) or of the TCS (bind.tcs: the
+     turbine oil pumps) by its registry key: its faceplate, then the button (coordinator 2026-12-24: these were JS steps) */
+  const machKey = async (key, btn) => {
+    const it = await p.evaluate(([key, I]) => { const items = (0, eval)(I); for (const d of HX.pages) for (const i of items(d)) if (i.k === 'mach') { const b = (HXREG.machines[i.mach] || {}).bind || {}; if (b.fld === key || b.tcs === key) return { page: d.title, open: 'mach:' + i.mach }; } return null; }, [key, ITEMS]);
+    if (!it) { await log('NO HMI PATH: no page item for the machine', key); return 'NO HMI PATH'; }
+    if (!(await where(`#plantws [data-open="${it.open}"]`))) await page(it.page);
+    if (!(await click(`#plantws [data-open="${it.open}"]`, '', it.open))) return 'NOT FOUND';
+    await nap(900);
+    const sel = '#fpop button,#fpop2 button,.fpo-box button,#plfp button', bs = await fpButtons();
+    if (!bs.some(b => new RegExp('^' + btn + '$').test(b))) {
+      const all = await p.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent.trim() + (b.disabled ? ' (off)' : '')), sel);
+      if (all.some(b => new RegExp('^' + btn + ' \\(off\\)$').test(b))) { await log(it.open, btn, '-> already (the button is off: the machine is in that state)'); await closeAny(); return ''; }
+      await log('NO HMI PATH: faceplate', it.open, 'has no', btn, '| buttons:', all.join(',')); await closeAny(); return 'NO HMI PATH'; }
+    await click(sel, '^' + btn + '$', it.open + ' ' + btn); await nap(700);
+    if (await where('button', '^EXECUTE$')) await click('button', '^EXECUTE$', 'EXECUTE');
+    await log('press', it.open, btn); await closeAny(); return ''; };
+  /* a CRT push button of an analog sheet on a page (hmi-mock.js [data-apb="SHEET|ADDRESS|..."], the 1 / 3 ELEMENT select of ABC-010 on
+     Feedwater): its page, then the button */
+  const apb = async (sh, a) => {
+    const key = 'data-apb="' + sh + '|' + a, pg = await p.evaluate(([key, I]) => { const items = (0, eval)(I); for (const d of HX.pages) if (items(d).some(i => JSON.stringify(i).indexOf(key.replace(/"/g, '\\"')) >= 0 || JSON.stringify(i).indexOf(key) >= 0)) return d.title; return null; }, [key, ITEMS]);
+    if (!pg) { await log('NO HMI PATH: no page has the CRT push button', sh, a); return 'NO HMI PATH'; }
+    const sel = `#plantws [data-hook^='${key}']`;
+    await closeAny(); /* an open faceplate can lie over the button (probe 2026-12-24: NOT FOUND after the faceplates before) */
+    if (!(await where(sel))) await page(pg);
+    let ok = await click(sel, '', 'CRT ' + sh + ' ' + a);
+    /* probe 2026-12-24: NOT FOUND right after another page's faceplate, found from a clean page: close, open the page again, retry once */
+    if (!ok) { await closeAny(); await page(pg); await nap(1500); ok = await click(sel, '', 'CRT ' + sh + ' ' + a); }
+    await log('CRT push button', sh, a, ok ? 'pressed' : 'NOT FOUND'); return ok ? '' : 'NOT FOUND'; };
+  /* a field hand valve (fp-pop fieldPct, page items HX.HV with hp 'fv:<tag>'): its field faceplate, then the opening button */
+  const fieldValve = async (tag, pct) => {
+    const pg = await p.evaluate(([tag, I]) => { const items = (0, eval)(I); for (const d of HX.pages) if (items(d).some(i => i.hp === 'fv:' + tag)) return d.title; return null; }, [tag, ITEMS]);
+    if (!pg) { await log('NO HMI PATH: no page item for the field valve', tag); return 'NO HMI PATH'; }
+    const sel = `#plantws [data-hp="fv:${tag}"]`; /* hx-core.js HX.HV renders data-hp="fv:<tag>" */
+    if (!(await where(sel))) await page(pg);
+    if (!(await click(sel, '', 'field valve ' + tag))) return 'NOT FOUND';
+    await nap(900);
+    const v = Math.round(pct), FB = '#fpop button,#fpop2 button,.fpo-box button,#plfp button', lab = v === 0 ? 'CLOSE' : v === 100 ? 'OPEN' : v + ' %';
+    /* a fixed SOP opening when the faceplate has it, else the hand wheel: the POSITION % entry and SET % (fp-pop.js fieldPct) */
+    if (await where(FB, '^' + lab + '$')) { await click(FB, '^' + lab + '$', tag + ' ' + lab); }
+    else { const IN = `#fpop input[aria-label^="${tag} position"],.fpo-box input[aria-label^="${tag} position"]`;
+      if (!(await click(IN, '', tag + ' position entry'))) { await log('NO HMI PATH: field valve', tag, 'has no position entry'); await closeAny(); return 'NO HMI PATH'; }
+      await p.keyboard.press('Control+A'); await p.keyboard.type(String(v), { delay: 60 }); await nap(300);
+      if (!(await click(FB, '^SET %$', tag + ' SET ' + v + ' %'))) { await log('NO HMI PATH: field valve', tag, 'SET %'); await closeAny(); return 'NO HMI PATH'; } }
+    await nap(800); const now = await p.evaluate(t => Math.round(+(AN.swValves ? AN.swValves()[t] : NaN)), tag);
+    await log('field:', tag, 'to', v, '% ->', now, '%'); await closeAny(); return now === v ? '' : 'NOT SET'; };
   const press = async (sheet, row, want) => {
-    const nm = row == null ? want : await rowName(sheet, row);
+    const nm = want || (row == null ? '' : await rowName(sheet, row)); /* want: the faceplate button to take (MAN on an AUTO MODE SELECTED row) */
     const it = await itemOf(sheet, row);
     if (!it) { await log('NO HMI PATH: no page item drives', sheet, 'row', row, nm); return 'NO HMI PATH'; }
     if (!(await where(`#plantws [data-open="${it.open}"]`))) await page(it.page);
     if (!(await click(`#plantws [data-open="${it.open}"]`, '', it.open))) return 'NOT FOUND';
     await nap(900);
+    if (it.aux && !(await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + it.aux + '$', it.aux))) return 'NOT FOUND';
+    if (it.aux) await nap(900);
     const bs = await fpButtons();
     const u = String(nm).toUpperCase();
     /* the faceplate button named by the row (a whole-word match, the longest first: REMOTE AUTO START -> START is not taken over AUTO START) */
@@ -263,7 +332,13 @@ module.exports = async o => {
     const uw = u.replace(/"/g, ' ').split(/[^A-Z0-9]+/).filter(Boolean);
     const pick = bs.filter(b => { const w = b.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean); return w.length && w.every(x => uw.includes(x)) && w.some(x => WORDS.includes(x)); })
       .sort((a, b) => b.split(/\s+/).length - a.split(/\s+/).length || b.length - a.length)[0];
-    if (!pick) { await log('NO HMI PATH: faceplate', it.open, 'has no button for', sheet, 'row', row, nm, '| buttons:', bs.join(',')); await closeAny(); return 'NO HMI PATH'; }
+    /* the faceplate shows only the command it can take: START gone and STOP there = it already runs (CEP A, debris filter S-1502 in the
+       live line-up 2026-12-24). Taken as done, logged */
+    const OPP = { START: 'STOP', STOP: 'START', OPEN: 'CLOSE', CLOSE: 'OPEN', ON: 'OFF', OFF: 'ON' };
+    const want1 = uw.find(x => OPP[x]), allBs = await p.evaluate(() => [...document.querySelectorAll('#fpop button,#fpop2 button,.fpo-box button,#plfp button')].filter(b => b.getBoundingClientRect().width > 0).map(b => (b.textContent.trim() + (b.disabled ? ' (off)' : ''))));
+    if (!pick && want1 && bs.some(b => b.toUpperCase().split(/[^A-Z]+/).includes(OPP[want1])) && !allBs.some(b => new RegExp('\\b' + want1 + '\\b').test(b.toUpperCase()) && !/\(off\)/.test(b))) {
+      await log(sheet, 'row', row, nm, '-> already', want1 === 'STOP' || want1 === 'CLOSE' || want1 === 'OFF' ? 'done' : 'in that state', '(the faceplate offers only', OPP[want1] + ')'); await closeAny(); return ''; }
+    if (!pick) { await log('NO HMI PATH: faceplate', it.open, 'has no button for', sheet, 'row', row, nm, '| buttons:', allBs.join(',')); await closeAny(); return 'NO HMI PATH'; }
     await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + pick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', pick);
     await nap(500);
     if (await where('button', '^EXECUTE$')) await click('button', '^EXECUTE$', 'EXECUTE');
@@ -296,7 +371,11 @@ module.exports = async o => {
       const q = await p.evaluate(() => { const r = [...document.querySelectorAll('.st-cr')].find(e => /\b1\.2\b/.test(e.textContent) && e.getBoundingClientRect().width > 0); const b = r && [...r.querySelectorAll('button')].find(b => /^(Bypass|Press again: Bypass)$/.test(b.textContent.trim())); if (!b) return null; const R = b.getBoundingClientRect(); return { x: R.x + R.width / 2, y: R.y + R.height / 2 }; });
       if (!q) { await log('NO HMI PATH: criterion 1.2 Bypass (not on the Start-up criteria page now)'); return 'NO HMI PATH'; }
       await clickAt(q.x, q.y); await nap(400); await clickAt(q.x, q.y); await log('criterion 1.2 Bypass pressed (twice: Press again)'); return ''; }
-    if (cmd === 'tce') { await log('NO HMI PATH: TCS CRT port', arg && arg.port, '(the HX page Turbine operation is not in the station page list)'); return 'NO HMI PATH'; }
+    /* a CRT push button of the TCS operator station (stage 3 ANN RESET: CRT:TCE050.TCE050_1_IKR / _IYS): the page Turbine operation of
+       the Turbine station list (src/station/station.js TCS_GROUPS 'turbine-operation', card "Turbine alarm reset"); live roll 2026-12-24
+       stopped here because the tool still said the page was not in the list */
+    if (cmd === 'tce' && arg && /^CRT:/.test(arg.port || '')) return (await crt(arg.port, 'Turbine operation')) ? '' : 'NO HMI PATH';
+    if (cmd === 'tce') { await log('NO HMI PATH: TCS port', arg && arg.port); return 'NO HMI PATH'; }
     if (cmd === 'gen' && arg && arg.op === 'reset86') { await page('Generator panel'); const ok = await click('button', '^Reset lockout relays', 'Reset lockout relays'); await log('generator panel: Reset lockout relays', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
     const b = TPB[cmd];
     if (!b) { await log('NO HMI PATH: TCS', cmd, JSON.stringify(arg)); return 'NO HMI PATH'; }
@@ -336,6 +415,6 @@ module.exports = async o => {
   const findCrt = (card, label) => p.evaluate(([card, label]) => { const t = [...document.querySelectorAll('#plantws text')].find(x => x.textContent.trim() === card); if (!t) return null; const tr = t.getBoundingClientRect();
       const bs = [...document.querySelectorAll('#plantws [data-hook^="crt:"]')].map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => e.textContent.trim().startsWith(label) && r.y > tr.y && r.y < tr.y + 60 && Math.abs(r.x - tr.x) < 420).sort((a, b) => a[1].y - b[1].y);
       if (!bs.length) return null; const r = bs[0][1]; return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, [card, label]);
-  return { page: p, b, ctx, errs, acts, log, shot, click, clickAt, moveTo, where, speed, run, pause, wait, pageTo: page, openLoop, read, mode, setVal, crt, closeFp, plantMenu, T, press, tcs, crtLabel, closeAny,
+  return { page: p, b, ctx, errs, acts, noPath, machKey, fieldValve, apb, log, shot, click, clickAt, moveTo, where, speed, run, pause, wait, pageTo: page, openLoop, read, mode, setVal, crt, closeFp, plantMenu, T, press, tcs, crtLabel, closeAny,
     close: async () => { await ctx.close(); await b.close(); } };
 };

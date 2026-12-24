@@ -1492,6 +1492,79 @@
           if (o && n != null) ain.push({ sh: a1, n, d: o.d, row: o.row, ref: code + '-' + nn + ' (station wiring ' + adr + ')' });
         }
     }
+    /* ONE ADDRESS = ONE SIGNAL across sheets (CLAUDE.md rule 1; coordinator 2026-12-24, QA trace share check tools/trace/share.cjs).
+       The input rows of the DITL drawings (and machine copies) that carry the same own address (W.addrK) in the same station (the
+       drawing's title block "STATION 10x") are one signal: written at any of its rows (the field operator, a CRT press, a plant switch:
+       s.sig) it is seen at every row (one link 's' to the whole group), and an outside source of one row (an ABC output, another
+       drawing's output) is the source of every row. A source from a sheet of the group itself (its own output fed back, "22-64") is not
+       copied: that would be a loop. Only I. / M. / B. addresses (an AI is an analog value, not a bit) */
+    const share = { groups: 0, rows: 0 };
+    {
+      const stnOf = sb => {
+        if (sb._stnS !== undefined) return sb._stnS;
+        const t = (sb.tx || []).map(x => x.t).join(' ') + ' ' + Object.values(sb.cells || {}).flat().map(x => x.t).join(' ');
+        const hm = /STATION\s*(10[1-5](?:\s*(?:&|,|AND|\/)\s*10[1-5])*)/.exec(t),
+          L = hm ? [...new Set([...hm[1].matchAll(/10([1-5])/g)].map(x => x[1]))] : [];
+        if (L.length === 1) return (sb._stnS = L[0]);
+        /* no title block station (the same rules as the QA trace, tools/trace/trace.cjs stnOfD): the sand sheets DITL-771 ~ 777 are one
+           system of station 103, the sootblower sheets DITL-80x station 102; else the station most of the drawing's tags have in the I/O
+           list (window.WIRING [lane, station, address, tag]) */
+        if (/\)DITL-77[1-7]$/.test(sb.name)) return (sb._stnS = '3');
+        if (/\)DITL-80[A-Z]?$/.test(sb.name)) return (sb._stnS = '2');
+        const v = {};
+        if (window.WIRING && window.WIRING.length) {
+          const tg = new Map(window.WIRING.map(r => [r[3], String(r[1]).replace(/^10/, '')]));
+          for (const m of t.matchAll(/\b[A-Z][A-Z_]{0,5}\d?-[A-Z]{1,3}\d{3,4}[A-Z0-9-]*\b/g)) {
+            const z = tg.get(m[0]);
+            if (z && /^[1-5]$/.test(z)) v[z] = (v[z] || 0) + 1;
+          }
+        }
+        const e = Object.entries(v).sort((a, c) => c[1] - a[1]);
+        return (sb._stnS = e.length && (e.length === 1 || e[0][1] > e[1][1]) ? e[0][0] : null);
+      };
+      const G = new Map();
+      for (const s of S.sheets.concat(W.inst || [])) {
+        const b = (s._inst && s._inst.base) || s,
+          st = stnOf(b);
+        if (!st || !s.nl) continue;
+        for (const q of s.nl.src || []) {
+          let a = null;
+          try {
+            a = W.addrK(s, q.row);
+          } catch (e) {}
+          a = a && String(a).replace(/^S\d\s+/, '');
+          if (!a || !/^[IMB]\.[0-9A-F]{4}$/.test(a)) continue;
+          const k = st + ' ' + a;
+          if (!G.has(k)) G.set(k, []);
+          if (!G.get(k).some(x => x[0] === s && x[1] === q.row)) G.get(k).push([s, q.row]);
+        }
+      }
+      const fam = s => ((s._inst && s._inst.base) || s).name;
+      for (const [k, L] of G) {
+        if (new Set(L.map(x => x[0].name)).size < 2) continue;
+        share.groups++;
+        /* the outside source goes only to a row with no source of its own, and only when every linked row reads the same source (by its
+           reference): a machine copy's rows read their own machine (DITL-21B and its #B copy), never copied across */
+        const F = new Set(L.map(x => fam(x[0]))),
+          srcOf = (s, r) => ((din.get(s) && din.get(s).get(r)) || []).filter(q => q.k !== 's'),
+          lk = L.filter(([s, r]) => srcOf(s, r).length),
+          sig = ([s, r]) => srcOf(s, r).map(q => q.ref || q.k).sort().join('|'),
+          ext = lk.length && lk.every(x => sig(x) === sig(lk[0])) ? srcOf(lk[0][0], lk[0][1]).filter(q => !(q.k === 'd' && q.d && F.has(fam(q.d)))) : [];
+        /* the writers of the address: its rows with no source of their own (a linked row's s.sig is not read by the drawing, a bit left
+           there by a start state must not turn on the others) */
+        const wr = L.filter(([s, r]) => !srcOf(s, r).length);
+        if (!wr.length) continue;
+        const one = { k: 's', g: wr, ref: 'one address ' + k };
+        (share.list = share.list || []).push(k + ': ' + L.map(([s, r]) => s.name.replace(/^\(\w+\)/, '') + ' r' + (r + 1)).join(', ') + (ext.length ? ' | copied ' + ext.map(q => q.ref || q.k).join(' / ') : ''));
+        /* a row with a link of its own (a FROM of the drawing: DITL-25B row 27 reads 43-56) keeps it; the drawing's FROM wins */
+        for (const [s, r] of wr) {
+          for (const q of ext) addIn(s, r, q);
+          if (wr.length > 1) addIn(s, r, one);
+          share.rows++;
+        }
+      }
+    }
+    W.share = share;
     W.idx = { din, ain };
     W._nA = AN.sheets.length;
     W.stat = {
@@ -1805,6 +1878,14 @@
             const g = q.cs.nl && (q.cs.nl.gates || []).find(x => x.t === 'CNT');
             q.on = g && g.N === q.n ? q.on + (dt || 0) : 0;
             if (q.on >= 0.5) {
+              on.add(row);
+              break;
+            }
+            continue;
+          }
+          /* one address on several sheets (build: ONE ADDRESS = ONE SIGNAL): written at any of its rows */
+          if (q.k === 's') {
+            if (q.g.some(([d, r]) => d.sig && d.sig[r + ':S'])) {
               on.add(row);
               break;
             }

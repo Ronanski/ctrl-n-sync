@@ -206,6 +206,9 @@
         at(B('Purge ready', 'data-do="DITL-02|9|YES|NO"', { w: CW, show: true }), QX, QY + 8 * QD + 10, { id: 'pr' }),
         /* 3.2.5-beta.1 (JENNIE live Cold 2026-11-18, F-H): the FURNACE PURGE START push button (DITL-02 input row 6, M.0500) was on
            temporary page 10 only, so the HX page had no way to start the purge: the same machine of page 10 (its faceplate START) */
+        /* live run 2026-12-24 (coordinator: no step by JS): the first out reset (DITL-05 M.0517) and the drum level low-low interlock
+           bypass (DITL-03E S4 M.0550 / M.0551) screen push buttons */
+        at(M('cubicle', 'Drum level low-low bypass', 'Drum level low-low bypass', [], { tag: 'screen push buttons · DITL-03E' }), 330, 539, { id: 'llb', lab: 'r' }),
         at(M('cubicle', 'Furnace purge', 'Furnace purge start', [], { tag: 'screen push button · DITL-02' }), QX - CW / 2 + 24, QY + 9 * QD + 22, {
           id: 'pbp',
           lab: 'r'

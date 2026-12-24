@@ -18,7 +18,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI Fig 5 BOILE
  /* an address of the sheets (M.xxxx, I.xxxx) as the drawing labels it */
  const adr = (a, sh) => H.page.evaluate(([a, sh]) => { for (const s of AN.sheets) { if (sh && s.name !== sh) continue; const T = s.S; if (!T) continue; for (const n in T.lab) if (T.lab[n] && String(T.lab[n].t).trim() === a) return +T.rt.v[n]; } return null; }, [a, sh]);
  /* a CRT push button of an analog sheet (hmi-mock.js data-apb): the input of that address at 1 for 2.5 s of plant time, then 0 */
- const apb = async (sh, a) => { const set = x => H.page.evaluate(([sh, a, x]) => { const T = AN.sheets.find(s => s.name === sh).S; let k = 0; for (const n of T.ext) { const t = T.lab[n] && String(T.lab[n].t).trim(); if (t === a && T.rt.force[n] === undefined) { T.rt.ext[n] = x; k++; } } AN.settle(); return k; }, [sh, a, x]); const k = await set(1); await H.run(2.5); await set(0); return k; };
+ const apb = async (sh, a) => { if (H.LV) return H.LV.apb(sh, a); /* LIVE: the button on its page (Feedwater 3 ELEMENT) */ const set = x => H.page.evaluate(([sh, a, x]) => { const T = AN.sheets.find(s => s.name === sh).S; let k = 0; for (const n of T.ext) { const t = T.lab[n] && String(T.lab[n].t).trim(); if (t === a && T.rt.force[n] === undefined) { T.rt.ext[n] = x; k++; } } AN.settle(); return k; }, [sh, a, x]); const k = await set(1); await H.run(2.5); await set(0); return k; };
  const U = () => H.page.evaluate(() => { const U = AN.unit, c = AN.tcs(); return { Pms: U.Pms, Prh: U.Prh, MW: U.MW, ld: U.tcsT, Qs: U.Qs, Qfw: U.fwQp, st: U.tb.st, step: c.step, cur: c.cur, hold: c.hold, Fc: U.Fc }; });
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  const lvl = () => pv('LICBR1001');
@@ -28,7 +28,9 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI Fig 5 BOILE
  const log = (...a) => console.log('  ' + a.join(' '));
 
  /* a DITL MOV: the REMOTE field switch first (the row whose service is REMOTE), then the OPEN P.B. row */
- const movOpen = async d => { const r0 = await H.page.evaluate(d => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); WORLD.live = true; let r0 = -1; for (let r = 0; r < 30; r++) { let n = ''; try { n = DREAD.inName(sd, r); } catch (e) {} if (/SHUT-OFF MOV REMOTE$/.test(n) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); if (/OPEN PB$/.test(n) && r0 < 0) r0 = r; } return r0; }, d);
+ const movOpen = async d => { const [rr, r0] = await H.page.evaluate(d => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); const rr = []; let r0 = -1; for (let r = 0; r < 30; r++) { let n = ''; try { n = DREAD.inName(sd, r); } catch (e) {} if (/SHUT-OFF MOV REMOTE$/.test(n) && !DUI.rowVal(sd, r)) rr.push(r); if (/OPEN PB$/.test(n) && r0 < 0) r0 = r; } return [rr, r0]; }, d);
+   /* the field REMOTE selector: its faceplate REMOTE in LIVE (was LS_OP.fieldRow in the page, a JS step) */
+   if (H.LV) { for (const r of rr) await H.LV.press(d, r, 'REMOTE'); } else await H.page.evaluate(([d, rr]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); WORLD.live = true; for (const r of rr) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); }, [d, rr]);
    /* the REMOTE status reaches the OPEN logic on the next scan: run 3 s before the press */
    await H.run(3); return r0 >= 0 ? 'row ' + r0 + ' ' + (await H.press(d, r0)) : 'no OPEN PB'; };
  const heat = () => H.page.evaluate(() => { const U = AN.unit; return 'DA ' + (U.da ? U.da.T.toFixed(0) : '?') + ' C, HPH out ' + U.hpT2 + ' C, MOV ' + JSON.stringify(U.hpMov) + ' coal ' + U.Fc.toFixed(1) + ' O2 ' + (+U.o2v).toFixed(1); });
