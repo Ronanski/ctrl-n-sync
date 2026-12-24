@@ -92,7 +92,8 @@ log('RH temperature', await rhAuto());
    if (((phase === 'd90' && Math.abs(u.MW - 90) < 2) || (phase === 'd45' && Math.abs(u.MW - 45) < 2)) && !mBad) { const b = await H.holdModes(); if (b) { mBad = phase + ' minute ' + m + ': ' + b; log('HOLD FAIL, out of mode at ' + mBad); } }
    if (phase === 'd90' && Math.abs(u.MW - 90) < 2) { n90++; if (n90 >= 30) { phase = 'd45'; await say('90 MW held 30 min'); await H.save(out.replace('.json', '-90.json')); await H.T('man', 'HIC-ULD', OV.v('LOAD_45')); log('ULD 45'); } }
    if (phase === 'd45' && Math.abs(u.MW - 45) < 2) { n45++; pLo = Math.min(pLo, u.Pms); pHi = Math.max(pHi, u.Pms); if (n45 >= 30) { await say('45 MW held 30 min'); await H.save(out); break; } }
-   for (const [k, w] of [['120', 120], ['60', 60]]) if (!crossed[k] && phase !== 'heat' && u.MW <= w) { crossed[k] = 1; await H.save(out.replace('.json', '-' + k + '.json')); await say(k + ' MW save'); }
+   for (const [k, w] of [['120', 120], ['60', 60]]) if (!crossed[k] && phase !== 'heat' && u.MW <= w && (H.lastMW ?? 999) > w) { crossed[k] = 1; await H.save(out.replace('.json', '-' + k + '.json')); await say(k + ' MW save'); }
+   H.lastMW = u.MW; /* a crossing, not a resume below the mark */
    if (m % 10 === 0) await say('m' + m + ' ' + phase + ' ' + (await heat()) + (process.env.VB ? ' ' + (await modes()) : ''));
    /* a resume point every 20 min (live run 2026-12-24: a 1 h piece stopped at 63.6 MW with no save to go on from) */
    if (m % 20 === 0) await H.save(out.replace('.json', '-m.json'));
