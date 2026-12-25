@@ -54,11 +54,11 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
   const rd = () =>
     JSON.parse(
       E.js(`JSON.stringify((()=>{const U=AN.unit,b=OPK.band();return {MW:U.MW,Pd:U.Pd,Tb:U.Tb,lvl:OPK.pv('LICBR1001A'),FP:OPK.pv('PICFG108'),id:OPK.mvOf('PICFG108'),
-        air:OPK.pv('FICFA1071')+OPK.pv('FICFA1081'),gas535:OPK.bitOn('ABC-050','M.0708'),hsv:OPK.svOf('PICMS1006'),bu:OPK.bitOn('ABC-050','M.0705'),gcy:Math.max(...(AN.unit.gCy||[NaN])),hpb:OPK.mvOf('PICMS1006'),fw:OPK.mvOf('FICFW1007'),paf:OPK.bit('M.3302'),saf:OPK.bit('M.3303'),idf:OPK.bit('M.3304'),bfpA:OPK.bit('M.3343'),Thp:b.Thp,Trh:b.Trh,mode:b.mode,
+        air:OPK.pv('FICFA1071')+OPK.pv('FICFA1081'),gas535:OPK.bitOn('ABC-050','M.0708'),hsv:OPK.svOf('PICMS1006'),bu:OPK.bitOn('ABC-050','M.0705'),gcy:Math.max(...(AN.unit.gCy||[NaN])),hpb:OPK.mvOf('PICMS1006'),fw:OPK.mvOf('FICFW1007'),paf:OPK.bit('M.3302'),saf:OPK.bit('M.3303'),idf:OPK.bit('M.3304'),bfpA:OPK.bit('M.3343'),cep:(U.cdRun||[]).reduce((x,y)=>x+y,0),hw:U.cdHw,da:OPK.pv('LICCD1104'),Thp:b.Thp,Trh:b.Trh,mode:b.mode,
         trip:(U.tc||U.tco||{}).trip||''}})())`)
     );
   const f1 = x => (isFinite(x) ? (+x).toFixed(1) : String(x));
-  const log = (t, r, w) => console.log(`m${(t / 60).toFixed(1)} MW ${f1(r.MW)} drum ${f1(r.Pd)} kg/cm2 lvl ${f1(r.lvl)} bed ${f1(r.Tb)} FP ${f1(r.FP)} ID ${f1(r.id)} air ${f1(r.air)} fans ${r.paf}${r.saf}${r.idf} BFWP-A ${r.bfpA} FW ${f1(r.fw)} % HP bypass ${f1(r.hpb)} % SV ${f1(r.hsv)} hold ${r.bu} cyclone ${f1(r.gcy)} HP metal ${f1(r.Thp)} RH metal ${f1(r.Trh)} ${r.mode}${w ? '  <- ' + w : ''}`);
+  const log = (t, r, w) => console.log(`m${(t / 60).toFixed(1)} MW ${f1(r.MW)} drum ${f1(r.Pd)} kg/cm2 lvl ${f1(r.lvl)} bed ${f1(r.Tb)} FP ${f1(r.FP)} ID ${f1(r.id)} air ${f1(r.air)} fans ${r.paf}${r.saf}${r.idf} BFWP-A ${r.bfpA} CEP ${r.cep} hotwell ${f1(r.hw)} DA ${f1(r.da)} FW ${f1(r.fw)} % HP bypass ${f1(r.hpb)} % SV ${f1(r.hsv)} hold ${r.bu} cyclone ${f1(r.gcy)} HP metal ${f1(r.Thp)} RH metal ${f1(r.Trh)} ${r.mode}${w ? '  <- ' + w : ''}`);
   const o = { bott: null, purge: null, fansOff: null };
   let t = 0;
   if (mode === 'hot') {
@@ -130,6 +130,19 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
         E.js(`OPK.man('FICFW1007', ${o.fw}); OPK.man('LICBR1001A', ${o.fw})`);
       }
     }
+      /* the condensate: after the trip the drum shrink takes the deaerator water, its level valve opens fully and the condensate
+         pump empties the hotwell: CONDENSER WATER LEVEL L.L. (LSLL-CD1110, DITL-61A row 12) trips it (probe 12-25: hotwell -297 mm at
+         m5.8, pump A tripped, B in AUTO is blocked by the same interlock). Nothing then fills the deaerator: in the Warm pieces it ran
+         down to DEAERATOR STORAGE TANK LEVEL LOW LOW (LSLL-CD1104-4, -2147 mm), which trips the running BFWP (DITL-23B rows 4 / 26,
+         piece 4 of 12-25 at m45). The operator restarts a condensate pump from the DCS (DITL-61A row 2 M.1180 START P.B.) once the
+         hotwell make-up has brought the level back to normal (0 mm), and keeps it running for the whole hold */
+      if (r.cep === 0 && r.hw > 0 && (o.cepT == null || t - o.cepT >= 120)) {
+        if (E.js(`OPK.press('DITL-61A', 1)`) === false) throw new Error('PRESS REFUSED DITL-61A row 2');
+        o.cepT = t;
+        w += (w ? '; ' : '') + 'condensate pump A START (hotwell ' + f1(r.hw) + ' mm, deaerator ' + f1(r.da) + ' mm)';
+      }
+      /* a BFWP stop while the drum level is held by hand is a failed run: no save */
+      if (o.fansOff != null && r.bfpA === 0) throw new Error('BFWP-A stopped during the hold (deaerator ' + f1(r.da) + ' mm, condensate pumps ' + r.cep + ')');
     if (t % 300 === 0 || w) log(t, r, w);
     if (r.trip === '' && mode === 'hot' && t > 60) throw new Error('the turbine trip is gone');
     const metal = Math.min(r.Thp, r.Trh);
