@@ -22,7 +22,10 @@ const roll = rpm => ({ tb: { st: 'roll', rpm } });
   U.gen.ex = true;
   run(U, 2);
   ck(!U.gen.f41, '41 stays open at 3545 rpm, rated speed ON is 3550');
-  U.tb.rpm = 3600;
+  /* KANA 2026-12-25: a slip of 0.02 Hz (3601.2 rpm), inside the ASD window dF 0.1 Hz and the 25 window 0.15 Hz (tcs-gen.js TCS_GEN). The desk
+     has no turbine for the ASD's raise / lower pulses to move; at exactly 3600 rpm the phase angle never turns, so no close can come (the
+     model closes at the advance angle crossing, which needs a slip, tcs-gen.js since PR 607). The old desk sat at 0 slip */
+  U.tb.rpm = 3601.2;
   U.gen.ex = true;
   run(U, 1);
   ck(U.gen.f41, '41 closes at rated speed with the start pulse');
@@ -63,7 +66,10 @@ const roll = rpm => ({ tb: { st: 'roll', rpm } });
   /* the generator control panel (gen-panel.js): manual synchronizing, GEE-2015-0141 p.7, 52G only with SYN. CHECK 25 */
   vm.runInContext('var AN={};' + fs.readFileSync('src/analog/engine/gen-panel.js', 'utf8') + ';this.P={tcsGenCmd}', ctx);
   const { tcsGenCmd } = ctx.P;
-  const U = roll(3600);
+  /* KANA 2026-12-25: a slip of 0.02 Hz (3601.2 rpm), inside the ASD window dF 0.1 Hz and the 25 window 0.15 Hz (tcs-gen.js TCS_GEN). The desk
+     has no turbine for the ASD's raise / lower pulses to move; at exactly 3600 rpm the phase angle never turns, so no close can come (the
+     model closes at the advance angle crossing, which needs a slip, tcs-gen.js since PR 607).  */
+  const U = roll(3601.2);
   U.tc = { cur: 5, ph: 'in', step: 5 };
   tcsGen(U).ex = true;
   U.gen.start = true;

@@ -7,3 +7,9 @@
   the lanes.
 - New `tests/lanes/gen/house-load.cjs`: from the "At 150 MW" save the instructor opens 52L1 (GCB 2310); after 30 s: house load, export 0,
   ABC input I.0937 = 1, turbine target = house load (15.25 MW), I.0082 = 0 from TCE180. ALL PASS, 53 s.
+- `tests/regress/tcs_gen_desk.js` (tcs-gen.js in Node, 310SD03-743 G-4 / G-1B): the auto and manual synchronizing sat at exactly 3600 rpm.
+  The model closes 52G at the advance-angle crossing (since PR 607), which needs a slip; at 0 slip the phase never turns. The desk has no
+  turbine for the ASD's raise / lower pulses to move, so it now runs at 3601.2 rpm (0.02 Hz, inside the ASD window 0.1 Hz and the 25 window
+  0.15 Hz). ALL PASS, into the lanes.
+- `tests/regress/tcs_ibd_b3_desk.js`: loads the CV lift of turbine.js (tbCvLift, AN_CV, tbFg, AN_TBV) that tcs-trip.js now reads. ALL PASS,
+  into the lanes. `tcs_ibd_desk.js` stays listed: tcs-sheets.js alone needs more and more of the engine; to be rebuilt on world.cjs.

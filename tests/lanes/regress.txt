@@ -72,3 +72,6 @@ tests/regress/reset_clean.js
 tests/regress/interlock.js
 # 12-25 (KANA): elec_desk (Node, 1 s): the mock unit has its electrical state again; the I.0082 drop is checked by tests/lanes/gen/house-load.cjs
 tests/regress/elec_desk.js
+# 12-25 (KANA): generator / TCS desk tests (Node, seconds): tcs_gen_desk with a 0.02 Hz slip (the ASD closes at the advance angle), tcs_ibd_b3_desk with the CV lift of turbine.js
+tests/regress/tcs_gen_desk.js
+tests/regress/tcs_ibd_b3_desk.js
