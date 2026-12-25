@@ -29,7 +29,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
 /* REMOTE (AOI 2026-12-22): the RH outlet set point is ABC-020 S2-LN6 (488 C at 45 MW, 538 C from 112 MW) through the SV switch of
    TICHR1002A on its REMOTE leg. A force manual (HICHR1002A.MAN) puts that switch on LOCAL and it stays there until the operator
    selects REMOTE (plant.js "force manual cancels REMOTE"); without it the SV held 538 at 45 MW. AUTO at its PV then REMOTE (KANA audit 2026-12-24: the typed 538 had no source of its own) */
-const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 'HICHR1002A', OV.v('SHUT')); await H.T('auto', 'TICHR1002A', await pv('TICHR1002A')) /* at its PV: the R right after takes the SV of ABC-020 S2-LN6 */; await H.T('rem', 'TICHR1002A');
+const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 'HICHR1002A') /* no value: a MAN station in AUTO follows its AUTO-MV leg (ABC-020); the live arrows in AUTO held it at 10 % before 2026-12-25 */; await H.T('auto', 'TICHR1002A', await pv('TICHR1002A')) /* at its PV: the R right after takes the SV of ABC-020 S2-LN6 */; await H.T('rem', 'TICHR1002A');
     const r = await H.page.evaluate(() => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith('DITL-35')); for (let i = 0; i < 30; i++) { let n = ''; try { n = DREAD.inName(sd, i); } catch (e) {} if (/OPEN/.test(n) && !/COMMAND|OPENED/.test(n) && /M\.\d/.test(n)) return i; } return -1; });
     const p = r >= 0 ? await H.press('DITL-35', r) : 'no OPEN PB'; await H.run(30); await H.T('auto', 'TICHR1002', OV.v('RH_OUT_SV'));
     return 'DITL-35 row ' + r + ' ' + p + ' | ' + (await H.g('HICHR1002A')) + ' ' + (await H.g('TICHR1002A')) + ' ' + (await H.g('TICHR1002')); };
@@ -85,6 +85,11 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
       M.0255 (ABC-013 HIGH MONITOR) = BU-CMD M.2013 (ABC-001C): the boiler and turbine masters and the load demand went MANUAL at 81.5 MW and stayed */
    { const hp = num(await H.g('PICMS1006'), 1), bo = await H.g('PICMS1002'); if (/AUTO/.test(bo) && Number.isFinite(hp) && num(bo, 1) < hp + 5 - 0.05) await H.T('auto', 'PICMS1002', hp + 5); }
    /* 4.5 LP bypass and the RH blow-off: the LP bypass closed by hand -10 %/min, then A 7.6 and R; RH blow-off PICHR1391 closed -10 %/min, then A */
+   /* YUI 2026-12-25 (live 100 -> 150 MW from KANA's hot-loadup-100mw save, TRIP "HP TURBINE INLET/EXHAUST STEAM DIFF. PRESS. VERY HIGH"):
+      the save had the LP bypass already in REMOTE, and this step put it back to AUTO 7.6 and then R. 7.6 is the SV BEFORE the sync
+      (operator-values LP_BYP_SV); at 100 MW the reheat is ~20 kg/cm2, so the bypass opened wide (MV 94 %) while the operator typed the SV
+      down by the arrows, the reheat pressure fell and the TCS tripped the turbine. An LP bypass already in REMOTE is left there. */
+   if (!done.lp && /REM/.test(await mode('PICHR1003'))) done.lp = 1;
    if (!done.lp) { const v = await mv('PICHR1003'); if (v > 0.5) await H.T('man', 'PICHR1003', Math.max(0, v - 10)); else await once('lp', async () => (await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')), await H.run(5), await H.T('rem', 'PICHR1003'), await H.g('PICHR1003'))); }
    /* RH blow-off: OPERATOR_GUIDE 3.3 -5 %/min, and held while MSP > 125 or rising > 0.5 kg/cm2 a minute (FHI Fig 1 rate). Closing it sends
       the vented reheat steam through the IP / LP turbine: at a held 45 MW the governor closes the CV and MSP rises. Warm 2026-12-06: -10 %/min

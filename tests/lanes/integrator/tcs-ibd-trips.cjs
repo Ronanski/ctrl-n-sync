@@ -62,6 +62,20 @@ const { load } = require(path.join(__dirname, '../../../tools/trace/world.cjs'))
   const rr = E.AN.turbine('tripreset');
   sec(5);
   ok(/BOILER MFT/.test(rr) && ta1() === 0, 'COP-A running again, TRIP RESET refused: ' + JSON.stringify(rr) + ', TA-1 = ' + ta1());
+  /* main steam temperature very low at load (IBD TA-11, the TRIP column of the set point table: 427.2 C at 104.2 kg/cm2 first stage up to
+     432 C at 150): the main steam temperature transmitter (TICMS1004 PV, the signal the TCS reads) held at 400 C, as a transmitter fault
+     of the Plant menu holds an AI; the line, the first stage pressure and the IBD gates are the engine's own */
+  await E.start('150');
+  sec(10);
+  E.js(`(()=>{for(const s of AN.sheets){if(!s.S)continue;const q=(AN.hmiCtrls(s.S)||[]).find(x=>x.tag==='TICMS1004');if(q&&q.q&&q.q.pv!=null){s.S.rt.force[q.q.pv]=400;return}}})()`);
+  sec(12);
+  ok(/MAIN STEAM/.test(c().trip || ''), 'main steam temperature 400 C at 150 MW: trip "' + c().trip + '"');
+  /* Cold start (the start screen "Cold": AN.plantCold after the 150 MW load, hmi-op.js): the turbine is not reset (TA-1 = 0) and no
+     trip event stands (nothing tripped a running turbine) */
+  await E.start('150');
+  E.js('AN.plantCold()');
+  sec(10);
+  ok(ta1() === 0 && !c().trip, 'Cold: not reset (TA-1 = ' + ta1() + '), no trip event "' + (c().trip || '') + '"');
   console.log(bad ? 'FAILED ' + bad : 'ALL PASS');
   process.exit(bad ? 1 : 0);
 })();

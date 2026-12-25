@@ -1760,11 +1760,13 @@ function anStep(S, dt) {
               b._mo = [];
             }
           const ownMan = !!(b._mo && b._mo.length && b._mo.some(([S2, n]) => +S2.rt.ext[n] > 0.5));
-          if (!pkA) s.op = null;
+          /* the AUTO leg is the station's own output (HIC-MWRL): only then the operator's value s.op holds in AUTO (api.js stVal, YUI 2026-12-25:
+             a save with s.op on ABC-020 HICHR1002A held the RH gas damper at 10 % in AUTO) */
+          const ownLeg = !!(dr && dr.a != null && ((b.o || []).includes(dr.a) || (b.tag && (AN.nm(S, dr.a) || '').toUpperCase() === b.tag.toUpperCase() + '.MV')));
+          if (!pkA || !ownLeg) s.op = null;
           if (ownMan) s.op = null;
           else if (pkA && s.op != null) s.val = s.op;
-          else if (pkA && !(dr.a != null && ((b.o || []).includes(dr.a) || (b.tag && (AN.nm(S, dr.a) || '').toUpperCase() === b.tag.toUpperCase() + '.MV'))))
-            s.val = rd(b.i[b.svI]);
+          else if (pkA && !ownLeg) s.val = rd(b.i[b.svI]);
           /* 2.2.0-beta.9: .MAN is the MODE STATUS of the station (textbook status word; CLAUDE.md 2): while its A / M switch of the
              drawing is on the operator leg (B = COS manual, A = AUTO-MV) because the drawing forces it (BU-CMD: ABC-001C M.2013 =
              NOT M.0101, main steam flow < 220 T/H), the station IS in MANUAL, and the drawing reads that status (ABC-001C "BOILER

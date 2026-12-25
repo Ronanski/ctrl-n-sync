@@ -79,3 +79,4 @@ tests/regress/tcs_ibd_b3_desk.js
 tests/regress/feedwater.js
 # 12-25 (KANA): why (~1.5 min): faceplate "Why?", MFT first-out across sheets down to the forced drum level L.L. channels
 tests/regress/why.js
+tests/regress/man_auto_follows_leg.js

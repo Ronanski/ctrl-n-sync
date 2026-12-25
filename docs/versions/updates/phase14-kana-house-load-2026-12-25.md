@@ -26,3 +26,6 @@
   COP-A stopped with COP-B in MANUAL -> CONTROL OIL PRESS. VERY LOW TRIP after 24 s; TRIP RESET after COP-A runs again is refused
   ("held by TURBINE TRIP OIL PRESS. VERY LOW, BOILER MFT": at 150 MW the turbine trip is a unit trip; the desk reset at once because it had
   no boiler); TURBINE MANUAL TRIP; TCS MAJOR TROUBLE trips and starts MOP-B. ALL PASS. The desk test stays listed for its 3 cases not moved yet.
+- `tcs-ibd-trips.cjs` also: main steam temperature transmitter (TICMS1004 PV) held at 400 C at 150 MW -> MAIN STEAM TEMP. VERY LOW TRIP
+  (IBD TA-11 TRIP line 427 ~ 432 C at load); Cold start (AN.plantCold after the 150 MW load) -> TA-1 = 0 and no trip event. ALL PASS
+  (about 3 min). Left only in the old desk test: ATS reset latches TA-1 (reached only by the roll scenario from a pre-roll save).
