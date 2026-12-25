@@ -109,6 +109,8 @@ module.exports = async o => {
     await p.locator('button', { hasText: /^\s*Open file/ }).first().waitFor({ state: 'visible', timeout: 20000 });
     await nap(3000); /* the menu settles (its save list is read from storage) before the press */
     let lr = null;
+    /* the row of the import: the save's own name when it has one (app.js: o.name || 'imported'; KANA's Hot save 2026-12-25 is named) */
+    const saveRow = (() => { try { return JSON.parse(require('fs').readFileSync(o.save, 'utf8')).name || 'imported'; } catch (e) { return 'imported'; } })();
     for (let tr = 0; tr < 3 && !lr; tr++) {
       let fc = null;
       for (let k = 0; k < 3 && !fc; k++) {
@@ -124,7 +126,7 @@ module.exports = async o => {
         await fi.first().setInputFiles(o.save); await log('file dialog not caught: the save file given to the file input of Open file'); }
       /* the imported save point is the row named "imported" (app.js lsSaves.imp): its Load. A large save takes the app a while to read
          on a busy machine: the operator waits for the row to show */
-      const lr0 = p.locator('div,li,tr', { hasText: /^\s*imported/ }).locator('button', { hasText: /^\s*Load\s*$/ }).last();
+      const lr0 = p.locator('div,li,tr', { hasText: new RegExp('^\\s*' + saveRow.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).locator('button', { hasText: /^\s*Load\s*$/ }).last();
       /* the import shows as the row "imported"; seen once in 5 runs on a busy machine: no row after the file was given. The operator
          opens the file again */
       const ok = await lr0.waitFor({ state: 'visible', timeout: 60000 }).then(() => true).catch(() => false);
@@ -351,6 +353,9 @@ module.exports = async o => {
     const want1 = uw.find(x => OPP[x]), allBs = await p.evaluate(() => [...document.querySelectorAll('#fpop button,#fpop2 button,.fpo-box button,#plfp button')].filter(b => b.getBoundingClientRect().width > 0).map(b => (b.textContent.trim() + (b.disabled ? ' (off)' : ''))));
     if (!pick && want1 && bs.some(b => b.toUpperCase().split(/[^A-Z]+/).includes(OPP[want1])) && !allBs.some(b => new RegExp('\\b' + want1 + '\\b').test(b.toUpperCase()) && !/\(off\)/.test(b))) {
       await log(sheet, 'row', row, nm, '-> already', want1 === 'STOP' || want1 === 'CLOSE' || want1 === 'OFF' ? 'done' : 'in that state', '(the faceplate offers only', OPP[want1] + ')'); await closeAny(); return ''; }
+    /* the row's own command shown greyed ("AUTO START (off)", debris filter S-1502 from KANA's Hot save 2026-12-25): it is already in that state */
+    const offSame = allBs.find(b => /\(off\)$/.test(b) && (w => w.length && w.every(x => uw.includes(x)) && w.some(x => WORDS.includes(x)))(b.replace(/\s*\(off\)$/, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean)));
+    if (!pick && offSame) { await log(sheet, 'row', row, nm, '-> already in that state (', offSame, ')'); await closeAny(); return ''; }
     if (!pick) { await log('NO HMI PATH: faceplate', it.open, 'has no button for', sheet, 'row', row, nm, '| buttons:', allBs.join(',')); await closeAny(); return 'NO HMI PATH'; }
     await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + pick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', pick);
     await nap(500);
