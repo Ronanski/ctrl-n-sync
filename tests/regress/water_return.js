@@ -8,7 +8,7 @@ await page.waitForFunction(()=>AN.sheets&&AN.sheets.length>=54&&window.WORLD&&WO
 const r=await page.evaluate(async()=>{
   await AN.ades();WORLD.set(true);document.getElementById('load150').click();await AN._startP;
   const U=AN.unit,o={};const f=t=>{const x=AN_CYC.flows(t);return x.hwIn+x.daIn};
-  o.base=f(1e6);const m=U.mhp;U.mhp=(m||0)+60;o.hp=f(2e6);U.mhp=m;
+  o.base=f(1e6);/* KANA 12-25: the hotwell takes the condenser inlet ports (plant.js anCycFlows), so the HP bypass steam comes back as the LP bypass port lp.bypass (turbine.js U.qlp), not as U.mhp read again */const P=U.pt['lp.bypass'],m=P.m;P.m=(m||0)+60;o.hp=f(2e6);P.m=m;
   const b=U.mb;U.mb=(b||0)+30;o.vent=f(3e6);U.mb=b;o.ms=U.ms;return o});
 console.log(JSON.stringify(r));
 ck(Math.abs(r.hp-r.base-60)<.01,'HP bypass steam returns to the cycle: +'+(r.hp-r.base).toFixed(2)+' T/H for 60 T/H');
