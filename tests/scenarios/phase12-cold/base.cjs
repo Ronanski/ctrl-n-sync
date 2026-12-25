@@ -12,7 +12,7 @@ module.exports = async (html, sp) => {
      app's address (the Beta site or a station build), the save point is loaded through its Plant menu, time runs on the app's own
      clock (LIVE_SPEED, default 10) and T / press / tcs are clicks on the pages and faceplates; reads stay JS */
   const LV = process.env.LIVE ? await require('./live.cjs')({ url: /^(https?|file):/.test(html) ? html : require('url').pathToFileURL(require('path').resolve(html)).href,
-    save: sp === 'cold' ? null : sp, start: sp === 'cold' ? 'Cold' : undefined, shots: process.env.SHOT, video: process.env.VIDEO, headed: !!process.env.HEADED }) : null;
+    save: sp === 'cold' || sp === '150' ? null : sp, start: sp === 'cold' ? 'Cold' : undefined /* sp '150' (LIVE only) = the start chooser's 150 MW row, the app's own st150 */, shots: process.env.SHOT, video: process.env.VIDEO, headed: !!process.env.HEADED }) : null;
   const { browser, page, errs } = LV ? { browser: LV.b, page: LV.page, errs: LV.errs } : await open(html);
   if (LV) { await LV.speed(+(process.env.LIVE_SPEED || 10)); await LV.run(); }
   else { await page.waitForFunction(() => AN.sheets && AN.sheets.length >= 54 && window.WORLD && WORLD.idx && window.DITL150, null, { timeout: 180000 });
@@ -47,7 +47,7 @@ module.exports = async (html, sp) => {
     nearest of them */
   let lhdQ = null;
   const lhd = async o => { if (!LV) return page.evaluate(o => AN.field('lhd', o), o);
-   const q = [0, 10, 25, 50].reduce((a, b) => (Math.abs(b - o) < Math.abs(a - o) ? b : a)); if (q === lhdQ) return; lhdQ = q;
+   const q = [0, 10, 25, 50].filter(b => b <= o).pop() /* the step at or below the wanted opening: the nearest (1 -> 0, 5 -> 10 %) opened 10 % at 112 kg/cm2 and the click to CLOSE came 4 plant min later, drum +146 -> -422 mm, L.L. MFT (Hot live stage 2 2026-12-25) */; if (q === lhdQ) return; lhdQ = q;
    const sel = '#plantws [data-open][aria-label*="bottom drains" i]';
    if (!(await LV.where(sel))) await LV.pageTo('Drum and superheaters').catch(() => {}); /* hx-page-boiler-steam.js title */
    if (!(await LV.where(sel)) || !(await LV.click(sel, '', 'bottom drains'))) return js('bottom drains ' + q + ' %', () => page.evaluate(o => AN.field('lhd', o), q));
@@ -112,7 +112,7 @@ module.exports = async (html, sp) => {
        2026-12-20: 351 mm). Operator: CLOSE P.B. (row 11, M.0381) above the HIGH alarm 150 mm, OPEN P.B. (row 2, M.0380) below LOW -150 mm */
     { const o = await outs('DITL-60', 'FULLY (OPEN|CLOSED) · CRT'), op = /FULLY OPEN · CRT=1/.test(o), cl = /FULLY CLOSED · CRT=1/.test(o);
       if (hw > 150 && op) console.log('MV-MU1001 CLOSE P.B. at hotwell', hw.toFixed(0), await press('DITL-60', 11));
-      else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), LV ? await ditl('DITL-60', 'M\\.0380') : await press('DITL-60', 2)); } /* LIVE: REMOTE first, its faceplate offers OPEN only in REMOTE (live stage 2 2026-12-24) */
+      else if (hw < -150 && cl) console.log('MV-MU1001 OPEN P.B. at hotwell', hw.toFixed(0), LV ? await ditl('DITL-60', 'OPEN PB$') : await press('DITL-60', 2)); } /* LIVE: REMOTE first, its faceplate offers OPEN only in REMOTE (live stage 2 2026-12-24) */
     await airGuard(); await solids(); await dfGuard(); await onLoad(); await htrGuard(); await backGuard(); await mspGuard(); };
   /* the on-load line-up (KANA 2026-12-23, lineup150.cjs): once on load (> 40 MW, coal in), the selectors to REMOTE, the MOV AUTO push
      buttons, the TCS standby oil pumps to AUTO, the oil purifier and six ABC stations to AUTO that the chain never put in */
@@ -239,5 +239,14 @@ module.exports = async (html, sp) => {
     for (const [t, w] of Object.entries(HOLD_MODE)) { const md = String(await g(t)).replace(/.*\d/, ''); if (!md.includes(w) && !(bu && BU_HELD.includes(t))) bad.push(t + ' ' + md.trim()); }
     return bad.join(', ');
   };
-  return { browser, page, errs, run, T, press, tcs, LV, js, jsSteps, lhd, ditl, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard, holdModes };
+  /* the main feedwater valve by hand before the roll (stage 3 rule, OPERATOR_GUIDE 7.4, moved here 2026-12-25 so stage 2 uses it too: Hot
+     live stage 2, the HP bypass at 110 kg/cm2 took ~136 T/H of steam against ~135 T/H through the start-up valve at 100 %, drum -253 mm at
+     the save and L.L. MFT 7 min later). Feed = the steam made, less 0.5 T/H per mm of level and 1.5 T/H per mm a minute of rise, at most
+     +-2 % a minute, +-5 % beyond 100 mm, on LICBR1001A MAN (its output is FICFW1007's) from 20 T/H of steam; call once a minute */
+  const fwHand = async (Qs, m) => { if (!(Qs > 20)) return; const lv = await page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('LICBR1001B'))), H = fwHand;
+    H.mvA = H.mvA ?? (parseFloat((await g('FICFW1007')).split('/')[2]) || 0);
+    const a0 = H.mvA, dl = lv - (H.lA ?? lv); H.lA = lv; const fw = await page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('FICFW1007'))); const kA = Math.abs(lv) > 100 ? 5 : 2;
+    H.mvA = Math.max(0, Math.min(100, H.mvA + Math.round(Math.max(-kA, Math.min(kA, (Qs - 0.5 * lv - 1.5 * dl - fw) / 15)))));
+    if (H.mvA !== a0 || !H.hand) { await T('man', 'LICBR1001A', H.mvA); if (!H.hand) { H.hand = 1; console.log('m' + m, 'main valve by hand', await g('LICBR1001A'), await g('LICBR1001B')); } } };
+  return { browser, page, errs, run, T, press, tcs, LV, js, jsSteps, lhd, ditl, outs, ins, g, st, save, burnersOut, why, lightCD, hwGuard, holdModes, fwHand };
 };

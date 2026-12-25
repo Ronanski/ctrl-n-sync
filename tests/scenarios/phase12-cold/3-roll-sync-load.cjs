@@ -109,10 +109,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
       FICFW1007 output) and sets the feed to the steam made (U.Qs, the HP bypass steam included), less 0.5 T/H per mm of level and
       1.5 T/H per mm a minute of rise, at most +-2 % a minute, +-5 % beyond 100 mm; from 20 T/H of steam (Cold HP warming runs at 25 ~ 60 T/H: gated at 60 T/H the
       level fell +99 -> -174 mm under the start-up valve alone before the main valve came in) (Warm w-D starts at -131 mm falling: +2 % a minute let the drum go L.L. at minute 3) */
-   if (!lvA && roll == null && u.Qs > 20) { const l = await lv(); H.mvA = H.mvA ?? (parseFloat((await H.g('FICFW1007')).split('/')[2]) || 0);
-     const a0 = H.mvA, dl = l - (H.lA ?? l); H.lA = l; const fw = await H.page.evaluate(() => +LS_LIVE.pvOf(LS_LIVE.fp('FICFW1007'))); H.kA = Math.abs(l) > 100 ? 5 : 2;
-     H.mvA = Math.max(0, Math.min(100, H.mvA + Math.round(Math.max(-H.kA, Math.min(H.kA, (u.Qs - 0.5 * l - 1.5 * dl - fw) / 15)))));
-     if (H.mvA !== a0 || !H.hand) { await H.T('man', 'LICBR1001A', H.mvA); if (!H.hand) { H.hand = 1; console.log('m' + m, 'main valve by hand', await H.g('LICBR1001A'), await H.g('LICBR1001B')); } } }
+   if (!lvA && roll == null) await H.fwHand(u.Qs, m); /* base.cjs fwHand: the rule above, shared with stage 2 */
    /* OPERATOR_GUIDE 4.2 at the roll: LICBR1001A A SV 0 (single element on the main valve), start-up valve closed 5 % a minute */
    if (!lvA && roll != null) { await H.T('auto', 'LICBR1001A', OV.v('DRUM_LVL_SV')); await H.run(3); const ga = await H.g('LICBR1001A');
      if (/AUTO/.test(ga)) { lvA = 1; await H.T('man', 'LICBR1001B', parseFloat((await H.g('LICBR1001B')).split('/')[2]) || 0); H.noB = 1; console.log('level to LICBR1001A', ga); }
