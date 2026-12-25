@@ -528,7 +528,7 @@ const anFanI = (I0, on, x, f = AN_FN.fI[Object.keys(AN_FN.I0).find(k => AN_FN.I0
    PIFA1075 1,734 (snapshot 1,551), PIFA1085 1,437 (1,427), PIFG1141 -602 (-442 / -450), PIFG1151 25 (-7), PAF 221 A (253.6),
    SAF 117 A (134.0), IDF 259 A (199.6). All inside the alarm list limits (PT-FA1075 LL 1200 / HH 2300, PT-FG1141 H -390). */
 const AN_FD = {
-  pa: { Q: 387.62, E: 1092, L: 770, Lah: 130, S: -118, kW: 3700, P0: 470, Ps: 3341, As: (6907 / 60) * 2481 * 0.00980665 },
+  pa: { Q: 387.62, E: 1092, N: 550, Qb: 354.5, L: 550 + 220, Lah: 130, S: -118, kW: 3700, P0: 470, Ps: 3341, As: (6907 / 60) * 2481 * 0.00980665 },
   sa: { Q: 236.95, E: 1016, L: 521, Lah: 131, S: -118, kW: 1850, P0: 260, Ps: 1698, As: (4222 / 60) * 2075 * 0.00980665 },
   ga: { A: 596, G: 732.73, top: -15, Lah: 405, Lao: 515, Li: 595, Lo: 25, rho: 879300 / 60 / 17621, T0: 150, n1: 1141, kW: 3300, n0: 350, nm: 1193, qd: 17.5 },
   /* ID fan D1-003 p157 at 1141 rpm, 150 C (YUA pixel read 2026-11-28, /mnt/project-files/aoi-id-fan-curve-2026-11-27.md): SP mmAq and
@@ -551,11 +551,20 @@ const AN_FD = {
     fab: { kW: 480, I: 49.4, t: [[0.5, 0.942, 0.83], [0.75, 0.952, 0.87], [1, 0.955, 0.89]] } /* FA blower, see anFabEl */
   }
 };
+/* Phase 14 AOI 2026-12-23: THE AIR NOZZLES (grate) DP, one law for the PA fan system and the furnace DP transmitters. D2-003 Ch. 1-3 at
+   MCR: nozzles 550 mmH2O (inside L 770 = nozzles 550 + duct 90 + air heater 100 + duct 30) at 354,500 kg/h of air to the boiler
+   (D2-0-003 R0 p.2, AOI PC read 2026-12-23: the fan flow 387.62 less the air heater leak), square law in the air that crosses the
+   nozzles (an orifice: dp = rho v^2 / (2 Cd^2), CALC). Grate: 796 nozzles, 8 holes each (K1AU3-B-0-002 R0 p.35, MAN P2S4 p.11); the
+   hole size is not in the docs, so the design DP is the source, not the geometry. The fan system takes it at the fan flow x 354.5 /
+   387.62 (the design leak share), the transmitters at the air to the furnace (unit.js). The overall furnace DP taps DPT-FG1081 / 1082 sit at
+   GL+12600 under the grate FL+6400 = GL+15600 (K1AU3-E2-0-102 p.42, FL+0 = GL+9200; KANA PC read 2026-12-23), in the windbox: they
+   read the nozzles + the bed */
+const anNozDp = q => AN_FD.pa.N * (Math.max(0, +q || 0) / AN_FD.pa.Qb) ** 2;
 /* system: fan outlet pressure (mmH2O) at fan flow q (T/H), bed share b */
 const anFdSys = (k, q, b) => {
   const s = AN_FD[k],
     r = Math.max(0, q) / s.Q;
-  return s.E * Math.max(0, b) + s.L * r * r;
+  return s.E * Math.max(0, b) + (s.N ? (s.L - s.N) * r * r + anNozDp((q * s.Qb) / s.Q) : s.L * r * r) /* PA: the nozzles by their own law (anNozDp) */;
 };
 /* the full open curve: fan outlet pressure at fan flow q (T/H) */
 const anFdCrv = (k, q) => {

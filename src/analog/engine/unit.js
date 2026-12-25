@@ -5040,7 +5040,11 @@ function anUnitStep0(dt) {
     /* Phase 11 (AOI): the DP comes from the engine constant AN_BI.dp0, not from the anchor kept in U.bedDp: a save point (st150 and the
        user saves) keeps U.bedDp as it was when it was made, so the old snapshot anchors 1426 / 1432 came back with every start at
        150 MW and the step 2 design value never reached the transmitters */
-    for (const [L] of U.bedDp || []) if (L.length) anUnitWrite(L, AN_BI.dp0 * k);
+    /* Phase 14 AOI 2026-12-23: the taps are in the windbox: the bed + the air nozzles of the PA that crosses them (boiler.js anNozDp) */
+    const paF = Math.max(0, +U.tafS.rt.v[U.paNet]),
+      lkP = typeof anAphLeak === 'function' && U.taf && U.taf.length === 3 ? anAphLeak(U, U.taf.map(n => Math.max(0, +U.tafS.rt.v[n] || 0)))[0] || 0 : 0,
+      noz = U.bedK > 0 && typeof anNozDp === 'function' ? anNozDp(Math.max(0, paF - lkP)) /* the PA to the furnace: the fan PA less the air heater leak (as the bed balance) */ : 0;
+    for (const [L] of U.bedDp || []) if (L.length) anUnitWrite(L, AN_BI.dp0 * k + noz);
     /* 3.2.4-beta.16 (user "Physics nga"): the split of the bed DP. Plenum / upper (DPT-FG1081 / 1082, above) = the weight of all the
        solids in the furnace. Of them, the upper furnace holds the solids the gas lifts: its density is the share phi of the bed balance
        (the same suspension that carries the heat to the walls, cfb.js anBbPhiV), so lower / upper (DPT-FG1083 / 1183) = its anchor x phi, and
@@ -5056,8 +5060,11 @@ function anUnitStep0(dt) {
       const kq = U.bedK > 0 && U.bedI > 0 ? k / (U.bedI / AN_BI.t0) : 0,
         fr = U.bedI / AN_BI.t0,
         ph = isFinite(U.phi) ? U.phi : fr;
-      U.dpUp = [604, 604].map(a => a * kq * ph);
-      U.dpLo = [[1029, 604], [1029, 604]].map(([b, a]) => Math.max(0, b * k - a * kq * (ph - fr)));
+      /* the 11-28 split 1,029 / 604 of 1,633 kept as a share of the bed (Phase 14 AOI 2026-12-23: the bed is now AN_BI dp0, the lower tap
+         of DPT-FG1084 / 1184 is in the windbox too, GL+12600, so it reads the nozzles) */
+      const sB = AN_BI.dp0 / 1633;
+      U.dpUp = [604, 604].map(a => a * sB * kq * ph);
+      U.dpLo = [[1029, 604], [1029, 604]].map(([b, a]) => Math.max(0, b * sB * k - a * sB * kq * (ph - fr)) + noz);
     }
   }
   /* PA to the furnace follows the PAF flow */
