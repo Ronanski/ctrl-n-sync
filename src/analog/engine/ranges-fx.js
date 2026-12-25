@@ -15,6 +15,10 @@ function anNetRange(S, n) {
     bl = d && (d.i === undefined && d.id !== undefined ? S.blk.find(z => z.id === d.id) : d);
   if (!bl) return null;
   if (bl.k === 'AI' && bl.rng && bl.rng.hi > bl.rng.lo) return { lo: bl.rng.lo, hi: bl.rng.hi, u: bl.rng.u || '' };
+  /* AOI 2026-12-25: a MAN station's output range is its RANGE (rlo / rhi), not its MV limits (lo / hi). ABC-020 HICHR1002A: range
+     0 ~ 100 %, MV limit 10 ~ 100 % (STN102 loop tag list); the drawing wires its MV straight into S2-LN5 (X 0 ~ 100 %). Reading the
+     MV limits as the range rescaled 75 % to 72.2 % before the curve */
+  if (bl.k === 'MAN' && bl.p && bl.p.rhi > bl.p.rlo) return { lo: bl.p.rlo, hi: bl.p.rhi, u: bl.p.u || '' };
   if (bl.k === 'MAN' && bl.p && bl.p.hi > bl.p.lo) return { lo: bl.p.lo, hi: bl.p.hi, u: bl.p.u || '' };
   if ((bl.k === 'PID' || bl.k === 'PIDV') && bl.p && bl.p.hi > bl.p.lo) return { lo: bl.p.lo, hi: bl.p.hi, u: '%' };
   return null;

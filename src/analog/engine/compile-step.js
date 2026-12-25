@@ -72,8 +72,9 @@ function anFace(S) {
         const pct = String(e.unit || '').trim() === '%' && e.SL >= 0 && e.SH <= 100;
         P.lo = pct ? e.ML : e.SL + (e.ML / 100) * sp;
         P.hi = pct ? e.MH : e.SL + (e.MH / 100) * sp;
-        P.rlo = e.SL;
-        P.rhi = e.SH;
+        /* the station RANGE where the loop tag list gives it apart from the SV limits (RL / RH, face-defaults.js), else SL / SH */
+        P.rlo = isFinite(e.RL) ? e.RL : e.SL;
+        P.rhi = isFinite(e.RH) ? e.RH : e.SH;
       }
       if (e.unit) P.u = e.unit;
       P.ph = e.PH;
