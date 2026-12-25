@@ -526,6 +526,10 @@ const judge = (v, tg, tol, kind) => {
         if (Math.abs(sv - s.sv) > 1e-3) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
         return Math.abs(sv - goal) <= 1e-6;
       };
+      /* AOI 2026-12-26: the 150 MW start save (st150) carries the unit load demand HIC-ULD TARGET MW at 151.5 (the plant then makes 151.0 MW),
+         so a hold or window from it was not the plant at 150 MW (the guard stopped minute 0). From the 150 MW start the operator first sets
+         the TARGET MW to 150 on the HIC-ULD faceplate, as for every other load */
+      if (!FROM && (stage === 'hold150' || stage === 'win150')) R.t150 = await press(150);
       if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await slide(150); await run(1); await operate(); await guard(150, '150 MW hold, minute ' + m); await drainOp(); await onMinute(); }
       if (at('win150')) { if (!FROM) await run(5); R[150] = await win(150); R.t90 = await press(90); }
       if (at('settle90')) { while (!(await slide(90))) { await run(1); await onMinute(); } await runL(SETTLE); }
