@@ -217,9 +217,20 @@ const judge = (v, tg, tol, kind) => {
         O2mv: (() => { const sh = AN.sheets.find(x => x.name === 'ABC-002'), T = sh && sh.S, b = T && T.blk.find(q => q.k === 'PID' && q.tag === 'AICFG112'); return b ? { v: +T.rt.v[b.o[b.o.length - 1]], lo: b.p.lo, hi: b.p.hi } : null; })() /* the trim output and its MV limits (S1-MDL010 ML 0 / MH 50 -> LN15 0.8 ~ 1.0) */, RHsv: sv('TICHR1002A') /* the RH outlet set point of ABC-020 (S2-LN6 of the lagged load) */, O2md: (() => { try { return L.modeOf(L.fp('AICFG112')); } catch (e) { return null; } })() /* the DCS air demands: PA = S1-LN12 + LN14, SA = the rest of LN5 (AOI 2026-11-27; FICFA1071 / FICFA1081 both REMOTE on the ABC-006 LN5 air demand, OPERATOR_GUIDE 1.2 and 5.4) */, O2: U.o2v, O2bal: window.LS_FG && typeof LS_FG.o2dry === 'function' ? LS_FG.o2dry(U.Fc, air.reduce((a, b) => a + (b || 0), 0) - (U.aphLkT || 0)) : NaN /* AOI: the dry O2 the FHI Tab 2 mole balance gives at this coal and the FURNACE air (fan air less the APH seal leak U.aphLkT, which joins the gas after the analyzers; 2026-11-29) (the judge below the DCS minimum air) */, eff: fuel > 0 ? (100 * steam) / fuel : NaN, sE: window.LS_FG && typeof LS_FG.storedE === 'function' ? LS_FG.storedE() : NaN /* kJ, the heat the plant holds (cfb.js anStoredE): the sweep judge takes dE/dt off the coal on a ramp */, bHx: isFinite(U.bedHx) ? U.bedHx : NaN /* kJ, the enthalpy the bed's mass flows carried across its boundary (cfb.js anBedStep) */, trip: !!(AN.soeTrip && AN.soeTrip().mft.on)
       };
     });
-    const win = async () => {
+    /* AOI 2026-12-25 (coordinator: three runs lost to test set-up): a hold or a judged window must be the plant at its load. Every minute
+       it reads both masters, the MW and the main steam pressure, and stops with a plain message when the MW is more than 1 MW off the
+       load, the pressure more than 2 kg/cm2 off the PIC-COBM set point, or a master is MANUAL while the test operator is not working
+       the boiler master (OP.aim unset). A test-tool rule, not a plant value */
+    const guard = async (load, where) => {
+      const g = await st(), why = [];
+      if (Math.abs(g.MW - load) > 1) why.push('MW ' + g.MW.toFixed(1) + ' (load ' + load + ')');
+      if (isFinite(g.sv) && Math.abs(g.P - g.sv) > 2) why.push('main steam pressure ' + g.P.toFixed(1) + ' (set point ' + g.sv.toFixed(1) + ')');
+      if (OP.aim == null && (g.bm !== 'AUTO' || g.tm !== 'AUTO')) why.push('boiler master ' + g.bm + ', turbine master ' + g.tm + ' with no operator working them');
+      if (why.length) throw new Error('STOPPED: the ' + where + ' is not the plant at ' + load + ' MW: ' + why.join('; ') + '. Fix the run set-up; nothing was judged.');
+    };
+    const win = async load => {
       const S = [];
-      for (let m = 0; m < WIN; m++) { await run(1); await operate(); S.push(await snap()); }
+      for (let m = 0; m < WIN; m++) { await run(1); await operate(); if (load) await guard(load, load + ' MW window, minute ' + m); S.push(await snap()); }
       const o = {};
       for (const k of Object.keys(S[0])) {
         const v = S.map(x => x[k]).filter(x => typeof x === 'number' && isFinite(x));
@@ -515,10 +526,10 @@ const judge = (v, tg, tol, kind) => {
         if (Math.abs(sv - s.sv) > 1e-3) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
         return Math.abs(sv - goal) <= 1e-6;
       };
-      if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await slide(150); await run(1); await operate(); await drainOp(); await onMinute(); }
-      if (at('win150')) { if (!FROM) await run(5); R[150] = await win(); R.t90 = await press(90); }
+      if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await slide(150); await run(1); await operate(); await guard(150, '150 MW hold, minute ' + m); await drainOp(); await onMinute(); }
+      if (at('win150')) { if (!FROM) await run(5); R[150] = await win(150); R.t90 = await press(90); }
       if (at('settle90')) { while (!(await slide(90))) { await run(1); await onMinute(); } await runL(SETTLE); }
-      if (at('win90')) { R[90] = await win(); at('press45'); }
+      if (at('win90')) { R[90] = await win(90); at('press45'); }
       if (at('press45')) R.t45 = await press(45);
       OP.aim = 45;
       /* the TCS ramp to the aim first (0.6 MW/min below 220 T/H), then the settle time */
@@ -529,7 +540,7 @@ const judge = (v, tg, tol, kind) => {
          FURNACE TEMP. INADEQUATE FOR COAL FIRING) */
       if (at('slide45')) for (let m = done; m < 80 && !(await slide(OP.aim)); m++) { await run(1); await operate(); await onMinute(); }
       if (at('settle45')) await runOpL(SETTLE);
-      if (at('win45')) R[45] = await win();
+      if (at('win45')) R[45] = await win(45);
     } catch (e) { if (e !== LEGEND) throw e; }
     if (process.env.SAVE_END) {
       { const d = await SSV.diff(page); if (d.length) throw new Error('judge end save with a set point off the sourced list (tools/model/station-sv.cjs): ' + d.join('; ')); }
