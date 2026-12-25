@@ -52,3 +52,9 @@ with the rotor temperature kept (541 C; it fell to 0 C on the app before), and a
   8 MW, ATS goes on with step 5.
 - `tests/lanes/qa/tcs-macro-backup.cjs` had one case typed with the same error (LSS gives OUT -0.3). It is now read from the export:
   DEC gives -0.3, INC gives +0.3, LSS alone leaves OUT = X (LSS goes only to the screen, BTR 021).
+
+## 4. The lamps of the page Turbine oil pumps and motors were hidden
+
+- The station hides condition boxes on a picture (they go to the Conditions popup, station.css), so every lamp of this page (pump
+  Running / Stopped / Fault / Auto, drain Opened / Closed / Auto) was hidden; only the push buttons showed. The lamps are the subject
+  of this page, so they carry `show` (as the Purge and trip inputs). Picture from the live 45 MW save: all lamps show with their state.

@@ -61,7 +61,9 @@
       ['Stopped', 'STP'],
       ['Fault', 'ABN']
     ].concat(m.auto ? [['Auto', 'AUTO']] : []);
-    put(lamps, e => B(e[0], 'crtl:' + m.s + '|' + m.k + '.' + e[1], { w: BW }), 'l');
+    /* YUI 2026-12-26 (live Hot start, picture of this page): the lamps are the subject of this page, so they stay on the picture (show:
+       the station puts other condition boxes in the Conditions popup only, station.css); before, every lamp here was hidden */
+    put(lamps, e => B(e[0], 'crtl:' + m.s + '|' + m.k + '.' + e[1], { w: BW, show: true }), 'l');
   });
   /* YUI 2026-12-26 (live Hot start): the secondary drain valves of the MSV, CV and CRV seats (IBD 310SC90-794 TC-1, 2, 7, 8, 12, 13
      TORQUE SEAT (SEAL-IN), TC-5 TORQUE SEAT (INCHING); TCA610 ~ 626 tags). Their sheets draw the push buttons PB OPEN / AUTO / MANUAL /
@@ -102,9 +104,9 @@
     );
     row(
       [
-        B('Opened', 'ibdl:dev:' + d.v + '|o', { w: BW }),
-        B('Closed', 'ibdl:dev:' + d.v + '|c', { w: BW }),
-        B('Auto', 'ibdl:' + d.s + '|' + d.au, { w: BW })
+        B('Opened', 'ibdl:dev:' + d.v + '|o', { w: BW, show: true }),
+        B('Closed', 'ibdl:dev:' + d.v + '|c', { w: BW, show: true }),
+        B('Auto', 'ibdl:' + d.s + '|' + d.au, { w: BW, show: true })
       ],
       'l'
     );
