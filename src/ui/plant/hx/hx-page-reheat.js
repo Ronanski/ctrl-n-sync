@@ -148,7 +148,9 @@
     X('XV-MS1011', '', { tag: 'XV-MS1011 · DP-MS01', cname: 'Main steam drain pot DP-MS01 valve' }),
     { dy: 46, to: 'flash pipe', rot: -90, lab: 'l' }
   );
-  const dMS2 = drain('dms2', BX - 22, 640, W_BY / 2, E('valve', '', 'XV-MS1023 · DP-MS02', [], { kind: 'shutoff' }), {
+  /* XV-MS1023 is the MOV of DITL-89 "MAIN STEAM DRN POT DP-MS02 DRN VLV XV-MS1023": drawn with no faceplate before, so its CRT AUTO
+     (DITL-89 row 1 M.0622) had no screen path (live 45 -> 90 MW 2026-12-25) */
+  const dMS2 = drain('dms2', BX - 22, 640, W_BY / 2, X('XV-MS1023', '', { tag: 'XV-MS1023 · DP-MS02', cname: 'Main steam drain pot DP-MS02 valve' }), {
     side: 'r',
     dx: 46
   });
@@ -160,7 +162,9 @@
     X('XV-CR1011', '', { tag: 'XV-CR1011 · DP-CR01', cname: 'Cold reheat drain pot DP-CR01 valve' }),
     { side: 'r', dx: 50, yn: [-38, -38] }
   );
-  const dCR2 = drain('dcr2', 782, CY, W_RH / 2, E('valve', '', 'XV-CR1012 · DP-CR02', [], { kind: 'shutoff' }), {
+  /* XV-CR1012 is the MOV of DITL-74 "CRH DRN POT DP-CR02 DRN VLV XV-CR1012" as DITL-73 is XV-CR1011: it was a drawing with no faceplate, so
+     its CRT AUTO (DITL-74 row 1 M.0572) had no screen path (live 45 -> 90 MW 2026-12-25) */
+  const dCR2 = drain('dcr2', 782, CY, W_RH / 2, X('XV-CR1012', '', { tag: 'XV-CR1012 · DP-CR02', cname: 'Cold reheat drain pot DP-CR02 valve' }), {
     dy: 56
   });
   const dHR1 = drain(
@@ -320,6 +324,11 @@
           id: 'lpb',
           lab: 'b'
         }),
+        /* XV-HR1010-1 (DITL-83 "LP TURBINE BYPASS VALVE WARMING VLV XV-HR1010-1", CRT AUTO PB row 1 M.0632) and XV-CR1013 (DITL-121
+           "CRH DRN POT DP-CR03 DRN VLV XV-CR1013", CRT AUTO PB row 1 M.0652) have CRT faceplates but no line on this page: named
+           beside the drawing (their place on the line: not drawn here), so their AUTO has a screen path (live 45 -> 90 MW 2026-12-25) */
+        at(X('XV-HR1010-1', '', { tag: 'XV-HR1010-1', cname: 'Low pressure bypass warming valve' }), 1640, HY + 60, { id: 'xhw', lab: 'b' }),
+        at(X('XV-CR1013', '', { tag: 'XV-CR1013 · DP-CR03', cname: 'Cold reheat drain pot DP-CR03 valve' }), 640, CY + 90, { id: 'xcr3', lab: 'b' }),
         at(E('spray', '', '', [], { flow: 'l:TICHR1012' }), LX, 240, { id: 'lps', rot: 90 }),
         at(
           C('TICHR1012', 'Bypass spray valve', { tag: 'TCV-CD1115', cname: 'Low pressure bypass spray valve' }),

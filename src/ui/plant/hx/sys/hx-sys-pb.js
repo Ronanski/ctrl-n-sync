@@ -93,8 +93,14 @@
   if (sb) {
     sb.mach.SBMV = pbf('MV-SB1001', 'Sootblower steam supply motor valve', 'DITL-80S', 4, 'OPEN', [['OPEN', 4], ['STOP', 8], ['CLOSE', 10]], 'NOT OPEN');
     sb.mach.SBMV.df.free = 1;
+    /* the field LOCAL / REMOTE selector of the valve's MCC: DITL-80S row 1 I.024D "S/B STEAM SUPPLY MOTOR VALVE REMOTE SELECTED" (fp-pop.js pb
+       P.sel: FIELD SELECTOR REMOTE / LOCAL). Live 45 -> 90 MW 2026-12-25: the line-up REMOTE had no button on this faceplate */
+    sb.mach.SBMV.df.sel = 0;
     sb.mach.SBSEQ = pbf('Sootblower sequence', 'Sootblower program (30 blowers)', 'DITL-80A', 5, 'PROGRAM ON', [['AUTO MODE', 9, 'set', 1], ['MANUAL MODE', 9, 'set', 0], ['SEQUENCE START', 10], ['SEQUENCE STOP', 4], ['EMERGENCY RETRACT', 5]], 'PROGRAM OFF');
     sb.mach.SBSEQ.df.free = 1;
+    /* the field LOCAL / REMOTE selector of the sootblower local panel: DITL-80A row 15 I.073F "N-1011~38 SOOTBLOWERS SYSTEM REMOTE SELECTED"
+       (the same input as DITL-80M row 1 of every blower; fp-pop.js pb P.sel). Live 45 -> 90 MW 2026-12-25: no button for it */
+    sb.mach.SBSEQ.df.sel = 14;
   }
   /* COAL, LIMESTONE AND SAND (Jennie OK 2026-11-08: the sand start buttons of 20.PNG). The order of the drawings (MINA_NEXT "PR 310 retest"):
      ISOLATING VALVE OPEN first (DITL-776 row 3 M.0870 "SAND ISO. VALVE OPEN (CRT)", memory list 103): valves -1 / -2 open, ROUTE OK

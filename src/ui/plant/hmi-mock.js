@@ -1112,6 +1112,8 @@
               io: m.io,
               st: { row: m.df.st, d: m.df.std, inv: m.df.inv, on: m.df.on || 'IN OPERATION', off: m.df.off || 'STOPPED' },
               pbs: m.df.pbs,
+              /* the REMOTE input row of the field selector (fp-pop.js pb P.sel: FIELD SELECTOR REMOTE / LOCAL) */
+              sel: m.df.sel,
               free: m.df.free,
               away: m.df.away,
               need: m.df.need,
