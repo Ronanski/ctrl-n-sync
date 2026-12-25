@@ -124,7 +124,7 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
           E.js('AN.blowdown(false)');
         }
         const e = 0 - r.lvl,
-          st = Math.max(-4, Math.min(4, 0.02 * e - 0.1 * (o.lvP == null ? 0 : r.lvl - o.lvP)));
+          st = Math.max(-10, Math.min(10, 0.03 * e - 0.3 * (o.lvP == null ? 0 : r.lvl - o.lvP))); /* % per 30 s: error and its rise (the draft can stop with the feedwater still near 60 %, 12-25: +820 mm in 7 min with +-4 %) */
         o.lvP = r.lvl;
         o.fw = Math.max(0, Math.min(60, o.fw + st));
         E.js(`OPK.man('FICFW1007', ${o.fw}); OPK.man('LICBR1001A', ${o.fw})`);
