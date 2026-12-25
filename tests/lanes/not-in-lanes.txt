@@ -10,7 +10,6 @@ tests/regress/air_fp.js | failing on 12-23 (page.evaluate: TypeError: Cannot rea
 tests/regress/air_model.js | longer than 2 min, not sorted into a lane yet
 tests/regress/air_valves.js | longer than 2 min, not sorted into a lane yet
 tests/regress/alarm_150.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: FIFA1043A~D LOW at 150 MW (burner air alarm gating, open user item) and TIHR10121/2 HIGH (the 150 MW save carries a hot LP bypass pipe; AOI remakes the save with the closed-line room temperature, physics); not a test fault
-tests/regress/as_page_values.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: gland header TT-AS1015 265 C = aux header through the warm-up orifice; aux steam lines are AOI area (716 s)
 tests/regress/ash_fp.js | failing on 12-23 (FAIL ash cooler A on the page), cause not traced yet
 tests/regress/ashcool.js | longer than 2 min, not sorted into a lane yet
 tests/regress/band_major.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: the top band changed (VACUUM missing, 1920 px cut); UI test of an old layout
@@ -73,7 +72,7 @@ tests/regress/layout.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): F
 tests/regress/load_ramp.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
 tests/regress/loaddown.js | failing on 12-23 (FAIL 150 MW: MW demand 151.0, coal demand 89.6 T/H, feeder A 29.8 T/H), cause not traced yet
 tests/regress/lookonly.js | failing on 12-23 (FAIL I/O LIST groups by station / node / I/O unit (0 groups, first: )), cause not traced yet
-tests/regress/loop_source.js | KANA 12-25 run on main 2f65593e: FAIL (1) Cold TICAS1017 PV 79 C with no steam (aux steam line, AOI area); (2) PICAS1005 BU-CMD read fixed 12-25 (reads PICAS1005.MV after the T switch: PASS); (3) 150 MW values from a screen (Rule 0), to be rewritten from the loop set points
+tests/regress/loop_source.js | KANA 12-25: Cold parts all PASS now (TICAS1017 at room after the Cold fix, PICAS1005 BU-CMD read fixed); FAIL only the "150 MW" block, which compares five PVs with screen values (Rule 0): to be rewritten from the loop set points
 tests/regress/lube_oil.js | longer than 2 min, not sorted into a lane yet
 tests/regress/manstation.js | failing on 12-23 (FAIL touch: holding ▲▲ for 1.5 s ramps (up to the high limit 101): → 36.00), cause not traced yet
 tests/regress/mina_f_b1.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: alarm rows do not show their tag; MV-TS1001 not on the page (UI, open)

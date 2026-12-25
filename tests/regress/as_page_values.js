@@ -70,7 +70,10 @@ const html =
      loss to the LP glands is not in the docs); TT-AS1015 is the aux header steam that the 5 mm warm-up orifice passes with PV-GS1031 shut
      (PD-014, 310PK01-852), = TT-AS1003 */
   const TsG = 1730.63 / (8.07131 - Math.log10(((num(a.PTGS10011) + 1.0332) * 980.665) / 1.33322)) - 233.426;
-  ck(near('PTGS10011', 1.31 - 1.0332, 0.01) && num(a.TEGS1002) > TsG + 20 && num(a.TEGS1002) < 541 && near('TEGS1003', num(a.TEGS1002), 1) && near('TT-AS1015', m.T3, 3) && m.F.wWu > 10 && m.F.wGf < 1, `gland header ${a.PTGS10011} kg/cm2 (set point 0.277), ${a.TEGS1002} / ${a.TEGS1003} C (superheated: saturation ${TsG.toFixed(1)} C, below 541), TT-AS1015 ${a['TT-AS1015']} C = the aux header TT-AS1003 ${m.T3} C through the warm-up orifice ${m.F.wWu} kg/h, feed PV-GS1031 ${m.F.wGf} kg/h (self-sealing)`);
+  /* KANA 2026-12-25: on load the header is spilled, the feed PV-GS1031 is shut (self-sealing, checked below: wGf < 1) and the UNLOADING PI
+     PV-GS1034 holds it at its own set 0.31 kg/cm2 G (TCA741 = 331DM09788 p179, SG A033; unit.js AN_AS.gSvU). The 0.277 G (1.31 A, the
+     PV-GS1031 sheet NOR outlet, TCA740 SG A039 0.28) is the FEED valve's set, used while the feed valve holds the header (start-up) */
+  ck(near('PTGS10011', 0.31, 0.01) && num(a.TEGS1002) > TsG + 20 && num(a.TEGS1002) < 541 && near('TEGS1003', num(a.TEGS1002), 1) && near('TT-AS1015', m.T3, 3) && m.F.wWu > 10 && m.F.wGf < 1, `gland header ${a.PTGS10011} kg/cm2 (unloading set point 0.31), ${a.TEGS1002} / ${a.TEGS1003} C (superheated: saturation ${TsG.toFixed(1)} C, below 541), TT-AS1015 ${a['TT-AS1015']} C = the aux header TT-AS1003 ${m.T3} C through the warm-up orifice ${m.F.wWu} kg/h, feed PV-GS1031 ${m.F.wGf} kg/h (self-sealing)`);
   /* beta.359: no snapshot number (design is the model): the unloading valve throttles (between closed and full open) to hold the gland
      header checked above; the HP warming valve MV-AS1011 is shut on load */
   ck(num(a['PV-GS1034']) > 1 && num(a['PV-GS1034']) < 99 && num(a['ZT-AS1011']) === 0, `unloading valve PV-GS1034 ${a['PV-GS1034']} % throttling, HP warming MV-AS1011 ${a['ZT-AS1011']} % shut`);
