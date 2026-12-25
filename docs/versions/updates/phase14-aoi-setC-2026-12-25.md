@@ -47,3 +47,7 @@ panel-zone density.
   above 22 %, valve (2) full, > 5 T/H). On the sourced SV 489 the start holds MV 8 %: valve (2) 36.2 %, valve (1) 0, 2.4 T/H, exactly the
   split range. The check now tests the split range (LN46 / LN47, fx-info.js) at the MV the start holds, +-1 %, and a flow whenever a valve
   is open; the BFWP-suction-closed part is unchanged. Local: ALL PASS.
+- tests/lanes/boiler/ash-cooler-select.cjs (lane 4): it leaned on the old start having all four ash coolers MANUAL (a screen state).
+  From that same old start on this code, the ash cooler logic puts A ~ D in AUTO within 2 min by itself (headless, minute 1: A, B;
+  minute 2: all four), so the new start has them AUTO. The case now sets each cooler's mode both ways (AUTO / MANUAL forced), so it
+  tests the first-AUTO switch (ABC-009A B32) from any start. Local PASS.
