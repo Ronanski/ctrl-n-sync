@@ -224,7 +224,9 @@ const judge = (v, tg, tol, kind) => {
     const guard = async (load, where) => {
       const g = await st(), why = [];
       if (Math.abs(g.MW - load) > 1) why.push('MW ' + g.MW.toFixed(1) + ' (load ' + load + ')');
-      if (isFinite(g.sv) && Math.abs(g.P - g.sv) > 2) why.push('main steam pressure ' + g.P.toFixed(1) + ' (set point ' + g.sv.toFixed(1) + ')');
+      /* AOI 2026-12-26: the PIC-COBM PV (SH outlet, kg/cm2g) against its SV; before, the turbine-inlet Pms (ata) was read against the
+         kg/cm2g SV, 1.03 + the line drop apart */
+      if (isFinite(g.sv) && isFinite(g.pv) && Math.abs(g.pv - g.sv) > 2) why.push('main steam pressure at PIC-COBM ' + g.pv.toFixed(1) + ' kg/cm2g (set point ' + g.sv.toFixed(1) + ')');
       if (OP.aim == null && (g.bm !== 'AUTO' || g.tm !== 'AUTO')) why.push('boiler master ' + g.bm + ', turbine master ' + g.tm + ' with no operator working them');
       if (why.length) throw new Error('STOPPED: the ' + where + ' is not the plant at ' + load + ' MW: ' + why.join('; ') + '. Fix the run set-up; nothing was judged.');
     };
@@ -311,7 +313,7 @@ const judge = (v, tg, tol, kind) => {
     const st = () => page.evaluate(() => {
       const L = window.LS_LIVE, f = t => L.fp(t);
       return { bm: L.modeOf(f('HIC-BM')), tm: L.modeOf(f('EIC-TM')), bmMv: +L.mvOf(f('HIC-BM')), tmMv: +L.mvOf(f('EIC-TM')),
-        P: AN.unit.Pms, sv: +L.svOf(f('PIC-COBM')), msf: AN.unit.ms, MW: AN.unit.MW };
+        P: AN.unit.Pms, sv: +L.svOf(f('PIC-COBM')), pv: +L.pvOf(f('PIC-COBM')), msf: AN.unit.ms, MW: AN.unit.MW };
     });
     const OP = { aim: null, e1: false, log: [] };
     const operate = async () => {
