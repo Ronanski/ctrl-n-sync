@@ -3373,6 +3373,12 @@ const AN_DEF = {
         SL: 10,
         MH: 100,
         ML: 10,
+        /* AOI 2026-12-25 (PC read projects/aoi-abc020-split-read-2026-12-25.md): the station RANGE is 0.0 ~ 100.0 % (STN102_LOOP,USERTAG.xls,
+           LOOP_AX, S2-MDL031); SL 10 above is its SV low LIMIT, not the range. ABC-020 sheet 32 Rev 1 (As built 2017-10-03) wires
+           HICHR1002A.MV straight into F(X) S2-LN5 (X: INPUT RANGE (%) 0 ~ 100), no scaling block. Before, the SV limit 10 was read as the
+           range low, so the MV was rescaled (75 % -> 72.2 %) before LN5 and the SH damper HICHR1002B stood at 27.8 % instead of 25 % */
+        RL: 0,
+        RH: 100,
         DH: 0,
         DT: 1,
         TF: 0,
