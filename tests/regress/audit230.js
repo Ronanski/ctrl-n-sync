@@ -15,8 +15,9 @@ const r=await page.evaluate(async()=>{const sleep=ms=>new Promise(r=>setTimeout(
  ok(mn('PIC-BASC',['MAN']).includes('ABC-009A#167'),'009A: M of PIC-BASC reaches its wire: '+mn('PIC-BASC',['MAN']));
  // M/A of TICBR1130 through the faceplate path (latch) -> M.0230 -> TICBR1140 force manual
  {const S=g('ABC-011').S;for(const [S2,n] of AN.modeNets('TICBR1130',['LOC']))S2.rt.ext[n]=1;st(['ABC-011']);const a=S.rt.v[15];for(const [S2,n] of AN.modeNets('TICBR1130',['LOC']))S2.rt.ext[n]=0;st(['ABC-011']);ok(a===1&&S.rt.v[15]===0,'011: TICBR1130 LOCAL -> M.0230 '+a+', REMOTE -> '+S.rt.v[15])}
- // 013 via station wiring
- {const P=g('ABC-050').S,T=g('ABC-013').S,i4=lab(P,'I.0400');P.rt.ext[i4]=1;st(['ABC-050','ABC-013','ABC-001C'],6);const a=T.rt.v[19],o=T.rt.v[27];P.rt.ext[i4]=0;st(['ABC-050','ABC-013','ABC-001C'],6);ok(a===1&&o===1,'013: turbine trip I.0400 (S2) -> 013 M.3200 '+a+', house operation OR '+o+', after reset '+T.rt.v[19]+' (unit model '+(window.AN_UNIT?AN_UNIT.on:'?')+')')}
+ // 013 via station wiring: I.0400 (S2) -> M.3200 is the station broadcast of the unit model (unit.js U.bcast), which runs in the Worker,
+ // not on the page sheets this test steps; KANA 12-25 moved the check to the whole-engine TCS trip test of the integrator lane (a real
+ // turbine trip at 150 MW: I.0400, M.3200 on ABC-001C / 010 / 013 and the ABC-013 house operation OR, all 1)
  // world
  WORLD.set(true);const W=WORLD.stat;
  // 3.2.0-beta.3: since 2.5.0-beta.12 the sootblower PLC logic is in the app ((S22)DITL-80S, DITL_SB_AUDIT.md: output 57 = VALVE TORQUE,

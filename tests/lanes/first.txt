@@ -5,6 +5,7 @@ alone tests/lanes/model/sootblower-steam.cjs
 alone tests/lanes/boiler/aph-blower.cjs
 alone tests/lanes/gen/gen-motoring.cjs
 tests/regress/plant_utilities.js
+tests/regress/interlock.js
 tests/lanes/fw/deaerator.cjs
 tests/lanes/model/balance.cjs
 tests/lanes/model/balance-steady.cjs

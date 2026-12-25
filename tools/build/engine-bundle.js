@@ -104,7 +104,11 @@ function worldBundle(o) {
        worker: a slim copy with the station, the address and the tag of the I/O rows (the only columns world.js reads) */
     wiringSlim() +
     laneData() +
-    ['world.js', 'plantsw.js', 'ditl150.js', 'eng.js', 'dock-eng.js'].map(f => '/* ---- src/world/' + f + ' ---- */\n' + rd(path.join(root, 'src', 'world', f))).join('\n')
+    ['world.js', 'plantsw.js', 'ditl150.js', 'eng.js', 'dock-eng.js'].map(f => '/* ---- src/world/' + f + ' ---- */\n' + rd(path.join(root, 'src', 'world', f))).join('\n') +
+    /* KANA 2026-12-25: the "Why?" walk of the ABC (read only, no page), so that the first-out of a trip made in the worker follows an ABC
+       signal to its reason as on the page (world.js deeper: "M.0172 = 1 · FORCED by you"; without it the worker wrote only "M.0172 = 1") */
+    '\n/* ---- src/ui/shell/why.js ---- */\n' +
+    rd(path.join(root, 'src', 'ui', 'shell', 'why.js'))
   );
 }
 module.exports = { bundle, files, worldBundle, laneData };
