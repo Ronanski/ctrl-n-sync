@@ -1,0 +1,20 @@
+# Cyclone lining: casing loss and gas exchange with the furnace after the draft stops (KANA, 2026-12-25)
+
+## What was wrong
+In the Warm hold after a trip at 150 MW the cyclone outlet thermocouples read 846.9 C at the end of Hot and then 849.3 ~ 851.8 C over about 9.5 plant hours, while the bed fell from 645 to 284 C with the fans stopped.
+
+- The model of the cyclone lining (two layers, 780 MJ/K) took heat only from the gas that crosses it. Once the draft stopped it had no path out. The hot face soaked into the back and the reading rose. A probe on the Warm save showed: hot face 851.8 C, back 852.8 C, furnace gas 237 C.
+- The HP bypass 12 % hold (CYCLONE OUTLET GAS > 535 C, M.3103 / M.0708, BU-CMD M.0705) therefore never released, and the drum bled from 109 to 31 kg/cm2.
+
+## Change (the 535 C logic and every limit unchanged)
+- Casing loss: the back of the lining loses heat to the ambient through the drawn layers of the cyclone cylinder (C-0-007 04.01: dense brick + Group 23 insulating brick + 75 mm calcium silicate, 305 mm). The value is 0.75 kW/K (DERIVED from public maker k values and a textbook outer film). At 150 MW it is about 0.6 MW, so the gas into the backpass is about 3 K cooler.
+- Exchange with the furnace: with the draft stopped, a two-way buoyant flow runs through the cyclone inlet opening (the textbook doorway exchange flow). The opening size is DERIVED from the textbook cyclone proportion and the textbook inlet velocity on the design gas; the duct size is not in the docs. It acts only when it is larger than the forced gas, so with the fans running nothing changes. The heat it carries back goes to the furnace (the bed balance).
+- New function `anFgStep` (cfb.js) holds the lining law; `anHxRun` calls it.
+- New lane test (boiler/cyclone-cooldown.cjs):
+  - at 150 MW the forced gas is larger than the exchange, no heat goes back, and the casing loses heat;
+  - with the draft stopped for 3 h the lining only cools, and the heat it loses equals the exchange plus the casing loss (exact);
+  - the hot face and the thermocouple stay between the furnace gas and the back.
+
+## Effect on the saves
+- The Hot save is touched: the draft stops at minute 2.5 after the trip. Hot and Warm are remade from the 150 MW save with this fix. The results are in the project files.
+- The 150 MW start save is not remade. Its lining is soaked, and the casing loss moves it by under 0.1 K per hour.

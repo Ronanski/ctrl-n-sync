@@ -2,6 +2,7 @@
    3.2.0 Web Worker (stage a): the engine part of the AN map of boot.js; boot.js takes it first, then the page functions ===== */
 function anEngAPI() {
   return {
+    fg: { K: AN_FG, step: anFgStep, exC: anFgExC, hA: anFgHA } /* the cyclone lining law (cfb.js), read by its lane test */,
     anStationOf,
     anSvSwitchOf,
     anHasRemote,
