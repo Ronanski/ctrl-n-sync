@@ -218,8 +218,8 @@ function anFgHA(tg, tf) {
 const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the D2-003 design gas, see above */ };
 /* Phase 11 AOI 2026-11-29 (phase thread, MEI mei-refractory-mass-geometry item 3): THE SEAL POTS, STANDPIPES AND RETURN LEGS. Their
    lining holds the circulating solids on the way from the cyclones back to the bed; the model had no lump for them. A slow store in
-   parallel with the bed (unit.js bed balance), two layers like the cyclone lining (AN_FG), no loss term (the back is insulated:
-   CAST XL 110 T + calcium silicate, the same choice as AN_FG), so it changes no steady state.
+   parallel with the bed (unit.js bed balance), two layers like the cyclone lining (AN_FG); the casing loss of the back is below the
+   derivation (KANA 2026-12-25; before, no loss term).
    - Volumes (READ, K1AU3-C-0-007 as-built, YUA yua-refractory-layers-c0007-2026-11-29.md): sheet 06.01 one seal pot with standpipe
      CAST 50 A 10.760 + CAST XL 110 T 17.690 + FLOW LF 50 A 1.760 m3; sheet 07.01 one return leg CAST 50 A 2.990 + CAST XL 110 T
      8.900 m3 + SDB 60 bricks + mortar 60 S 0.250 MT; two of each = 84.20 m3 castable; 13-thermal-masses A6 total 86.82 m3 (the
@@ -246,7 +246,12 @@ const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the 
      less, so this is the fastest the back can follow) = 8.57 W/m2 K x 241 = 2.07 kW/K.
    Time constants: hot face 77.9 t x 1.21 = 94.3 MJ/K / 4.52 = 5.8 h, back 62.9 / 2.07 = 8.4 h. Solids temperature = the bed U.Tb (the loop is closed
    through the bed: the heat the lining takes from the solids leaves the bed) */
-const AN_SP = { mF: 77.9e3 * 1.21 /* kJ/K, cp CAST 50 A at 850 C, DERIVED above */, mB: 62.9e3, hA: 4.52, kAB: 2.07 };
+/* KANA 2026-12-25 (AOI agreed, same form as AN_FG): the back had no loss, so after a trip the seal pot lining kept 878.7 C for 9 plant
+   hours (Warm hold). Casing loss uaCs, back centre -> shell -> ambient: the outer 100 mm of the 200 mm CAST XL 110 T (06.01 / 07.01
+   Detail E) at k 0.35 W/m K (TEXTBOOK insulating castable of its density class, 1.18 t/m3 from the bracket above; its TDS is not in the
+   docs) = 0.286 m2 K/W, + shell to air 10 W/m2 K (TEXTBOOK, as AN_FG) = 0.386 m2 K/W -> 2.6 W/m2 K x 241 m2 = 0.62 kW/K (DERIVED).
+   The CA-SI block of the 06.01 bill is 2 m2 per seal pot only and is left out. At 150 MW about 0.53 MW. */
+const AN_SP = { mF: 77.9e3 * 1.21 /* kJ/K, cp CAST 50 A at 850 C, DERIVED above */, mB: 62.9e3, hA: 4.52, kAB: 2.07, uaCs: 0.62 /* kW/K, above */ };
 const AN_BB = {
   lhvC: (3662 * 4.1868) / 3.6,
   /* 3.2.3-beta.271 (Jennie, physics audit 2026-11-15 MISSING item): the coal heat that never reaches the bed, gas or water: carbon

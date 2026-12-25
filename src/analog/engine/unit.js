@@ -5042,7 +5042,7 @@ function anUnitStep0(dt) {
     );
     U.Trf = Trf + ((qBR - qRW) * dt) / B.mRef;
     U.Tsp = Tsp + ((qSP - qSPB) * dt) / AN_SP.mF;
-    U.TspB = TspB + (qSPB * dt) / AN_SP.mB;
+    U.TspB = TspB + ((qSPB - AN_SP.uaCs * (TspB - U.Tamb)) * dt) / AN_SP.mB; /* KANA 2026-12-25: less the casing loss (cfb.js AN_SP) */
     /* the furnace exit gas and the mean of the upper furnace (the panels of hx.js take Tu): the suspension above */
     U.tgF = sus.tgF;
     U.Tu = sus.Tu;
