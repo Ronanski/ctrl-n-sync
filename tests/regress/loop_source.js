@@ -45,7 +45,10 @@ const html =
           if (sh !== u) AN.stepSet(sh, 0.5);
         }
         const pr = c.b.proc,
-          r = { pv: +S.rt.v[pr.pv], out: +S.rt.v[c.out], msp: AN.unit ? AN.unit.Pms : NaN, rel: relN.length };
+          r = { pv: +S.rt.v[pr.pv], out: +S.rt.v[c.out], msp: AN.unit ? AN.unit.Pms : NaN, rel: relN.length },
+          mvN = S.lab.findIndex(l => l && String(l.t).trim() === tag + '.MV');
+        /* KANA 2026-12-25: the loop's MV as drawn (the <tag>.MV net, after the T switch of a BU-CMD), where the sheet names it */
+        r.mv = mvN >= 0 ? +S.rt.v[mvN] : r.out;
         for (const n of relN) delete S.rt.force[n];
         return r;
       },
@@ -90,7 +93,9 @@ const html =
   /* the drawing's protection itself: at Cold, BU-CMD M.0129 on, the operator's MV 100 % does not open PCV-AS1020 */
   {
     const h = await pvAt('ABC-030', 'PICAS1005', 100, 30);
-    ck(h.out < 0.5, `Cold ABC-030 PICAS1005: BU-CMD M.0129 (cold reheat not hot) holds the valve shut: operator MV 100 % -> out ${h.out.toFixed(1)} %`);
+    /* KANA 2026-12-25: ABC-030 draws the BU-CMD as a T switch AFTER the station (AMT#21: A = station out, B = constant 0 %, select M.0129)
+       to the net PICAS1005.MV; the station output itself stays at the operator's 100 %. The check reads PICAS1005.MV (it read the station) */
+    ck(h.mv < 0.5, `Cold ABC-030 PICAS1005: BU-CMD M.0129 (cold reheat not hot) holds the valve shut: operator MV 100 % -> PICAS1005.MV ${h.mv.toFixed(1)} % (station ${h.out.toFixed(1)} %)`);
   }
   /* 2. At 150 MW: the snapshot */
   await state('plantLoad150');

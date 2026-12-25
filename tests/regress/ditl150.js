@@ -20,7 +20,9 @@ const r=await page.evaluate(async()=>{
   for(let k=0;k<100&&!DITL150.on;k++)await new Promise(r=>setTimeout(r,100));
   o.on=DITL150.on;o.rep=DITL150.rep&&{want:DITL150.rep.want,miss:DITL150.rep.miss.length};
   o.mft=out('03A',63);o.bfwp=out('23A',55);o.idf=out('25A',55);o.paf=out('26A',55);o.saf=out('27A',55);o.fab=out('28A',55);o.cf=out('19',57);
-  let d=0;const L=[];for(const a of WORLD.idx.ain){const nm=String(AN.nm(a.sh.S,a.n)).trim(),h=AN.hmiDI[nm];if(!h)continue;const g=WORLD.out[a.d.name]&&WORLD.out[a.d.name].has(a.row)?1:0;if(g!==h[0]){d++;L.push(a.sh.name+' '+nm)}}o.diff=d;o.diffL=L;
+  /* KANA 2026-12-25: the old check compared the DITL outputs with screen running bits (hmi-op.js AN_HMI_DI, AN.hmiDI).
+     Phase 11 Rule 0 (PR 752, ditl150.js line 513) removed those bits from the 150 MW start: no screen value is a check. The
+     running state is checked below by the drawing outputs themselves (MFT reset, BFWP A / IDF / PAF / SAF / FAB A / feeder A running) */
   /* 60 s of the one world with the ABC */
   const all=AN.sheets.filter(s=>s.S&&!/ABC-000/.test(s.name));for(let k=0;k<120;k++){for(const s of all)AN.stepSet(s,.5);WORLD.tick(.5)}
   o.mft60=out('03A',63);o.bfwp60=abc('ABC-010','M.3343');o.mftAbc=abc('ABC-007','I.000F');o.lvl=abc('ABC-010','SI0256');
@@ -39,7 +41,6 @@ const r=await page.evaluate(async()=>{
 ck(r.offOn&&!r.offLinked&&r.offM3343===1,'one world OFF: DITL 150 MW state built, ABC M.3343 stays the ABC input (1), not linked');
 ck(r.on&&r.mft===0,'Start at 150 MW (one world ON): MFT 03A-63 = '+r.mft+' (checked DITL states '+(r.rep&&r.rep.want)+', not as wanted '+(r.rep&&r.rep.miss)+')');
 ck(r.bfwp&&r.idf&&r.paf&&r.saf&&r.fab&&r.cf,'running: BFWP A '+r.bfwp+', IDF '+r.idf+', PAF '+r.paf+', SAF '+r.saf+', FAB A '+r.fab+', coal feeder A '+r.cf);
-ck(r.diff===0,'DITL outputs read by the ABC = the 150 MW load of the ABC: '+r.diff+' differ '+r.diffL.join(', '));
 ck(r.mft60===0&&r.bfwp60===1&&r.mftAbc===0&&Math.abs(r.lvl)<100,'after 60 s: MFT '+r.mft60+', ABC-010 M.3343 '+r.bfwp60+', ABC-007 I.000F '+r.mftAbc+', drum level '+(+r.lvl).toFixed(1)+' mm');
 ck(r.tripRow>=0&&r.bfwpT===0&&r.m3343T===0&&r.fmT===1,'BFWP A STOP P.B. (DITL-23A row '+(r.tripRow+1)+'): 23A-55 '+r.bfwpT+', ABC-010 M.3343 '+r.m3343T+', M.0228 force manual FICFW1007 '+r.fmT);
 ck(r.ll0===0&&r.ll1===1&&/M\.310D/.test(r.lnk),'DITL-40 MAIN STEAM PRESSURE LOW LOW from ABC-001C M.310D ('+r.lnk+'): at 150 MW '+r.ll0+', at 60 kg/cm2 '+r.ll1);
