@@ -16,10 +16,10 @@ const fail = m => (bad++, console.log('FAIL', m));
   if (bad) process.exit(1);
   const leg = () => S.rt.st[32].pk;
   const auto = (x, on) => {
-    for (const [S2, n] of AN.modeNetsBy('SICL1060' + x, ['MAN', 'MANUAL'], null)) on ? (S2.rt.force[n] = 0) : delete S2.rt.force[n];
+    for (const [S2, n] of AN.modeNetsBy('SICL1060' + x, ['MAN', 'MANUAL'], null)) S2.rt.force[n] = on ? 0 : 1 /* AOI 2026-12-25: both ways, so the case does not lean on the start's own cooler modes (the Set C start has all four in AUTO by the ash cooler sequence) */;
   };
   E.step(10, 0.2);
-  if (leg() !== 'A') fail('150 MW (all coolers MANUAL): leg ' + leg() + ', want A (the start leg)');
+  if (leg() !== 'A') fail('150 MW start: leg ' + leg() + ', want A (the start leg, or cooler A first in AUTO)');
   for (const [set, want] of [['C', 'C'], ['BC', 'B'], ['ABC', 'A'], ['D', 'D'], ['', 'D']]) {
     for (const x of 'ABCD') auto(x, set.includes(x));
     E.step(10, 0.2);

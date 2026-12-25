@@ -62,8 +62,13 @@ const html =
   /* AN.unit.tt holds the value as shown, 0.1 kg/cm2 resolution (fw.js r1): the 0.05 law tolerance plus half the resolution (0.05) */
   ck(near('PT-FW1115-B', sB, 0.05 + 0.05) && m['PT-FW1115-A'] <= m['PT-FW1115-B'] && m['PT-FW1115-B'] - m['PT-FW1115-A'] < 0.5, `BFWP suction A ${m['PT-FW1115-A']} / B ${m['PT-FW1115-B']} kg/cm2 (as-built head ${sB.toFixed(2)})`);
   ck(near('TT-FW1011', 160.7, 5), `BFWP discharge ${m['TT-FW1011']} C (HB case 1: 160.7), economizer inlet ${m['PT-FW1160']} kg/cm2 (no design value read)`);
-  ck(m['ZT-FW1110-2'] >= 99 && m['ZT-FW1110-1'] > 0, `No.1 SH spray MV ${m.mv1} %: valves ${m['ZT-FW1110-1']} / ${m['ZT-FW1110-2']} % (LN47 / LN46)`);
-  ck(m['FT-FW1109'] > 5 && m['FT-FW1109'] <= 60 && m['FT-FW1119'] >= 0 && m['FT-FW1149'] >= 0 && m['FT-FW1059'] >= 0, `spray flows No.1 ${m['FT-FW1109']}, No.2 ${m['FT-FW1119']}, RH ${m['FT-FW1149']}, HP bypass ${m['FT-FW1059']} T/H`);
+  /* AOI 2026-12-25 (Set C, 150 MW start remade on the sourced station SVs): the check was written on the start made with the screen
+     SV TICBR1140 462 (MV above 22 %: valve (2) full, valve (1) opening, more than 5 T/H). It now checks the split range itself at
+     whatever MV the start holds: LN46 valve (2) = MV / 22 x 100 (full at 22 %), LN47 valve (1) = (MV - 22) / 78 x 100 (fx-info.js
+     S1-LN46 / S1-LN47), +-1 % (the 0.1 % shown step and the valve stroke lag), and a spray flow whenever a valve is open */
+  const v2 = Math.min(100, (m.mv1 / 22) * 100), v1 = Math.max(0, ((m.mv1 - 22) / 78) * 100);
+  ck(Math.abs(m['ZT-FW1110-2'] - v2) <= 1 && Math.abs(m['ZT-FW1110-1'] - v1) <= 1, `No.1 SH spray MV ${m.mv1} %: valves ${m['ZT-FW1110-1']} / ${m['ZT-FW1110-2']} % (LN47 / LN46: ${v1.toFixed(1)} / ${v2.toFixed(1)})`);
+  ck((m['ZT-FW1110-1'] + m['ZT-FW1110-2'] > 1 ? m['FT-FW1109'] > 0.5 : m['FT-FW1109'] >= 0) && m['FT-FW1109'] <= 60 && m['FT-FW1119'] >= 0 && m['FT-FW1149'] >= 0 && m['FT-FW1059'] >= 0, `spray flows No.1 ${m['FT-FW1109']}, No.2 ${m['FT-FW1119']}, RH ${m['FT-FW1149']}, HP bypass ${m['FT-FW1059']} T/H`);
   /* both BFWP suction valves closed by hand (V-FW1001 / 1002): no pump head, the sprays have no pressure to flow */
   await page.evaluate(() => {
     AN.swValve('V-FW1001', 0);

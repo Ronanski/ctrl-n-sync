@@ -135,6 +135,12 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    /* ATS: AUTO on, HOLD OFF once the hold condition has cleared; a refused step is logged (TCS 310SC90-775) */
    /* the ATS state is read; each push is H.tcs (a click on the Turbine start / Turbine operation page in LIVE) */
    if (lpOn) { const c = await H.page.evaluate(() => { const c = AN.tcs(); return { auto: c.auto, hold: c.hold || '', cur: c.cur, step: c.step }; }); let st = '';
+       /* WARM_TEST=1 (YUI 2026-12-25, coordinator "HP warming gamit ang mouse, mula sa save"): from a save at the roll pressure, the ATS step 1
+          HP WARMING to its end (step 1 done, no step running), then the end; FAIL with no end in 300 min (Cold OPERATOR_GUIDE ~5 h) */
+       /* step >= 0 alone: in AUTO the ATS goes on to the next step at once, so "no step running" was never seen (live 2026-12-25: the warming
+          ended at m79 and the run went on to the roll) */
+       if (process.env.WARM_TEST) { if (c.step >= 0) { await say('PASS HP warming done at minute ' + m); await H.save('c-warm-done.json'); await H.browser.close(); process.exit(0); }
+         if (m >= 300) { console.log('FAIL HP warming not done in 300 min: step ' + c.step + '/' + c.cur + ' ' + c.hold); await H.browser.close(); process.exit(1); } }
        if (!c.auto) st += 'auto ' + JSON.stringify(await H.tcs('auto', 1)) + ' '; if (/press HOLD OFF/.test(c.hold)) st += 'holdoff ' + JSON.stringify(await H.tcs('holdoff')) + ' ';
        const nm = ['warm', 'prep', 'rub', 'accel', 'excite', 'sync', 'loadup']; if (c.cur < 0 && c.step < 6) { const k = nm[c.step + 1]; st += k + ' ' + JSON.stringify(await H.tcs(k, 45)); }
      if (st && (m % 10 === 0 || /holdoff|auto /.test(st))) console.log('m' + m + ' ATS:', st.slice(0, 200));
