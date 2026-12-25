@@ -1761,7 +1761,13 @@ function anCondStep(U, dt) {
                 water box metal is not in that data (left out: a lower bound). About 22 / 29 / 18 s at 362.6 t/h; no tube flow = the
                 outlet holds (was one 120 s, history). The gland steam / ejector condenser rise has no lag (its holdup is not in the
                 docs; the rise is 1.35 C at the design flow).
-     NO-SOURCE: no pipe heat loss to the deaerator. DESIGN-SRC: FHI heater O&M L15-5 ~ 7,
+     no pipe heat loss from the No.3 LPH outlet to the deaerator: DESIGN-SRC + DERIVED (KANA 2026-12-25, was NO-SOURCE).
+     HB PPE-14-0725 R1 case 1 deaerator balance with the condensate in at the No.3 LPH outlet (115.2 kcal/kg): in 362.594 t/h x
+     115.2 + extraction 26.786 x 739 + HPH drains (45.147 + 24.200) x 168.1 = 73,223 Mcal/h, out 458.684 x 159.7 = 73,252: the HB
+     carries no line loss (residual +0.08 kcal/kg on the condensate, a gain). Physics bound: 10" main (PD-016 Rev 3), rock wool
+     ASTM C547 at the thinnest class HW2 50 mm (FHI K1AU3-P1-0-001), the TDA-15-046 R2 / JIS A9501 law of AN_RHPIPE (k 0.0945,
+     h 9.4) at 115 / 30 C = 138 W/m: 0.003 C per 10 m at 362.6 t/h (0.01 C at 120 t/h), under the transmitter resolution for any plant length.
+     DESIGN-SRC: FHI heater O&M L15-5 ~ 7,
      HB PPE-14-0725 R1 case 1, IAPWS-IF97 */
 const AN_LP = {
   F0: 458.684,
