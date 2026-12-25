@@ -17,3 +17,7 @@ Proof run (local, start "At 150 MW" st150 of main + furnace Set C, 60 plant minu
 - m20 ~ m60: drum level -3 ~ +20 mm, drum pressure 107.1 ~ 108.9 kg/cm2 (HP bypass on SV 109, 14.6 ~ 24.5 %), bed 473 ~ 477 C.
 - m60: HP metal 533.4 C, RH metal 530.8 C: HOT band. Saved.
 - Not tested: a full Warm chain (about 16 h at about 7 C/h); only a short start of one `cool` piece.
+
+Later the same day, on the new 150 MW save (PR 946, bed 152 t)
+- Right after the trip the furnace pressure fell to -114 mmH2O: the hand rule on the ID fan output now moves 0.1 % per mmH2O from -15 (at most 5 % per 30 s); it was +-1 % per 30 s.
+- The drum shrinks after the trip to -334 mm and the drawing stops the PA fan on DRUM LEVEL L.L. (DITL-26A row 15 M.3430), and the draft with it, at m2.5. The maker takes that as the end of the draft (no purge) and goes on with the hold.

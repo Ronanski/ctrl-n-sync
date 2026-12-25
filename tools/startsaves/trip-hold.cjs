@@ -14,8 +14,8 @@
      DITL-26A / 27A / 25A row 8, M.1021 / M.1011 / M.1001); the drum filled near H.H. (+150 ~ +250 mm) on the logic's own level loop,
      "blow down valve must be close"; the running BFWP is kept (the drawing holds the HP bypass at 12 % while the cyclone is over
      535 C, see the level part below) and the drum level held at 0 mm by hand;
-   - the furnace pressure by hand while the drawing forces PICFG108 MANUAL after the trip (ABC-008 M.0205): +-1 % of the ID fan output
-     every 30 s to hold -30 ~ 0 mmH2O (as src/ui/uat/check.js M5);
+   - the furnace pressure by hand while the drawing forces PICFG108 MANUAL after the trip (ABC-008 M.0205): the ID fan output moved
+     every 30 s (0.1 % per mmH2O from -15, at most 5 %) to hold -30 ~ 0 mmH2O;
    - the bands are the TCS start modes of tcs.js TCS.modes (TCA500: min(HP first stage metal, RH metal) < 420 C = WARM, else HOT). */
 const path = require('path'),
   fs = require('fs');
@@ -81,8 +81,9 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
       /* furnace pressure by hand while PICFG108 is forced MANUAL (the fans running) */
       if (o.fansOff == null && t % 30 === 0) {
         if (fpMv == null) fpMv = r.id;
-        if (r.FP < -30) fpMv = Math.max(3, fpMv - 1);
-        else if (r.FP > 0) fpMv = Math.min(80, fpMv + 1);
+        /* outside -30 ~ 0 the ID fan output moves with the error from the middle -15 mmH2O, at most 5 % per 30 s (the new 150 MW save
+           fell to -114 mmH2O right after the trip and +-1 % was too slow: the draft tripped the fans at m2.5) */
+        if (r.FP < -30 || r.FP > 0) fpMv = Math.max(3, Math.min(80, fpMv + Math.max(-5, Math.min(5, 0.1 * (r.FP + 15)))));
         E.js(`OPK.man('PICFG108', ${fpMv})`);
       }
       if (o.bott == null && r.Tb < 535) {
@@ -99,6 +100,14 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
          OUTLET GAS > 535 C with the HP / LP bypass travel < 5 %, DITL-03H rows 13 ~ 17 / 23) and with the MFT M.0708: the drawing holds
          the HP bypass at its 12 % low limit (ABC-050 PICMS1006.MLD, BU-CMD M.0705) to keep steam through the reheater. The 12 % passes
          about 8 ~ 10 T/H (vendor curve PCV-MS1020), so the drum loses water while the hold is on */
+      /* the drawing may stop the draft first: right after the trip the bed heat goes, the drum shrinks, and DRUM LEVEL L.L. stops the
+         PA fan (DITL-26A row 15 M.3430) and the draft with it (the 150 MW save of 12-25 evening: -334 mm, fans stopped at m2.5 with
+         the feedwater on its AUTO loop). Then there is no purge to run: the hold goes on from there */
+      if (o.fansOff == null && t > 60 && r.paf < 0.5 && r.saf < 0.5 && r.idf < 0.5) {
+        o.fansOff = t;
+        if (o.bott == null) o.bott = o.purge = t;
+        w += (w ? '; ' : '') + 'draft stopped by the drawing (drum level ' + f1(r.lvl) + ' mm): no purge';
+      }
       if (o.purge != null && o.fansOff == null && t >= o.purge + 300) {
         if (!(r.air > 150)) w += ' purge air ' + f1(r.air) + ' T/H (under 150)';
         for (const [d, row] of [['DITL-26A', 8], ['DITL-27A', 8], ['DITL-25A', 8]]) if (E.js(`OPK.press('${d}', ${row})`) === false) throw new Error('PRESS REFUSED ' + d + ' row ' + (row + 1));
