@@ -349,8 +349,11 @@ const judge = (v, tg, tol, kind) => {
          Phase thread 2026-11-27: the 3-min trend of the ERROR (SV - MSP) followed the slide better (107 ata at the end of the ramp, was
          119) but undershot to 93 ata at 45 MW and held fewer samples in band (24 of 121, was 36 of 112): the trend of the MSP stays */
       if (s.bm === 'MAN') {
-        OP.h = OP.h || []; OP.h.push(s.P); OP.n = (OP.n || 0) + 1;
-        const dP3 = OP.h.length > 3 ? s.P - OP.h[OP.h.length - 4] : 0, d = 0.3 * (s.sv - s.P) - 3.0 * dP3;
+        /* AOI 2026-12-26: the operator watches the pressure the PIC-COBM set point is for, its PV (SH outlet, kg/cm2g); before, the
+           turbine-inlet Pms in ata was read against the kg/cm2g SV (about 0.8 apart at 45 MW, the firing aimed that much high) */
+        const pP = isFinite(s.pv) ? s.pv : s.P;
+        OP.h = OP.h || []; OP.h.push(pP); OP.n = (OP.n || 0) + 1;
+        const dP3 = OP.h.length > 3 ? pP - OP.h[OP.h.length - 4] : 0, d = 0.3 * (s.sv - pP) - 3.0 * dP3;
         /* 2026-11-28 (minute-sample sweep): one 1 % press per 3 min could not follow a large error (MSP 127 -> 39 ata while the
            SV slid to 99, then 39 -> 131 at 45 MW, a ~1 h cycle): the operator presses as many 1 % steps as the size of d asks
            (one per 3 units of d, at most 5), still once per 3 min, so the small-error behaviour above is the same */
