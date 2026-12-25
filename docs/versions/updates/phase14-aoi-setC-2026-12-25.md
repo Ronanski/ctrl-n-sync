@@ -49,7 +49,7 @@ panel-zone density.
   PICAS1005 11) the main steam to aux valve now opens in this case (4.1 T/H, then 0): the open drum / SH store item on a main steam draw
   (KANA). No test changed.
 - On the remade start: tests/lanes/boiler/ash-cooler-inlet PASS (an idle cooler found), ash-cooler-select PASS.
-- Then 2 min plain (settle 1 + 1): the save of minute 101 was taken in the middle of the limestone conveying cycle (vessel PT-LM1811
+- Then 4 min plain (settle 1 x 4; written as 2 here before: the stop of the settle loop missed, so 4 ran; the save was checked again, still in the filling phase, LS80 [] / LS100 [5,4]): the save of minute 101 was taken in the middle of the limestone conveying cycle (vessel PT-LM1811
   0.97 kg/cm2, DITL-LS80 sequence rows 2 ~ 5 on). The app's own Start (AN.loadStart) carries the logic with it and the rotofeeder ran on
   (10 min checked), but the tests' start (AN.plantLoad150 + DITL150.apply: plant state + the static line-up) reset the sequence against a
   pressurised vessel and the rotofeeder stopped (tests/regress/limestone.js, CI lanes 3). Two minutes later the cycle is in its filling
