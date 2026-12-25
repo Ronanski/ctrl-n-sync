@@ -2653,7 +2653,11 @@ function anAuxStep(U, dt) {
        steam of the aux header that the feed valve and the 5 mm warm-up orifice pass. TEGS1002 (the gland steam seal header) is the energy balance of the header
        metal: in, the feed of PV-GS1031 at TT-AS1017, the warm-up orifice at TT-AS1015 and the HP packing leak wHp (throttled,
        constant enthalpy, HB case 1 mix of main steam and cold reheat), out the same flow; metal and loss of the header as the gland pipe (Mc17 / UA17, DERIVED above from TDA-15-046 R2 Att-2). TEGS1003 (LP inlet) is
-       the header steam: the loss of the line to the LP glands is not in the docs (NO-SOURCE), none. */
+       the header steam. The line from the header to the LP glands: no loss, DERIVED (KANA 2026-12-25, was NO-SOURCE): that steam (HB
+       372 kg/h, port gs.lps) ends in the condenser, so a line loss only moves heat from the condenser to the room. Upper bound: a branch
+       no larger than the 200A header (MHPS 852), rock wool 50 mm (thinnest class HW2, FHI K1AU3-P1-0-001), the JIS A9501 law of
+       AN_RHPIPE at the 400 C header design: 500 W/m, 5 kW per 10 m = 0.003 % of the HB case 1 condenser duty (316.0 t/h x (570.1 -
+       38.7) kcal/kg = 195 MW), 0.007 % in case 7 (75 MW); the header temperature TEGS1002 is upstream and not changed by it. */
     const wH = F.wHp || 0,
       wW = F.wWu || 0,
       wF = wG + wW,
