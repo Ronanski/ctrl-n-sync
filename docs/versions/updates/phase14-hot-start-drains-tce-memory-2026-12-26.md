@@ -68,6 +68,8 @@ with the rotor temperature kept (541 C; it fell to 0 C on the app before), and a
   pin HSS (it feeds the screen lamp IXH "HSS"). Fixed; screen only, no logic change.
 - Why the error came: the first export (tcs-macros-2026-11-26-20261126T021104-917e.md) printed pin LSS for all four switch / lamp
   inputs of LME025; the 3 PM re-read (phase5-tcs-macros-17) gives INC, DEC, HSS, LSS. No other macro differs between the two.
+- Input pins no block uses, in all exports: LME025 INC / DEC / HSS (first export only, the error above), LME237 R-MP and LME301 GM
+  (the same in every read of those macros: spare pins of the library, nothing to fix).
 - Live run note: drum level reached +137 mm at minute 20 of the Hot stage 3 run, 8 minutes after the 52G close, while the load went
   8 -> 30 MW and the HP bypass closed (swell on the load step); single-element AUTO and the field bottom drain (10 %) took it back to
   -10 mm by minute 30.
