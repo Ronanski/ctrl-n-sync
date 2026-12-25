@@ -27,7 +27,15 @@ function anIdfDmp() {
    equals the air in (bisection on the gas, the ID fan laws of anIdPf): the IDF starting with its inlet vane closed (DITL-25A
    row 6, M.3117) holds the furnace near 0, the vane opening deepens the draft as the fan curve and the damper give it */
 function anIdDraft(taf, mG, saQ, bedI, Tg, idf, n, d, pl) {
-  const at = m => anIdPf(m + (isFinite(mG) ? mG : taf) - taf, Tg, idf, n, d, pl) /* m = the air in (T/H); the gas = the furnace gas mG (unit.js U.mIdG) + the air the draft draws in beyond the fans */,
+  const at = m =>
+      anIdPf(
+        m + (isFinite(mG) ? mG : taf) - taf,
+        Tg,
+        idf,
+        n,
+        d,
+        pl
+      ) /* m = the air in (T/H); the gas = the furnace gas mG (unit.js U.mIdG) + the air the draft draws in beyond the fans */,
     qNat = pf => {
       if (!(pf < 0)) return 0;
       const bed = bedI > 0 ? (bedI * AN_BI.dp0) / AN_BI.t0 : 0,
@@ -139,7 +147,8 @@ const AN_MSLN = { dp0: 1.74, m0: 474, Po: 122.4, To: 536, f18: 1.41 / 1.74 };
    = 392 W/m (CALC). Lengths = the MS BOM (AN_MSLN above): 18" 132.8 m, 12" 17.9 m. UA kW/K = sum(L Q) / (538 - 35) */
 const AN_MSQ = {
   ua18: (132.8 * 475) / (538 - 35) / 1000,
-  ua12: (17.9 * 503 / (Math.log(673.8 / 323.8) / (2 * Math.PI * 0.0945) + 1 / (9.4 * Math.PI * 0.6738))) / (538 - 35) / 1000
+  ua12:
+    (17.9 * 503) / (Math.log(673.8 / 323.8) / (2 * Math.PI * 0.0945) + 1 / (9.4 * Math.PI * 0.6738)) / (538 - 35) / 1000
 };
 /* the steam temperature after the line: the SH outlet enthalpy at the MSP (TE-MS1004 / the model SH outlet) less the heat the line loses
    on the flow it carries, throttled to the downstream pressure Pa (ata). part: 'tee' = the 18" run (turbine + HP bypass steam, to PT-MS1006),
@@ -179,7 +188,12 @@ function anHrT(U, Trh, m, Pa) {
     h0 = steamH(Math.max(0.01, isFinite(U.Prh) && U.Prh > 0 ? U.Prh : Pg), Trh),
     dh = (3.6 * q) / Math.max(0.05 * 460, Math.max(0, +m || 0));
   U.hHrIn = h0 - dh;
-  U.qLhr = (q * Math.max(0, +m || 0)) / Math.max(0.05 * 460, Math.max(0, +m || 0)) /* heat ports (AOI 2026-12-24): the heat the line takes from the steam, kW */;
+  U.qLhr =
+    (q * Math.max(0, +m || 0)) /
+    Math.max(
+      0.05 * 460,
+      Math.max(0, +m || 0)
+    ); /* heat ports (AOI 2026-12-24): the heat the line takes from the steam, kW */
   return steamPhM(Pa * 0.0980665, h0 - dh).T - 273.15;
 }
 /* the hot reheat line, reheater outlet (PT-HR1001) to the turbine end (PT-HR1003): dp0 kg/cm2 at m0 T/H and the design state (Po kg/cm2 G,
@@ -206,7 +220,7 @@ function anMsKln(U) {
     k0 = D.dp0 / (D.m0 * D.m0);
   if (!D.rho0) D.rho0 = steamRho(D.Po, D.To);
   if (!U || !isFinite(U.Pms) || U.Pms <= 0) return k0;
-  const rho = steamRho(U.Pms, U.hxO && isFinite(U.hxO.ms) ? U.hxO.ms : 0) /* steamRho takes saturation at least */;
+  const rho = steamRho(U.Pms, U.hxO && isFinite(U.hxO.ms) ? U.hxO.ms : 0); /* steamRho takes saturation at least */
   return isFinite(rho) && rho > 0 ? (k0 * D.rho0) / rho : k0;
 }
 /* Phase 11 KANA 2026-11-29 (NANA nana-loop-storage-lags, RIN rin-turbine-tf-150): the SH and main steam line steam is now its own
@@ -215,7 +229,10 @@ function anMsKln(U) {
    d rho / dP, the mean along the SH from saturation at 142.9 kg/cm2 g to 541 C at 126.6, 200 steps) = 39.5 kg + the main steam line
    16.7 m3 (as above) x 0.312 (125 kg/cm2 g, 538 C) = 5.2 kg: 44.7 kg per kg/cm2 = 161 T/H s per kg/cm2 (CALC, steam.js). Before:
    32 kg (0.42, one point at about 450 C) + 6.7 kg (0.40) inside cs 237 */
-const AN_STORE = { cs: 3.6 * (13 + 0.88 * 69.9 * 0.23) /* 98, drum steam space + riser steam */, csh: 3.6 * (75.8 * 0.521 + 16.7 * 0.312) /* 161, SH + main steam line (CALC above) */ };
+const AN_STORE = {
+  cs: 3.6 * (13 + 0.88 * 69.9 * 0.23) /* 98, drum steam space + riser steam */,
+  csh: 3.6 * (75.8 * 0.521 + 16.7 * 0.312) /* 161, SH + main steam line (CALC above) */
+};
 /* the SH outlet node, one scan, implicit: csh (P - P0) / dt = mSh(P) - mOut, mSh = sign x sqrt(|Pd - P| / kdp) the flow the SH drop
    passes (outlet basis, the sprays included: the drop law of anShKdp is on the outlet flow), mOut = the steam that leaves the SH outlet
    in this scan (turbine + HP bypass + blow-off + SH safety valves). Monotone in P: bisection. Returns mSh, T/H */
@@ -229,7 +246,7 @@ function anShNode(U, mOut, dt) {
   let a = 0,
     b = Math.max(P0, Pd) + (Math.max(0, mOut) * dt) / Cs + 1;
   if (f(a) >= 0) b = a;
-  else for (let i = 0; i < 48; i++) (f((a + b) / 2) > 0 ? (b = (a + b) / 2) : (a = (a + b) / 2));
+  else for (let i = 0; i < 48; i++) f((a + b) / 2) > 0 ? (b = (a + b) / 2) : (a = (a + b) / 2);
   U.Psn = b;
   return fl(b);
 }
@@ -254,14 +271,23 @@ function anShNode(U, mOut, dt) {
    Values (headless 2026-11-29): 150 MW (335.5 C, 16.1 m3 steam) 1010 (was 984); 45 MW (313.9 C) 1023; cold 100 C, no void 1089; 30 C 1110.
    With the steel cp at Tw (anSteelCp, MEI 2026-11-29), the steel part moves by 410.7 t x (cp(Tw) - 0.5) / 0.554 (CALC): 150 MW +47.8,
    45 MW +40.3, 100 C -20.2, 30 C -47.7 */
-const AN_CW = { vDc: 18.7, vR: 69.9, vDr: 9.8, mSt: 94.0 + 46.62 + 20.84 + 3.0 + 3.72 + 23.06 + (367.5 * 1675.6) / (1675.6 + 1130) };
+const AN_CW = {
+  vDc: 18.7,
+  vR: 69.9,
+  vDr: 9.8,
+  mSt: 94.0 + 46.62 + 20.84 + 3.0 + 3.72 + 23.06 + (367.5 * 1675.6) / (1675.6 + 1130)
+};
 function anCwOf(U) {
   const T = Math.max(0.5, Math.min(349.5, isFinite(U.Tw) ? U.Tw : 30)),
     vs = isFinite(U.vsR) ? Math.max(0, Math.min(AN_CW.vR, U.vsR)) : 0,
-    vd = isFinite(U.vDr) ? U.vDr : AN_CW.vDr /* the drum water at the level read (plant.js anDrumWaterV); 9.8 m3 = NWL */,
+    vd = isFinite(U.vDr)
+      ? U.vDr
+      : AN_CW.vDr /* the drum water at the level read (plant.js anDrumWaterV); 9.8 m3 = NWL */,
     mw = (anWaterRho(T) * (AN_CW.vDc + AN_CW.vR - vs + vd)) / 1000 /* t */,
-    dh = anHxHw(T + 0.5) - anHxHw(T - 0.5) /* kJ/kg K */;
-  return (mw * dh + AN_CW.mSt * anSteelCp(T)) / 0.554 /* steel cp at Tw (fw.js anSteelCp, Incropera Table A.1; was 0.5 = cSt) */;
+    dh = anHxHw(T + 0.5) - anHxHw(T - 0.5); /* kJ/kg K */
+  return (
+    (mw * dh + AN_CW.mSt * anSteelCp(T)) / 0.554
+  ); /* steel cp at Tw (fw.js anSteelCp, Incropera Table A.1; was 0.5 = cSt) */
 }
 const AN_UNIT = {
   on: false,
@@ -372,7 +398,9 @@ const AN_UNIT = {
   Tamb: 30,
   /* Phase 11 KANA: the SH / RH tube metal (shM / rhM) and the old lumped gas UAs (shUA / rhUA) are deleted: the scan uses the hx.js banks
      (AN_HX [metal kJ/K] per bank, GA p6 K1AU3A-201: SH 353.26 t, RH 243.1 t x 0.5 kJ/kg K) */
-  ao: 10221 / 3662 /* = 2.79, DERIVED: diesel LHV 10,221 kcal/kg (burner O&M 1612 13-4-099 Vol. A, A 1.3; cfb.js AN_BB.lhvO) / coal LHV 3,662 kcal/kg (FHI Tab 3, AN_BB.lhvC) */,
+  ao:
+    10221 /
+    3662 /* = 2.79, DERIVED: diesel LHV 10,221 kcal/kg (burner O&M 1612 13-4-099 Vol. A, A 1.3; cfb.js AN_BB.lhvO) / coal LHV 3,662 kcal/kg (FHI Tab 3, AN_BB.lhvC) */,
   /* 2.2.0-beta.15 (M4 step 2, coal transfer): the coal burns only in a hot bed: burnt share 0 at 350 C, 1 at 600 C; the rest leaves
      unburnt. 3.2.3-beta.91 sources: Tburn1 600 = PR-OPE-5002 continuous feeding above 600 C. Tburn0 is bounded, not given: below 400 C,
      because PR-OPE-5002 (start-up 6.x b / c) batch-fires at 400 ~ 450 C and checks the CO, SOx and lower furnace temperature rise of
@@ -396,7 +424,14 @@ const AN_UNIT = {
   tt: {} /* the display transmitters kept by tag (each tag step writes its own tags) */,
   el: { l52: true } /* the electrical state (elec.js), 52L1 closed */,
   avH: {} /* the positions held by the airlocks (AN_AV) */,
-  tb: { st: 'load', rpm: 3600, icv: 1, xfer: true, tgt: NaN, aim: NaN } /* the turbine state (see the 2.2.0-beta.17 note above) */,
+  tb: {
+    st: 'load',
+    rpm: 3600,
+    icv: 1,
+    xfer: true,
+    tgt: NaN,
+    aim: NaN
+  } /* the turbine state (see the 2.2.0-beta.17 note above) */,
   vac: 1 /* condenser vacuum share (below) */,
   vacUp: 1846 /* ED 066 p15: starting ejector 0.345 kg/cm2 A at 20 min, 65 % of full vacuum */
 };
@@ -420,12 +455,36 @@ const AN_UNIT = {
    /mnt/project-files/rin-hrh-ms-insulation-reads-2026-11-28.md), at 538 / 35 C: 24" 570, 18" 475, 16" 436 W/m. UA = sum(L Q) / (538 - 35):
    (111.651 x 570 + 25.405 x 475 + 27.392 x 436) / 503 = 0.174 kW/K (87.7 kW at 538 C; was 0.02 NO-SOURCE). Cool-down time M / UA about 29 h. */
 const AN_RHPIPE = {
-  M: (Math.PI * (0.6096 - 0.0143) * 0.0143 * 105.651 + Math.PI * (0.6096 - 0.031) * 0.031 * 6 + Math.PI * (0.4572 - 0.01113) * 0.01113 * 24.405 +
-    Math.PI * (0.4572 - 0.02383) * 0.02383 * 1 + Math.PI * (0.4064 - 0.00953) * 0.00953 * 27.392) * 7770 * 0.59 /* kJ/K */,
+  M:
+    (Math.PI * (0.6096 - 0.0143) * 0.0143 * 105.651 +
+      Math.PI * (0.6096 - 0.031) * 0.031 * 6 +
+      Math.PI * (0.4572 - 0.01113) * 0.01113 * 24.405 +
+      Math.PI * (0.4572 - 0.02383) * 0.02383 * 1 +
+      Math.PI * (0.4064 - 0.00953) * 0.00953 * 27.392) *
+    7770 *
+    0.59 /* kJ/K */,
   UA: (111.651 * 570 + 25.405 * 475 + 27.392 * 436) / (538 - 35) / 1000 /* kW/K */
 };
 
-const AN_UNIT_K = ['tcs', 'cvBias', 'fdRate', 'vRate', 'tauT', 'tauO2', 'mcr', 'Hgen', 'Tamb', 'ao', 'Tburn0', 'Tburn1', 'kcool', 'kamb', 'tauB', 'Tb0', 'vacUp'];
+const AN_UNIT_K = [
+  'tcs',
+  'cvBias',
+  'fdRate',
+  'vRate',
+  'tauT',
+  'tauO2',
+  'mcr',
+  'Hgen',
+  'Tamb',
+  'ao',
+  'Tburn0',
+  'Tburn1',
+  'kcool',
+  'kamb',
+  'tauB',
+  'Tb0',
+  'vacUp'
+];
 /* the AI blocks of one address on every sheet (station | address, like "Start at 150 MW") */
 function anUnitAIs(key) {
   const out = [];
@@ -518,7 +577,12 @@ function anVposOf() {
   };
   const of = ts => ts.flatMap(t => [lab('ABC-050', t), lab('ABC-051', t)]).filter(Boolean);
   /* LMYP OTS valve tests: CV(A) SI1812 ~ SI1814 and CV(B) SI1815 ~ SI1817 apart (a CV test moves one group) */
-  return { cvA: of(['SI1812', 'SI1813', 'SI1814']), cvB: of(['SI1815', 'SI1816', 'SI1817']), icvA: of(['SI1821', 'SI1822', 'SI1823']), icvB: of(['SI1827', 'SI1828', 'SI1829']) };
+  return {
+    cvA: of(['SI1812', 'SI1813', 'SI1814']),
+    cvB: of(['SI1815', 'SI1816', 'SI1817']),
+    icvA: of(['SI1821', 'SI1822', 'SI1823']),
+    icvB: of(['SI1827', 'SI1828', 'SI1829'])
+  };
 }
 /* Phase 6 DCS audit (2026-11-26, QA trace B1): more ABC inputs of the I/O list STN102 that nothing wrote. Kept apart from U.di: the
    150 MW start state (src/data/st150.txt) carries U.di as it was saved, so a new entry there would be lost on that start; a save
@@ -891,7 +955,10 @@ function anUnitStart() {
      the snapshots show it at 0.1 % M at 150 MW */
   U.suv = ctlOut('ABC-010', 'LICBR1001B');
   U.fwp = procOf('ABC-010', 'FICFW1007');
-  U.fwv = ctlOut('ABC-010', 'FICFW1007'); /* 3.2.4-beta.6: the command of the main feedwater valve FCV-FW1130-1 (anMainFw) */
+  U.fwv = ctlOut(
+    'ABC-010',
+    'FICFW1007'
+  ); /* 3.2.4-beta.6: the command of the main feedwater valve FCV-FW1130-1 (anMainFw) */
   U.ksu = 0.3; /* 3.2.3: no longer used for the flow (anSuFw, the valve sheet); kept for the probes that read it */
   /* furnace pressure: the two IDF actuators in series (hydraulic coupling PICFG108, inlet damper PICFG108A) take the flue gas out */
   U.fp = procsOf('ABC-008', ['PICFG108', 'PICFG108A']);
@@ -1080,7 +1147,8 @@ function anUnitStart() {
   U.own = own;
   anFwStart(U); /* Phase 11 (NANA): PT-CD1104 is written by the deaerator model */
   anBoilerStart(U); /* 3.2.1 SEULGI: the boiler-side plant model (boiler.js) */
-  U.tt = {}; /* the display transmitters by tag: state, empty at a start (AN_UNIT holds the same for a save without it) */
+  U.tt =
+    {}; /* the display transmitters by tag: state, empty at a start (AN_UNIT holds the same for a save without it) */
   U.el = { l52: true }; /* the electrical state: 52L1 closed at a start */
   U.on = true;
   /* 3.2.0-beta.68: "Start at 150 MW" = the air compressors in service, the tanks at their set pressure (AN_AIR_SP: IHI PIC1 0.800 / 0.700 MPa) */
@@ -1463,7 +1531,9 @@ const AN_CD = {
   Cd: 31500,
   cp: 3.994,
   Lt: 12.32 /* m, tube effective length between the tube sheets (D1-039 R1): the Ts lag is L / V, see anCondStep */,
-  cSt: 76.28 * 1025 * 3.994 + 11700 /* kJ/K, tube-side seawater (D1-039 76.28 m3) + titanium tubes, the no-flow storage, see anCondStep */,
+  cSt:
+    76.28 * 1025 * 3.994 +
+    11700 /* kJ/K, tube-side seawater (D1-039 76.28 m3) + titanium tubes, the no-flow storage, see anCondStep */,
   Ptrip: 0.26,
   Tref: 38.65 /* C, condenser design steam side, K2MC3A */,
   qQ: [0, 100, 200, 300, 400, 450, 480, 560],
@@ -1527,7 +1597,7 @@ function anCepI(Ps, o) {
       P = Math.max(0, Ps) + M.fix * Pl + (1 - M.fix) * Pl * u,
       Q = Q0 + (Qfl - Q0) * u;
     I = Math.sqrt(P * P + Q * Q) / (r3 * M.V);
-    if (o) (o.P = P), (o.Q = Q);
+    if (o) ((o.P = P), (o.Q = Q));
   }
   return I;
 }
@@ -1659,7 +1729,7 @@ function anCondStep(U, dt) {
     Tin = isFinite(U.swTiA) ? (U.swTiA + U.swTiB) / 2 : AN_SW_TIN[0],
     W = Math.max(0, (U.swQc || 0) * 1.02),
     C = (W / 3.6) * K.cp,
-    UA = anCdUA(1, W, Tin + (C > 1 ? Q / (2 * C) : 0)) /* the mean water temperature: inlet + half the rise */;
+    UA = anCdUA(1, W, Tin + (C > 1 ? Q / (2 * C) : 0)); /* the mean water temperature: inlet + half the rise */
   /* no seawater (C ~ 0): nothing takes the heat out, so the shell does not cool to the seawater inlet; with steam coming in it heats
      to 100 C, with no steam (turbine tripped, LP bypass shut) it holds where it is (first law, no cooling term; the shell losses to the
      air are not modelled). Before: no steam with no seawater went to the seawater inlet temperature, a cooling with no water */
@@ -1685,11 +1755,15 @@ function anCondStep(U, dt) {
      halves: K2MC3A is a two-pass, two-path condenser, PD-020). In a steady state QA + QB = Q; while Ts lags they differ (the stored
      heat of the steam side). kW, unrounded (agreed with SUZU). The pressure is set below (U.cdP), the port is written there. */
   const qBox = (Wt, Ti) => {
-    const Wi = Math.max(0, (Wt || 0) * 1.02),
-      Ci = (Wi / 3.6) * K.cp,
-      UAi = anCdUA(0.5, Wi, Ti + Math.max(0, U.cdTs - Ti) / 4) /* mean water temperature: inlet + half its rise (~ half the approach) */;
-    return Ci > 1 && isFinite(Ti) ? Ci * (1 - Math.exp(-UAi / Ci)) * Math.max(0, U.cdTs - Ti) : 0;
-  },
+      const Wi = Math.max(0, (Wt || 0) * 1.02),
+        Ci = (Wi / 3.6) * K.cp,
+        UAi = anCdUA(
+          0.5,
+          Wi,
+          Ti + Math.max(0, U.cdTs - Ti) / 4
+        ); /* mean water temperature: inlet + half its rise (~ half the approach) */
+      return Ci > 1 && isFinite(Ti) ? Ci * (1 - Math.exp(-UAi / Ci)) * Math.max(0, U.cdTs - Ti) : 0;
+    },
     QA = qBox(U.swQcA, isFinite(U.swTiA) ? U.swTiA : Tin),
     QB = qBox(U.swQcB, isFinite(U.swTiB) ? U.swTiB : Tin);
   /* 3.2.3 live Cold start: the air in the condenser is its own mass balance (anAuxStep U.cdAirP); the vacuum share is what is left of the
@@ -1703,7 +1777,8 @@ function anCondStep(U, dt) {
   const run = [srcBit(['M.3350']) > 0.5 ? 1 : 0, srcBit(['M.3351']) > 0.5 ? 1 : 0],
     n = run[0] + run[1],
     u = (typeof AN_CYC !== 'undefined' && AN_CYC.u) || {},
-    wr = 2.23 * Math.max(0, Math.min(100, u.cf || 0)) /* FCV-CD1120, valve sheet p96, 223 T/H (as plant.js anCycFlows) */,
+    wr =
+      2.23 * Math.max(0, Math.min(100, u.cf || 0)) /* FCV-CD1120, valve sheet p96, 223 T/H (as plant.js anCycFlows) */,
     Qt = n ? (anDaQ(u.da, wr) + wr) / 0.9926 : 0,
     q = n ? Qt / n : 0,
     hw = anUnitVal(U.cdHwL || []);
@@ -1716,7 +1791,7 @@ function anCondStep(U, dt) {
   run.forEach((r, i) => {
     const o = {};
     U['cdI' + i] = r ? Math.round(10 * anCepI(swInterp(K.pQ, K.pP, q), o)) / 10 : 0;
-    if (r) (el.P += o.P), (el.Q += o.Q);
+    if (r) ((el.P += o.P), (el.Q += o.Q));
     U['cdDp' + i] = r ? Math.round(1000 * anCdStrDp(q)) / 1000 : 0;
   });
   if (typeof anPortSet === 'function') anPortSet(U, 'q.motor.MEI', el);
@@ -1811,7 +1886,8 @@ function anLphStep(U, dt) {
     L = U.lpT || (U.lpT = {}),
     lagH = (k, x, mk) => {
       const tau = mk > 0 ? K.cap[k] / (mk * 4.18) : Infinity;
-      return (L[k] = isFinite(L[k]) && dt > 0 ? (tau < Infinity ? L[k] + ((x - L[k]) * Math.min(dt, tau)) / tau : L[k]) : x);
+      return (L[k] =
+        isFinite(L[k]) && dt > 0 ? (tau < Infinity ? L[k] + ((x - L[k]) * Math.min(dt, tau)) / tau : L[k]) : x);
     },
     hw = isFinite(U.cdT) ? U.cdT : isFinite(U.Tamb) ? U.Tamb : 30,
     r1 = x => Math.round(10 * x) / 10,
@@ -1913,7 +1989,7 @@ function anLphStep(U, dt) {
         if (P >= Psh) return g * kL * Math.sqrt((P - Psh) * P);
         const Pa = Psh * 98066.5,
           rhoG = Pa / 1000 / (0.4615 * (Ts + 273.15)),
-          bmax = 3.6 * 0.668 * Math.sqrt(Pa * rhoG) * F.A * (op / 100) /* T/H, choked at the bore */;
+          bmax = 3.6 * 0.668 * Math.sqrt(Pa * rhoG) * F.A * (op / 100); /* T/H, choked at the bore */
         return -Math.min(g * kL * Math.sqrt((Psh - P) * Psh), bmax);
       },
       /* the draw at a shell temperature: w = line(Pe0 - S (w - w0)), one root (the right side falls as w rises) */
@@ -1944,7 +2020,14 @@ function anLphStep(U, dt) {
         return qs + (Din / 3.6) * (hIn - hdr) + (msk / 3.6) * (hsp - hdr) - Q; /* kW into the shell water */
       },
       Ts0 = isFinite(SH[k]) ? SH[k] : null,
-      C = (1 / steamR1(Math.max(0.002, (anPsat(Ts0 != null ? Ts0 : Tsd) * 98066.5) / 1e6), (Ts0 != null ? Ts0 : Tsd) + 273.15).v) * F.V * 4.19;
+      C =
+        (1 /
+          steamR1(
+            Math.max(0.002, (anPsat(Ts0 != null ? Ts0 : Tsd) * 98066.5) / 1e6),
+            (Ts0 != null ? Ts0 : Tsd) + 273.15
+          ).v) *
+        F.V *
+        4.19;
     let Ts;
     if (Ts0 != null && !(dts > 0)) Ts = Ts0;
     else {
@@ -2051,7 +2134,12 @@ function anTagsNow(U) {
   anCdTagStep(U);
   anFwTagStep(U);
   anAsTagStep(U, 0);
-  if (U.hxM && isFinite(U.hxM.wl) && typeof steamTsat === 'function') anHxRun(U, 0, steamTsat(U.Pd)); /* beta.245: the chain outputs of the loaded plant (no settle: a loaded metal only) */
+  if (U.hxM && isFinite(U.hxM.wl) && typeof steamTsat === 'function')
+    anHxRun(
+      U,
+      0,
+      steamTsat(U.Pd)
+    ); /* beta.245: the chain outputs of the loaded plant (no settle: a loaded metal only) */
   anHxTagStep(U, 0);
 }
 /* coal silo level, m: the middle of the alarm list band LOW 2.0 / HIGH 7.0 m of LT-CL1008-A ~ C (see the tag list above) */
@@ -2145,13 +2233,17 @@ function anHxTagStep(U, dt) {
                    (DITL-66) share; P1 = the CEP discharge U.cdPd (abs; the line to the valve not counted), P2 = the LP bypass valve body
                    outlet U.Pvlo (ata, RIN: max(condenser, 4.0 / 217.1 ata per T/H outlet flow, PCV-HR1010 sheet); the nozzle No. 84 is in the valve). Check, sheet case 1: 45.3 T/H at 14.6 -> 4.0 kg/cm2 a needs Cv 16.3 = 64 %
                    Cv = 76 % travel. Before: travel x 68 T/H (NO-SOURCE). */
-const AN_SJAE_F = 240000 / (240000 + 421 * (767.6 - 99.1)); /* 0.460, HB case 1 SJAE / (SJAE + GSC) duty, see TT-CD1119 above */
+const AN_SJAE_F =
+  240000 / (240000 + 421 * (767.6 - 99.1)); /* 0.460, HB case 1 SJAE / (SJAE + GSC) duty, see TT-CD1119 above */
 const AN_LPS = { cv: 25.4, tr: [0, 17, 54, 81, 100], pc: [0, 7, 36, 72, 100], sg: 0.9922 /* water at 40 C */ };
 function anLpbSpray(U, tr) {
   const K = AN_LPS,
     cv = (K.cv * swInterp(K.tr, K.pc, Math.max(0, Math.min(100, tr)))) / 100,
     P1 = (+U.cdPd || 0) + 1.0332,
-    P2 = isFinite(U.Pvlo) ? U.Pvlo : +U.cdP || 1.0332 /* the LP bypass valve body outlet, ata (RIN, PCV-HR1010 sheet): the spray nozzle is in the valve */,
+    P2 = isFinite(U.Pvlo)
+      ? U.Pvlo
+      : +U.cdP ||
+        1.0332 /* the LP bypass valve body outlet, ata (RIN, PCV-HR1010 sheet): the spray nozzle is in the valve */,
     w = (+U.cdQt || 0) > 0 && P1 > P2 ? 0.8566 * cv * Math.sqrt((P1 - P2) * K.sg) : 0;
   U.lpbW = w;
   return w;
@@ -2232,7 +2324,10 @@ function anAsTagStep(U, dt) {
     mv = H['mv:PICAS1005'];
   }
   const fx = b => (b && isFinite(mv) ? Math.max(0, Math.min(100, anFXs(b.p, mv).y)) : NaN),
-    Tst = x => (isFinite(x) ? x : Ta) /* TT-AS1015 / TEGS1002: the balances of anAuxStep (AN_AS), the room before its first step */;
+    Tst = x =>
+      isFinite(x)
+        ? x
+        : Ta; /* TT-AS1015 / TEGS1002: the balances of anAuxStep (AN_AS), the room before its first step */
   Object.assign(U.tt, {
     PTST11101: r3(U.cdP),
     PTST11102: r3(U.cdP),
@@ -2247,7 +2342,9 @@ function anAsTagStep(U, dt) {
     PTGS10012: r3(U.gsP),
     TEGS1002: r1(Tst(U.asTgs)),
     TEGS1003: r1(Tst(U.asTgs)),
-    'PV-GS1034': isFinite(U.gsV34) ? r1(U.gsV34) : 0 /* the gland PI of anAuxStep (NO-FIT-OK: history, was a 42.6 % x MW / 150 fallback) */,
+    'PV-GS1034': isFinite(U.gsV34)
+      ? r1(U.gsV34)
+      : 0 /* the gland PI of anAuxStep (NO-FIT-OK: history, was a 42.6 % x MW / 150 fallback) */,
     'PV-GS1031': isFinite(U.gsV31) ? r1(U.gsV31) : 0,
     'ZT-AS1011': c && c.cur === 0 && c.ph === 'warm' ? 40 : 0
   });
@@ -2307,7 +2404,22 @@ const AN_AS = {
   cv1030: 253.7,
   /* PCV-AS1030 trim RAVEN, E2-0-123 R1 p43 "CURVE #50 - RAVEN CUSTOM": lift % -> Cv share (YUA pixel read, DERIVED; near linear above
      10 % with a low-lift toe; checks the p42 cases: COND 1 Cv 190 at 73 %, COND 2 Cv 17.9 at 15 %); was linear (NO-SOURCE) */
-  ch1030: [[0, 0], [7, 0.025], [10, 0.057], [15, 0.116], [20, 0.173], [30, 0.3], [40, 0.425], [50, 0.545], [60, 0.658], [70, 0.767], [80, 0.873], [87.5, 0.945], [92, 0.96], [100, 1]],
+  ch1030: [
+    [0, 0],
+    [7, 0.025],
+    [10, 0.057],
+    [15, 0.116],
+    [20, 0.173],
+    [30, 0.3],
+    [40, 0.425],
+    [50, 0.545],
+    [60, 0.658],
+    [70, 0.767],
+    [80, 0.873],
+    [87.5, 0.945],
+    [92, 0.96],
+    [100, 1]
+  ],
   cvGf: 75,
   cvGu: 375,
   ej: { sjae: 425, start: 1477, Pm: 12.0332 },
@@ -2546,7 +2658,10 @@ function anAuxStep(U, dt) {
       wGf = anStmW(K.cvGf * oF, Pa, Pg, K.Tg),
       Pga = Pg + 1.0332,
       Pc = anCdP(Tc, U.cdAirP),
-      wSeal = Pga > Pc ? (onLoad ? K.kLP : K.Kseal) * Math.sqrt(Pga * Pga - Pc * Pc) : 0 /* HB case 1: on load the HP packings feed (wHp), not take */,
+      wSeal =
+        Pga > Pc
+          ? (onLoad ? K.kLP : K.Kseal) * Math.sqrt(Pga * Pga - Pc * Pc)
+          : 0 /* HB case 1: on load the HP packings feed (wHp), not take */,
       wWu = gsOn ? anStmW(K.cvWu, Pa, Pg, K.Ta) : 0 /* the 5 mm warm-up orifice around PV-GS1031 */,
       Pcra = Pcr + 1.0332,
       wHp =
@@ -2558,7 +2673,10 @@ function anAuxStep(U, dt) {
          the condenser; the steam at the gland header temperature (TEGS1002). Only the port: no flow until RIN has written it */
       lp1 = U.pt && U.pt['ext.lp1'],
       Pu = lp1 && isFinite(lp1.P) ? Math.max(Pc, lp1.P) : NaN,
-      wGu = oU > 0 && isFinite(Pu) ? anStmW(K.cvGu * Math.pow(50, oU - 1), Pg, Pu - 1.0332, isFinite(U.asTgs) ? U.asTgs : K.Tg) : 0;
+      wGu =
+        oU > 0 && isFinite(Pu)
+          ? anStmW(K.cvGu * Math.pow(50, oU - 1), Pg, Pu - 1.0332, isFinite(U.asTgs) ? U.asTgs : K.Tg)
+          : 0;
     /* header pressures: dm = V drho/dP dP (drho/dP of IF97 at the header state) */
     const dRa = Math.max(0.05, (steamRho(Pa + 0.05, K.Ta) - steamRho(Pa - 0.05, K.Ta)) / 0.1),
       dRg = Math.max(0.05, (steamRho(Pg + 0.05, K.Tg) - steamRho(Pg - 0.05, K.Tg)) / 0.1);
@@ -2586,7 +2704,21 @@ function anAuxStep(U, dt) {
       sJ = anAsTab(K.sSjae, Pc) * m1396 * fm * cep,
       aout = ((sS + sJ) * rhoA) / 3600;
     U.cdAirP = Math.max(0, U.cdAirP + ((ain - aout) * h * 287 * (Tc + 273.15)) / K.Vc / 98066.5);
-    Object.assign(F, { w1010, w1020, w1030, wej, wGf, wWu, wSeal, wHp, wGu, ain: ain * 3600, aout: aout * 3600, oF, oU });
+    Object.assign(F, {
+      w1010,
+      w1020,
+      w1030,
+      wej,
+      wGf,
+      wWu,
+      wSeal,
+      wHp,
+      wGu,
+      ain: ain * 3600,
+      aout: aout * 3600,
+      oF,
+      oU
+    });
   }
   for (const k in F) F[k] = Math.round(F[k] * 1000) / 1000;
   U.asF = F;
@@ -2660,7 +2792,8 @@ function anAuxStep(U, dt) {
       h15 = wF > 0 ? (wF * hG + sG * hw) / (wF + sG) : NaN,
       T15 = wF > 0 ? tOf(Pa, h15, tsA) : Ta0;
     U.asT15 = wF > 0 || !isFinite(U.asT15) ? T15 : U.asT15 + ((T15 - U.asT15) * Math.min(dt, 21170)) / 21170;
-    const hLk = K.hpMs * h1 + (1 - K.hpMs) * hR /* HB case 1: 403 kg/h at the main steam, 1,417 at the cold reheat enthalpy */,
+    const hLk =
+        K.hpMs * h1 + (1 - K.hpMs) * hR /* HB case 1: 403 kg/h at the main steam, 1,417 at the cold reheat enthalpy */,
       wGs = wG + sG + wW + wH,
       TgsIn = wGs > 0 ? tOf(Pg, ((wG + sG) * steamH(Pg, Math.max(tsG, T17)) + wW * h15 + wH * hLk) / wGs, tsG) : NaN;
     metal('asTgs', TgsIn, wGs, K.Mc17, K.UA17, 0, Ta0);
@@ -2678,7 +2811,12 @@ function anAuxStep(U, dt) {
          orifice at the seal header (TEGS1002 U.asTgs), the ejector motive steam at the header */
       anPortSet(U, 'ms.aux', { m: (F.w1010 || 0) / 1000 });
       anPortSet(U, 'crh.aux', { m: (F.w1020 || 0) / 1000 });
-      anPortSet(U, 'gs.supply', { m: ((F.wGf || 0) + (F.wWu || 0)) / 1000, P: U.gsP + 1.0332, T: U.asTgs, h: U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : null });
+      anPortSet(U, 'gs.supply', {
+        m: ((F.wGf || 0) + (F.wWu || 0)) / 1000,
+        P: U.gsP + 1.0332,
+        T: U.asTgs,
+        h: U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : null
+      });
       anPortSet(U, 'ej.steam', { m: (F.wej || 0) / 1000, h: hA3 });
       /* the store: the steam of the aux header (AN_AS.Va at TT-AS1003) and of the gland seal header (AN_AS.Vg at TEGS1002), IF97; E MJ */
       const mA = U.asP > -0.9 ? (K.Va * steamRho(U.asP, Math.max(tsA, T3))) / 1000 : 0,
@@ -2686,7 +2824,9 @@ function anAuxStep(U, dt) {
       anPortSet(U, 'store.SUZU', {
         mw: mA + mG,
         E: mA * (isFinite(hA3) ? hA3 : 0) + mG * (U.gsP > -0.9 && isFinite(U.asTgs) ? steamH(U.gsP, U.asTgs) : 0),
-        x: { flyAsh: U.pkg && U.pkg.fa && isFinite(U.pkg.fa.held) ? U.pkg.fa.held / 1000 : null } /* t of fly ash in the hoppers and blow tanks (pkg.js) */
+        x: {
+          flyAsh: U.pkg && U.pkg.fa && isFinite(U.pkg.fa.held) ? U.pkg.fa.held / 1000 : null
+        } /* t of fly ash in the hoppers and blow tanks (pkg.js) */
       });
     }
     anUnitWrite(U.asTAI[0], U.asT1);
@@ -2696,17 +2836,27 @@ function anAuxStep(U, dt) {
   if (U.gsAI) anUnitWrite(U.gsAI, U.gsV31);
 }
 /* Phase 11 (NANA, 2026-11-27): moved to engine/fw.js (feedwater part of the plant model) */
-const AN_LO = { UA: 95.8, Co: 1300 / (63.0 - 46), Qb: 1300, Wmax: 170, M: 13.2 * 860 * 2.0, Ch: 637, Tamb: 30 } /* DESIGN-SRC: O&M L2 TG 2-3; M: main oil tank T-n920 13,200 L normal (YUA read suzu-leftovers-doc-reads.md) */;
+const AN_LO = {
+  UA: 95.8,
+  Co: 1300 / (63.0 - 46),
+  Qb: 1300,
+  Wmax: 170,
+  M: 13.2 * 860 * 2.0,
+  Ch: 637,
+  Tamb: 30
+}; /* DESIGN-SRC: O&M L2 TG 2-3; M: main oil tank T-n920 13,200 L normal (YUA read suzu-leftovers-doc-reads.md) */
 function anLubeCoolStep(U, dt) {
   const K = AN_LO,
     sp = Math.max(0, Math.min(1, (U.tb ? U.tb.rpm : 0) / 3600)),
     flow = (+U.loBrg || 0) > 1.05,
-    mv = U.loMv ? Math.max(0, Math.min(100, anAv('TICLO1002', +U.loMv.S.rt.v[U.loMv.n] || 0))) : 0 /* no TICLO1002 output: no command, TCV-CW1201 shut (was a fixed 53.1 % read from the plant) */,
+    mv = U.loMv
+      ? Math.max(0, Math.min(100, anAv('TICLO1002', +U.loMv.S.rt.v[U.loMv.n] || 0)))
+      : 0 /* no TICLO1002 output: no command, TCV-CW1201 shut (was a fixed 53.1 % read from the plant) */,
     acw = Math.max(0, Math.min(1, (+U.acQ || 0) / AN_ACW_MB.Q)) /* MB-021 design flow */,
     W = (K.Wmax * mv * acw) / 100 /* T/H */,
     Cw = (W * 1000 * 4.18) / 3600,
     Tw = isFinite(U.acT2) ? U.acT2 : K.Tamb,
-    Qb = flow ? K.Qb * sp * sp : 0 /* journal bearing friction ~ speed^2 (Petroff, DERIVED) */;
+    Qb = flow ? K.Qb * sp * sp : 0; /* journal bearing friction ~ speed^2 (Petroff, DERIVED) */
   let q = 0;
   const hx = Ti => {
     if (!flow || !(Cw > 0)) return 0;
@@ -2753,7 +2903,8 @@ function anLubeCoolStep(U, dt) {
 /* 3.2.0 live test #54: MOTOR BEARING / WINDING TEMPERATURE AND VIBRATION of the seawater pumps P-1501A / B / C, the aux. cooling water
    pumps P-1108A / B and the ID fan (I/O list STN103: TT-SW1501-x3 / x4 / xU / xV / xW AI0720 ~ 0758, VT-SW1501-x1 / x2; TT-CW1108-x3 /
    x4 / xU / xV / xW AI0912 ~ 0932; TT-FG1056-1 ~ 4 / U / V / W AI0672 ~ 0678, VT-FG1056-1 ~ 4 AI0528 ~ 0531). No curve of the motors in the repository:
-     running      bearing to 55 C (NO-SOURCE) with a 30 min time constant, winding to 85 C (NO-SOURCE) with 15 min; vibration 1.8 mm/s (pumps)
+     running      bearing to 55 C (NO-SOURCE) with a 30 min time constant, winding to 85 C (NO-SOURCE; now only the FA blowers: the SWP / ACWP
+                  windings use their TECO spec rise in AN_MT.mot and tauWm, PC read 2026-12-25); vibration 1.8 mm/s (pumps)
                   / 2.2 mm/s (IDF) (NO-SOURCE; the alarm list gives limits only) at once;
      stopped      back to the ambient 30 C with twice the time constant, vibration 0.1 mm/s;
      elements of one bearing / winding / pick-up read one value (first principles: the same metal and the same shaft; the old
@@ -2792,7 +2943,23 @@ const AN_MT = {
   Tw: 85,
   tauB: 1800,
   tauW: 900,
-  tauWm: { IDF: 390 / Math.log(4 / 3), PAF: 310 / Math.log(4 / 3), SAF: 300 / Math.log(4 / 3) } /* s, the fan motors (above) */,
+  tauWm: {
+    IDF: 390 / Math.log(4 / 3),
+    PAF: 310 / Math.log(4 / 3),
+    SAF: 300 / Math.log(4 / 3),
+    'BFWP-A': 240 / Math.log(4 / 3),
+    'BFWP-B': 240 / Math.log(4 / 3),
+    'CEP-A': 255 / Math.log(4 / 3),
+    'CEP-B': 255 / Math.log(4 / 3),
+    /* the seawater pump motors (TECO AEHC 2050 kW 14 P, FE14A721T1 ..., K1AU3-D1-0-064 R0 p.31) ~448 s and the aux. cooling water pump
+       motors (TECO AFJH 300 kW 4 P, FC143631B1 ..., K1AU3-D1-0-033 R1 p.21) ~247 s at 200 % on their "TIME - CURRENT AND THERMAL LIMIT
+       CURVES" (PC read 2026-12-25), the same IEC 60255-8 cold curve form: tau 1,557 / 859 s; their running winding temperature stays as above */
+    'SWP-A': 448 / Math.log(4 / 3),
+    'SWP-B': 448 / Math.log(4 / 3),
+    'SWP-C': 448 / Math.log(4 / 3),
+    'ACWP-A': 247 / Math.log(4 / 3),
+    'ACWP-B': 247 / Math.log(4 / 3)
+  } /* s, the fan motors (above), the BFWP and the CEP motors (below), the SWP and ACWP motors */,
   vib0: 0.1,
   /* 3.2.3 (SOHEE): the motors of the PAF / SAF / IDF from their TECO data (o&m-package-phase-1 L16 FANS "LMYP-1 Fan Instruction
      Manual" 6.5 motor data sheets; fan spec sheets 2 of 5 give the kW of each fan): SAF 1850 kW 4 P 192 A (AECK-S2, spec table p 319 of the manual, sleeve
@@ -2813,12 +2980,29 @@ const AN_MT = {
                       14.7 min (CALC).
        fan bearing    the fan manual gives only the limit (4.9 / 5.4.3: ambient + 40 C; vibration 6 mm/s): the running value Tb stays
                       NO-SOURCE. */
-  mot: { PAF: [373, 'fnPafI'], SAF: [192, 'fnSafI'], IDF: [350, 'fnIdfI'], 'CEP-A': [35.2, 'cdI0', 80, 1], 'CEP-B': [35.2, 'cdI1', 80, 1] },
+  mot: {
+    PAF: [373, 'fnPafI'],
+    SAF: [192, 'fnSafI'],
+    IDF: [350, 'fnIdfI'],
+    'CEP-A': [35.2, 'cdI0', 80, 1],
+    'CEP-B': [35.2, 'cdI1', 80, 1],
+    /* the seawater pump motors TECO AEHC-EC 2050 kW 14 P 6600 V, 100 % load 260 A, "Temp. Rise Limit (Res.) Stator 80 C at S.F. 1.0"
+       (spec table 3A057H238-05900 REV.04, K1AU3-D1-0-064 R0 p.26) and the aux. cooling water pump motors TECO AFJH-WR 300 kW 4 P 6600 V,
+       FLC 32.1 A, the same 80 C at S.F. 1.0 (3A057H186-73455 REV.01, K1AU3-D1-0-033 R1 p.10): the CEP form, I = U.swIa0 ~ 2 / acI0 ~ 1 */
+    'SWP-A': [260, 'swIa0', 80, 1],
+    'SWP-B': [260, 'swIa1', 80, 1],
+    'SWP-C': [260, 'swIa2', 80, 1],
+    'ACWP-A': [32.1, 'acI0', 80, 1],
+    'ACWP-B': [32.1, 'acI1', 80, 1]
+  },
   sf: 1.15,
   rise: 90,
   /* beta.530 (RARA): CEP motor TECO AEJG-WT 325 kW 4 P 6600 V 35.2 A, IC411 fan cooled, Ins. Class F, "Temp. Rise Limit (Res.) Stator
      80 C at S.F. 1.0" (data sheet 3A057H186-74341 REV.05, KSB contract document K1AU3-D1-0-044 R0 p 24): the same form with its own rise and S.F. (the 3rd and 4th
-     number of mot): T = ambient + 80 x (I / 35.2)^2, I = U.cdI0 / cdI1 */
+     number of mot): T = ambient + 80 x (I / 35.2)^2, I = U.cdI0 / cdI1; time constant tauWm 'CEP-A' / 'CEP-B', DERIVED as the fans from
+     the TECO "TIME - CURRENT AND THERMAL LIMIT CURVES" of this motor (AEJG 325 kW 4 P, FC148603B1 / FC148604B1 / FC14C602B1 /
+     FC14C603B1, the same KSB document p.30, PC read 2026-12-25): thermal limit at ambient ~255 s at 200 % current, tau = 255 / ln(4 / 3)
+     = 886 s (IEC 60255-8 cold curve, k = 2; STANDARD / TEXTBOOK); was tauW 900 s (history) */
   rB: 25.3,
   tauMB: 882,
   /* 3.2.3-beta.178 (SOHEE): MOTOR WINDING ON THE CLOSED COOLING WATER. The BFWP motor (TECO AEZW-S2, 3550 kW 2 P 6600 V, data sheet
@@ -2833,7 +3017,10 @@ const AN_MT = {
                  450 L/min x ACW flow / 1500 m3/h (the same share rule as the turbine oil cooler; DERIVED, first principles: users in
                  parallel on one header with fixed losses, q_i = sqrt(dP / k_i), all take the same share of the total at any flow; the
                  users and their design flows: MB-021 p.13, PC read 2026-12-23), at least 2 % (a closed loop still moves a little by convection, NO-SOURCE) and at most 250 C;
-                 I = the BFWP current of the model (U.fwI0 / fwI1); time constant tauW (NO-SOURCE).
+                 I = the BFWP current of the model (U.fwI0 / fwI1); time constant tauWm 'BFWP-A' / 'BFWP-B', DERIVED as the fans: the
+                 TECO "TIME - CURRENT AND THERMAL LIMIT CURVES" of this motor (AEZW 3500 kW 2 P, FD144203B1 / FD147201B1 / FD14A201B1 /
+                 FD14C201B1, page 10 of the same data sheet PDF, PC read 2026-12-25): thermal limit at ambient ~240 s at 200 % current,
+                 tau = 240 / ln(4 / 3) = 834 s (IEC 60255-8 cold curve, k = 2; STANDARD / TEXTBOOK); was tauW 900 s (history).
      Chain: ACWP trip (no standby) -> no cooling water -> BFWP winding rises -> DITL-23B row 13 ~ 15 > 150 C (alarm / trip of DITL-23A).
      The CEP motor (TECO AEJG-WT 325 kW 4 P, KSB GA drawing F 30157 A) is a finned, fan cooled motor: not on the closed cooling water. */
   cw: { 'BFWP-A': [355, 'fwI0'], 'BFWP-B': [355, 'fwI1'] },
@@ -2966,7 +3153,10 @@ function anMotorStep(U, dt) {
      dryer outlet the tank pressure plus 0.15 kg/cm2 at the design use (NO-SOURCE), with the flow squared; flow over the dryers in
                   service, over the three while none is (their inlet valves stay open). */
 /* the set pressure of the compressor panels, kg/cm2 G (see AN_AIR). Kept outside AN_AIR: a save carries AN_AIR (state.js AN_STATE_OBJ) */
-const AN_AIR_SP = { pa: 0.8 * 10.1972 /* IHI TRE PIC1 0.800 MPa */, ia: 0.7 * 10.1972 /* IHI T2A IA panel IXE-00037 ~ 39 PIC1 0.700 MPa (L17-3 sheet 10-45) */ };
+const AN_AIR_SP = {
+  pa: 0.8 * 10.1972 /* IHI TRE PIC1 0.800 MPa */,
+  ia: 0.7 * 10.1972 /* IHI T2A IA panel IXE-00037 ~ 39 PIC1 0.700 MPa (L17-3 sheet 10-45) */
+};
 /* the BOV close interlock current of the compressor panels, A (see AN_AIR power). Kept outside AN_AIR, as AN_AIR_SP: a save carries AN_AIR */
 const AN_AIR_BOV = { ia: 192.5 /* IHI T2A IXE-00037 */, pa: 42.0 /* IHI TRE IXB-01424 */ };
 const AN_AIR = {
@@ -3042,7 +3232,16 @@ const AN_AIR = {
    water wall leak boils in the bed (the bed balance takes it from saturated water to steam at the bed temperature, IF97) and the steam
    joins the flue gas (U.mG, the ID fan sees it as gas volume, 28.9 / 18 per kg against air). The economizer leak flashes in the
    backpass and cools the gas ahead of the No.1 economizer (hx.js, I.mL). U.tlW / U.tlE T/H */
-const AN_TL = { d: 0.01 /* m, TRAINER SETTING (above) */, dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */, mcr: 460, t2: 600 /* s, TRAINER SETTING (below) */, twW: 0.00508 /* m, furnace wall 2.5" x 5.08 MW SA-210 Gr.C, K1AU3-B-0-001 R2 dwg K1AU3A-202 Rev 1 p.4 (PC read 2026-12-23) */, twE: 0.0042 /* m, economizer 2" / 2.25" x 4.2 MW, same p.4, K1AU3-B-0-005 R0 p.3 */, odW: 0.0635, odE: 0.0572 };
+const AN_TL = {
+  d: 0.01 /* m, TRAINER SETTING (above) */,
+  dpE: 3.5 /* kg/cm2 at MCR, FHI T3 */,
+  mcr: 460,
+  t2: 600 /* s, TRAINER SETTING (below) */,
+  twW: 0.00508 /* m, furnace wall 2.5" x 5.08 MW SA-210 Gr.C, K1AU3-B-0-001 R2 dwg K1AU3A-202 Rev 1 p.4 (PC read 2026-12-23) */,
+  twE: 0.0042 /* m, economizer 2" / 2.25" x 4.2 MW, same p.4, K1AU3-B-0-005 R0 p.3 */,
+  odW: 0.0635,
+  odE: 0.0572
+};
 /* 3.2.4-beta.16 (JENNIE, tube leak grows): FHI T9 p29 (plant-study 03): the leak erodes the tubes next to it. The jet of steam and water
    cuts the next tube, which leaks too, so the open area grows with itself: the area of the hole doubles each t2 = 10 min of plant time
    (TRAINER SETTING: headless 150 MW, the leak 11 T/H, 22 after 10 min, 44 after 20 min, 78 at 28 min when the feedwater, 627 T/H against a transmitter span of 550, overfills the drum to +270 mm and the logic trips the boiler).
@@ -3090,13 +3289,13 @@ function anClRnd(U) {
 /* the coal lot state at a start or on a state saved without it (the generator seed and empty lots) */
 function anCoalLotsInit(U) {
   U.clS = 20221122;
-  U.clD = [0, 0, 0] /* belt load of the lot on the belt, share */;
-  U.clDt = [0, 0, 0] /* belt load of the lot coming down from the bunker */;
-  U.clLd = [0, 0, 0] /* t left of that lot */;
-  U.clC = [0, 0, 0] /* the speed trim of the feeder loop */;
-  U.clM = 0 /* moisture of the layer, share above the performance coal */;
-  U.clMf = 0 /* the same mixed in the three bunkers and on the belts (first order, clTm: the bunker draw-down mixes the layers) */;
-  U.clLm = 0 /* t left of that layer */;
+  U.clD = [0, 0, 0]; /* belt load of the lot on the belt, share */
+  U.clDt = [0, 0, 0]; /* belt load of the lot coming down from the bunker */
+  U.clLd = [0, 0, 0]; /* t left of that lot */
+  U.clC = [0, 0, 0]; /* the speed trim of the feeder loop */
+  U.clM = 0; /* moisture of the layer, share above the performance coal */
+  U.clMf = 0; /* the same mixed in the three bunkers and on the belts (first order, clTm: the bunker draw-down mixes the layers) */
+  U.clLm = 0; /* t left of that layer */
 }
 function anCoalLots(U, dt) {
   const K = AN_CLOT;
@@ -3104,7 +3303,7 @@ function anCoalLots(U, dt) {
   const f = (U.fuel || []).map(l => Math.max(0, anUnitVal(l) || 0)),
     t = dt > 0 ? dt : 0;
   for (let i = 0; i < 3; i++) {
-    const q = ((f[i] || 0) * t) / 3600 /* t of coal fed in this step */;
+    const q = ((f[i] || 0) * t) / 3600; /* t of coal fed in this step */
     if (!(q > 0)) continue;
     U.clLd[i] -= q;
     if (U.clLd[i] <= 0) {
@@ -3132,7 +3331,9 @@ const AN_COAL = { m0: 0.3396, mW: 0.4, h: 0.0275, hhv: 4008, lhv: 3662, lat: 346
 function anCoalWet(U) {
   const W = typeof window !== 'undefined' ? window.WORLD : null,
     K = AN_COAL,
-    m = (W && W.ft && W.ft.has('cf.wet') ? K.mW : K.m0) + (isFinite(U.clMm) ? U.clMm : 0) /* beta.296: the layer of the coal lots */,
+    m =
+      (W && W.ft && W.ft.has('cf.wet') ? K.mW : K.m0) +
+      (isFinite(U.clMm) ? U.clMm : 0) /* beta.296: the layer of the coal lots */,
     r = (1 - m) / (1 - K.m0);
   U.coalR = r;
   U.coalK = (K.hhv * r - K.lat * (9 * K.h * r + m)) / K.lhv;
@@ -3142,7 +3343,8 @@ function anTubeLeak(U, dt) {
     on = k => !!(W && W.ft && W.ft.has(k)),
     K = AN_TL,
     cap = (od, tw) => (2 * Math.pow(od - 2 * tw, 2)) / (K.d * K.d),
-    grow = (k, f, od, tw) => (U[k] = f ? Math.min(cap(od, tw), (U[k] > 1 ? U[k] : 1) * Math.pow(2, (dt > 0 ? dt : 0) / K.t2)) : 1);
+    grow = (k, f, od, tw) =>
+      (U[k] = f ? Math.min(cap(od, tw), (U[k] > 1 ? U[k] : 1) * Math.pow(2, (dt > 0 ? dt : 0) / K.t2)) : 1);
   grow('tlAw', on('tl.ww'), K.odW, K.twW);
   grow('tlAe', on('tl.eco'), K.odE, K.twE);
   const A = (Math.PI * K.d * K.d) / 4,
@@ -3150,7 +3352,10 @@ function anTubeLeak(U, dt) {
   U.tlW = on('tl.ww') && U.Pd > 0 ? (G(U.Pd, U.Tw) * A * U.tlAw * 3600) / 1000 : 0;
   const fw = typeof AN_CYC !== 'undefined' && isFinite(AN_CYC.ffw) ? AN_CYC.ffw : 0,
     Te = isFinite(U.hpT2) ? U.hpT2 : U.Tw;
-  U.tlE = on('tl.eco') && U.Pd > 0 && fw > 0 ? (G(U.Pd + AN_TL.dpE * Math.pow(fw / AN_TL.mcr, 2), Te) * A * U.tlAe * 3600) / 1000 : 0;
+  U.tlE =
+    on('tl.eco') && U.Pd > 0 && fw > 0
+      ? (G(U.Pd + AN_TL.dpE * Math.pow(fw / AN_TL.mcr, 2), Te) * A * U.tlAe * 3600) / 1000
+      : 0;
   U.tlE = Math.min(U.tlE, fw);
 }
 /* the output (MV) net of a controller of an ABC sheet, as ctlOut of anUnitStart */
@@ -3529,7 +3734,9 @@ function anGenEl() {
 const AN_GENT = {
   tCold: 45 /* C, cold air of the nameplate 310SD18-613 (GAE-2014-0791 R0 PDF p180) */,
   tCw: 37 /* C, cooling water max (GAE-2013-0136 R2) */,
-  qCr: 2032 - 240 /* kW to the air coolers at the rating, where the nameplate approach 45 - 37 K holds (loss test p31 less the bearings) */,
+  qCr:
+    2032 -
+    240 /* kW to the air coolers at the rating, where the nameplate approach 45 - 37 K holds (loss test p31 less the bearings) */,
   tLim: 123 /* C, stator winding total limit by RTD (GEE-2014-0322 R2 p4) */,
   In: 7.384 /* kA rated (GAE-2013-0136 R2) */,
   tau: 600,
@@ -3538,7 +3745,9 @@ const AN_GENT = {
   ifMain: 463 / 4.5 /* A main field per A exciter field */,
   ifT: 1141 /* A main field at the rating in the loss test (LM-GEE-2014-0822 R0 p31) */,
   qEx: 29 /* kW exciter loss at ifT (same p31) */,
-  exR: 90 - 45 /* K exciter air rise at ifT: design normal outlet 90 C (TE-GEn005, 310SC99-329) - nameplate cold air 45 C, DERIVED above */,
+  exR:
+    90 -
+    45 /* K exciter air rise at ifT: design normal outlet 90 C (TE-GEn005, 310SC99-329) - nameplate cold air 45 C, DERIVED above */,
   qSt: 283 /* kW stray load loss at the rated current (same p31) */,
   qFe: 388 /* kW core loss at 1.0 pu voltage (same p31) */,
   qFw: 875 /* kW friction and windage at 3600 rpm (same p31) */,
@@ -3551,17 +3760,28 @@ function anGenTemp(U, G, dt) {
     T = U.genT || (U.genT = { ta: [Ta, Ta, Ta, Ta], ts: [Ta, Ta, Ta, Ta, Ta, Ta], ex: Ta }),
     a = Math.min(1, dt / K.tau),
     cw = isFinite(U.acT2) ? U.acT2 : Ta,
-    qC = isFinite(T.L) ? Math.max(0, T.L - K.qBr * Math.max(0, Math.min(1.2, ((U.tb && U.tb.rpm) || 0) / 3600)) ** 3) : K.qCr,
-    air = turn ? cw + (K.tCold - K.tCw) * (qC / K.qCr) : Ta /* the approach goes with the cooler duty of the last step, above */,
+    qC = isFinite(T.L)
+      ? Math.max(0, T.L - K.qBr * Math.max(0, Math.min(1.2, ((U.tb && U.tb.rpm) || 0) / 3600)) ** 3)
+      : K.qCr,
+    air = turn
+      ? cw + (K.tCold - K.tCw) * (qC / K.qCr)
+      : Ta /* the approach goes with the cooler duty of the last step, above */,
     rise = (K.tLim - K.tCold) * (G.kA / K.In) ** 2;
   T.ta.forEach((v, i) => (T.ta[i] += (air - v) * a));
   T.ts.forEach((v, i) => (T.ts[i] += (air + rise - v) * a));
-  T.ex += (air + (turn ? K.exR * ((G.If * K.ifMain) / K.ifT) ** 2 : 0) - T.ex) * a; /* the exciter air: cold gas + its loss rise, above */
+  T.ex +=
+    (air + (turn ? K.exR * ((G.If * K.ifMain) / K.ifT) ** 2 : 0) - T.ex) *
+    a; /* the exciter air: cold gas + its loss rise, above */
   const n = Math.max(0, Math.min(1.2, ((U.tb && U.tb.rpm) || 0) / 3600)),
     ifm = G.If * K.ifMain,
     V = U.gen && isFinite(U.gen.V) ? U.gen.V : 0,
     w = n ** 3;
-  T.L = (3 * (G.kA * 1000) ** 2 * K.Ra + ifm ** 2 * K.Rf) / 1000 + K.qEx * (ifm / K.ifT) ** 2 + K.qSt * (G.kA / K.In) ** 2 + K.qFe * V * V + K.qFw * w;
+  T.L =
+    (3 * (G.kA * 1000) ** 2 * K.Ra + ifm ** 2 * K.Rf) / 1000 +
+    K.qEx * (ifm / K.ifT) ** 2 +
+    K.qSt * (G.kA / K.In) ** 2 +
+    K.qFe * V * V +
+    K.qFw * w;
   return T.L - K.qBr * w;
 }
 /* Phase 11 (YUI): THE GENERATOR ELECTRICAL OUTPUT U.MW (the one writer; port gen.W = it, anGenInt).
@@ -3845,14 +4065,14 @@ function anSbAph(U, dt, P) {
     let x = 0,
       mv = 0;
     if (A.ph) {
-      if (A.t < tf) (x = v * A.t), (mv = 1);
+      if (A.t < tf) ((x = v * A.t), (mv = 1));
       else {
         const r = A.t - tf,
           k = Math.floor(r / (ts + K.dw)),
           w = r - k * (ts + K.dw);
-        if (w < ts) (x = K.L - k * K.stp - v * w), (mv = -1);
+        if (w < ts) ((x = K.L - k * K.stp - v * w), (mv = -1));
         else x = K.L - (k + 1) * K.stp;
-        if (x <= 0) (x = 0), (mv = 0);
+        if (x <= 0) ((x = 0), (mv = 0));
       }
     }
     A.x = x;
@@ -3887,7 +4107,8 @@ function anChemStep(U, dt) {
   const amn = on('amnA', 'amnB'),
     tsp = on('tspA', 'tspB'),
     chz = on('chzA', 'chzB');
-  if (!isFinite(U.chC)) U.chC = 1; /* START STATE (trainer setting, not a plant value): the water of the cycle at its target */
+  if (!isFinite(U.chC))
+    U.chC = 1; /* START STATE (trainer setting, not a plant value): the water of the cycle at its target */
   if (!isFinite(U.chP)) U.chP = tsp ? K.P0 : 0;
   if (!isFinite(U.chS)) U.chS = chz;
   for (let t = 0; t < dt; t += 60) {
@@ -4001,14 +4222,20 @@ function anFieldX() {
     state: id => anFieldStateVal(String(id)),
     ai: key => {
       const k = anFieldKey();
-      if (k !== ck) (C = {}), (ck = k); /* the block lists again when the sheets with a running engine change */
+      if (k !== ck) ((C = {}), (ck = k)); /* the block lists again when the sheets with a running engine change */
       return anUnitVal(C[key] || (C[key] = anUnitAIs(String(key))));
     }
   });
 }
-const anFieldN = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const anFieldN = t =>
+  String(t || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
 const AN_FLD_X = anFieldX();
-const anFieldRows = () => (((typeof window !== 'undefined' ? window : globalThis).FIELD || {}).rows || []).filter(r => typeof (r.v || r.get) === 'function');
+const anFieldRows = () =>
+  (((typeof window !== 'undefined' ? window : globalThis).FIELD || {}).rows || []).filter(
+    r => typeof (r.v || r.get) === 'function'
+  );
 /* the values of all rows now: [row, number] (a row whose value is not a number, or that fails, is left out) */
 function anFieldVals() {
   const out = [];
@@ -4053,7 +4280,13 @@ function anFieldStep() {
   if (!AN_FLD || AN_FLD.key !== key) {
     AN_FLD = { key, L: new Map(F.filter(r => r.ai).map(r => [r, anUnitAIs(String(r.stn) + '|' + r.ai)])) };
     /* for the lanes and QA: each AI row and the number of blocks it writes (0 = the address is on no running sheet) */
-    AN.fieldStat = [...AN_FLD.L].map(([r, l]) => ({ lane: r.lane, stn: r.stn, ai: r.ai, tag: r.tag, blocks: l.length }));
+    AN.fieldStat = [...AN_FLD.L].map(([r, l]) => ({
+      lane: r.lane,
+      stn: r.stn,
+      ai: r.ai,
+      tag: r.tag,
+      blocks: l.length
+    }));
   }
   const L = anFieldVals();
   for (const [r, v] of L) {
@@ -4067,7 +4300,10 @@ function anUnitStep(dt) {
   if (M) M.on = ++M.n;
   try {
     anUnitStep0(dt);
-    anPortTick(AN_UNIT, dt); /* ports.js: the whole-plant water / steam balance over one plant minute (Phase 11 gate item 3) */
+    anPortTick(
+      AN_UNIT,
+      dt
+    ); /* ports.js: the whole-plant water / steam balance over one plant minute (Phase 11 gate item 3) */
     anFieldStep();
     anGenInt(dt);
     anHistStep(dt); /* hist.js: the faceplate trend history, one sample a simulated second */
@@ -4080,8 +4316,26 @@ function anUnitStep(dt) {
    from the I/O list STN101 / STN103); before, the old screen table of hmi-op.js gave the list and each thermocouple its own value */
 const AN_IO_T = {
   /* lower layer under TT-FG1090-A ~ I (STN103 AI0832 ~ 0837, 0864 ~ 0866), above TT-FG1091-A ~ I (AI0816 ~ 0821, 0848 ~ 0850) */
-  bed: ['3|AI0816', '3|AI0817', '3|AI0818', '3|AI0819', '3|AI0820', '3|AI0821', '3|AI0848', '3|AI0849', '3|AI0850',
-    '3|AI0832', '3|AI0833', '3|AI0834', '3|AI0835', '3|AI0836', '3|AI0837', '3|AI0864', '3|AI0865', '3|AI0866'],
+  bed: [
+    '3|AI0816',
+    '3|AI0817',
+    '3|AI0818',
+    '3|AI0819',
+    '3|AI0820',
+    '3|AI0821',
+    '3|AI0848',
+    '3|AI0849',
+    '3|AI0850',
+    '3|AI0832',
+    '3|AI0833',
+    '3|AI0834',
+    '3|AI0835',
+    '3|AI0836',
+    '3|AI0837',
+    '3|AI0864',
+    '3|AI0865',
+    '3|AI0866'
+  ],
   aphPa: ['1|AI0656', '1|AI0672'] /* PA after the air heater TT-FA1076 / 1077 */,
   aphSa: ['1|AI0657', '1|AI0673'] /* SA after the air heater TT-FA1086 / 1087 */,
   saP: ['1|AI0288', '1|AI0289'] /* SA pressure PT-FA1085 (SAF outlet) / PT-FA1088 (hot SA) */
@@ -4096,7 +4350,9 @@ function anHxRun(U, dt, tsat) {
      cp)); the hot face conducts into the back of the lining (U.TcyB) */
   const K = AN_FG,
     gcp = isFinite(U.gcp) ? U.gcp : 0;
-  const tgF = isFinite(U.tgF) ? U.tgF : U.Tb /* the bed balance of anUnitStep0 writes U.tgF; a state loaded without it reads the bed */;
+  const tgF = isFinite(U.tgF)
+    ? U.tgF
+    : U.Tb; /* the bed balance of anUnitStep0 writes U.tgF; a state loaded without it reads the bed */
   if (!isFinite(U.Tcy)) U.Tcy = tgF;
   if (!isFinite(U.TcyB)) U.TcyB = U.Tcy;
   const eCy = gcp > 0.01 ? 1 - Math.exp(-anFgHA(tgF, U.Tcy) / gcp) : 1,
@@ -4130,20 +4386,32 @@ function anHxRun(U, dt, tsat) {
       /* Phase 11 KANA (AOI): CO2 + H2O partial pressure of the gas, atm = their mole fraction in the wet gas of the mole balance (U.fgM,
          cfb.js anFgMol) x the backpass pressure 98.6 kPa abs (hx.js anHxRho, damper data sheet -282 mmAq) / 101.325 */
       pC: U.fgM && U.fgM.wet > 0 && U.fgM.n ? ((U.fgM.n.CO2 + U.fgM.n.H2O) / U.fgM.wet) * (98.6 / 101.325) : NaN,
-      Tb: isFinite(U.TuP) ? U.TuP : isFinite(U.Tu) ? U.Tu : U.Tb /* the panels see the mean of their own zone (Phase 11 AOI zoned profile, cfb.js anBbSus); beta.256 the whole-height mean */,
+      Tb: isFinite(U.TuP)
+        ? U.TuP
+        : isFinite(U.Tu)
+          ? U.Tu
+          : U.Tb /* the panels see the mean of their own zone (Phase 11 AOI zoned profile, cfb.js anBbSus); beta.256 the whole-height mean */,
       phi: isFinite(U.phi) ? U.phi : 0,
       Tamb: U.Tamb,
       Tm0: U.hxT0,
       Pd: U.Pd,
       Pms: U.Pms,
-      mOut: U.ms + U.mb + (U.msb || 0) + (U.msv || 0) + anMsAux(U) /* + the main steam to the aux header (AOI 2026-12-24) */,
+      mOut:
+        U.ms +
+        U.mb +
+        (U.msb || 0) +
+        (U.msv || 0) +
+        anMsAux(U) /* + the main steam to the aux header (AOI 2026-12-24) */,
       w1: U.w1s,
       w2: U.w2s,
       wrh: U.wrhs,
       Tsp: U.tSp,
       Tsr: U.tSr,
       Prh: U.Prh,
-      Pcr: U.pt && U.pt['crh.rh_in'] && isFinite(+U.pt['crh.rh_in'].P) ? +U.pt['crh.rh_in'].P - 1.0332 : NaN /* the cold reheat pressure at the HP exhaust, kg/cm2 g (turbine.js port crh.rh_in, the last pass): the pressure Tcr belongs to (AOI 2026-12-24) */,
+      Pcr:
+        U.pt && U.pt['crh.rh_in'] && isFinite(+U.pt['crh.rh_in'].P)
+          ? +U.pt['crh.rh_in'].P - 1.0332
+          : NaN /* the cold reheat pressure at the HP exhaust, kg/cm2 g (turbine.js port crh.rh_in, the last pass): the pressure Tcr belongs to (AOI 2026-12-24) */,
       mRh,
       Tcr: tcr,
       mEco: U.mEco,
@@ -4162,8 +4430,7 @@ function anHxRun(U, dt, tsat) {
      the last reheater bank, losing to the room through its lagging (AN_RHPIPE.UA). No steam: the pipe cools */
   const wR = mRh + Math.max(0, U.wrhs || 0);
   if (!isFinite(U.TpR)) U.TpR = H.rh;
-  U.TpR +=
-    (((wR / 3.6) * 2.2 * (H.rh - U.TpR) - AN_RHPIPE.UA * (U.TpR - U.Tamb)) * dt) / AN_RHPIPE.M;
+  U.TpR += (((wR / 3.6) * 2.2 * (H.rh - U.TpR) - AN_RHPIPE.UA * (U.TpR - U.Tamb)) * dt) / AN_RHPIPE.M;
   U.TpR = Math.max(U.Tamb, U.TpR);
   U.wR = wR;
   return H;
@@ -4181,7 +4448,7 @@ function anHxRun(U, dt, tsat) {
    time of this unit, the mixed-film bearing torque at a few rpm (below 4 rpm the turning gear takes the shaft, tcs.js) */
 function anTbCoast(U, tb, dt) {
   const w = Math.max(1e-3, tb.rpm / 3600),
-    P = AN_TB.mech * w * w + (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : AN_GENT.qFw / 1000 * w * w * w),
+    P = AN_TB.mech * w * w + (U.genT && isFinite(U.genT.L) ? U.genT.L / 1000 : (AN_GENT.qFw / 1000) * w * w * w),
     H2 = 2 * (U.Hgen > 0 ? U.Hgen : 4.01) * AN_GEN.S;
   tb.rpm = Math.max(0, (w - (dt * P) / (H2 * w)) * 3600);
 }
@@ -4212,11 +4479,9 @@ function anUnitStep0(dt) {
     tauC = anCharTau(U.Tb, U.o2v, U.uRelC) /* s, cfb.js */,
     /* Phase 11 AOI step 4: a save of an engine before the char store (no U.cbV) held no char at a hot bed (all fed coal burnt in the
        scan): its store starts at the steady one of the fed coal, so the load does not lose 61 % of the fire for two minutes */
-    cb0 =
-      (isFinite(U.cbed) && U.cbed > 0 ? U.cbed : 0) +
-      (U.cbV === 1 ? 0 : (bf * F * (1 - AN_CBED.fV) * tauC) / 3600),
+    cb0 = (isFinite(U.cbed) && U.cbed > 0 ? U.cbed : 0) + (U.cbV === 1 ? 0 : (bf * F * (1 - AN_CBED.fV) * tauC) / 3600),
     cbB = (bf * cb0 * 3600) / tauC /* T/H of the char (and held coal) that burns, cfb.js AN_CBED */,
-    Fb = bf * F * AN_CBED.fV + cbB /* coal burnt, T/H: the volatiles at once + the char store */;
+    Fb = bf * F * AN_CBED.fV + cbB; /* coal burnt, T/H: the volatiles at once + the char store */
   U.oilF = oil;
   U.burn = bf;
   U.cbn = Fb;
@@ -4332,8 +4597,14 @@ function anUnitStep0(dt) {
   if (U.tc && !trip) tcsStep(U, dt);
   else if (U.tc) {
     tcsTripHold(U, dt);
-    tcsAux(U, dt); /* beta.240 metal, beta.243 all the auxiliaries (tcs.js tcsAux): the plant goes on while the trip is held */
-    if (U.tc.cur < 0) tcsMode(U); /* beta.370 (JENNIE): the start-up mode band follows the metal while the trip is held (tcs.js tcsStep) */
+    tcsAux(
+      U,
+      dt
+    ); /* beta.240 metal, beta.243 all the auxiliaries (tcs.js tcsAux): the plant goes on while the trip is held */
+    if (U.tc.cur < 0)
+      tcsMode(
+        U
+      ); /* beta.370 (JENNIE): the start-up mode band follows the metal while the trip is held (tcs.js tcsStep) */
   }
   /* Start at 150 MW: no ATS program, the trip logic of the IBD runs all the same (tcs-trip.js) */
   else if (!trip) tcsTripScan(U, dt);
@@ -4397,7 +4668,9 @@ function anUnitStep0(dt) {
     }
     if (U.di.msvA) w(U.di.msvA, mb('TCE960-27'));
     if (U.di.msvB) w(U.di.msvB, mb('TCE960-28'));
-    const eb = window.WORLD && WORLD.endBand; /* open limit switch: the one rule of plantsw.js (the engine alone, ABC only, has no field switches) */
+    const eb =
+      window.WORLD &&
+      WORLD.endBand; /* open limit switch: the one rule of plantsw.js (the engine alone, ABC only, has no field switches) */
     if (eb && U.lpbSp && U.lpbSp.n != null)
       w(U.di.lpbZso, anAv('TICHR1012', Math.max(0, Math.min(100, +U.lpbSp.S.rt.v[U.lpbSp.n] || 0))) >= eb.open ? 1 : 0);
     for (const [l, k, sp] of U.di.hd || []) if (isFinite(H[k])) w(l, H[k] >= sp ? 1 : 0);
@@ -4437,7 +4710,7 @@ function anUnitStep0(dt) {
   } else if (!isFinite(U.tcsT)) U.tcsT = U.MW;
   /* plan c4: 52L1 as the ABC input, and on house load the turbine carries the house load only (elec.js) */
   if (typeof anElecStep === 'function') {
-    const hT = anElecStep(U, dt) /* house load (52L1 open): the TCS target is the house load (elec.js) */;
+    const hT = anElecStep(U, dt); /* house load (52L1 open): the TCS target is the house load (elec.js) */
     if (hT !== undefined) U.tcsT = hT;
   }
   /* Phase 11 RIN 2026-11-28: LOAD REJECTION. 52G opening on load without a turbine trip (elec.js anElec52gTrip, the Plant-menu fault
@@ -4482,7 +4755,9 @@ function anUnitStep0(dt) {
        load, elec.js) and the turbine power U.MW minus that load over 40 % of U.MW0. The valves close at the fast-acting rate (AN_TBV.cvOpc / icvOpc, the same
        fast acting dump through the NG6 solenoid, derived in turbine.js) until the unbalance is under 40 %, then the speed control opens them again.
        Not modelled: the 2 out of 3 voting (one value) */
-    const hl = (U.el && U.el.l52 === false) || !!tb.rej /* house load (52L1 open) or load rejection (52G open): the speed governor */,
+    const hl =
+        (U.el && U.el.l52 === false) ||
+        !!tb.rej /* house load (52L1 open) or load rejection (52G open): the speed governor */,
       ld = tb.rej ? 0 : U.el && U.el.l52 === false ? D : U.MW,
       /* 3.2.3 house load speed: the power side is the steam power of the last step (U.Pm, no tauMW lag: the reheat bowl pressure falls
          as soon as the ICV closes); before, the lagged U.MW kept the valves shut about 7 s and the speed fell to 95.8 % */
@@ -4512,7 +4787,7 @@ function anUnitStep0(dt) {
       U.gv = anTbFlow(U, tb, D, dt, dirt);
     }
   }
-  if (!tb.sub) tb.svT = tb.cv = NaN /* the servo of the sheets starts again from U.gv */;
+  if (!tb.sub) tb.svT = tb.cv = NaN; /* the servo of the sheets starts again from U.gv */
   /* steam flow through the valves: the two CVs in series with the HP blading (turbine.js tbMsFlow, AN_CV), MSP = drum - kdp x m^2 */
   /* 3.2.0 P1 #3: the steam reaches the turbine through the main steam stop MOV MV-MS1391 (or its warming bypass, anUnitStepX) */
   /* LMYP OTS valve tests (tcs.js tcsVtStep / tcsVtSide, TCE220 / 222): the two CV groups in series with their MSV, each its own lift */
@@ -4534,10 +4809,19 @@ function anUnitStep0(dt) {
      52G opening instead. The MSV taken as an area in series proportional to its opening (its bore is not read: the closing lasts 0.38 s) */
   const Av = anTbAv(U);
   /* the turbine inlet temperature: the SH outlet steam after the line drop and the line heat loss (anMsT), on the flow of the last scan */
-  U.Tt = anMsT(U, U.hxO && U.hxO.ms, U.ms, U.mhp, Math.max(0, (+U.Pms || 0) - anMsDrop(U, U.ms, U.mhp).msv) + 1.0332, 'msv');
+  U.Tt = anMsT(
+    U,
+    U.hxO && U.hxO.ms,
+    U.ms,
+    U.mhp,
+    Math.max(0, (+U.Pms || 0) - anMsDrop(U, U.ms, U.mhp).msv) + 1.0332,
+    'msv'
+  );
   U.ms = Math.max(0, tbMsFlow(U, Av, U.Tt, mo));
   /* the other outlets: their valve laws at the SH outlet pressure P1 */
-  const P1 = isFinite(U.Psn) ? U.Psn : Math.max(0, U.Pd - U.kdp * (U.ms + mo) * (U.ms + mo)) /* the SH outlet node (anShNode) */;
+  const P1 = isFinite(U.Psn)
+    ? U.Psn
+    : Math.max(0, U.Pd - U.kdp * (U.ms + mo) * (U.ms + mo)); /* the SH outlet node (anShNode) */
   U.mb = 0;
   U.mhp = 0;
   const qOn = l => !!(l && l.S && l.S.rt && +l.S.rt.v[l.n] > 0.5),
@@ -4545,13 +4829,18 @@ function anUnitStep0(dt) {
   for (const x of U.vlv) {
     const o = x.rh
         ? anVlvStroke(U, 'hpb', qHp ? 100 : Math.max(0, Math.min(100, anAv(x.t, +x.S.rt.v[x.n] || 0))), qHp, dt)
-        : Math.max(0, Math.min(100, anAv(x.t, +x.S.rt.v[x.n] || 0))) /* PCV-MS1001: stroke time NOT IN DOCS (positioner only, no solenoid): as commanded */,
+        : Math.max(
+            0,
+            Math.min(100, anAv(x.t, +x.S.rt.v[x.n] || 0))
+          ) /* PCV-MS1001: stroke time NOT IN DOCS (positioner only, no solenoid): as commanded */,
       /* Phase 11 rank 9: the valve law of the vendor Cv (turbine.js anVlvW): main steam at the SH outlet (P1, the finishing SH steam
          temperature) to the reheater (its pressure, the step before: the cold reheat line is the reheater inlet; with the turbine
          tripped the steam path has no HP exhaust pressure of its own) or to the silencer (atmosphere; the blow-off is choked at every
          pressure above 3 ata) */
       q = anVlvW(
-        x.rh ? AN_VLV.hpb : AN_VLV.blo /* by the outlet, not a field of U.vlv: a save point restores U.vlv as it was saved */,
+        x.rh
+          ? AN_VLV.hpb
+          : AN_VLV.blo /* by the outlet, not a field of U.vlv: a save point restores U.vlv as it was saved */,
         o,
         P1 + 1.0332,
         U.hxO && isFinite(U.hxO.ms) ? U.hxO.ms : steamTsat(P1),
@@ -4589,8 +4878,17 @@ function anUnitStep0(dt) {
       dW = U.Tb - U.Tw /* bed over the wall water, both signs */,
       /* Phase 11 rank 3 (AOI): the gas of the furnace from the mole balance (cfb.js anFgMol, FHI P2S7 Tab 2): the air into the furnace,
          the coal burnt, the oil, the limestone CO2, the S taken up and the steam of a wall leak */
-      fgm = anFgMol(Fb, U.coalR || 1, oil, av[0] + av[1] + av[2], U.lmQ || 0, isFinite(U.soxF) ? 1 - U.soxF : 0, U.tlW || 0),
-      mGas = Math.max(0, fgm.m - (U.tlW || 0)) / 3.6 /* kg/s of gas less the leak steam (the leak is its own term, qTl) */,
+      fgm = anFgMol(
+        Fb,
+        U.coalR || 1,
+        oil,
+        av[0] + av[1] + av[2],
+        U.lmQ || 0,
+        isFinite(U.soxF) ? 1 - U.soxF : 0,
+        U.tlW || 0
+      ),
+      mGas =
+        Math.max(0, fgm.m - (U.tlW || 0)) / 3.6 /* kg/s of gas less the leak steam (the leak is its own term, qTl) */,
       /* beta.261: cp(T). Air: Incropera Table A.4 (300 K 1.007, 700 K 1.075, 1100 K 1.159 kJ/kg K) as cp = 1.0 + 0.000155 T(C), CALC;
          flue gas: anHxCp (hx.js, FHI Tab 2 fuel at 20 % excess air). The heat to bring the air in and the fuel to the bed is the enthalpy
          of the flue gas at the bed less that of the air as it comes in (preheated by the air heater), both from the room */
@@ -4602,7 +4900,9 @@ function anUnitStep0(dt) {
          the air of the "Start at 150 MW" state (U.taf0) */
       uRel = (fgm.wet * (U.Tb + 273.15)) / (AN_FG0.wet * (B.tbA + 273.15)),
       _uc = (U.uRelC = uRel) /* kept for the char burnout of the next scan (cfb.js anCharTau, gas velocity) */,
-      phi = Math.min(1.2, Math.max(0, isFinite(U.bedI) ? U.bedI / AN_BI.t0 : 1)) * anBbPhiV(uRel) /* Johnsson & Leckner per size class (cfb.js anBedPsd) */,
+      phi =
+        Math.min(1.2, Math.max(0, isFinite(U.bedI) ? U.bedI / AN_BI.t0 : 1)) *
+        anBbPhiV(uRel) /* Johnsson & Leckner per size class (cfb.js anBedPsd) */,
       /* beta.263: the lower furnace refractory is its own lump. 25 mm castable k 1.5 W/m K over the tubes (13-thermal-masses), bed film
          300 W/m2 K (textbook), 359 m2: bed -> refractory centre 1 / (1/300 + 0.0125/1.5) = 85.7 W/m2 K = 30.8 kW/K, centre -> water
          1.5 / 0.0125 = 120 W/m2 K = 43.1 kW/K (in series 17.9 = uaL). Its time constant L2 / alpha (alpha = 1.5 / (2300 x 1000)) is
@@ -4637,25 +4937,53 @@ function anUnitStep0(dt) {
          and Cs (Tb - tgF) = qWu + panels exactly. Anchor constants: AN_BB tbA / cSol / uaS (CALC there) */
       up = (() => {
         const hm = U.hxM || {},
-          uaP = typeof AN_HX !== 'undefined' ? (AN_HX.uaP1 + AN_HX.uaP2) / 2 : 0 /* beta.342: the mean of the two panels (F13) */,
+          uaP =
+            typeof AN_HX !== 'undefined'
+              ? (AN_HX.uaP1 + AN_HX.uaP2) / 2
+              : 0 /* beta.342: the mean of the two panels (F13) */,
           p = [hm.p1, hm.p2].filter(isFinite);
         /* beta.342: the metal is weighted by each panel conductance (uaP1 / uaP2 of hx.js) */
-        const Tp = p.length === 2 && typeof AN_HX !== 'undefined' ? (AN_HX.uaP1 * p[0] + AN_HX.uaP2 * p[1]) / (AN_HX.uaP1 + AN_HX.uaP2) : p.length ? p.reduce((a, v) => a + v, 0) / p.length : U.Tw;
-        return { U: p.length ? p.length * uaP * anBbPanF(isFinite(U.TuP) ? U.TuP : isFinite(U.Tu) ? U.Tu : U.Tb, Tp, phi) : 0 /* beta.286: gas + solids (AN_BB fgP) */, T: Tp };
+        const Tp =
+          p.length === 2 && typeof AN_HX !== 'undefined'
+            ? (AN_HX.uaP1 * p[0] + AN_HX.uaP2 * p[1]) / (AN_HX.uaP1 + AN_HX.uaP2)
+            : p.length
+              ? p.reduce((a, v) => a + v, 0) / p.length
+              : U.Tw;
+        return {
+          U: p.length
+            ? p.length * uaP * anBbPanF(isFinite(U.TuP) ? U.TuP : isFinite(U.Tu) ? U.Tu : U.Tb, Tp, phi)
+            : 0 /* beta.286: gas + solids (AN_BB fgP) */,
+          T: Tp
+        };
       })() /* the SH panels: conductance and metal of the last scan */,
-      sus = anBbSus(U.Tb, U.Tw, gcp, phi, up, isFinite(U.TuW) ? U.TuW : U.Tu) /* the suspension above (uag at the wall zone mean of the last scan) */,
+      sus = anBbSus(
+        U.Tb,
+        U.Tw,
+        gcp,
+        phi,
+        up,
+        isFinite(U.TuW) ? U.TuW : U.Tu
+      ) /* the suspension above (uag at the wall zone mean of the last scan) */,
       qWu = sus.qW /* kW, the suspension to the upper walls (both signs) */,
       qSol = qWu + qRW /* kW, to the furnace walls: the upper walls + through the lower refractory */,
       qPan = isFinite(U.hxQp) ? U.hxQp : 0 /* kW, to the in-furnace SH panels (hx.js, last scan, from Tu) */,
-      qPc = Fb * B.lhvC * (U.coalK || 1) * (1 - B.fUC) * AN_PC.f /* kW, the coal heat released in the cyclones (cfb.js AN_PC) */,
+      qPc =
+        Fb *
+        B.lhvC *
+        (U.coalK || 1) *
+        (1 - B.fUC) *
+        AN_PC.f /* kW, the coal heat released in the cyclones (cfb.js AN_PC) */,
       qFuel = Fb * B.lhvC * (U.coalK || 1) * (1 - B.fUC) * (1 - AN_PC.f) + oil * B.lhvO,
       qAirG =
         mGas * (hFg(U.Tb) - hFg(U.Tamb)) -
         (av[0] / 3.6) * (hAir(tPa) - hAir(U.Tamb)) -
         (av[1] / 3.6) * (hAir(tSa) - hAir(U.Tamb)),
-      Cb = Math.max(0, isFinite(U.bedI) ? U.bedI : AN_BI.tCold) * 1000 * anBedCp(U.Tb) /* cfb.js: quartz cp at the bed temperature */,
+      Cb =
+        Math.max(0, isFinite(U.bedI) ? U.bedI : AN_BI.tCold) *
+        1000 *
+        anBedCp(U.Tb) /* cfb.js: quartz cp at the bed temperature */,
       qSP = AN_SP.hA * Math.min(1, phi) * (U.Tb - Tsp) /* kW, bed solids -> seal pot lining hot face */,
-      qSPB = AN_SP.kAB * (Tsp - TspB) /* kW, hot face -> back */;
+      qSPB = AN_SP.kAB * (Tsp - TspB); /* kW, hot face -> back */
     /* 3.2.4 (JENNIE): the limestone in the bed (U.lmQ T/H, boiler.js). Thermochemistry from the standard heats of formation (NIST:
        CaCO3 -1207.6, CaO -634.9, CO2 -393.5, SO2 -296.8, CaSO4 -1434.5 kJ/mol):
        - calcination CaCO3 -> CaO + CO2 takes 179.2 kJ/mol = 1790 kJ/kg CaCO3 (93.66 % CaCO3, FHI P2S7 Tab 3 page 2);
@@ -4677,14 +5005,31 @@ function anUnitStep0(dt) {
     U.qTl = qTl;
     /* Phase 14 AOI 2026-12-25: the cold solids that join the bed (sand, the bottom share of the coal ash; cfb.js anBedStep U.bedInC)
        are heated to the bed: was missing, so the sand of the DCS (~5 T/H at 150 MW while the bed fills) gave ~1.3 MW from nothing */
-    const qSd = typeof anBedH === 'function' ? (Math.max(0, U.bedInC || 0) / 3.6) * Math.max(0, anBedH(U.Tb) - anBedH(U.Tamb)) : 0;
+    const qSd =
+      typeof anBedH === 'function'
+        ? (Math.max(0, U.bedInC || 0) / 3.6) * Math.max(0, anBedH(U.Tb) - anBedH(U.Tamb))
+        : 0;
     U.qSd = qSd;
     /* the suspension gives qWu + qPan = Cs (Tb - tgF) on its way up; of it the gas share gcp (Tb - tgF) is the gas cooling from the bed to
        the exit, already in qAirG (the gas heated to Tb): the bed pays the solids share only, and the gas leaves at tgF (beta.256) */
     /* 1.0.0-beta.366 (JENNIE, D31): the terms of this balance, kW and kJ/K, for the energy check of tests/regress/bed_heatup.js */
     U.qPc = qPc;
-    U.bbQ = { fuel: qFuel, pc: qPc, lm: qLm, tl: qTl, sd: qSd, airG: qAirG, sus: qWu + qPan - gcp * (U.Tb - sus.tgF), br: qBR + qSP /* all bed -> lining */, sp: qSP, Cb };
-    U.Tb = Math.max(U.Tamb, U.Tb + ((qFuel - qLm - qTl - qSd - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR - qSP) * dt) / Cb);
+    U.bbQ = {
+      fuel: qFuel,
+      pc: qPc,
+      lm: qLm,
+      tl: qTl,
+      sd: qSd,
+      airG: qAirG,
+      sus: qWu + qPan - gcp * (U.Tb - sus.tgF),
+      br: qBR + qSP /* all bed -> lining */,
+      sp: qSP,
+      Cb
+    };
+    U.Tb = Math.max(
+      U.Tamb,
+      U.Tb + ((qFuel - qLm - qTl - qSd - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR - qSP) * dt) / Cb
+    );
     U.Trf = Trf + ((qBR - qRW) * dt) / B.mRef;
     U.Tsp = Tsp + ((qSP - qSPB) * dt) / AN_SP.mF;
     U.TspB = TspB + (qSPB * dt) / AN_SP.mB;
@@ -4702,15 +5047,16 @@ function anUnitStep0(dt) {
     /* 1.0.0-beta.14 (JENNIE, live test F-t): only the water wall leak leaves the furnace with the gas. The economizer leak enters the
        gas at the No.1 economizer (hx.js, I.mL), after the superheaters and reheaters: adding it here sent its mass through the SH / RH
        banks at the furnace exit temperature and the hot reheat went HIGH-HIGH (live run S87, 75 MW, 63 T/H leak) */
-    U.mG = fgm.m / 3.6 /* flue gas kg/s, to the backpass (hx.js), with a water wall leak (mole balance) */;
-    U.fgM = fgm /* the gas of the mole balance: O2 below, the port gas.fe */;
+    U.mG = fgm.m / 3.6; /* flue gas kg/s, to the backpass (hx.js), with a water wall leak (mole balance) */
+    U.fgM = fgm; /* the gas of the mole balance: O2 below, the port gas.fe */
     U.phi = phi;
     /* water walls, T/H of steam-equivalent (the unit of Cw / C): both ways, a bed under the water cools it. The air cooling of the
        unfired boiler (kcool) is inside this balance now; the loss to the room (kamb) stays */
     const qW = qSol / B.kW,
       qL = U.kamb * Math.max(0, (U.Tw - U.Tamb) / 300);
     U.qW = qW;
-    U.qLd = qL * B.kW /* heat ports (AOI 2026-12-24): the drum loss to the room, kW (an export, no change to the law) */;
+    U.qLd =
+      qL * B.kW; /* heat ports (AOI 2026-12-24): the drum loss to the room, kW (an export, no change to the law) */
     /* beta.258: boiling, one T/H of steam made takes the heat from the water of the economizer outlet to saturated vapour (kWe kW per
        T/H; hx.js gives the economizer outlet), not the 554 kW of the old lump that carried the superheat too. The storage of the water
        and the steel (Cw, in units of 554 kW) and the room loss go by 554 / kWe. The drum gives the steam leaving the boiler less the
@@ -4719,10 +5065,17 @@ function anUnitStep0(dt) {
       he = isFinite(U.hxHe) ? Math.min(U.hxHe, hg - 1) : anHxHw(Math.min(ts, isFinite(U.hpT2) ? U.hpT2 : ts)),
       kWe = Math.max(100, (hg - he) / 3.6),
       r = B.kW / kWe,
-      mSh = anShNode(U, U.ms + U.mb + (U.msb || 0) + (U.msv || 0) + anMsAux(U), dt) /* the SH outlet node (AN_STORE.csh, anShNode) */,
-      mDr = Math.max(0, mSh - (U.w1s || 0) - (U.w2s || 0)) + ((U.tlW || 0) * Math.max(0, anHxHw(ts) - he)) / Math.max(1, hg - he) /* a water wall leak: its water, replaced by feedwater, is heated to saturation */;
+      mSh = anShNode(
+        U,
+        U.ms + U.mb + (U.msb || 0) + (U.msv || 0) + anMsAux(U),
+        dt
+      ) /* the SH outlet node (AN_STORE.csh, anShNode) */,
+      mDr =
+        Math.max(0, mSh - (U.w1s || 0) - (U.w2s || 0)) +
+        ((U.tlW || 0) * Math.max(0, anHxHw(ts) - he)) /
+          Math.max(1, hg - he); /* a water wall leak: its water, replaced by feedwater, is heated to saturation */
     U.kWe = kWe;
-    U.Cw = anCwOf(U) /* Phase 11 KANA: live (AN_CW); also read by the energy check of cfb.js */;
+    U.Cw = anCwOf(U); /* Phase 11 KANA: live (AN_CW); also read by the energy check of cfb.js */
     if (U.Tw < ts - 0.01) {
       U.Qs = 0;
       U.Tw = Math.max(U.Tamb, Math.min(ts, U.Tw + ((qW - qL) * dt) / U.Cw));
@@ -4764,7 +5117,12 @@ function anUnitStep0(dt) {
       m = U.idfV ? Math.max(0, Math.min(100, +U.idfV.S.rt.v[U.idfV.n] || 0)) : 0;
     anUnitWrite(U.idfS, () => (on ? anIdfN(m) : 0));
   }
-  const Pms = isFinite(U.Psn) ? U.Psn : Math.max(0, U.Pd - U.kdp * (U.ms + (isFinite(U.mso) ? U.mso : 0)) ** 2) /* the SH outlet node (anShNode, Phase 11 KANA 2026-11-29); before the first node scan the SH drop on the whole outlet flow */;
+  const Pms = isFinite(U.Psn)
+    ? U.Psn
+    : Math.max(
+        0,
+        U.Pd - U.kdp * (U.ms + (isFinite(U.mso) ? U.mso : 0)) ** 2
+      ); /* the SH outlet node (anShNode, Phase 11 KANA 2026-11-29); before the first node scan the SH drop on the whole outlet flow */
   U.Pms = Pms; /* 3.2.0-beta.14: source of the reducing stations (source.js) */
   /* generator: the shaft work of the steam path less the mechanical and generator losses (AN_TB.mech, turbine.js; generator losses anGenW, YUI); qip = the reheat
      pressure x the ICV opening, = the HP steam when the bypass is shut and the ICV full open; 0 off the grid */
@@ -4776,12 +5134,18 @@ function anUnitStep0(dt) {
      at the start the design point HB case 1 400944 kg/h at 34.77 ata), x the ICV opening, x the CRV test of tcs.js (TCE226 / 227: one
      RSV / ICV side shut). Before: m0 x rr (main steam anchor x reheater pressure share), which gave the IP the whole main steam flow */
   const tbPc = isFinite(U.cdP) ? U.cdP : 1.0332,
-    tbPr = Math.max(0, U.rr * (U.rhp.length && U.rhp[0].a0.length && U.rhp[0].a0[0] > 0 ? U.rhp[0].a0[0] : 34)) + 1.0332,
+    tbPr =
+      Math.max(0, U.rr * (U.rhp.length && U.rhp[0].a0.length && U.rhp[0].a0[0] > 0 ? U.rhp[0].a0[0] : 34)) + 1.0332,
     tbK =
       U.tbS && U.tbS.f.ip1 > 1000 && U.tbS.P.hrh > tbPc * 1.01
         ? U.tbS.f.ip1 / 1000 / Math.sqrt(U.tbS.P.hrh * U.tbS.P.hrh - tbPc * tbPc)
         : AN_TB.c1.hrh / 1000 / Math.sqrt(AN_TB.c1.Phr * AN_TB.c1.Phr - AN_TB.c1.Pc * AN_TB.c1.Pc),
-    qip = tbK * Math.sqrt(Math.max(0, tbPr * tbPr - tbPc * tbPc)) * tb.icv * tcsVtIcvF(U) * (U.tc || U.tco ? tcsVp(U, U.tc || U.tco) : 1) /* x the RSVs (trip oil) */;
+    qip =
+      tbK *
+      Math.sqrt(Math.max(0, tbPr * tbPr - tbPc * tbPc)) *
+      tb.icv *
+      tcsVtIcvF(U) *
+      (U.tc || U.tco ? tcsVp(U, U.tc || U.tco) : 1); /* x the RSVs (trip oil) */
   /* Phase 11 C (RIN): the steam path of the turbine by physics (turbine.js tbPath: Stodola stage pressures, IF97 expansion of each
      group, the design geometry of HB PPE-14-0725 R1 case 1 / VWO only). In: the steam through the CVs (U.ms) at the turbine inlet
      pressure and the main steam temperature, the steam through the ICVs (qip) at the reheat temperature, the condenser pressure
@@ -4793,8 +5157,14 @@ function anUnitStep0(dt) {
       Pin: Math.max(0, Pms - anMsDrop(U, U.ms, U.mhp).msv) + 1.0332,
       Tms: U.Tt,
       qip,
-      Thr: U.hxO && isFinite(U.hxO.rh) ? anHrT(U, U.hxO.rh, qip, tbPr) : undefined /* the IP inlet: the reheater outlet after the hot reheat line (anHrT) */,
-      Hhr: U.hxO && isFinite(U.hxO.rh) && isFinite(U.hHrIn) ? U.hHrIn : undefined /* its enthalpy, kJ/kg (anHrT, AOI 2026-12-24) */,
+      Thr:
+        U.hxO && isFinite(U.hxO.rh)
+          ? anHrT(U, U.hxO.rh, qip, tbPr)
+          : undefined /* the IP inlet: the reheater outlet after the hot reheat line (anHrT) */,
+      Hhr:
+        U.hxO && isFinite(U.hxO.rh) && isFinite(U.hHrIn)
+          ? U.hHrIn
+          : undefined /* its enthalpy, kJ/kg (anHrT, AOI 2026-12-24) */,
       Pc: isFinite(U.cdP) ? U.cdP : 1.0332,
       hpb: U.mhp || 0,
       w: tbDraws(U, U.ms)
@@ -4808,7 +5178,10 @@ function anUnitStep0(dt) {
      about 1 s) */
   {
     const roll = tb.st === 'roll' && !tb.rej && !trip,
-      sp = onGrid || !!tb.rej || roll /* the steam drives the shaft: on the grid, after a load rejection (52G open, not tripped), or in the roll (Phase 14 row 78: the sheets open the valves) */,
+      sp =
+        onGrid ||
+        !!tb.rej ||
+        roll /* the steam drives the shaft: on the grid, after a load rejection (52G open, not tripped), or in the roll (Phase 14 row 78: the sheets open the valves) */,
       hp = sp ? Math.max(0, U.tbS.Whp) : 0,
       ip = sp ? Math.max(0, U.tbS.Wip) : 0,
       f = T => 1 - Math.exp(-dt / Math.max(0.01, T));
@@ -4823,12 +5196,14 @@ function anUnitStep0(dt) {
        turbine against it) until it is spent; the coast-down after it is the existing one */
     if (!sp && tb.st === 'off' && tb.rpm > 1000 && tb.pH + tb.pI > 0.5 && U.Hgen > 0) {
       const w = tb.rpm / 3600,
-        Pr = tb.pH + tb.pI /* the losses are taken by anTbCoast (above, the same step) */;
+        Pr = tb.pH + tb.pI; /* the losses are taken by anTbCoast (above, the same step) */
       tb.rpm = Math.max(0, (w + (dt * Pr) / (2 * U.Hgen * AN_GEN.S * w)) * 3600);
     }
   }
   U.MW = anGenW(U, onGrid, trip, D);
-  tcsLo86(U); /* gen-panel.js: the lockout relays 86G-A / 86G-B / 86T (their coils: SH-G-5A / SH-G-6A, the 32 relay among them) */
+  tcsLo86(
+    U
+  ); /* gen-panel.js: the lockout relays 86G-A / 86G-B / 86T (their coils: SH-G-5A / SH-G-6A, the 32 relay among them) */
   /* the load on the shaft: on house load the house load (elec.js), after a load rejection the no-load losses of the generator (anGenTemp
      U.genT.L at 0 kA: field, exciter, core and windage / friction, LM-GEE-2014-0822 R0 p31) */
   /* the shaft work over the step is the mean of the power at its start and at its end (trapezoid): the valves close in 0.15 ~ 0.47 s,
@@ -4845,7 +5220,8 @@ function anUnitStep0(dt) {
   );
   U.rpm = tb.rpm;
   U.icvp = 100 * tb.icv;
-  if (U.vpos === undefined || (U.vpos && !U.vpos.icvA)) U.vpos = anVposOf(); /* a save point from before 3.2.3-beta.244 / the A, B split */
+  if (U.vpos === undefined || (U.vpos && !U.vpos.icvA))
+    U.vpos = anVposOf(); /* a save point from before 3.2.3-beta.244 / the A, B split */
   if (U.vpos) {
     /* T/G Modbus valve positions (U.vpos above): CV = the governor valve lift U.gv (0 ~ 100 %), ICV = tb.icv; a tripped or stopped
        machine has its valves shut */
@@ -4857,7 +5233,7 @@ function anUnitStep0(dt) {
     for (const l of U.vpos.icvA) dirt(l, icp * tcsVtIcvS(U, 'A'));
     for (const l of U.vpos.icvB) dirt(l, icp * tcsVtIcvS(U, 'B'));
   }
-  U.tbn ={ off: 0, roll: 1, sync: 2, load: 3 }[tb.st];
+  U.tbn = { off: 0, roll: 1, sync: 2, load: 3 }[tb.st];
   /* the TCS inputs of the DCS, one plant model: 3.2.5-beta.8 (live 75 MW run from a restart of "At 150 MW"): written only in a start-up
      (U.cold), a plant started at 150 MW (U.cold false, kept by its save points and by a restart after a trip) never wrote DCS CONTROL MODE
      PERMISSIVE I.0081 nor TRANSFER COMPLETE again: the turbine master could not go AUTO after the restart. The model writes them always */
@@ -4883,7 +5259,8 @@ function anUnitStep0(dt) {
   anUnitWrite(U.msp, Pms);
   /* live Cold start sweep (user 2026-11-13): written as exactly 0 the SELECT CIRCUIT of ABC-050 took PT-MS1006-1 / -2 as lost and held
      122.0 kg/cm2 on the HP bypass PV with the main steam at 0. A live transmitter at 0 kg/cm2 is a healthy 4 mA signal: not exactly 0 */
-  for (const l of U.tin) anUnitWrite(l, Math.max(1e-3, Pms - anMsDrop(U, U.ms, U.mhp).tee)) /* PT-MS1006 at the bypass tee (AN_MSLN) */;
+  for (const l of U.tin)
+    anUnitWrite(l, Math.max(1e-3, Pms - anMsDrop(U, U.ms, U.mhp).tee)); /* PT-MS1006 at the bypass tee (AN_MSLN) */
   anUnitWrite(U.drum, U.Pd);
   /* 1.0.0-beta.370 (JENNIE, Rosé: Warm / Hot saves, EIC-TM PV 151 MW at 0 MW): the generator MW transmitters GCPAI1001 / 1002 at 0 MW are a live
      4 mA signal, written a hair above 0 as the turbine inlet pressure above; exactly 0 made the AVERAGE SELECT of ABC-001C hold the 151 MW of the trip */
@@ -4914,7 +5291,13 @@ function anUnitStep0(dt) {
   /* reheat pressure: proportional to the steam through the IP / LP turbine = turbine steam + HP bypass, less what the LP bypass
      takes (its size lpb x the anchor flow at the anchor pressure); first stage pressure: proportional to the turbine steam */
   const qLp = qOn(U.qo && U.qo.lp),
-    olp = anVlvStroke(U, 'lpb', qLp ? 100 : U.lpv ? Math.max(0, Math.min(100, +U.lpv.S.rt.v[U.lpv.n] || 0)) : 0, qLp, dt);
+    olp = anVlvStroke(
+      U,
+      'lpb',
+      qLp ? 100 : U.lpv ? Math.max(0, Math.min(100, +U.lpv.S.rt.v[U.lpv.n] || 0)) : 0,
+      qLp,
+      dt
+    );
   /* 3.2.3-beta.239: one mass balance of the reheater at every load (was: this balance until the ICV to CV transfer, then a steady
      state law (ms + mhp) / (m0 (1 + LP bypass)) with a 10 s lag that took the reheater pressure from 19 to 5.7 kg/cm2 at the transfer
      while the ICV was thrown open). In = HP turbine exhaust (the CV steam U.ms) + HP bypass; out = ICV (qip) + LP bypass + RH blow-off.
@@ -4927,18 +5310,32 @@ function anUnitStep0(dt) {
       orb = U.rhbv ? Math.max(0, Math.min(100, +U.rhbv.S.rt.v[U.rhbv.n] || 0)) : 0,
       /* Phase 11 rank 9: the LP bypass PCV-HR1010 by the valve law of its vendor Cv (turbine.js anVlvW): hot reheat (this pressure,
          the reheater outlet temperature) to the condenser; the RH blow-off MV-HR1391 at its silencer rating (AN_VLV.rhbT) */
-      qlp = anVlvW(AN_VLV.lpb, olp, U.rr * Prh0 + 1.0332, U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : steamTsat(U.rr * Prh0), isFinite(U.cdP) ? U.cdP : 1.0332),
+      qlp = anVlvW(
+        AN_VLV.lpb,
+        olp,
+        U.rr * Prh0 + 1.0332,
+        U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : steamTsat(U.rr * Prh0),
+        isFinite(U.cdP) ? U.cdP : 1.0332
+      ),
       qrb = (AN_VLV.rhbT * orb * (U.rr * Prh0 + 1.0332)) / (100 * (AN_VLV.rhbP + 1.0332)),
       qout = qlp + qrb + qip + (U.msvR = anSvFlow(U, AN_SV.r, U.rr * Prh0)); /* 3.2.4-beta.1 RH safety valves */
     U.qlp = qlp;
     /* port rh.vent (RIN, Phase 11 ports YUI 2026-12-05): the RH blow-off MV-HR1391 + the RH safety valves, at the hot reheat steam */
-    anPortSet(U, 'rh.vent', { m: qrb + U.msvR, h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null });
+    anPortSet(U, 'rh.vent', {
+      m: qrb + U.msvR,
+      h: U.hxO && isFinite(U.hxO.rh) ? steamH(U.rr * Prh0, Math.max(steamTsat(U.rr * Prh0), U.hxO.rh)) : null
+    });
     /* in: the HP exhaust to the reheater (turbine.js tbPath f.rh: HP blade flow less the HP exhaust glands and the No.6 extraction) + the
        HP bypass; before: the whole main steam U.ms + U.mhp */
     /* AOI 2026-12-24: + the RH spray (TCV-FW1150, U.wrhs, at the reheater inlet) and the HP bypass spray (TCV-FW1060, U.whps, into the
        bypass steam), water from the BFWP 3rd stage (fw.js; ports spray.rh / spray.hpb named NANA as reader, none read them): they
        become reheater steam. The deaerator gives them (plant.js, deaerator level) and the condenser gets them back (anCycFlows) */
-    U.rr = Math.max(0, U.rr + ((U.tbS.f.rh / 1000 + Math.max(0, U.wrhs || 0) + Math.max(0, U.whps || 0) - qout) * dt) / (tbCrh(U, U.rr * Prh0) * Prh0)); /* Phase 11 RIN: tbCrh, design volumes */
+    U.rr = Math.max(
+      0,
+      U.rr +
+        ((U.tbS.f.rh / 1000 + Math.max(0, U.wrhs || 0) + Math.max(0, U.whps || 0) - qout) * dt) /
+          (tbCrh(U, U.rr * Prh0) * Prh0)
+    ); /* Phase 11 RIN: tbCrh, design volumes */
   }
   /* live Cold start F12 (user 2026-11-13 "may steam naba sa reheat line?"): an empty reheater reads 0 kg/cm2 on PT-HR1003-1 / -2, a live
      4 mA signal. Written as exactly 0 the SELECT CIRCUIT of ABC-052 (SI0180) took both as lost and held its last value 0.6 kg/cm2 on
@@ -4983,7 +5380,9 @@ function anUnitStep0(dt) {
     if (c1 && isFinite(pcr) && md > 0) {
       const r = Math.max(0, +U.ms || 0) / md,
         p1 = Math.sqrt(pcr * pcr + (p1d * p1d - c1.Pcr * c1.Pcr) * r * r) - 1.0332;
-      U.pist.forEach((L, i) => (i < 3 ? anUnitWrite(L, () => Math.max(1e-3, p1)) : scaled(L, Math.max(1e-3, U.ms / U.m0)))); /* [3] = PT-TS1022 (extraction no.4), scaled as before */
+      U.pist.forEach((L, i) =>
+        i < 3 ? anUnitWrite(L, () => Math.max(1e-3, p1)) : scaled(L, Math.max(1e-3, U.ms / U.m0))
+      ); /* [3] = PT-TS1022 (extraction no.4), scaled as before */
     } else for (const L of U.pist) scaled(L, Math.max(1e-3, U.ms / U.m0));
   }
   /* 3.2.3-beta.258 (user 2026-11-15 "isang unit lng naman yan.. isang dcs.. isang planta"): THE STEAM TEMPERATURES, ONE MODEL. Gas, tube
@@ -5057,7 +5456,10 @@ function anUnitStep0(dt) {
         fr = U.bedI / AN_BI.t0,
         ph = isFinite(U.phi) ? U.phi : fr;
       U.dpUp = [604, 604].map(a => a * kq * ph);
-      U.dpLo = [[1029, 604], [1029, 604]].map(([b, a]) => Math.max(0, b * k - a * kq * (ph - fr)));
+      U.dpLo = [
+        [1029, 604],
+        [1029, 604]
+      ].map(([b, a]) => Math.max(0, b * k - a * kq * (ph - fr)));
     }
   }
   /* PA to the furnace follows the PAF flow */
@@ -5119,7 +5521,10 @@ function anUnitStep0(dt) {
        "Start at 150 MW" state. Gas (Phase 12 AOI 2026-11-29) = U.mIdG of the bed balance: the furnace gas of the mole balance + the air heater seal leak air +
        the economizer leak (was the fan air x 732.73 / 596: no fuel term, the leak air counted twice). The ID fan stopped: the gas leaves through it with no rise (the furnace open to the stack) */
     const idf = !U.idf || +U.idf.S.rt.v[U.idf.n] > 0.5,
-      taf = U.taf.reduce((a, n) => a + (+U.tafS.rt.v[n] || 0), 0) /* the air of the running fans (the SA flow law of anIdDraft) */,
+      taf = U.taf.reduce(
+        (a, n) => a + (+U.tafS.rt.v[n] || 0),
+        0
+      ) /* the air of the running fans (the SA flow law of anIdDraft) */,
       mv = U.idfV ? Math.max(0, Math.min(100, +U.idfV.S.rt.v[U.idfV.n] || 0)) : 0,
       dO = anIdfDmp(),
       dmp = dO ? Math.max(0, Math.min(100, +dO.S.rt.v[dO.n] || 0)) : 100,
@@ -5202,7 +5607,9 @@ function anUnitStepX(dt, mso) {
        187 C (printed 187.0). IF97 (steam.js); wet = saturation; no steam = the pipe cools to the room as TT-MS1022 */
     const spL = U.spr && U.spr.find(z => z.v[0] === 'DITL-66');
     if (spL) {
-      const mlp = (+U.qlp || 0) + (+U.hrWw || 0) / 1000 /* T/H: + the warming steam of XV-HR1010-1 (turbine.js anHrWarm), into the LP side */,
+      const mlp =
+          (+U.qlp || 0) +
+          (+U.hrWw || 0) / 1000 /* T/H: + the warming steam of XV-HR1010-1 (turbine.js anHrWarm), into the LP side */,
         wl = Math.max(0, +U.lpbW || 0),
         P2 = (isFinite(U.Pvlo) ? U.Pvlo : isFinite(U.cdP) ? U.cdP : 1.0332) - 1.0332,
         trh = U.hxO && isFinite(U.hxO.rh) ? U.hxO.rh : NaN;
@@ -5314,12 +5721,27 @@ function anUnitStepX(dt, mso) {
     if (z.act === undefined) {
       const t = z.t,
         S2 = z.src.S,
-        pre = /^HICFA10\d\d$/.test(t) ? 'MCV-FA' + t.slice(5) : t === 'HICHR1002A' ? 'TCV-FG1116' : t === 'HICHR1002B' ? 'TCV-FG1117' : null,
-        n = pre && S2 && S2.blk ? S2.blk.filter(b => b.k === 'ACT' && (b.tag || '').startsWith(pre) && b.o && b.o[0] >= 0).map(b => b.o[0]) : [];
+        pre = /^HICFA10\d\d$/.test(t)
+          ? 'MCV-FA' + t.slice(5)
+          : t === 'HICHR1002A'
+            ? 'TCV-FG1116'
+            : t === 'HICHR1002B'
+              ? 'TCV-FG1117'
+              : null,
+        n =
+          pre && S2 && S2.blk
+            ? S2.blk.filter(b => b.k === 'ACT' && (b.tag || '').startsWith(pre) && b.o && b.o[0] >= 0).map(b => b.o[0])
+            : [];
       z.act = n.length ? { S: S2, n } : null;
     }
     if (z.act) {
-      z.y = Math.max(0, Math.min(100, anAv(z.t, z.act.n.reduce((a, n) => a + Math.max(0, Math.min(100, +z.act.S.rt.v[n] || 0)), 0) / z.act.n.length)));
+      z.y = Math.max(
+        0,
+        Math.min(
+          100,
+          anAv(z.t, z.act.n.reduce((a, n) => a + Math.max(0, Math.min(100, +z.act.S.rt.v[n] || 0)), 0) / z.act.n.length)
+        )
+      );
       anUnitWrite(z.L, z.y);
       continue;
     }
