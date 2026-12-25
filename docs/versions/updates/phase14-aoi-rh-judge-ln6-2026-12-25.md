@@ -13,3 +13,18 @@ What changed (judge targets only, no model or logic change):
 - phase14-aoi-setC-2026-12-25.md: the st150 remake had 4 plain minutes, not 2 (wording fixed).
 
 Tested: tests/lanes/qa/acceptance.cjs PASS (44). Values from the Set C judge runs of 12-25 (150 MW hold, 90 MW and 45 MW settled legs).
+
+## Second part (same PR): air rows on one basis, O2 at the DCS air, gas mass closed, pair parked (AOI 12-25 evening)
+- Total air / PA / SA: target = the DCS ABC-002 demand on the FAN-air basis (FE-FA1071 / 1081 venturis on the fan suction, PD-052 /
+  053, so the measured air includes the APH seal leak): 446 / 486.8 / 616.0, PA 285 / 330 / 380, SA 137 / 132.8 / 212 (S1-LN54 ->
+  BM -> S1-LN5 / LN12, other air FIFA1055 24, O2 trim on SA only and only above 220 T/H main steam, M.0101). FHI Fig 12 (furnace air)
+  logged with its fan-air value. Tolerance unchanged. Set C passes as before.
+- O2: 11.8 / 6.5 / 2.7 at the DCS furnace air (FHI Tab 2 stoichiometry, Fig 13 coal), with the method's zero test against FHI Fig 7 at
+  the FHI air taken off (+0.2 / +0.18 / +0.27). The old 45 MW 12.7 used the fan air 446 as furnace air. Row now PASSES (Set C 12.12 /
+  6.37 / 2.87): count 44 -> 45.
+- Gas mass closed in the total air row: app backpass gas 3.6 % under FHI at 150 MW = the DCS furnace air (31.3 t/h less); nothing in the
+  mole balance to fix.
+- Main steam row: the pair (post-combustion out + coal heat above bed) parked with its numbers (45 MW MS / SH / CRH worse than Set C;
+  load-down bed minimum 713.4 vs 725.5).
+Derivation script and table: /mnt/project-files/phase14/aoi-dcs-air-targets-2026-12-25.md, aoi-backpass-2026-12-25/dcs-air-targets.py.
+APH gas out and efficiency NOT changed (method basis under review).
