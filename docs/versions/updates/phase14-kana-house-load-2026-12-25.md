@@ -17,3 +17,8 @@
   as a bare quoted word. Before, the word "why" in a comment counted `tests/regress/why.js` as run. 8 more files found: feedwater.js PASS (into
   the lanes); infocard.js and why.js fail (causes on the list); tests.js runs in sim-tests.yml; the scenario runner and the Cold stage helpers
   are listed with their reason.
+- Drum level L.L. "Why?" (`tests/regress/why.js`, ALL PASS, into the lanes):
+  - the trip's first-out is made in the engine Worker, where the ABC "Why?" walk (src/ui/shell/why.js) was not loaded, so the MFT event
+    named the drum level channels only as "M.0172 = 1" and not "FORCED by you". `tools/build/engine-bundle.js` worldBundle now carries
+    why.js (read only, no page) into the Worker: the event says "from ABC ABC-010: M.0172 = 1 · FORCED by you".
+  - the test opened the app with a skip button the start screen no longer has: it now picks START STATE 150 MW and the Engineer card.

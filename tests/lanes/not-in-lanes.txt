@@ -114,7 +114,6 @@ tests/scenarios/phase14-roll-1800.cjs | scenario piece run from a save point (pl
 tests/scenarios/structure.js | tool, prints a list (not a pass / fail test)
 tests/regress/infocard.js | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): FAIL, OLD TEST: Playwright TimeoutError, the search info card it opens is not where it looks (UI changed)
 tests/regress/tests.js | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): runs in .github/workflows/sim-tests.yml on every push to main, not in Checks
-tests/regress/why.js | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): FAIL: (1) OLD TEST, the LICBR1001B faceplate is not where it looks (layout changed); (2) the drum level L.L. MFT event names M.0170 / M.0172 without "FORCED by you" (the walk itself gives it; the event capture does not, cause open). The drum L.L. 2-of-3 MFT itself works
 tests/scenarios/run.js | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): the UAT scenario runner of the in-app panel, run by hand
 tests/scenarios/phase12-cold/base.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): helper of the Cold stage scripts (listed: full Cold runs need FULL_RUN=1)
 tests/scenarios/phase12-cold/lineup150.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): helper of base.cjs (the 150 MW line-up)

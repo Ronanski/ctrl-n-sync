@@ -77,3 +77,5 @@ tests/regress/tcs_gen_desk.js
 tests/regress/tcs_ibd_b3_desk.js
 # 12-25 (KANA): feedwater (~2 min, the feedwater plant model at 150 MW), PASS on main; found by the tighter guard
 tests/regress/feedwater.js
+# 12-25 (KANA): why (~1.5 min): faceplate "Why?", MFT first-out across sheets down to the forced drum level L.L. channels
+tests/regress/why.js
