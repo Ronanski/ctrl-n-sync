@@ -50,3 +50,5 @@ with the rotor temperature kept (541 C; it fell to 0 C on the app before), and a
 - Fix: `src/digital/tce-run.js` LME025, the two switch pins as the export. Test `tests/tce/crt-inc-dec.cjs` (fails on the old code: 2).
 - Check from the minute-30 save of try 5: GOV.SET 10.86 -> 9.60 %, 3608.6 -> 3605.7 rpm in 15 s, 52G closed within 30 s, initial load
   8 MW, ATS goes on with step 5.
+- `tests/lanes/qa/tcs-macro-backup.cjs` had one case typed with the same error (LSS gives OUT -0.3). It is now read from the export:
+  DEC gives -0.3, INC gives +0.3, LSS alone leaves OUT = X (LSS goes only to the screen, BTR 021).
