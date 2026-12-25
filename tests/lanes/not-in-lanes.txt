@@ -119,3 +119,4 @@ tests/scenarios/run.js | KANA 12-25 (found when the guard stopped counting a bar
 tests/scenarios/phase12-cold/base.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): helper of the Cold stage scripts (listed: full Cold runs need FULL_RUN=1)
 tests/scenarios/phase12-cold/lineup150.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): helper of base.cjs (the 150 MW line-up)
 tests/scenarios/phase12-cold/live.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): the live mouse-click driver of the stage scripts, run by hand with LIVE=1
+tests/regress/diff.js | KANA 12-25: a TOOL, not a test (compare two runs; YUI 12-23 list); found when the guard stopped counting a bare quoted word as a file name

@@ -24,7 +24,7 @@ for (let depth = 0; depth < 4 && front.length; depth++) {
     if (run.has(f) || named.has(f)) continue;
     const b = path.basename(f),
       esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (blob.includes(f) || new RegExp('[\'"/]' + esc(b) + '[\'"]').test(blob) || new RegExp('/' + esc(b.replace(/\.c?js$/, '')) + '[\'"]').test(blob) /* without the extension only as a path ('./lib', 'regress/why'): a bare quoted word ("why") is not a file name */) (named.add(f), nx.push(f));
+    if (blob.includes(f) || new RegExp('[\'"/]' + esc(b) + '[\'"]').test(blob) || new RegExp('/' + esc(b.replace(/\.c?js$/, '')) + '[\'"]').test(blob) /* without the extension only as a path (dot slash lib): a bare quoted word is not a file name */) (named.add(f), nx.push(f));
   }
   front = nx;
 }
