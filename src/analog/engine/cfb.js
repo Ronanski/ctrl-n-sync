@@ -95,6 +95,14 @@ function anCharTau(T, o2, ur) {
      width wIn = 3.1 m (DERIVED; the duct size is not in the docs). The exchange takes the place of the forced gas only when it is the
      larger flow (max of the two capacities), so with the draft on nothing changes (exchange 10 ~ 15 kW/K, purge air 48, 150 MW 200).
      The gas that goes back to the furnace gives its heat to the bed lump (unit.js U.qCx).
+   - the outlet thermocouples TT-FG1095 / 1096 read a sheath in the gas inside the lined outlet duct: its own balance of convection
+     from the gas and radiation from the lining, Ttc = (hc x gas + hr x lining) / (hc + hr). hc: Whitaker cylinder law (TEXTBOOK)
+     for an 8 mm sheath (TEXTBOOK size of a sheathed thermocouple; the well size is not in the docs) in flue gas at 850 C (nu 1.4e-4
+     m2/s as AN_BB jl, k 0.075 W/m K, Pr 0.7) at 20 m/s (ASSUMED outlet duct velocity; its size is not in the docs): Re 1,143, Nu 17.4,
+     hc 163 W/m2 K, scaled as Re^0.5 with the forced gas against the 150 MW gas capacity 230 kW/K (the app's st150), never under
+     10 W/m2 K (natural convection, TEXTBOOK). hr = 4 x eps x sigma x T^3 with an oxidised sheath eps 0.8 (TEXTBOOK) at 1,120 K = 255
+     W/m2 K. With the draft stopped the sheath reads the lining it sees (hot face), not the exchange gas. At 150 MW the gas is the
+     lining + the coal heat released in the cyclones (AN_PC, about 44 K on the gas only), so the sheath reads about 26 K under the gas.
    The seal pot lining (AN_SP below) has the same no-loss form; it is AOI's and is not on the path of the hold, so it is not changed here. */
 const AN_FG = {
   cpG: 1.15,
@@ -109,7 +117,11 @@ const AN_FG = {
   hIn: 3.95 /* m, inlet opening height (above) */,
   wIn: 3.1 /* m, inlet opening width (above) */,
   cdIn: 0.6 /* doorway discharge coefficient (above) */,
-  nCy: 2
+  nCy: 2,
+  tcHc: 163 /* W/m2 K, thermocouple sheath convection at the design gas (below) */,
+  tcHr: 255 /* W/m2 K, thermocouple sheath radiation to the lining (below) */,
+  tcHn: 10 /* W/m2 K, natural convection floor (below) */,
+  gcp0: 230 /* kW/K, the gas capacity at 150 MW (below) */
 };
 /* the buoyant exchange through the inlet openings of the two cyclones, kW/K of gas capacity: cyclone gas tc, furnace gas tf (C) */
 function anFgExC(tc, tf) {
@@ -141,7 +153,10 @@ function anFgStep(U, dt, tgF, gcp) {
   U.qCx = cG > gcp ? ((cG - gcp) * -qCy) / cG : 0;
   U.qCs = qCs;
   /* + the coal heat released in the cyclones (AN_PC, set by the bed balance) */
-  return cG > 0.01 ? tgF - qCy / cG + (gcp > 0.01 && U.qPc > 0 ? U.qPc / gcp : 0) : U.Tcy;
+  const tG = cG > 0.01 ? tgF - qCy / cG + (gcp > 0.01 && U.qPc > 0 ? U.qPc / gcp : 0) : U.Tcy,
+    hc = Math.max(K.tcHn, K.tcHc * Math.sqrt(Math.max(0, gcp) / K.gcp0));
+  U.tcCy = (hc * tG + K.tcHr * U.Tcy) / (hc + K.tcHr) /* C, the outlet thermocouple sheath: the gas and the lining it sees */;
+  return tG;
 }
 /* gas film conductance kW/K of the cyclone lining: gas tg to the hot face tf (C) */
 function anFgHA(tg, tf) {
@@ -732,7 +747,7 @@ function anFgX(g) {
 function anPortsAoi(U, o) {
   const x = anFgX(o.fgm),
     cp = T => (isFinite(T) ? anHxCp(T) : null),
-    gCy = Array.isArray(U.gCy) && isFinite(U.gCy[0]) ? U.gCy[0] : null;
+    gCy = isFinite(U.tgB) ? U.tgB : Array.isArray(U.gCy) && isFinite(U.gCy[0]) ? U.gCy[0] : null; /* the gas, not the thermocouple */
   anPortSet(U, 'coal.feed', { m: o.F, x: { burnt: o.Fb } } /* fed by the running feeders; x.burnt = volatiles + char burning now */);
   /* the furnace air: the fan inlet flows less the air heater seal leak (anAphLeak), at the air heater outlet temperature (anAphStep).
      P (kg/cm2 abs): SA = PIFA1088, written with that transmitter in anUnitStep0. PA (no transmitter after the air heater): the PAF
@@ -742,7 +757,7 @@ function anPortsAoi(U, o) {
   anPortSet(U, 'air.pa', { m: o.av[0], T: o.tPa, P: isFinite(U.fnPaP) ? Math.max(0, U.fnPaP - AN_FD.pa.Lah * rPa * rPa) / 1e4 + 1.0332 : null });
   anPortSet(U, 'air.sa', { m: o.av[1], T: o.tSa });
   anPortSet(U, 'air.fa', { m: o.av[2], T: U.Tamb } /* the FA blowers take room air, no heater on PD-021 */);
-  /* the gas leaving the cyclones into the backpass (anHxRun U.gCy of the last scan; the mole balance gas incl. a wall leak steam) */
+  /* the gas leaving the cyclones into the backpass (anHxRun U.tgB of the last scan; the mole balance gas incl. a wall leak steam) */
   anPortSet(U, 'gas.fe', { m: o.fgm.m, T: gCy, cp: cp(gCy), x });
   anPortSet(U, 'q.wall', { Q: o.qSol } /* kW to the furnace walls: upper walls + through the lower refractory */);
   anPortSet(U, 'q.panel', { Q: o.qPan, T: U.Tu } /* kW to the in-furnace SH panels (hx.js, from the upper furnace mean Tu) */);

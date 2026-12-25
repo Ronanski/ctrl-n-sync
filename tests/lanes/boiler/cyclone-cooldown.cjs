@@ -5,8 +5,8 @@
      sent back to the furnace) and the casing loses heat (back over the ambient);
    - with the draft stopped (forced gas 0) and the furnace gas cold, one lining at the 150 MW soak temperature, 3 plant hours:
      the hot face and the back only fall, never rise; the heat they lose equals the heat sent back to the furnace + the casing loss
-     (energy check 0.5 %); at the end the hot face is between the furnace gas and the back, and the thermocouple (the gas leaving
-     the hot face) between the hot face and the furnace gas. */
+     (energy check 0.5 %); at the end the hot face is between the furnace gas and the back, the exchange gas between the hot face and the furnace
+     gas; the outlet thermocouple reads between the gas and the lining at 150 MW and, with the draft stopped, nearer the lining it sees than the gas. */
 const W = require('../../../tools/trace/world.cjs');
 let bad = 0;
 const fail = m => (bad++, console.log('FAIL', m));
@@ -17,7 +17,7 @@ const ok = m => console.log('PASS', m);
   const r = JSON.parse(
     E.js(`JSON.stringify((() => {
       const U = AN.unit, F = AN.fg, K = F.K;
-      const load = { gcp: U.gcp, cEx: F.exC(U.Tcy, U.tgF), qCx: U.qCx, qCs: U.qCs, Tcy: U.Tcy, TcyB: U.TcyB, tgF: U.tgF };
+      const load = { tc: U.tcCy, tgB: U.tgB, gcp: U.gcp, cEx: F.exC(U.Tcy, U.tgF), qCx: U.qCx, qCs: U.qCs, Tcy: U.Tcy, TcyB: U.TcyB, tgF: U.tgF };
       const L = { Tcy: U.Tcy, TcyB: U.TcyB, Tamb: U.Tamb, qPc: 0 };
       const tgF = U.Tw > 100 ? U.Tw : 237; /* the furnace gas after the bed has cooled to the water walls */
       const E0 = K.mF * L.Tcy + K.mB * L.TcyB;
@@ -30,7 +30,7 @@ const ok = m => console.log('PASS', m);
         pB = L.TcyB;
       }
       const E1 = K.mF * L.Tcy + K.mB * L.TcyB;
-      return { load, start: { Tcy: load.Tcy, TcyB: load.TcyB }, tgF, end: { Tcy: L.Tcy, TcyB: L.TcyB, tG }, dE: E0 - E1, out, rise };
+      return { load, start: { Tcy: load.Tcy, TcyB: load.TcyB }, tgF, end: { Tcy: L.Tcy, TcyB: L.TcyB, tG, tc: L.tcCy }, dE: E0 - E1, out, rise };
     })())`)
   );
   console.log(JSON.stringify(r));
@@ -44,7 +44,12 @@ const ok = m => console.log('PASS', m);
   if (!(Math.abs(r.dE - r.out) <= 0.005 * Math.abs(r.dE)) || !(r.dE > 0)) fail('energy: lining lost ' + r.dE + ' kJ, paths took ' + r.out + ' kJ');
   else ok('energy: lining lost ' + (r.dE / 1e6).toFixed(1) + ' GJ = exchange + casing ' + (r.out / 1e6).toFixed(1) + ' GJ');
   if (!(r.end.Tcy > r.tgF && r.end.Tcy < r.end.TcyB)) fail('hot face ' + r.end.Tcy + ' C not between the furnace gas and the back');
-  if (!(Math.abs(r.end.tG - r.end.Tcy) < Math.abs(r.end.Tcy - r.tgF))) fail('thermocouple ' + r.end.tG + ' C not between the hot face and the furnace gas');
+  if (!(Math.abs(r.end.tG - r.end.Tcy) < Math.abs(r.end.Tcy - r.tgF))) fail('exchange gas ' + r.end.tG + ' C not between the hot face and the furnace gas');
+  if (!(L.tc <= Math.max(L.tgB, L.Tcy) + 1e-9 && L.tc >= Math.min(L.tgB, L.Tcy) - 1e-9))
+    fail('150 MW: thermocouple ' + L.tc + ' C not between the gas ' + L.tgB + ' and the lining ' + L.Tcy);
+  if (!(r.end.tc > r.end.tG && r.end.tc <= r.end.Tcy && r.end.Tcy - r.end.tc < r.end.tc - r.end.tG))
+    fail('draft stopped: thermocouple ' + r.end.tc + ' C does not read nearer the lining ' + r.end.Tcy + ' than the gas ' + r.end.tG);
+  else ok('draft stopped: thermocouple ' + r.end.tc.toFixed(1) + ' C (lining ' + r.end.Tcy.toFixed(1) + ', exchange gas ' + r.end.tG.toFixed(1) + ')');
   console.log(bad ? 'FAIL ' + bad : 'ALL PASS');
   process.exit(bad ? 1 : 0);
 })();

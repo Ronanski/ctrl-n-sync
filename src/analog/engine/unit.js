@@ -4370,8 +4370,8 @@ function anHxRun(U, dt, tsat) {
     : U.Tb; /* the bed balance of anUnitStep0 writes U.tgF; a state loaded without it reads the bed */
   const tG = anFgStep(U, dt, tgF, gcp); /* cfb.js: the cyclone lining, one scan; the gas into the backpass */
   U.tgB = tG;
-  /* the cyclone outlet thermocouples TT-FG1095-A / B read the gas leaving the cyclones */
-  U.gCy = [tG, tG];
+  /* the cyclone outlet thermocouples TT-FG1095-A / B */
+  U.gCy = [U.tcCy, U.tcCy]; /* KANA 2026-12-25: the sheath balance of cfb.js anFgStep (gas and the lining it sees) */
   const tcr = U.xt && U.xt.T && isFinite(U.xt.T.cr) ? U.xt.T.cr : tsat,
     /* the reheater steam: the HP turbine exhaust less the No.2 HP heater extraction (U.hpF2, its drain) and the HP gland leak-off
        (2.7 % of the HP steam: HEAT_BALANCE.md 458.7 T/H to the turbine, 401 T/H to the reheater, 45.15 T/H No.2 HPH), plus the HP
