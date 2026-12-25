@@ -63,6 +63,52 @@
     ].concat(m.auto ? [['Auto', 'AUTO']] : []);
     put(lamps, e => B(e[0], 'crtl:' + m.s + '|' + m.k + '.' + e[1], { w: BW }), 'l');
   });
+  /* YUI 2026-12-26 (live Hot start): the secondary drain valves of the MSV, CV and CRV seats (IBD 310SC90-794 TC-1, 2, 7, 8, 12, 13
+     TORQUE SEAT (SEAL-IN), TC-5 TORQUE SEAT (INCHING); TCA610 ~ 626 tags). Their sheets draw the push buttons PB OPEN / AUTO / MANUAL /
+     CLOSE (tcs-trip.js TCS_IBD_PBN); in AUTO the sheet opens them on 52G OPEN and closes them on ICV TO CV TRANSFER COMPLETED, in MANUAL
+     the operator opens / closes them. The six seal-in drains full open = CRI 1.25 DRAIN VALVE OPEN, which ends TURBINE PREPARATION.
+     They had no button: after a turbine trip they stayed closed and the automatic start-up waited at that step. The buttons press the
+     sheet's own push button; the lamps are the limit switches of the valve (tcs-dev.js) and the AUTO memory (the FF of the sheet) */
+  const DRAINS = [
+    { t: 'Main stop valve A seat drain (MV-ST1-002A)', s: 'TC-1', v: 'msvA', au: 1 },
+    { t: 'Main stop valve B seat drain (MV-ST1-002B)', s: 'TC-2', v: 'msvB', au: 1 },
+    { t: 'Control valve A seat drain (MV-ST1-004A)', s: 'TC-7', v: 'cvA', au: 0 },
+    { t: 'Control valve B seat drain (MV-ST1-004B)', s: 'TC-8', v: 'cvB', au: 0 },
+    { t: 'Reheat valve A seat drain (MV-ST1-010A)', s: 'TC-12', v: 'crvA', au: 0 },
+    { t: 'Reheat valve B seat drain (MV-ST1-010B)', s: 'TC-13', v: 'crvB', au: 0 },
+    { t: 'Control valve B warming drain (MV-ST1-008)', s: 'TC-5', v: 'cvBw', au: 1 }
+  ];
+  const DY = Y0 + 2 * CH + 40;
+  texts.push({ x: X0 + 2, y: DY - 30, s: 'Turbine drain valves (all six seat drains open = start-up criterion 1.25)', anchor: 'start' });
+  DRAINS.forEach((d, n) => {
+    const left = X0 + (n % 4) * (CW + 20);
+    let y = DY + Math.floor(n / 4) * 190;
+    texts.push({ x: left + 2, y, s: d.t, anchor: 'start' });
+    y += 26;
+    const row = (list, tag) => {
+      list.forEach((e, i) =>
+        items.push(at(e, left + BW / 2 + (i % 3) * (BW + 9), y + Math.floor(i / 3) * RH, { id: 'd' + n + tag + i }))
+      );
+      y += Math.ceil(list.length / 3) * RH;
+    };
+    row(
+      [
+        ['Open', 'OPEN'],
+        ['Close', 'CLOSE'],
+        ['Auto', 'AUTO'],
+        ['Manual', 'MANUAL']
+      ].map(e => B(e[0], 'ibd:' + d.s + '.' + e[1], { press: true, w: BW })),
+      'b'
+    );
+    row(
+      [
+        B('Opened', 'ibdl:dev:' + d.v + '|o', { w: BW }),
+        B('Closed', 'ibdl:dev:' + d.v + '|c', { w: BW }),
+        B('Auto', 'ibdl:' + d.s + '|' + d.au, { w: BW })
+      ],
+      'l'
+    );
+  });
   items.push(at(L('turbine-oil', 'Turbine oil'), 1600, 40, { id: 'tol' }));
   items.push(at(L('aux-steam', 'Auxiliary steam'), 1380, 40, { id: 'asl' }));
   page({
@@ -70,7 +116,7 @@
     group: 'Turbine and generator',
     title: 'Turbine oil pumps and motors',
     about:
-      'The operator push buttons and lamps of the turbine control system for its motors: main, control and emergency oil pumps, vapour extractor, gland steam exhauster, oil purifier. Start / Stop in manual, Auto / Manual, Reset of a fault; lamps running, stopped, fault. Source: TCS sheets TCE300, TCE305, TCE310, TCA655, TCA680, TCA700 (MOTOR STANDARD, IBD 310SC90-794 sheet 14).',
-    plan: { look: 'real', w: 1760, h: 1000, items, pipes: [], texts }
+      'The operator push buttons and lamps of the turbine control system for its motors: main, control and emergency oil pumps, vapour extractor, gland steam exhauster, oil purifier. Start / Stop in manual, Auto / Manual, Reset of a fault; lamps running, stopped, fault. Source: TCS sheets TCE300, TCE305, TCE310, TCA655, TCA680, TCA700 (MOTOR STANDARD, IBD 310SC90-794 sheet 14). Below: the turbine drain valves of the main stop, control and reheat valve seats, Open / Close in manual, Auto / Manual; lamps opened, closed, auto. Source: IBD 310SC90-794 TC-1, 2, 5, 7, 8, 12, 13.',
+    plan: { look: 'real', w: 1760, h: 1240, items, pipes: [], texts }
   });
 })();

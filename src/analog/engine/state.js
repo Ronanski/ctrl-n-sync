@@ -329,6 +329,12 @@ function anStateApply(kf) {
   if (st.u) AN.unit = AN_UNIT;
   else delete AN.unit;
   tcsShLoad(st.tce); /* the TCS soft logic program (tcs-sheets.js) */
+  /* YUI 2026-12-26 (live Hot start): a save made on the live page (the engine in the Worker, the page a mirror) can hold the TCS memory
+     one scan behind the plant: the unit came with sm.n 153360, the memory with n 153359 (save-hot-bypass-at-roll-pressure). tcsShBind
+     then took the memory for another plant's and wiped every block memory at the first step: the rotor temperatures of the thermal
+     stress (TCA751 THSC, TCA752 / 753) fell to 0 C, the stress read -1400 N/mm2 and the speed hold (TCA767 / 768) held the start at
+     the rub check for good. One scan apart is the same plant: the memory is kept */
+  if (st.tce && AN_UNIT.tc && AN_UNIT.tc.sm && st.u && Math.abs((+AN_UNIT.tc.sm.n || 0) - (+st.tce.n || 0)) === 1) AN_TCE.n = AN_UNIT.tc.sm.n;
   anXsPut(M ? null : st.xs); /* the one-address groups follow the sheet order: rebuilt when it changed */
   AN._asc = null; /* the step sets kept while a starting state loads */
   AN._gen = (AN._gen || 0) + 1; /* new objects (engine/sync.js refs) */

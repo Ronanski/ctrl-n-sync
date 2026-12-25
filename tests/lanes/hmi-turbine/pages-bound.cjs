@@ -120,6 +120,23 @@ for (const [file, id] of PAGES) {
     }
     if (!sid || !tce(sid).includes("'" + key + "'")) fail(id + ': TCS ' + (b ? 'button ' : 'lamp ') + x.hook + ' is not drawn on its sheet');
   }
+  /* IBD push buttons and lamps (YUI 2026-12-26, the turbine drain valves): 'ibd:<sheet>.<PB>' names a push button of the IBD sheet in
+     tcs-trip.js TCS_IBD_PBN; 'ibdl:<sheet>|<net>' a net that sheet has; 'ibdl:dev:<valve>|o / c' a drain MOV of tcs-dev.js TCS_DEV */
+  const trip = rd('src/analog/engine/tcs-trip.js'),
+    pbn = /const TCS_IBD_PBN = \{([\s\S]*?)\n\};/.exec(trip),
+    dev = rd('src/analog/engine/tcs-dev.js');
+  for (const x of it.filter(x => x.k === 'hook' && /^ibdl?:/.test(x.hook))) {
+    n++;
+    const b = /^ibd:(T[A-Z]-\d+)\.([A-Z]+)$/.exec(x.hook),
+      d = /^ibdl:dev:([A-Za-z]+)\|[oc]$/.exec(x.hook),
+      l = /^ibdl:(T[A-Z]-\d+)\|(\d+)$/.exec(x.hook);
+    const ok = b
+      ? !!pbn && new RegExp("'" + b[1] + "': \\{[^}]*\\b" + b[2] + ':').test(pbn[1])
+      : d
+        ? new RegExp("\\['" + d[1] + "', 'T[A-Z]-\\d+'").test(dev)
+        : !!l && new RegExp('"id":"' + l[1] + '",[^}]*"g":\\[[^}]*,' + l[2] + ',').test(rd('src/analog/engine/tcs-ibd-data.js'));
+    if (!ok) fail(id + ': TCS IBD ' + x.hook + ' is no push button / net of its sheet');
+  }
   for (const k of keys) {
     n++;
     if (/^an:/.test(k)) {
