@@ -93,7 +93,9 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
       150 C (DITL-03E row 26 M.0550, as tests/regress/idf_cold_start.js); the drum is filled after the fans (start-up valve, below) */
    if (+process.env.LIGHTOFF_TO) await dpress('DITL-03E$', 25);
    await H.T('man', 'FICFA1071', OV.v('FAN_VANE_START')); await R(20); const m = await miss('DITL-26A'); await H.T('motor', 'DITL-26A', true); await R(30);
-   console.log('PAF', await runO('DITL-26A'), 'missing', m.join(', ') || 'none'); }
+   console.log('PAF', await runO('DITL-26A'), 'missing', m.join(', ') || 'none');
+   /* a START with no effect (Hot live 2026-12-25, once, not repeated with the same presses): what the drawing missed after the press, and whether the press reached the sheet */
+   if (!(await runO('DITL-26A'))) console.log('PAF START had no effect: missing now', (await miss('DITL-26A')).join(', ') || 'none', '|', await H.outs('DITL-26A', 'START|PERMI|READY|TRIP|RUN|STOP')); }
  H.idf = 1;
  const fans = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
  if (fans !== '111') await fail('fans ' + fans);
