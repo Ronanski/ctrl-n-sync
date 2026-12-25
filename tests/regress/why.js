@@ -15,7 +15,10 @@ await p.goto('file://'+require('path').resolve(html));await p.waitForTimeout(150
 await p.evaluate(()=>AN.setCat('an'));await p.waitForFunction(()=>AN.sheets&&AN.sheets.length>=54,null,{timeout:60000});
 await p.evaluate(()=>lsSetTab('operate'));await p.waitForTimeout(800);
 await p.evaluate(()=>document.getElementById('load150').click());await p.waitForTimeout(500);await p.evaluate(()=>AN._startP);await p.waitForTimeout(2500); /* the 150 MW start and its DITL (app.js load150: AN._startP) */
-await p.evaluate(()=>{const k=document.querySelector('#scstart .scskip');if(k&&k.offsetParent)k.click()});await p.waitForTimeout(800); /* layout C: the start screen closed, as the operator */
+/* KANA 2026-12-25: the start screen has no skip button now: the START STATE chip 150 MW, then the Engineer card (the logic), as the
+   engineer does (tests/regress/lib.js startAs uses the Operator card) */
+await p.locator('#scstart .scchips button',{hasText:/^\s*150 MW/}).first().click();await p.locator('#scstart .sccard',{hasText:/^\s*Engineer/}).first().click();
+await p.waitForTimeout(500);await p.evaluate(()=>AN._startP);await p.waitForFunction(()=>window.AN&&AN.startState&&!AN._loading&&!(document.getElementById('scstart')||{}).offsetParent,null,{timeout:180000});await p.waitForTimeout(2500);
 await p.evaluate(()=>{lsSetTab('logic');AN.go(AN.sheets.findIndex(s=>s.name==='ABC-010'))});await p.waitForTimeout(1200);
 await p.evaluate(()=>{const x=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.trim()==='RUN');x&&x.click()});await p.waitForTimeout(3000);
 // 1. faceplate Why? (Mina F56, 3.2.1-beta.66: the force-manual line names the reason in words from AN.why, not "M.0226 = 1"; layout C: the Faceplate tab of the Details column shows the controller faceplates of the open analog sheet)
@@ -42,10 +45,14 @@ await p2.goto('file://'+require('path').resolve(html));await p2.waitForTimeout(1
 await p2.evaluate(()=>AN.setCat('an'));await p2.waitForFunction(()=>AN.sheets&&AN.sheets.length>=54,null,{timeout:60000});
 await p2.evaluate(()=>lsSetTab('operate'));await p2.waitForTimeout(800);
 await p2.evaluate(()=>document.getElementById('load150').click());await p2.waitForTimeout(500);await p2.evaluate(()=>AN._startP);await p2.waitForTimeout(2500); /* the 150 MW start and its DITL (app.js load150: AN._startP) */
-await p2.evaluate(()=>{const k=document.querySelector('#scstart .scskip');if(k&&k.offsetParent)k.click()});await p2.waitForTimeout(800); /* layout C: the start screen closed, as the operator */
+/* KANA 2026-12-25: the start screen has no skip button now: the START STATE chip 150 MW, then the Engineer card (the logic), as the
+   engineer does (tests/regress/lib.js startAs uses the Operator card) */
+await p2.locator('#scstart .scchips button',{hasText:/^\s*150 MW/}).first().click();await p2.locator('#scstart .sccard',{hasText:/^\s*Engineer/}).first().click();
+await p2.waitForTimeout(500);await p2.evaluate(()=>AN._startP);await p2.waitForFunction(()=>window.AN&&AN.startState&&!AN._loading&&!(document.getElementById('scstart')||{}).offsetParent,null,{timeout:180000});await p2.waitForTimeout(2500);
 await p2.evaluate(()=>{lsSetTab('logic');AN.go(AN.sheets.findIndex(s=>s.name==='ABC-010'))});await p2.waitForTimeout(1200);
 await p2.evaluate(()=>{const x=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.trim()==='RUN');x&&x.click()});await p2.waitForTimeout(3000);
 await p2.evaluate(()=>{lsEvents.length=0;const sh=AN.sheets[AN.i];for(const k in sh.S.lab||{})if(sh.S.lab[k]&&/^M\.017[02]$/.test(sh.S.lab[k].t))AN.setForce(sh,+k,1)});await p2.waitForTimeout(12000);
+
 const e2=await p2.evaluate(()=>lsEvents.filter(e=>e.kind==='TRIP'&&/MASTER FUEL TRIP \(MFT\)/.test(e.text)).map(e=>({t:e.text,why:(e.why||[]).map(l=>l.txt)})));
 const w2=e2[0]?e2[0].why:[];
 ck(e2.length===1&&/\+\d+ outputs/.test(e2[0].t)&&w2.some(x=>/^Input row 10 · DRUM LEVEL L\.L\. = 1/.test(x))&&w2.some(x=>/^from \(\d+\)DITL-03E: .*DRUM LEVEL L\.L\. · IRP = 1/.test(x))&&w2.some(x=>/^from ABC ABC-010: M\.0170 = 1 · FORCED by you/.test(x))&&w2.some(x=>/^from ABC ABC-010: M\.0172 = 1 · FORCED by you/.test(x)),

@@ -24,11 +24,18 @@ const r=await page.evaluate(only=>{const out=[];
    const res={sh:sh.name,tag:c.tag,ins:ins.length,trips:[],bad:[]};
    const stepAll=k=>{for(let j=0;j<k;j++)AN.stepSet(sh,.5)};
    const nmOf=n=>String(AN.nm(S,n)||('n'+n)).trim();
+   // KANA 2026-12-25: a trip is the select going 0 -> 1 after the input moves. A select already 1 before (ABC-009A PIC-BASC at the 150 MW start:
+   // the bed ash cooler stations SICL1060A ~ C are MANUAL, so the drawing holds PIC-BASC MANUAL) is not caused by the input; the old trial took
+   // it as a trip, then the input's own move released the select and AUTO was rightly accepted ("AUTO kept")
    // 2.5.0-beta.6: watch the select at every half second (a TPs pulse of 2 ~ 3 s, a TON of 10 ~ 15 s), and the rising edge of an
    // input that is already 1 (0 then 1); a trip = the station is MANUAL right after it, and AUTO is refused while the select is 1
    const trial=(F,lab)=>{AN.reset();AN.plantLoad150();stepAll(2);let hit=false;
-    for(const ph of F){for(const [n,v] of ph.f)S.rt.force[n]=v;for(let j=0;j<ph.k&&!hit;j++){stepAll(1);if(ph.w&&sel.some(x=>S.rt.v[x]>.5))hit=true}if(hit)break}
-    if(hit){stepAll(1);let ok=S.rt.st[amt.id].pk===man;
+    for(const ph of F){for(const [n,v] of ph.f)S.rt.force[n]=v;const pre=ph.w&&sel.some(x=>S.rt.v[x]>.5);for(let j=0;j<ph.k&&!hit;j++){stepAll(1);if(ph.w&&!pre&&sel.some(x=>S.rt.v[x]>.5))hit=true}if(hit)break}
+    // KANA 2026-12-25: "right after it" = within ONE execution cycle of the controller: 1.0 s (0.2 s for the 11 fast loops), K1AU3-E2-0-001
+    // Rev. A 3.0 form 1-2 item 3 and the loop list LOOP_AX "Cyl" (docs/ARCHITECTURE.md 3a; the app S.cyc, plant.js anSheetCycle). A select made
+    // of another station's mode (FIC-CF.REM, SICL1060A.MAN) or a wire from another sheet (B.0728) is read at the next scan of the sheet, as in
+    // the FCS (a value written later in the cycle); the test read 0.5 s after the select, before the sheet could scan again
+    if(hit){stepAll(Math.max(1,Math.round((S.cyc||1)/.5)));let ok=S.rt.st[amt.id].pk===man;
      if(ok&&sel.some(x=>S.rt.v[x]>.5)){const s=S.rt.st[amt.id];s.al=c.autoLeg;s.fm=c.autoLeg;try{AN.settle()}catch(e){}stepAll(4);ok=S.rt.st[amt.id].pk===man}
      (ok?res.trips:res.bad).push(lab)}
     for(const ph of F)for(const [n] of ph.f)delete S.rt.force[n];return hit};

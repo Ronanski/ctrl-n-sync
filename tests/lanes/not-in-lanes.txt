@@ -12,7 +12,6 @@ tests/regress/air_valves.js | longer than 2 min, not sorted into a lane yet
 tests/regress/alarm_150.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: FIFA1043A~D LOW at 150 MW (burner air alarm gating, open user item) and TIHR10121/2 HIGH (the 150 MW save carries a hot LP bypass pipe; AOI remakes the save with the closed-line room temperature, physics); not a test fault
 tests/regress/ash_fp.js | failing on 12-23 (FAIL ash cooler A on the page), cause not traced yet
 tests/regress/ashcool.js | longer than 2 min, not sorted into a lane yet
-tests/regress/audit230.js | failing on 12-23 (FAIL 013: turbine trip I.0400 (S2) -> 013 M.3200 0, house operation OR 1, after reset 0 (u), cause not traced yet
 tests/regress/band_major.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: the top band changed (VACUUM missing, 1920 px cut); UI test of an old layout
 tests/regress/bed_heatup.js | needs a save that no longer exists (12-23)
 tests/regress/bed_inv.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: bed 194 t against the nozzle-DP design 132 t and snapshot checks (Rule 0); AOI area, after the new furnace PR 946
@@ -39,7 +38,6 @@ tests/regress/ditl_sb.js | failing on 12-23 (FAIL 17 sootblower sheets in the SO
 tests/regress/ditl_selected.js | failing on 12-23 (FAIL header "DITL-03A SHEET 8 · MASTER FUEL TRIP (1) VIEW / TRACE - NO SI", badge VIEW "",), cause not traced yet
 tests/regress/ditl_toolbar.js | failing on 12-23 (FAIL desktop: VIEW | RUN switch in the top bar), cause not traced yet
 tests/regress/dump.js | tool, prints a list (not a pass / fail test)
-tests/regress/elec_desk.js | failing on 12-23 (TypeError: Cannot read properties of undefined (reading 'l52')), cause not traced yet
 tests/regress/eng_full.js | failing on 12-23 (FAIL a normal patch under 60 ms: 65 ms, 10 patches), cause not traced yet
 tests/regress/eng_headless.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD HARNESS: WORLD is not defined in its headless engine load
 tests/regress/eng_keyframe.js | failing on 12-23 (FAIL steady 150 MW: keyframe 460 kB, 200 steps from it again = 19129 differences of 23866 ), cause not traced yet
@@ -69,7 +67,6 @@ tests/regress/heater_mw.js | longer than 2 min, not sorted into a lane yet
 tests/regress/heater_valves.js | longer than 2 min, not sorted into a lane yet
 tests/regress/hmi_op.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
 tests/regress/inapp_update.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
-tests/regress/interlock.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: ABC-004A FIC-CM and ABC-009A PIC-BASC: the station goes MANUAL and refuses AUTO, but 2 scans (1 s) after the select; the test reads 1 scan after (scan-order lag, engine or test still to be decided)
 tests/regress/ladder.js | failing on 12-23 (FAIL all 748 DITL sheets translated to ladder), cause not traced yet
 tests/regress/layout.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: top bar is now Operator | Engineer | VIEW | RUN; the test expects the old [VIEW | RUN] layout
 tests/regress/load_ramp.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
@@ -93,9 +90,7 @@ tests/regress/speed_x300.js | failing on 12-23 (FAIL local: the plant runs at th
 tests/regress/split_view.js | failing on 12-23 (page.evaluate: TypeError: Cannot read properties of null (reading 'click')), cause not traced yet
 tests/regress/station_warm_hot.js | failing on 12-23 (if (shallow === 'true') throw new Error('app version: a shallow clone has no commit count ), cause not traced yet
 tests/regress/tcs_faceplates.js | longer than 2 min, not sorted into a lane yet
-tests/regress/tcs_gen_desk.js | failing on 12-23 (FAIL close order after ASD matches), cause not traced yet
-tests/regress/tcs_ibd_b3_desk.js | failing on 12-23 (ReferenceError: tbCvLift is not defined), cause not traced yet
-tests/regress/tcs_ibd_desk.js | failing on 12-23 (ReferenceError: tcsTpcPorts is not defined), cause not traced yet
+tests/regress/tcs_ibd_desk.js | KANA 12-25: OLD HARNESS (tcs-sheets.js alone in a vm no longer loads). All its trip cases now run in the whole engine in tests/lanes/integrator/tcs-ibd-trips.cjs (control oil, reset refused by BOILER MFT, manual, TCS major, main steam temperature very low at load, Cold not reset / no trip event) except ATS reset latches TA-1, which only the roll scenario (phase14-roll-1800, from a pre-roll save) reaches
 tests/regress/ui_audit20.js | failing on 12-23 (FAIL 800x1280: a click on a row opens the DITL panel), cause not traced yet
 tests/regress/unit_load.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
 tests/regress/view.js | failing on 12-23 (FAIL 1280x800 DITL-56 VIEW: Shift+F = Focus, drawing 575 -> 575 px wide, panel closed, map), cause not traced yet
@@ -115,3 +110,10 @@ tests/scenarios/phase12-fw.cjs | longer than 2 min, not sorted into a lane yet
 tests/scenarios/phase14-ibd-trips.cjs | run by hand with a case name from a save point
 tests/scenarios/phase14-roll-1800.cjs | scenario piece run from a save point (plant time over the 2 h cap of CLAUDE.md)
 tests/scenarios/structure.js | tool, prints a list (not a pass / fail test)
+tests/regress/infocard.js | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): FAIL, OLD TEST: Playwright TimeoutError, the search info card it opens is not where it looks (UI changed)
+tests/regress/tests.js | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): runs in .github/workflows/sim-tests.yml on every push to main, not in Checks
+tests/scenarios/run.js | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): the UAT scenario runner of the in-app panel, run by hand
+tests/scenarios/phase12-cold/base.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): helper of the Cold stage scripts (listed: full Cold runs need FULL_RUN=1)
+tests/scenarios/phase12-cold/lineup150.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): helper of base.cjs (the 150 MW line-up)
+tests/scenarios/phase12-cold/live.cjs | KANA 12-25 (found when the guard stopped counting a bare quoted word as a file name): the live mouse-click driver of the stage scripts, run by hand with LIVE=1
+tests/regress/diff.js | KANA 12-25: a TOOL, not a test (compare two runs; YUI 12-23 list); found when the guard stopped counting a bare quoted word as a file name
