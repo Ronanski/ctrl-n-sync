@@ -8,7 +8,7 @@
  "src/analog/engine/source.js": 1,
  "src/analog/engine/tcs.js": 4,
  "src/analog/engine/turbine.js": 1,
- "src/analog/engine/unit.js": 38,
+ "src/analog/engine/unit.js": 36,
  "src/digital/parts/03b-sim.js": 1,
  "src/world/plantsw.js": 5
 }
