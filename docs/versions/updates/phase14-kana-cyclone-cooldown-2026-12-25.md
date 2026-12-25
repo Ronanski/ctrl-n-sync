@@ -1,4 +1,4 @@
-# Cyclone lining: casing loss and gas exchange with the furnace after the draft stops (KANA, 2026-12-25)
+# Cyclone and seal pot lining: casing loss, and gas exchange with the furnace after the draft stops (KANA, 2026-12-25)
 
 ## What was wrong
 In the Warm hold after a trip at 150 MW the cyclone outlet thermocouples read 846.9 C at the end of Hot and then 849.3 ~ 851.8 C over about 9.5 plant hours, while the bed fell from 645 to 284 C with the fans stopped.
@@ -19,8 +19,14 @@ In the Warm hold after a trip at 150 MW the cyclone outlet thermocouples read 84
   - the hot face stays between the furnace gas and the back;
   - the thermocouple reads between the gas and the lining at 150 MW, and nearer the lining with the draft stopped.
 
+## Seal pot lining (AOI agreed, same form)
+The seal pot / standpipe / return leg lining (AN_SP) also had no loss: 878.7 C after 9 plant hours in the Warm save. Its back now loses heat through the outer 100 mm of CAST XL 110 T (k 0.35 W/m K, textbook insulating castable of its density class) and the shell film: 0.62 kW/K, about 0.53 MW at 150 MW.
+
 ## Not merged alone
-This is an on-load change (backpass gas about 3 K cooler, the cyclone thermocouple reading at 150 MW). It is judged with AOI's set at 150 / 90 / 45 MW, app now against this PR, from save points: no row that passes now may fail. The casing loss is one part of the radiation loss inside FHI's 1.43 % with no printed split, which AN_BB fUC (3.2 %, a model-run CALC) holds now. Its share (about 0.17 % at MCR) must come out of fUC in the same set, not sit on top of it.
+This is an on-load change: the backpass gas is about 3 K cooler, and the cyclone thermocouple reading at 150 MW changes. It is judged app-now against this PR at 150 / 90 / 45 MW, from the 150 MW start remade on this code (settle 90 min). The rule: no row that passes now may fail.
+- fUC (3.2 %) is the unburnt carbon loss and is not touched.
+- The app has had no radiation loss term. These casing losses (about 1.1 MW, 0.3 % at MCR) are new, and they come out of the 1.43 % that FHI's loss list leaves without a printed split.
+- No judge row reads the thermocouple as the gas. The furnace exit row reads U.tgF; the gas port now reads U.tgB.
 
 ## Effect on the saves
 - The Hot save is touched: the draft stops at minute 2.5 after the trip. Hot and Warm are remade from the 150 MW save with this fix. The results are in the project files.
