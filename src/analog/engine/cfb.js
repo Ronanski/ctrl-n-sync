@@ -135,7 +135,7 @@ function anFgHA(tg, tf) {
    /mnt/project-files/phase11/kana-sh-rh-outlet-2026-11-28.md. ASSUMPTION: the same share at every load (one design point, no
    document gives the cyclone heat release, YUA 2026-11-28); judged only by the full 45 - 150 MW sweep, and a part-load miss is fixed
    in the physics form (char burnout against residence time / temperature), never by a share per load. It is the same coal: this share leaves the bed balance and goes to the cyclone gas (anHxRun). */
-const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the D2-003 design gas, see above */ };
+const AN_PC = { f: 0 /* TRIAL AOI 2026-12-25 (not for merge): cyclone post-combustion off; 2.72 % was derived on the retired 62.5 MW panel anchor, the FHI design balance gives ~0 */ /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the D2-003 design gas, see above */ };
 /* Phase 11 AOI 2026-11-29 (phase thread, MEI mei-refractory-mass-geometry item 3): THE SEAL POTS, STANDPIPES AND RETURN LEGS. Their
    lining holds the circulating solids on the way from the cyclones back to the bed; the model had no lump for them. A slow store in
    parallel with the bed (unit.js bed balance), two layers like the cyclone lining (AN_FG), no loss term (the back is insulated:

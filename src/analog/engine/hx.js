@@ -233,8 +233,8 @@ function anHxA(g) {
    blowers still run in the logic; they do not change the heat transfer until a document gives those numbers. */
 /* TRIAL AOI 2026-12-25 (not for merge): rInf by the MCR rule on the as-built backpass: the value that gives the FHI design AH gas in
    322 C at the FHI design point (gas 678.43 t/h, furnace exit 840 C), clean bank UAs from the drawing counts:
-   phase14/aoi-backpass-balance-2026-12-25.md addendum 11 (dsn.py) = 0.0083 (was 0.0042 on the old counts) */
-const AN_FOUL = { rInf: 0.0083 /* m2K/W, CALC (see above) */ },
+   phase14/aoi-backpass-balance-2026-12-25.md addendum 11 (dsn.py) = 0.0083 on paper; FULL MODEL with post-combustion off (AOI 12-26 run DPC66): 0.0066 gives AH gas in 321.8 (0.0083 gave 331.9) */
+const AN_FOUL = { rInf: 0.0066 /* m2K/W, CALC (see above) */ },
   AN_FOUL_R = { r0: AN_FOUL.rInf, r1: AN_FOUL.rInf, r2: AN_FOUL.rInf, r3: AN_FOUL.rInf, f0: AN_FOUL.rInf, f1: AN_FOUL.rInf, f2: AN_FOUL.rInf, e1: AN_FOUL.rInf, e2r: AN_FOUL.rInf, e2s: AN_FOUL.rInf, e3: AN_FOUL.rInf };
 /* UA (kW/K) of a bank g = [D, St, Sl, legs, elements, depth] at gas m kg/s, gas T, metal Tm */
 /* free gas area of a bank, m2: the duct width less the tubes across it, x the depth (a bank with no own width is in the backpass,

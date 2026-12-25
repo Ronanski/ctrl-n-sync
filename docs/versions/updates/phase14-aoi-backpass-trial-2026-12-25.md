@@ -6,3 +6,6 @@ Kept on a branch so a container reset cannot lose it. Judged only by a diagnosti
 - Deposit rInf by the MCR rule: 0.0083 m2K/W gives AH gas in 322 C at the FHI design point (addendum 11).
 - SH panels P1 / P2 steam side from the tubes (140 tubes x 29.2 m per group, Gnielinski film ~ m^0.8, wall k) instead of the fixed form.
 Not in it: furnace total heat change, flat solids profile, coal heat above the bed (all parked).
+- 12-26: cyclone post-combustion AN_PC.f 0 (was 2.72 %, derived on the retired panel anchor; it put the backpass gas 43 C above the
+  furnace exit), and rInf 0.0066 re-derived in the FULL model at near-FHI air (AH gas in 321.8; 0.0083 gave 331.9). Diagnostic runs:
+  project files phase14/aoi-diag-2026-12-25/ (DPC, DPC66).
