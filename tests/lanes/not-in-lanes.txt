@@ -13,7 +13,6 @@ tests/regress/alarm_150.js | KANA 12-25 run on main 2f65593e (start "At 150 MW")
 tests/regress/as_page_values.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: gland header TT-AS1015 265 C = aux header through the warm-up orifice; aux steam lines are AOI area (716 s)
 tests/regress/ash_fp.js | failing on 12-23 (FAIL ash cooler A on the page), cause not traced yet
 tests/regress/ashcool.js | longer than 2 min, not sorted into a lane yet
-tests/regress/audit230.js | failing on 12-23 (FAIL 013: turbine trip I.0400 (S2) -> 013 M.3200 0, house operation OR 1, after reset 0 (u), cause not traced yet
 tests/regress/band_major.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: the top band changed (VACUUM missing, 1920 px cut); UI test of an old layout
 tests/regress/bed_heatup.js | needs a save that no longer exists (12-23)
 tests/regress/bed_inv.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: bed 194 t against the nozzle-DP design 132 t and snapshot checks (Rule 0); AOI area, after the new furnace PR 946

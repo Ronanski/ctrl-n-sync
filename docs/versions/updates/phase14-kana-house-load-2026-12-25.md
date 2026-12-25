@@ -29,3 +29,6 @@
 - `tcs-ibd-trips.cjs` also: main steam temperature transmitter (TICMS1004 PV) held at 400 C at 150 MW -> MAIN STEAM TEMP. VERY LOW TRIP
   (IBD TA-11 TRIP line 427 ~ 432 C at load); Cold start (AN.plantCold after the 150 MW load) -> TA-1 = 0 and no trip event. ALL PASS
   (about 3 min). Left only in the old desk test: ATS reset latches TA-1 (reached only by the roll scenario from a pre-roll save).
+- `audit230.js` into regress (~30 s, ALL PASS): its turbine trip broadcast check (I.0400 S2 -> M.3200, unit.js U.bcast) needs the unit
+  model in the Worker; moved to `tcs-ibd-trips.cjs` (real turbine trip at 150 MW: I.0400, M.3200 on ABC-001C / 010 / 013, ABC-013 house
+  operation OR, all 1).

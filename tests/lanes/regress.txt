@@ -80,3 +80,5 @@ tests/regress/feedwater.js
 # 12-25 (KANA): why (~1.5 min): faceplate "Why?", MFT first-out across sheets down to the forced drum level L.L. channels
 tests/regress/why.js
 tests/regress/man_auto_follows_leg.js
+# 12-25 (KANA): audit230 (~30 s, drawing-audit links on the page sheets); its turbine trip broadcast check moved to the integrator TCS trip test
+tests/regress/audit230.js

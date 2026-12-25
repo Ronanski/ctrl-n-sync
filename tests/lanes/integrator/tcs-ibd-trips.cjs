@@ -33,6 +33,12 @@ const { load } = require(path.join(__dirname, '../../../tools/trace/world.cjs'))
   E.AN.turbine('trip');
   sec(3);
   ok(c().trip === 'MANUAL TRIP', 'TURBINE MANUAL TRIP: "' + c().trip + '"');
+  /* the turbine trip to the boiler side: TCS-DI1003 "#1 Turbine trip" (STN102 I.0400, ABC-050) broadcast to STN101 M.3200 "T/B TRIP (BC FROM
+     S2)" on ABC-001C / 010 / 013 (unit.js U.bcast), and the house operation OR of ABC-013 (M.3200, M.3220, M.3221) */
+  const bc = E.js(`(()=>{const S=n=>AN.sheets.find(s=>s.name===n).S,v=(n,t)=>{const T=S(n),i=T.lab.findIndex(l=>l&&String(l.t).trim()===t);return i<0?NaN:+T.rt.v[i]};
+    const T=S('ABC-013'),m=T.lab.findIndex(l=>l&&String(l.t).trim()==='M.3200'),g=T.ord.find(b=>b.k==='OR'&&(b.i||[]).includes(m));
+    return {i400:v('ABC-050','I.0400'),c:v('ABC-001C','M.3200'),d:v('ABC-010','M.3200'),e:v('ABC-013','M.3200'),or:g?+T.rt.v[g.o[0]]:NaN}})()`);
+  ok(bc.i400 === 1 && bc.c === 1 && bc.d === 1 && bc.e === 1 && bc.or === 1, 'turbine trip broadcast: I.0400 ' + bc.i400 + ', M.3200 on ABC-001C / 010 / 013 ' + [bc.c, bc.d, bc.e].join(' / ') + ', ABC-013 house operation OR ' + bc.or);
   await E.start('150');
   sec(10);
   /* the TCS MAJOR TROUBLE input net of IBD TA-9, from the generated netlist itself (310SC90-794) */
