@@ -154,7 +154,9 @@ const W = require('../../../tools/trace/world.cjs');
       MST[v.name][0].pos = 0;
     };
     const T3 = U.sbTa;
-    o.tCool = await run(1800, null, () => U.sbTa < T3 - 50 && dr().bp !== 1 /* cooled 50 C and the permissive off: within 30 min */);
+    o.T3 = T3;
+    o.tCool = await run(600, null, () => false /* 10 min of cooling */);
+    o.tCool = 600;
     o.drCool = dr();
     hold = null;
     return o;
@@ -211,7 +213,12 @@ const W = require('../../../tools/trace/world.cjs');
      blowing permissive (DITL-80P, check below), not a fixed number from the plant source temperature */
   ck(d2.hdrT > 250 && d2.hdrT < d1.src && d2.a > d1.a && d2.a < d2.hdrT, `MV-SB1001 open 120 s: header steam ${d2.hdrT} C (throttled), drains warming ${d2.a} / ${d2.b} C`);
   ck(d3.a > 250 && d3.b > 250 && d3.bp === 1, `after the warm-up: drains ${d3.a} / ${d3.b} C (> 220 and > 250), BLOWING PERMISSIVE on`);
-  ck(d4.a < d3.a - 50 && d4.bp !== 1, `MV-SB1001 shut: drains cool to ${d4.a} / ${d4.b} C in ${r.tCool} s (at most 30 min), no blowing permissive`);
+  /* KANA 2026-12-25: the drain lines SB-1-041 / 044 / 046 are insulated (iso K1AU3-P3-1-101 R3, "Insulation : HW4"; the insulation
+     design of K1AU3-P1-0-001: cladding 60 C at 30 C ambient, ASTM C547 mineral fibre). So after MV-SB1001 shuts they cool slower than
+     a bare 2" Sch 80 pipe would (bare: convection + radiation about 18 W/m2K, tau about 1,080 s, about 115 C of the 270 C above the
+     ambient in 10 min) and they keep cooling. Was: "50 C in 30 min", no source (fits a bare pipe only) */
+  const Ta = d0.a, bare = (r.T3 - Ta) * (1 - Math.exp(-r.tCool / 1080)), drop = r.T3 - d4.a;
+  ck(drop > 0 && drop < bare && d4.bp !== 1, `MV-SB1001 shut: insulated drains cool ${drop.toFixed(1)} C in ${r.tCool} s, from ${(+r.T3).toFixed(1)} to ${d4.a} / ${d4.b} C (slower than a bare pipe, ${bare.toFixed(0)} C), no blowing permissive`);
   ck(errs.length === 0, 'no page error' + (errs.length ? ': ' + errs.join(' | ') : ''));
   console.log(fail ? 'FAILED ' + fail : 'ALL PASS');
   process.exit(fail ? 1 : 0);

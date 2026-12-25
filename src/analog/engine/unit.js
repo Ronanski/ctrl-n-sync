@@ -3764,10 +3764,16 @@ const AN_SB = {
      (IAPWS-IF97 region 2). With steam in the header (above Pon 0.5 kg/cm2, NO-SOURCE: the transmitter zero band) the drains go to that
      temperature with the lag tauH; without steam they cool to the ambient with tauC (first principles: no steam reaches a line behind a
      shut MOV; Phase 11 SUZU 2026-11-28, user rule 0: was a rest of 107 / 105 C read from the plant, scaled with the boiler water
-     temperature). NO-SOURCE: tauH, tauC (the warm-up and the cooling of the drain
-     lines); the leak-by of MV-SB1001 and the heat it brings are not in the docs and not modelled; the dead leg with its drain SOV shut
+     temperature). tauC (the cooling of the drain lines), DERIVED (KANA 2026-12-25): the drains SB-1-041 / 044 / 046 are 2" Sch 80
+     with "Insulation : HW4" (iso K1AU3-P3-1-101 R3, 1-ISO-SB-234 / 237 / 239; O.T. 305 C). The insulation design of the plant (K1AU3-P1-0-001
+     "(6) Insulation class": ASTM C547 Type II mineral fibre, cladding 60 C at 30 C ambient) gives at 305 C about 41 mm, so 50 mm (the
+     HW2 thickness, the least of the table). Per metre: steel 7.48 kg (ASME B36.10M) x 0.49 = 3.67 kJ/K + half the wool (128 kg/m3,
+     0.0173 m2 x 0.84) 0.93 kJ/K = 4.6 kJ/K; loss ln(160.3 / 60.3) / (2 pi 0.055) + 1 / (8 x pi x 0.1603) = 3.08 K m/W -> 0.325 W/K;
+     tau = 4.6 / 0.325e-3 = 14,000 s (a thicker HW4 only makes it longer; a bare pipe would be about 1,080 s). NO-SOURCE: tauH (the
+     warm-up: condensing steam heats the metal in seconds; the lag is the thermowell and the condensate clearing through the trap, no
+     data); the leak-by of MV-SB1001 and the heat it brings are not in the docs and not modelled; the dead leg with its drain SOV shut
      is not modelled (the trap passes the condensate) */
-  dr: { Pon: 0.5, tauH: 120, tauC: 1800, P0: 134.2 /* read by turbine.js TT-HR1010 (RIN) */ }
+  dr: { Pon: 0.5, tauH: 120, tauC: 14000, P0: 134.2 /* read by turbine.js TT-HR1010 (RIN) */ }
 };
 /* U.sbT = S/H panel #1 outlet steam (C), U.sbTh = header steam (C, NaN without steam), U.sbTa / U.sbTb = TT-SB1056 / TT-SB1057 */
 function anSbDrain(U, dt, P) {
