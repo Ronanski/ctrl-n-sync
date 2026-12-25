@@ -466,7 +466,18 @@ function anCycFlows(t) {
        (unit.js U.rr), back to the hotwell through the IP / LP turbine or the LP bypass; before, neither the deaerator nor the reheater
        had them (AOI 2026-12-24) */
     rhSp = pg('spray.rh') + pg('spray.hpb');
-  return { fda, frec, rhSp, hwIn: mt - tbDa - auxNet + rhSp + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
+  /* KANA 2026-12-25 (Set C 150 MW save, balance-steady pegging case, whole-plant residual 1.256 T/H in the first minute): the hotwell took
+     the turbine INLET steam less what left on the way (mt - tbDa - auxNet ...), as if the reheat volumes and the HP heater shells held
+     no steam. When the cold reheat take-off to the aux header rises (PCV-AS1020 4.8 -> 8.5 T/H), the reheat pressure falls and the
+     reheat steam store (store.RIN, AN_RHV volumes at IF97 density) gives up ~1 T/H: the IP / LP turbine passes hrh 398.87 T/H with only
+     397.91 T/H in (crh.rh_in), and that steam reaches the condenser (lp.exh). The hotwell did not get it (MEI part residual +1.02 T/H,
+     the whole of the case's residual; KANA + RIN + NANA + SUZU close). The hotwell now takes what the ports say ENTERS the condenser:
+     the LP exhaust, the LP bypass, the gland spill / leak / LP seal steam, the ejector drain, the LP heater drains (extraction steam,
+     no shell store yet) and the HP heater emergency drains: the MEI inlet list of ports.js (anHeatParts MEI), one path. In a steady
+     state both forms agree (0.014 T/H at minute 3 of that case); before the turbine model has written its ports, the old form */
+  const cdP = U1 && U1.pt && U1.pt['lp.exh'] && isFinite(+U1.pt['lp.exh'].m),
+    hwPorts = cdP ? ['lp.exh', 'lp.bypass', 'gs.spill', 'gs.leak', 'gs.lps', 'ej.steam', 'ext.w_lp', 'hph.emerg'].reduce((a, k) => a + pg(k), 0) : 0;
+  return { fda, frec, rhSp, hwIn: cdP ? hwPorts : mt - tbDa - auxNet + rhSp + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
 }
 AN_CYC.flows = anCycFlows;
 /* one water inventory: kg of water per mm of level of each vessel, so the three levels add up to one balance.
