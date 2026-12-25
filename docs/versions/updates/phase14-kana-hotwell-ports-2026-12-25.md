@@ -23,3 +23,8 @@ first minute (limit 1), the only check that blocked the save.
 - Set C save (86f0cb24 + this fix): `tests/lanes/model/balance-steady.cjs` PASS: pegging res 0.25 / 0.111 / 0.113 / 0.096 / 0.117 /
   0.108 T/H, signed mean 0.132; RH spray 0.301 / 0.072 / 0.049 / 0.028.
 - Not run locally on this branch: the other balance lanes (Checks runs them).
+- `tests/regress/water_return.js`: the HP bypass case now adds its 60 T/H on the port the hotwell reads (lp.bypass, the LP bypass to the
+  condenser, MB-012 items 6, 10) instead of U.mhp; same law, same expected +60 T/H; vent case unchanged. ALL PASS.
+- `tools/check/port-readers-baseline.json`: gs.leak taken off (read now).
+- Set C save + this fix: `tests/lanes/model/balance.cjs` PASS (150 MW hold 0.045 / 0.043 / 0.043; sootblower 0.002 ~ 0.078); the open
+  "pegging right after the sootblower" reading is now 0.262 T/H at its first minute (was 1.43).
