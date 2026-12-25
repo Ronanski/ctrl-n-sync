@@ -37,3 +37,5 @@ clicking operator could not take it.
   step never reached half a press: in the live run HIC-BM stood at 36.9 % while the rule asked 37.4 %, the coal stayed 44.4 T/H, MSP
   fell 121.9 -> 118.4 and the load stopped at 66.5 MW. The wanted value now adds up over the minutes (one press when it is half a press
   away), as an operator gives one press now and then.
+- A save taken after the coal / air hand-over (FIC-CF and FIC-CM REMOTE): stage 5 took the hand-over steps as done. Before, its minute 2
+  step put FIC-CF back to AUTO (the LOCAL SV) and held the coal while the pressure fell (live part 2 from the 66.5 MW save).

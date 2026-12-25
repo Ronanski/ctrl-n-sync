@@ -92,6 +92,9 @@ let mBad = '', lo = 1e9, hi = -1e9, lmax = 0, n150 = 0, n45 = 0, tgt = 45, down 
       (operator-values LP_BYP_SV); at 100 MW the reheat is ~20 kg/cm2, so the bypass opened wide (MV 94 %) while the operator typed the SV
       down by the arrows, the reheat pressure fell and the TCS tripped the turbine. An LP bypass already in REMOTE is left there. */
    if (!done.lp && /REM/.test(await mode('PICHR1003'))) done.lp = 1;
+   /* a save taken after the coal / air hand-over (live 45 -> 90 MW 2026-12-25, part 2 from the save at 66.5 MW): FIC-CF and FIC-CM already
+      REMOTE. The m 2 step put FIC-CF back to AUTO (its LOCAL SV) and held the coal while the pressure fell: those steps are done */
+   if (m === 1 && !done.coal && /REM/.test(await mode('FIC-CF')) && /REM/.test(await mode('FIC-CM'))) { for (const k of ['coal', 'tadbs', 'air', 'cf', 'cm']) done[k] = 1; H.hxDone = 1; tgt = Math.max(tgt, u.MW); log('coal and air masters already REMOTE in the save: hand-over steps done'); }
    if (!done.lp) { const v = await mv('PICHR1003'); if (v > 0.5) await H.T('man', 'PICHR1003', Math.max(0, v - 10)); else await once('lp', async () => (await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')), await H.run(5), await H.T('rem', 'PICHR1003'), await H.g('PICHR1003'))); }
    /* RH blow-off: OPERATOR_GUIDE 3.3 -5 %/min, and held while MSP > 125 or rising > 0.5 kg/cm2 a minute (FHI Fig 1 rate). Closing it sends
       the vented reheat steam through the IP / LP turbine: at a held 45 MW the governor closes the CV and MSP rises. Warm 2026-12-06: -10 %/min
