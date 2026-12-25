@@ -896,8 +896,13 @@ function anFanStep(U, dt) {
 }
 /* AIR PREHEATER AND FLUE GAS (FHI Tab 3, Figures 7, 12, 13; docs/versions/v3.2.1/GAS_PATH.md).
    (afs, the stoichiometric air of the coal, is now computed from Tab 2 in cfb.js AN_FUEL with the flue gas mole balance, Phase 11)
-   ePA, eSA  how close each air comes to the gas entering: (285.8 - 45) / (322 - 45), (301.6 - 39) / (322 - 39), Tab 3. Held at
-             all loads: the change with flow is NO-SOURCE.
+   ePA, eSA  how close each air comes to the gas entering at MCR: (285.8 - 45) / (322 - 45), (301.6 - 39) / (322 - 39), Tab 3.
+             With the flow (AOI 2026-12-26, was held at all loads, NO-SOURCE): both are scaled by the air-side effectiveness of the
+             rotor eps(flows) / eps0 (anAphEps): counterflow eps-NTU, UA = UA0 x mean of (gas / gas0)^0.6 and (air / air0)^0.6 (the
+             forced-convection Re^0.6 of the two sides, textbook), UA0 757.5 kW/K from Howden L20 OMM sheet 17 duty 1A alone (gas 678.43
+             T/H 322 -> 135.0 C no leak, through-air 559.27 T/H at 42.8 C). CHECK, not a fit: the same law gives the other three printed
+             duties (85 / 60 / 40 %) gas out 130.7 / 121.2 / 112.1 C against printed 129.9 / 121.3 / 112.6 (within 1 C; project files
+             phase14/aoi-backpass-2026-12-25/aph-howden-zero-test.py). At the DCS air: x 1.011 at 90 MW, x 1.007 at 45 MW (aph-eps-by-load.py).
    kCp, gm   gas side of the same heat: 354 x 240.8 + 218 x 262.6 T/H x C of air takes the gas 681 T/H (air 598 + coal less ash) from
              322 to 135 C, so air cp / gas cp 0.894; gm = gas per T of air.
    gi        gas entering at MCR; below it the duties of the air heater manual L20, anAphIn.
@@ -912,6 +917,9 @@ const AN_GAS = {
   kCp: 0.894,
   gm: 681 / 598,
   eco: 43 / 120,
+  ua0: 757.5 /* kW/K, Howden L20 duty 1A */,
+  mg0: 678.43 /* T/H gas, duty 1A */,
+  ma0: 559.27 /* T/H through-air (PA + SA less the seal leak), duty 1A */,
   dtP: 10,
   dtS: 4,
   tauG: 60,
@@ -929,6 +937,20 @@ const anAphIn = (amb, k, g, fwDrop) => {
         : amb + ((272 - amb) * Math.max(0, k)) / 0.778;
   return Math.max(amb, t - AN_GAS.eco * Math.max(0, fwDrop || 0));
 };
+/* the air-side temperature effectiveness of the rotor at gas mg and through-air ma (T/H), gas in tg (C): counterflow eps-NTU (AN_GAS ePA note) */
+const anAphEps = (mg, tg, ma) => {
+  const K = AN_GAS;
+  if (!(mg > 1) || !(ma > 1)) return NaN;
+  const ua = (K.ua0 * ((mg / K.mg0) ** 0.6 + (ma / K.ma0) ** 0.6)) / 2,
+    cg = (mg / 3.6) * (1.08 + 0.000213 * (tg - 60)) /* gas cp kJ/kg K (the cp of the law's check) */,
+    ca = (ma / 3.6) * 1.012,
+    cmin = Math.min(cg, ca),
+    c = cmin / Math.max(cg, ca),
+    n = ua / cmin,
+    e = Math.abs(1 - c) < 1e-6 ? n / (1 + n) : (1 - Math.exp(-n * (1 - c))) / (1 - c * Math.exp(-n * (1 - c)));
+  return (e * cmin) / ca;
+};
+const AN_APH_E0 = anAphEps(AN_GAS.mg0, AN_GAS.gi, AN_GAS.ma0);
 /* air leaving the fans, with the square of the flow: Tab 3 ambient 35, PA 45, SA 39 C. kind 'p' or 's' */
 const anAphAir = (amb, q, kind) => amb + (kind === 'p' ? AN_GAS.dtP : AN_GAS.dtS) * anAphClamp(q, 0, 1.3) ** 2;
 /* gas leaving: the gas gives what the air took */
@@ -955,8 +977,14 @@ function anAphStep(U, dt) {
   /* the rotor carries the heat across: stopped, the air stops heating as the metal cools */
   const r = fnRun('DITL-43') ? 1 : 0;
   z.rot = isFinite(z.rot) ? z.rot + ((r - z.rot) * Math.min(dt, K.tauR)) / K.tauR : r;
-  const pa = tpa + K.ePA * z.rot * Math.max(0, z.gi - tpa),
-    sa = tsa + K.eSA * z.rot * Math.max(0, z.gi - tsa);
+  /* the effectiveness with the flows (AN_GAS ePA note): gas = the air through the rotor x gm, the through-air = PA + SA less the seal leak */
+  const lkE = anAphLeak(U, v),
+    thru = v[0] - lkE[0] + v[1] - lkE[1],
+    fE = anAphEps((thru + v[2]) * K.gm, z.gi, thru) / AN_APH_E0,
+    kE = isFinite(fE) ? Math.min(1 / K.eSA, fE) : 1;
+  U.aphE = kE;
+  const pa = tpa + K.ePA * kE * z.rot * Math.max(0, z.gi - tpa),
+    sa = tsa + K.eSA * kE * z.rot * Math.max(0, z.gi - tsa);
   U.aphGi = z.gi;
   /* hot PA / SA into the furnace, read by the bed heat balance of unit.js (anUnitStep0, Cold path) */
   U.aphPa = pa;
