@@ -22,3 +22,7 @@
     named the drum level channels only as "M.0172 = 1" and not "FORCED by you". `tools/build/engine-bundle.js` worldBundle now carries
     why.js (read only, no page) into the Worker: the event says "from ABC ABC-010: M.0172 = 1 · FORCED by you".
   - the test opened the app with a skip button the start screen no longer has: it now picks START STATE 150 MW and the Engineer card.
+- New `tests/lanes/integrator/tcs-ibd-trips.cjs` (whole engine, 150 MW, about 2 min): the old desk `tcs_ibd_desk.js` rebuilt with real causes:
+  COP-A stopped with COP-B in MANUAL -> CONTROL OIL PRESS. VERY LOW TRIP after 24 s; TRIP RESET after COP-A runs again is refused
+  ("held by TURBINE TRIP OIL PRESS. VERY LOW, BOILER MFT": at 150 MW the turbine trip is a unit trip; the desk reset at once because it had
+  no boiler); TURBINE MANUAL TRIP; TCS MAJOR TROUBLE trips and starts MOP-B. ALL PASS. The desk test stays listed for its 3 cases not moved yet.

@@ -92,7 +92,7 @@ tests/regress/speed_x300.js | failing on 12-23 (FAIL local: the plant runs at th
 tests/regress/split_view.js | failing on 12-23 (page.evaluate: TypeError: Cannot read properties of null (reading 'click')), cause not traced yet
 tests/regress/station_warm_hot.js | failing on 12-23 (if (shallow === 'true') throw new Error('app version: a shallow clone has no commit count ), cause not traced yet
 tests/regress/tcs_faceplates.js | longer than 2 min, not sorted into a lane yet
-tests/regress/tcs_ibd_desk.js | KANA 12-25: OLD HARNESS: it loads tcs-sheets.js alone in a vm, which now needs tcs-tpc.js, tcs-dcs.js and the turbine constants (TCS_FD ...); each added file asks for the next. To be rebuilt on tools/trace/world.cjs
+tests/regress/tcs_ibd_desk.js | KANA 12-25: OLD HARNESS (tcs-sheets.js alone in a vm no longer loads). Its trip cases now run in the whole engine in tests/lanes/integrator/tcs-ibd-trips.cjs (control oil, manual, TCS major, reset refused by BOILER MFT); not yet moved: Cold not reset / no event, ATS reset latches, main steam temperature low at load
 tests/regress/ui_audit20.js | failing on 12-23 (FAIL 800x1280: a click on a row opens the DITL panel), cause not traced yet
 tests/regress/unit_load.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
 tests/regress/view.js | failing on 12-23 (FAIL 1280x800 DITL-56 VIEW: Shift+F = Focus, drawing 575 -> 575 px wide, panel closed, map), cause not traced yet
