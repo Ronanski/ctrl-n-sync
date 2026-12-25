@@ -101,8 +101,14 @@ const run = (f, I, st, n, dt) => {
   ck(O.MANU === 0 && O.OUT === 33, 'no SYNCHRO: MANU 0, OUT = X');
   O = f({ ...I, 'PB SYNCHRO': 1 }, [], {}, 0.1);
   ck(O.MANU === 1 && O.OUT === 1, 'SYNCHRO with PERM: MANU 1, OUT = screen set value - Z held to +-1 (50 - 40 -> 1)');
+  /* YUI 2026-12-26: the switches of ASW 013 / 011 are pin INC / pin DEC in the export (phase5-tcs-macros-17-2026-11-26.md LME025 table;
+     this case read LSS before, the typing error that kept the synchronizer's speed lower pulses from moving GOV.SET) */
+  O = f({ ...I, DEC: 1 }, [], {}, 0.1);
+  ck(Math.abs(O.OUT - -0.3) < 1e-12, 'DEC: OUT = SC(RATE x 0.03) = -0.3 (SC = sign change, derived)');
+  O = f({ ...I, INC: 1 }, [], {}, 0.1);
+  ck(Math.abs(O.OUT - 0.3) < 1e-12, 'INC: OUT = RATE x 0.03 = 0.3');
   O = f({ ...I, LSS: 1 }, [], {}, 0.1);
-  ck(Math.abs(O.OUT - -0.3) < 1e-12, 'LSS: OUT = SC(RATE x 0.03) = -0.3 (SC = sign change, derived)');
+  ck(O.OUT === 33, 'LSS alone (no INC / DEC): OUT = X (LSS goes to the screen only, BTR 021)');
   const g = mk('TCE185', '003'),
     st = {},
     J = { PER: 1, TR: 7, SW: 1, 'PB SYNCH': 1, 'PB SV-C': 3 };

@@ -46,7 +46,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  const ditlOpen = (d, re) => H.ditl(d, re); /* base.cjs: field REMOTE then the push button, by the screen in LIVE */
  
  const cep = async () => { if (await H.page.evaluate(() => /RUNNING[^|]*=0/.test(''))) return; const o = await H.outs('DITL-61A', 'A RUNNING'); if (/=0$/.test(o) && await H.page.evaluate(() => AN_CYC.levels().hw > -150)) console.log('CEP A start', await H.press('DITL-61A', 1)); };
- const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, ld: U.tcsT, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold, Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
+ const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, ld: U.tcsT, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold || (ts.next ? 'waits: ' + ts.next : ''), Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
  let rb = 85, lpOn = 1, roll = null, exc = null, sync = null, load = null, cl = parseFloat((await H.g('FICCL1061A')).split('/')[2]) || 10, lvA = onA ? 1 : 0;
  /* Warm / Hot (from a 150 MW trip): the turbine trip of that trip is still latched (U.tc.trip) and the ATS AUTO does not stay on; the
     operator presses TURBINE RESET (TCS TA-1 RESET P.B., AN.turbine('tripreset')) once the trip inputs are clear */
@@ -56,6 +56,16 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    if (lo) console.log('lockout relays -> RESET on the generator panel:', lo);
    console.log('turbine trip latched:', t, '-> TURBINE RESET', JSON.stringify(await H.tcs('tripreset'))); await H.run(5); console.log('  after reset:', JSON.stringify(await H.page.evaluate(() => (AN.unit.tc || {}).trip || 'none')), JSON.stringify(await H.page.evaluate(() => (typeof tcsTripState === 'function' ? tcsTripState(AN.unit).held : null)))); };
  for (let m = 1; m <= 900; m++) { if (!(await go(60))) await stop('D' + m); await cep(); if (m <= 3 || m % 10 === 0) await rst();
+   /* YUI 2026-12-26 (live Hot start): TURBINE PREPARATION ends only with CRI 1.25 DRAIN VALVE OPEN (TCA543 A001: the six seat drains full
+      open). After a trip from load they stand closed in MANUAL (their sheets open them in AUTO on the 52G OPEN pulse, IBD TC-2 PO 60 s, long
+      gone): the operator opens them, MANUAL then OPEN on the page Turbine oil pumps and motors (IBD TC-1 ...); after the 52G closes he puts
+      them in AUTO, so the sheet closes them at ICV TO CV TRANSFER COMPLETED */
+   if (!H.drnOp && m >= 2) { const DR = [['TC-1', 'msvA'], ['TC-2', 'msvB'], ['TC-7', 'cvA'], ['TC-8', 'cvB'], ['TC-12', 'crvA'], ['TC-13', 'crvB']];
+     const st = await H.page.evaluate(k => k.map(x => +((((AN.unit.dev || {}).mov || {})[x] || {}).o || 0)), DR.map(d => d[1]));
+     if (st.some(x => !x)) { for (let i = 0; i < DR.length; i++) if (!st[i]) { await H.tcs('ibd', { id: DR[i][0], pb: 'MANUAL' }); await H.tcs('ibd', { id: DR[i][0], pb: 'OPEN' }); }
+       await H.run(40); console.log('m' + m + ' turbine drains opened by hand:', JSON.stringify(await H.page.evaluate(k => k.map(x => Math.round(((((AN.unit.dev || {}).mov || {})[x]) || {}).p || 0)), DR.map(d => d[1])))); }
+     H.drnOp = 1; }
+   if (H.drnOp === 1 && (await H.page.evaluate(() => AN.unit.tb.st === 'sync' || AN.unit.tb.st === 'load'))) { for (const id of ['TC-1', 'TC-2', 'TC-7', 'TC-8', 'TC-12', 'TC-13']) await H.tcs('ibd', { id, pb: 'AUTO' }); H.drnOp = 2; console.log('m' + m + ' 52G closed: turbine drains to AUTO'); }
    const u = await U();
    if (!lpOn && u.cdP < 0.16 || (m === 1)) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); lpOn = 1; console.log('LP bypass AUTO at cdP', u.cdP.toFixed(3), await H.g('PICHR1003')); }
    if (lpOn && rb > 0 && u.Prh < 8.2) { rb = Math.max(0, rb - 5); await H.T('man', 'PICHR1391', rb); }
@@ -131,7 +141,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    if (/MAN/.test(await H.g('PICHR1003')) && sync == null) { await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); if (m % 10 === 0) console.log('LP bypass back to AUTO', await H.g('PICHR1003')); }
    /* ATS: AUTO on, HOLD OFF once the hold condition has cleared; a refused step is logged (TCS 310SC90-775) */
    /* the ATS state is read; each push is H.tcs (a click on the Turbine start / Turbine operation page in LIVE) */
-   if (lpOn) { const c = await H.page.evaluate(() => { const c = AN.tcs(); return { auto: c.auto, hold: c.hold || '', cur: c.cur, step: c.step }; }); let st = '';
+   if (lpOn) { const c = await H.page.evaluate(() => { const c = AN.tcs(); return { auto: !!(c.aux && c.aux.auto) /* AN.tcs() keeps the ATS AUTO under aux */, hold: c.hold || '', cur: c.cur, step: c.step }; }); let st = '';
        /* WARM_TEST=1 (YUI 2026-12-25, coordinator "HP warming gamit ang mouse, mula sa save"): from a save at the roll pressure, the ATS step 1
           HP WARMING to its end (step 1 done, no step running), then the end; FAIL with no end in 300 min (Cold OPERATOR_GUIDE ~5 h) */
        /* step >= 0 alone: in AUTO the ATS goes on to the next step at once, so "no step running" was never seen (live 2026-12-25: the warming
@@ -168,7 +178,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
      if (u.MW > 0.5 && u.cur === 5 && !H.ilb && u.Prh < 7.3) { H.ilb = 1; await H.T('auto', 'PICMS1006', Math.max(PT(u), Math.round(u.Pms))); /* not below the pressure: an SV under it opens the HP bypass to blow the drum down (Warm 2026-12-24, SV 80 at 120: bypass 100 %) */ await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); console.log('m' + m, 'initial load: bypasses AUTO for CRI 1.5', await H.g('PICMS1006'), await H.g('PICHR1003')); }
      if (H.ilb === 1 && u.cur !== 5 && u.step >= 5) { H.ilb = 2; await H.T('rem', 'PICMS1006'); await H.T('rem', 'PICHR1003'); console.log('m' + m, 'step 5 done: bypasses REMOTE', await H.g('PICMS1006'), await H.g('PICHR1003')); }
    if (false) { const r = 0; if (!r) { load = m; console.log('LOADUP 45 at', m); } else if (m % 5 === 0) console.log('loadup refused', r); }
-   if (m % 10 === 0) await say('D' + m + 'm rpm ' + u.rpm.toFixed(0) + ' st ' + u.st + ' step ' + u.step + '/' + u.cur + ' hold ' + String(u.hold || '').slice(0, 80) + ' MW ' + u.MW.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' cdP ' + u.cdP.toFixed(3) + ' rb ' + rb + ' cl ' + cl + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003'));
+   if (m % 10 === 0) await say('D' + m + 'm rpm ' + u.rpm.toFixed(0) + ' st ' + u.st + ' step ' + u.step + '/' + u.cur + ' hold ' + String(u.hold || '').slice(0, 160) + ' MW ' + u.MW.toFixed(1) + ' Prh ' + u.Prh.toFixed(1) + ' cdP ' + u.cdP.toFixed(3) + ' rb ' + rb + ' cl ' + cl + ' ' + await H.g('PICMS1006') + ' ' + await H.g('PICHR1003'));
    if (m % 30 === 0) await H.save('c-M.json');
    if (u.MW > 44.5) { console.log('45 MW at', m); await H.save('c-45.json'); break; } }
  console.log('DONE', H.errs.slice(0, 2)); await H.browser.close(); })();
