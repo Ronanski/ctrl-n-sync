@@ -359,7 +359,7 @@ function anBbUag(tg, tw) {
    - Cyclone loss_i = (1 - eta_i) x the J&L top flux of class i per kg of it: c (U0 - ut_i) e^(-K H / (U0 - ut_i)), c = A rhoP (1 - eps)
      / W (dense bed voidage eps 0.55, textbook); eta_i = 1 / (1 + (d50c / d_i)^2), Lapple cut d50c = sqrt(9 mu Wi / (2 pi Ne vi rhoP)):
      inlet 1.985 x 6.392 m, cylinder 8.437, cone 9.748 (K1AU3-C-0-007 04.01 / 03.01, C-0-002), vi = MCR gas / 2 / rho / inlet -> 31.6 um.
-   - Bottom ash: 20 % of the ash (L5-1 Sect 1), the same rate on every class (the coolers draw the mixed bed).
+   - Bottom ash: the share AN_BI.kB of the solids (0.30, FHI; was 20 % from L5-1 Sect 1), the same rate on every class (the coolers draw the mixed bed).
    - Shrink (attrition): one rate R m/s for all sizes, solved so that the loop holds W = 194.2 t (FHI P2S7 Fig 9 at MCR): 10.5 um/h.
    - Terminal velocity: Haider & Levenspiel 1989, gas 4.47e-5 Pa s, 0.314 kg/m3 at 860 C; particle 2650 kg/m3 (quartz, NOT IN DOCS).
    Result: x_i and ut_i of the classes that the gas can lift (ut < 1.25 U0). d ln phi / d ln U at MCR = 10.9 (10.5 ~ 13.6 over every
@@ -367,8 +367,8 @@ function anBbUag(tg, tw) {
    keeps 11.9 ~ 13.6. One calculation at load, no fitted number */
 const AN_PSD = {
   coal: { F: 6.07, d50: 1.1e-3, d99: 7.5e-3 },
-  lime: { F: 12 * 0.59, d50: 0.4e-3 },
-  bot: 0.2, Wt: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, AN_BI t0 (Phase 14 AOI 2026-12-23, was 194.2 from Fig 9 with the nozzles in) */, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
+  lime: { F: 12 * 0.59 + 3.06 /* + the SO3 the lime takes up at the design point (CaSO4, AN_BI kS; AOI 2026-12-26) */, d50: 0.4e-3 },
+  /* bot: the bottom share is AN_BI.kB (one number for the bed balance and this population balance; AOI 2026-12-26) */ Wt: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, AN_BI t0 (Phase 14 AOI 2026-12-23, was 194.2 from Fig 9 with the nozzles in) */, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
   cyc: { w: 1.985, h: 6.392, lb: 8.437, lc: 9.748 }, A: 15.5067 * 7.6835
 };
 function anBedPsd() {
@@ -388,7 +388,7 @@ function anBedPsd() {
     F = d.map((_, i) => ((P.coal.F * (cdf(e[i + 1], P.coal.d50) - cdf(e[i], P.coal.d50)) + P.lime.F * (cdf(e[i + 1], P.lime.d50) - cdf(e[i], P.lime.d50))) / 3.6)),
     U = d.map(ut), c = (P.A * P.rhoP * (1 - P.eps)) / (P.Wt * 1000),
     el = d.map((x, i) => (1 - 1 / (1 + (d50c / x) ** 2)) * c * Math.max(0, J.U0 - U[i]) * Math.exp((-J.K * J.H) / Math.max(J.U0 - U[i], 0.05))),
-    dr = (P.bot * F.reduce((a, x) => a + x, 0)) / (P.Wt * 1000),
+    dr = (AN_BI.kB * F.reduce((a, x) => a + x, 0)) / (P.Wt * 1000),
     solve = R => {
       const W = new Array(N).fill(0);
       let inflow = 0;
@@ -482,7 +482,7 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
    plant logic holds (DPICFG108 SV 1630, ABC-009A / B, bottom ash coolers in AUTO): the steady 150 MW of the model already sat at 194.5 t
    by that controller, so the old anchor (a plant reading 1465 mmH2O = 174.3 t, beta.265) put the solids share phi at 1.14 at full load,
    off the design anchor of the bed balance (AN_BB cSol / uaS, CALC at phi 1). Now phi = 1 at the design inventory. In: ash of the coal 6.82 % (T3), limestone less its CO2 (93.66 % CaCO3,
-   T3: 0.59 stays), sand. Of the ash and limestone 20 % stays as bottom ash (ASH L5-1, scanned page, read with care), the rest leaves as fly ash.
+   T3: 0.59 stays), sand. Of the ash, the limestone residue and the CaSO4 the share kB stays as bottom ash (AN_BI: 0.30, FHI D2-0-010 / D2-0-017 normal flows and the FHI test procedure 70 / 30; was 20 %, ASH L5-1), the rest leaves as fly ash.
    Out: the four screw coolers, 2 T/H at normal, 4 T/H at 5 rpm (BAC E130122B): 0.8 T/H per rpm. The fan flow that fluidizes: NO-SOURCE, full
    reading above 30 % of the anchor primary air. Initial charge at Cold 100 t (T9 p3). */
 /* The loop: the cyclones catch the solids and the seal pots give them back while the fluidizing air blows. Below the FA blower flow low low of ABC-006
@@ -497,11 +497,19 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
    1416 / 1489 / 1528 / 1569 / 1657; at the D2-003 fan flow 387.62, 1327 / 1311 / 1365 / 1426 / 1458 / 1492 / 1566; Fig 9 1380 / 1380 /
    1440 / 1510 / 1550 / 1578 / 1630 at 40 / 60 / 70 / 80 / 85 / 90 / 100 % lies between the two, with the same shape (the flat 40 ~ 60 %
    is the PA held at minimum). Was dp0 1630 = t0 194.2 t: the nozzles were counted as bed */
-const AN_BI = { dp0: 1092 + 15 /* mmH2O, the bed over the grate at MCR (D2-0-003, above) */, t0: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, 131.9: the bed x grate (T2) */, tCold: 100, kA: 0.0682, kL: 0.59, kB: 0.2, q: 0.8, faLL: 20, loop: 60 };
+const AN_BI = { dp0: 1092 + 15 /* mmH2O, the bed over the grate at MCR (D2-0-003, above) */, t0: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, 131.9: the bed x grate (T2) */, tCold: 100, kA: 0.0682, kL: 0.59, kB: 0.3 /* bottom share: FHI bottom ash 4,950 / (4,950 + fly ash 11,500) kg/h normal (D2-0-010 p.3, D2-0-017 p.3) = 0.30, the FHI test procedure 70 / 30 (was 0.2, ASH L5-1) */, kS: 80.06 / 32.06 /* t of SO3 joining the solids per t of S captured (CaO + SO2 + 1/2 O2 -> CaSO4) */, q: 0.8, faLL: 20, loop: 60 };
 function anBedStep(U, dt, rpm, pa, fa) {
   const K = AN_BI;
   if (!isFinite(U.bedI)) U.bedI = U.cold ? K.tCold : K.t0;
-  const sol = K.kA * (U.coalR || 1) * (isFinite(U.cbn) ? U.cbn : (U.Fc || 0) * (U.burn || 0)) + K.kL * (U.lmQ || 0);
+  /* Phase 14 AOI 2026-12-26 (solids balance, coordinator): the sulphation (CaO + SO2 + 1/2 O2 -> CaSO4) takes SO2 and O2 out of the gas
+     (anFgMol) and gives its heat to the bed (unit.js qLm), but its SO3 mass never joined the solids. The S captured is the same as in
+     qLm: coal burnt x 1.49 % (FHI P2S7 Tab 2) x (1 - U.soxF, anSoxStep). Check, CALC, the FHI design point (coal 89 T/H, ash 6.82 %,
+     limestone 12 T/H at 93.66 % CaCO3, Fig 13 / Tab 3, capture 92.3 %): ash 6.07 + CaO and inerts 7.06 + SO3 3.06 = 16.18 T/H against the
+     printed bottom 4.95 + fly 11.5 = 16.45 T/H (1.6 %); without the SO3, 13.1 (project files phase14/aoi-diag-2026-12-25/J3/
+     PAPER-solids-balance-2026-12-26.md) */
+  const so3 = (isFinite(U.cbn) ? U.cbn : 0) * 0.0149 * (isFinite(U.soxF) ? Math.max(0, 1 - U.soxF) : 0) * K.kS;
+  U.so3Q = so3;
+  const sol = K.kA * (U.coalR || 1) * (isFinite(U.cbn) ? U.cbn : (U.Fc || 0) * (U.burn || 0)) + K.kL * (U.lmQ || 0) + so3;
   U.bedIn = K.kB * sol + (U.sdQ || 0);
   /* Phase 14 AOI 2026-12-25 (coordinator item 3: cold sand joined the bed at the bed temperature, heat from nothing): the solids that
      enter the bed COLD and stay in it: the sand (sand silo 770 ~ 777, no heater on the sand system in the documents read, so at the site
@@ -512,7 +520,7 @@ function anBedStep(U, dt, rpm, pa, fa) {
      the gas side carries no solids, so that pair (heat taken, heat given) stays out together (fly ash sensible at the air heater
      outlet ~0.09 % of the fuel, FHI loss list, phase14/aoi-150mw-loss-list-2026-12-24.md). */
   U.bedInC = K.kB * K.kA * (U.coalR || 1) * (isFinite(U.cbn) ? U.cbn : (U.Fc || 0) * (U.burn || 0)) + (U.sdQ || 0);
-  U.bedInL = K.kB * K.kL * (U.lmQ || 0);
+  U.bedInL = K.kB * (K.kL * (U.lmQ || 0) + so3) /* the limestone residue and the CaSO4 form in the bed: in at the bed temperature */;
   /* beta.21: the rest of the solids leaves the cyclones as fly ash (T/H), to the air heater hoppers and the ESP (boiler.js anAphStep) */
   U.flyA = (1 - K.kB) * sol;
   U.bedOut = K.q * rpm;
