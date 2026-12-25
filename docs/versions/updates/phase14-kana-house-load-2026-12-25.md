@@ -13,3 +13,7 @@
   0.15 Hz). ALL PASS, into the lanes.
 - `tests/regress/tcs_ibd_b3_desk.js`: loads the CV lift of turbine.js (tbCvLift, AN_CV, tbFg, AN_TBV) that tcs-trip.js now reads. ALL PASS,
   into the lanes. `tcs_ibd_desk.js` stays listed: tcs-sheets.js alone needs more and more of the engine; to be rebuilt on world.cjs.
+- Guard `tests/lanes/qa/test-orphans.cjs` tightened: a file name without its extension counts only as a path (`./lib`, `regress/why`), not
+  as a bare quoted word. Before, the word "why" in a comment counted `tests/regress/why.js` as run. 8 more files found: feedwater.js PASS (into
+  the lanes); infocard.js and why.js fail (causes on the list); tests.js runs in sim-tests.yml; the scenario runner and the Cold stage helpers
+  are listed with their reason.
