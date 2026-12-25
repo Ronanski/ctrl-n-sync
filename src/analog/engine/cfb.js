@@ -359,7 +359,7 @@ function anBbUag(tg, tw) {
    - Cyclone loss_i = (1 - eta_i) x the J&L top flux of class i per kg of it: c (U0 - ut_i) e^(-K H / (U0 - ut_i)), c = A rhoP (1 - eps)
      / W (dense bed voidage eps 0.55, textbook); eta_i = 1 / (1 + (d50c / d_i)^2), Lapple cut d50c = sqrt(9 mu Wi / (2 pi Ne vi rhoP)):
      inlet 1.985 x 6.392 m, cylinder 8.437, cone 9.748 (K1AU3-C-0-007 04.01 / 03.01, C-0-002), vi = MCR gas / 2 / rho / inlet -> 31.6 um.
-   - Bottom ash: the share AN_BI.kB of the solids (0.30, FHI; was 20 % from L5-1 Sect 1), the same rate on every class (the coolers draw the mixed bed).
+   - Bottom ash: the share bot of the solids (0.30, FHI; was 20 % from L5-1 Sect 1), the same rate on every class (the coolers draw the mixed bed).
    - Shrink (attrition): one rate R m/s for all sizes, solved so that the loop holds W = 194.2 t (FHI P2S7 Fig 9 at MCR): 10.5 um/h.
    - Terminal velocity: Haider & Levenspiel 1989, gas 4.47e-5 Pa s, 0.314 kg/m3 at 860 C; particle 2650 kg/m3 (quartz, NOT IN DOCS).
    Result: x_i and ut_i of the classes that the gas can lift (ut < 1.25 U0). d ln phi / d ln U at MCR = 10.9 (10.5 ~ 13.6 over every
@@ -368,7 +368,7 @@ function anBbUag(tg, tw) {
 const AN_PSD = {
   coal: { F: 6.07, d50: 1.1e-3, d99: 7.5e-3 },
   lime: { F: 12 * 0.59 + 3.06 /* + the SO3 the lime takes up at the design point (CaSO4, AN_BI kS; AOI 2026-12-26) */, d50: 0.4e-3 },
-  /* bot: the bottom share is AN_BI.kB (one number for the bed balance and this population balance; AOI 2026-12-26) */ Wt: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, AN_BI t0 (Phase 14 AOI 2026-12-23, was 194.2 from Fig 9 with the nozzles in) */, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
+  bot: 0.3 /* the bottom share of the solids, one number for this population balance and the bed balance (AN_BI.kB reads it): FHI bottom ash 4,950 / (4,950 + fly ash 11,500) kg/h normal (D2-0-010 p.3, D2-0-017 p.3) = 0.30, the FHI test procedure 70 / 30 (AOI 2026-12-26; was 0.2, ASH L5-1) */, Wt: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, AN_BI t0 (Phase 14 AOI 2026-12-23, was 194.2 from Fig 9 with the nozzles in) */, rhoP: 2650, eps: 0.55, mu: 4.47e-5, rhoG: 0.314, gMcr: 184.2,
   cyc: { w: 1.985, h: 6.392, lb: 8.437, lc: 9.748 }, A: 15.5067 * 7.6835
 };
 function anBedPsd() {
@@ -388,7 +388,7 @@ function anBedPsd() {
     F = d.map((_, i) => ((P.coal.F * (cdf(e[i + 1], P.coal.d50) - cdf(e[i], P.coal.d50)) + P.lime.F * (cdf(e[i + 1], P.lime.d50) - cdf(e[i], P.lime.d50))) / 3.6)),
     U = d.map(ut), c = (P.A * P.rhoP * (1 - P.eps)) / (P.Wt * 1000),
     el = d.map((x, i) => (1 - 1 / (1 + (d50c / x) ** 2)) * c * Math.max(0, J.U0 - U[i]) * Math.exp((-J.K * J.H) / Math.max(J.U0 - U[i], 0.05))),
-    dr = (AN_BI.kB * F.reduce((a, x) => a + x, 0)) / (P.Wt * 1000),
+    dr = (P.bot * F.reduce((a, x) => a + x, 0)) / (P.Wt * 1000),
     solve = R => {
       const W = new Array(N).fill(0);
       let inflow = 0;
@@ -497,7 +497,7 @@ function anBbSus(Tb, Tw, gcp, phi, up, tu0) {
    1416 / 1489 / 1528 / 1569 / 1657; at the D2-003 fan flow 387.62, 1327 / 1311 / 1365 / 1426 / 1458 / 1492 / 1566; Fig 9 1380 / 1380 /
    1440 / 1510 / 1550 / 1578 / 1630 at 40 / 60 / 70 / 80 / 85 / 90 / 100 % lies between the two, with the same shape (the flat 40 ~ 60 %
    is the PA held at minimum). Was dp0 1630 = t0 194.2 t: the nozzles were counted as bed */
-const AN_BI = { dp0: 1092 + 15 /* mmH2O, the bed over the grate at MCR (D2-0-003, above) */, t0: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, 131.9: the bed x grate (T2) */, tCold: 100, kA: 0.0682, kL: 0.59, kB: 0.3 /* bottom share: FHI bottom ash 4,950 / (4,950 + fly ash 11,500) kg/h normal (D2-0-010 p.3, D2-0-017 p.3) = 0.30, the FHI test procedure 70 / 30 (was 0.2, ASH L5-1) */, kS: 80.06 / 32.06 /* t of SO3 joining the solids per t of S captured (CaO + SO2 + 1/2 O2 -> CaSO4) */, q: 0.8, faLL: 20, loop: 60 };
+const AN_BI = { dp0: 1092 + 15 /* mmH2O, the bed over the grate at MCR (D2-0-003, above) */, t0: ((1092 + 15) * 15.507 * 7.684) / 1000 /* t, 131.9: the bed x grate (T2) */, tCold: 100, kA: 0.0682, kL: 0.59, kB: AN_PSD.bot /* 0.30, FHI (AN_PSD) */, kS: 80.06 / 32.06 /* t of SO3 joining the solids per t of S captured (CaO + SO2 + 1/2 O2 -> CaSO4) */, q: 0.8, faLL: 20, loop: 60 };
 function anBedStep(U, dt, rpm, pa, fa) {
   const K = AN_BI;
   if (!isFinite(U.bedI)) U.bedI = U.cold ? K.tCold : K.t0;
