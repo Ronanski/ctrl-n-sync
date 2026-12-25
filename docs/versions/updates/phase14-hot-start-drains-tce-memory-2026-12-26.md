@@ -38,3 +38,15 @@ the plant at sm.n 153360 and the TCS memory at n 153359, one scan apart. tcsShBi
 every block memory at the first step. On load, a memory one scan from the plant is now kept as the plant's.
 Test tests/regress/tce_memory_one_scan.js (regress lane): from Start at 150 MW, a keyframe with the TCS memory one scan behind loads
 with the rotor temperature kept (541 C; it fell to 0 C on the app before), and an exact keyframe too.
+
+## 3. The auto synchronizer could not lower the speed (52G never closed)
+
+- Seen (live Hot start by mouse, try 5, x5): at 3600 rpm the ATS stood at SYNCH. & INITIAL LOAD for 30 min. The turbine held 3608.6 rpm
+  (slip 0.14 Hz, ASD window 0.1 Hz), the synchronizer sent SPEED LOWER pulses every few seconds and timed out every 5 min.
+- Cause: TCE196 004 CRT OPE INC/DEC (macro LME025) was typed with ASW 013 and ASW 011 both switched by pin LSS. The pulses come in at
+  INC / DEC (TCE178 GOV.RAISE / GOV.LOWER), so they never moved GOV.SET (TCE196 I 005 stayed 10.86 %).
+- Source: the macro export of the HIACS backup, LME025 table (project file phase5-tcs-macros-17-2026-11-26.md): ASW 013 = MLT 014 /
+  pin X, SW:pin INC; ASW 011 = SC 010 / ASW 013, SW:pin DEC. The same wiring as LME026 (TCE205 006).
+- Fix: `src/digital/tce-run.js` LME025, the two switch pins as the export. Test `tests/tce/crt-inc-dec.cjs` (fails on the old code: 2).
+- Check from the minute-30 save of try 5: GOV.SET 10.86 -> 9.60 %, 3608.6 -> 3605.7 rpm in 15 s, 52G closed within 30 s, initial load
+  8 MW, ATS goes on with step 5.
