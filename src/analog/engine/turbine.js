@@ -442,7 +442,8 @@ function anTbPx(k) {
    shaft.W = the steam work on the blades less the turbine bearing / mechanical loss (YUI subtracts the generator losses from it, agreed
    2026-11-27). The mechanical loss: the HB lumped loss at 100 % (2.565 + 3.295e-5 shaft^2 = 3.34 MW, turbine-hb.cjs) less the generator losses at 150 MW (YUI PR 700:
    1.794 MW, unit.js anGenTemp U.genT.L from the generator type test LM-GEE-2014-0822 R0 p31, 2,032 kW at the rating) = 1.55 MW, constant with load (bearing
-   friction goes with the speed, not the load). NO-SOURCE: the MHPS turbine bearing loss itself (not in the TG manuals, YUA) */
+   friction goes with the speed, not the load). DERIVED (YUI 2026-12-26): the turbine part of the HB lumped loss = the HB loss less the generator
+   type test loss, both documents; no TG manual gives the MHPS bearing loss alone (YUA), so this difference is the value */
 AN_TB.mech = 1.55;
 /* Phase 11 RIN 2026-11-28: CLOSING TIMES OF THE TURBINE VALVES, seconds for a full stroke (the model moves the lift linearly:
    lift -= dt / t). DERIVED by physics from the actuator and trip oil data (YUA PC reads /mnt/project-files/rin-actuators-2026-11-28*.md,

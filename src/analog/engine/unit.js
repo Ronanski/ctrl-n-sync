@@ -3044,12 +3044,12 @@ const AN_MT = {
      3 / 4 (TECO outline 3A040S670 note 9: forced oil, VG46, oil inlet 25 ~ 49 C). Oil 30 L/min ISO VG 46 (s.g. 0.87), cooler oil
      65 -> 50 C (supply 50 C), cooling water 37 -> 39 C ~98 L/min, 13.65 kW, shell and tube; KSB list of measuring points PR73686-01D:
      cooler inlet < 65 C, outlet < 50 C. The cooler water is the closed cooling water (the BFP is an ACW user, AN_ACW).
-       heat      13.65 kW while the pump runs (the design duty, NO-SOURCE: no curve of the bearing loss);
+       heat      13.65 kW while the pump runs (DATA SHEET: the cooler design duty above; the only figure of the bearing loss, no curve by load);
        cooler    Coil = 13.65 / 15 = 0.910 kW/K, Cw = 13.65 / 2 = 6.825 kW/K x ACW flow / 1500 (at least 2 %, as cw above), UA = 13.65
                  / LMTD (65 - 39 = 26, 50 - 37 = 13: 18.76 C) = 0.7277 kW/K (all CALC); effectiveness-NTU, counter flow;
        oil       return (cooler inlet) = water inlet + 13.65 / (eff x Cmin), supply = return - 13.65 / Coil: at the design water 37 C this
                  gives 65 / 50 C (the data sheet);
-       bearings  the RTD = the oil leaving the bearing = the return (NO-SOURCE: the metal above the drain oil is not in the docs), one
+       bearings  the RTD = the oil leaving the bearing = the return (FORM, no number: the metal rise above the drain oil is not in the docs), one
                  value for all elements; time constant = the oil tank on the cooler, DERIVED: M cp /
                  (eff x Cmin) of the cooler at the water share, tank 525 L (KSB LOS O&M p.12 ~ 14, PC read 2026-12-23) x s.g. 0.87
                  x cp 2.035 kJ/kg K (STANDARD / TEXTBOOK: Incropera Table A.5, engine oil at 330 K) = 929.5 kJ/K; at the design water
