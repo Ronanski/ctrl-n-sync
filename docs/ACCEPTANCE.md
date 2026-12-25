@@ -146,6 +146,13 @@ Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14
 - Impormasyon lang (hindi binago ang judge): ang FHI exit sa 90 / 45 MW ay sa FHI air (Fig 12: 371 / 365 T/H); ang DCS air ay 487 / 446. Sa sariling UA ng model, ang FHI air ay magbibigay ng exit na +39 ~ +44 / +15 ~ +19 K. Kung hawak ang FHI duty, -98 ~ -109 / -53 ~ -61 K ang galaw. Hindi pa ito magagamit na target.
 - Mga file: phase14/aoi-setB-solids-profile-paper-2026-12-25.md, aoi-setB-class-band-2026-12-25.md, aoi-setB1-paper-2026-12-25.md, aoi-setB2-paper-2026-12-25.md, aoi-setC-and-air-shift-2026-12-25.md.
 
+### Bukas na item: patag na solids profile sa MCR (AOI 2026-12-25 gabi)
+
+- Sa model ngayon (cfb.js anBbMeanH), sa MCR ay pareho ang solids bawat m2 ng walls at ng SH panels (profile na PATAG sa MCR). Walang source ang pagiging patag nito.
+- Ang sariling batas ng app (Johnsson & Leckner bawat size class, bawat taas) ay nagbibigay sa panel zone ng 0.25 lang ng density ng wall zone sa MCR (0.20 sa 90 MW, 0.24 sa 45 MW; ang model ay 1.0 / 0.53 / 0.34).
+- Epekto kung ipapasok (iisang hS level na sarado sa kabuuan ng furnace): SH panels -13.2 / -6.3 / -2.4 MW sa 150 / 90 / 45 MW. Lalong lalayo ang spray at ang main steam sa lahat ng load, kaya HINDI ito ipinasok. Bukas at nakikita.
+- File: `/mnt/project-files/phase14/aoi-backpass-balance-2026-12-25.md` (addendum 10 at 11).
+
 ### Bukas na item: ang tubig at singaw na hawak ng drum at SH ay hindi sumasara kapag bumababa ang pressure (AOI 2026-12-24)
 
 - Ang balance ng tubig at singaw ng buong planta (`tests/lanes/model/balance.cjs`) ay sumasara sa 150 MW na steady (|res| <= 0.11 T/H). Pero kapag binuksan ang pegging ng deaerator (PCV-AS1030 40 %) pagkatapos ng sootblower, 1.48 / 0.76 / 0.71 / 0.46 T/H ang lumalabas, laban sa limit na 1. Kahit walang binubuksan pagkatapos ng sootblower, gumagala ito ng -0.5 ~ +0.6 T/H nang 8 minuto. Mula sa steady na 150 MW, ang parehong pegging ay 0.98 / 0.13 / 0.05 / -0.01.
