@@ -32,3 +32,14 @@ Tested (no refit):
 Not tested: a full Cold run. The start saves (150 MW, Hot, Warm) are remade next, on this furnace with the sourced set points.
 Open: 45 MW main steam, bed and exit (phase14/aoi-45mw-paper-2026-12-25.md). No published solids profile reaches the 150 MW
 panel-zone density.
+
+## 150 MW start save remade on Set C (2026-12-25)
+- src/data/st150.txt settled 90 plant min headless on Set C (tools/steady150/settle.cjs, new INIT `station-sv`: every station SV of
+  tools/model/station-sv.cjs put on its sourced value before the first scan; was the control-room screen values, e.g. TICBR1140 462 -> 489),
+  then 1 min with INIT `lpb-tamb` (KANA 2026-12-25: the LP bypass pipe at the ambient when no LP bypass flow and no hot-well spray, DERIVED from
+  the unit.js energy balance). End: 151.0 MW, drum 143.09, main steam 126.58 kg/cm2, flat over the last 30 min.
+- Checked: every sourced SV in the save equals its list value (TICHR1002 / TICLO1002 have no SV on a faceplate sheet: REM / LOGIC).
+- Local: tests/lanes/qa/pid-sv PASS, tests/lanes/model/turbine-scenarios PASS (MW held 151.6 in the MSV test), balance-steady RH spray PASS;
+  balance-steady pegging case: minute 1 res 1.256 T/H (limit 1), signed mean 0.241 (limit 0.5). With the sourced aux SVs (PICAS1004 10,
+  PICAS1005 11) the main steam to aux valve now opens in this case (4.1 T/H, then 0): the open drum / SH store item on a main steam draw
+  (KANA). No test changed.

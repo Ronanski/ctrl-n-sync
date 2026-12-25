@@ -17,7 +17,15 @@ const MIN = +process.argv[2] || 10;
   const o = JSON.parse(gz('st150.txt'));
   const before = E.js('JSON.stringify({ Pd: AN.unit.Pd, Pms: AN.unit.Pms, ms: AN.unit.ms })');
   const INIT = process.argv[3];
-  if (INIT) E.js(fs.readFileSync(path.join(__dirname, 'init', INIT + '.js'), 'utf8'));
+  /* INIT station-sv (AOI 2026-12-25): every station SV of tools/model/station-sv.cjs (the judge's sourced list) put on its value, as the
+     judge operator types it; the start carried control-room screen values (TICBR1140 462, ...) */
+  if (INIT === 'station-sv') {
+    const SSV = require(path.join(root, 'tools', 'model', 'station-sv.cjs')), W = {};
+    for (const t of Object.keys(SSV.L)) { const w = SSV.want(t); if (typeof w === 'number') W[t] = w; }
+    console.log('station SVs put:', E.js(`(() => { const W = ${JSON.stringify(W)}, r = []; for (const sh of AN.sheets) { const S = sh.S; if (!S || /^ABC-000/.test(sh.name)) continue;
+      for (const c of AN.hmiCtrls(S) || []) if (c.tag in W && c.q && c.q.sv != null && S.ext.includes(c.q.sv) && S.rt.ext[c.q.sv] !== W[c.tag]) { r.push(c.tag + ' ' + S.rt.ext[c.q.sv] + ' -> ' + W[c.tag]); S.rt.ext[c.q.sv] = W[c.tag]; } }
+      return r.join(', '); })()`));
+  } else if (INIT) E.js(fs.readFileSync(path.join(__dirname, 'init', INIT + '.js'), 'utf8'));
   for (let m = 0; m < MIN; m++) {
     E.step(120);
     E.js('typeof __settleMinute === "function" && __settleMinute(' + (m + 1) + ')') /* an init may move a set point at an operator's rate (one call a plant minute) */;
