@@ -58,3 +58,16 @@ with the rotor temperature kept (541 C; it fell to 0 C on the app before), and a
 - The station hides condition boxes on a picture (they go to the Conditions popup, station.css), so every lamp of this page (pump
   Running / Stopped / Fault / Auto, drain Opened / Closed / Auto) was hidden; only the push buttons showed. The lamps are the subject
   of this page, so they carry `show` (as the Purge and trip inputs). Picture from the live 45 MW save: all lamps show with their state.
+
+## 5. Every other use of the macro, and every macro against the export
+
+- CRT OPE INC/DEC is used at TCE196 004 and TCE194 001 (LME025, one definition, both fixed by item 3) and, as LME026, at TCE205 006
+  (already INC / DEC).
+- All 21 macro types of tce-run.js that the exports list were compared block by block with the five export files (notation such as
+  SYS OFF(0) = const 0 and JOINT = the joined page left aside). One more difference: LME025 BTR 019 read pin LSS; the export gives
+  pin HSS (it feeds the screen lamp IXH "HSS"). Fixed; screen only, no logic change.
+- Why the error came: the first export (tcs-macros-2026-11-26-20261126T021104-917e.md) printed pin LSS for all four switch / lamp
+  inputs of LME025; the 3 PM re-read (phase5-tcs-macros-17) gives INC, DEC, HSS, LSS. No other macro differs between the two.
+- Live run note: drum level reached +137 mm at minute 20 of the Hot stage 3 run, 8 minutes after the 52G close, while the load went
+  8 -> 30 MW and the HP bypass closed (swell on the load step); single-element AUTO and the field bottom drain (10 %) took it back to
+  -10 mm by minute 30.

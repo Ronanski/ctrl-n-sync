@@ -10,16 +10,19 @@ require(path.join(__dirname, '..', '..', 'src/digital/tce-run.js'));
 const BKM = global.TCE_RUN.BKM;
 let bad = 0;
 const want = {
-  LME025: { '013': ['MLT 014', 'pin X', 'SW:pin INC'], '011': ['SC 010', 'ASW 013', 'SW:pin DEC'] },
+  /* BTR 019 / 021 go to the screen lamps IXH "HSS" / IXL "LSS" (DENSO 3 list of the same export); the first export
+     (tcs-macros-2026-11-26-20261126T021104-917e.md) printed pin LSS for all four switches, a read error of that export */
+  LME025: { '013': ['MLT 014', 'pin X', 'SW:pin INC'], '011': ['SC 010', 'ASW 013', 'SW:pin DEC'], 'BTR 019': ['pin HSS'], 'BTR 021': ['pin LSS'] },
   LME026: { '013': ['MLT 014', 'pin X', 'SW:pin INC'], '011': ['SC 010', 'ASW 013', 'SW:pin DEC'] }
 };
 for (const m in want) {
   const d = BKM[m];
   if (!d) { console.log('FAIL', m, 'not defined'); bad++; continue; }
   for (const no in want[m]) {
-    const b = d.b.find(x => x[0] === 'ASW' && x[1] === no);
+    const [op, el] = no.includes(' ') ? no.split(' ') : ['ASW', no],
+      b = d.b.find(x => x[0] === op && x[1] === el);
     const ok = b && JSON.stringify(b[2]) === JSON.stringify(want[m][no]);
-    console.log(ok ? 'PASS' : 'FAIL', m, 'ASW ' + no, JSON.stringify(b && b[2]));
+    console.log(ok ? 'PASS' : 'FAIL', m, no.includes(' ') ? no : 'ASW ' + no, JSON.stringify(b && b[2]));
     if (!ok) bad++;
   }
 }
