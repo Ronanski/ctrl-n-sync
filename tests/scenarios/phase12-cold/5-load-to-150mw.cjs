@@ -40,7 +40,9 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    /* the REMOTE status reaches the OPEN logic on the next scan: run 3 s before the press */
    await H.run(3); return r0 >= 0 ? 'row ' + r0 + ' ' + (await H.press(d, r0)) : 'no OPEN PB'; };
  const heat = () => H.page.evaluate(() => { const U = AN.unit; return 'DA ' + (U.da ? U.da.T.toFixed(0) : '?') + ' C, HPH out ' + U.hpT2 + ' C, MOV ' + JSON.stringify(U.hpMov) + ' coal ' + U.Fc.toFixed(1) + ' O2 ' + (+U.o2v).toFixed(1); });
- let mBad = '', lo = 1e9, hi = -1e9, lmax = 0, n150 = 0, n45 = 0, tgt = 45, down = 0, done = {};
+ /* UP_TO=90 (YUI 2026-12-25, coordinator "Live 45 -> 90 MW"): the same operator up to 90 MW (ULD LOAD_90), held 30 min, then the end */
+const TOPMW = +(process.env.UP_TO || 150), TOPKEY = TOPMW < 150 ? 'LOAD_90' : 'LOAD_150';
+let mBad = '', lo = 1e9, hi = -1e9, lmax = 0, n150 = 0, n45 = 0, tgt = 45, down = 0, done = {};
  /* coal by hand while the masters are not in AUTO: the coal answers the pressure only after minutes (bed heat), so a step of 0.5 every
     3 min, and none while the pressure already moves the right way (> 0.3 kg/cm2 a minute) */
  const slow = u => { const dp = u.Pms - (H.pP ?? u.Pms); H.pP = u.Pms; if (H.hx) { /* while the heaters go in (a large, slow heat step): coal by the
@@ -73,7 +75,7 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
  if (/AUTO/.test(await mode('PIC-COBM')) && /AUTO/.test(await mode('HIC-BM')) && /REM/.test(await mode('FIC-CM'))) {
    for (const k of ['coal', 'tadbs', 'air', 'cf', 'cm', 'bm']) done[k] = 1;
    if (/AUTO/.test(await mode('EIC-TM'))) { done.tm = 1; tgt = Math.max(tgt, (await U()).MW); }
-   if (done.tm && num(await H.g('HIC-ULD'), 2) >= OV.v('LOAD_150') - 0.5) done.uld = 1;
+   if (done.tm && num(await H.g('HIC-ULD'), 2) >= OV.v(TOPKEY) - 0.5) done.uld = 1;
    log('resumed after the hand-over:', Object.keys(done).join(' '), '|', await modes()); }
  for (let m = 1; m <= 900; m++) {
    { const b = await H.burnersOut(m); if (b) log('m' + m, b); } /* OPERATOR_GUIDE 2.6: no start-up burner left in service under coal */
@@ -90,6 +92,9 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
       (operator-values LP_BYP_SV); at 100 MW the reheat is ~20 kg/cm2, so the bypass opened wide (MV 94 %) while the operator typed the SV
       down by the arrows, the reheat pressure fell and the TCS tripped the turbine. An LP bypass already in REMOTE is left there. */
    if (!done.lp && /REM/.test(await mode('PICHR1003'))) done.lp = 1;
+   /* a save taken after the coal / air hand-over (live 45 -> 90 MW 2026-12-25, part 2 from the save at 66.5 MW): FIC-CF and FIC-CM already
+      REMOTE. The m 2 step put FIC-CF back to AUTO (its LOCAL SV) and held the coal while the pressure fell: those steps are done */
+   if (m === 1 && !done.coal && /REM/.test(await mode('FIC-CF')) && /REM/.test(await mode('FIC-CM'))) { for (const k of ['coal', 'tadbs', 'air', 'cf', 'cm']) done[k] = 1; H.hxDone = 1; tgt = Math.max(tgt, u.MW); log('coal and air masters already REMOTE in the save: hand-over steps done'); }
    if (!done.lp) { const v = await mv('PICHR1003'); if (v > 0.5) await H.T('man', 'PICHR1003', Math.max(0, v - 10)); else await once('lp', async () => (await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')), await H.run(5), await H.T('rem', 'PICHR1003'), await H.g('PICHR1003'))); }
    /* RH blow-off: OPERATOR_GUIDE 3.3 -5 %/min, and held while MSP > 125 or rising > 0.5 kg/cm2 a minute (FHI Fig 1 rate). Closing it sends
       the vented reheat steam through the IP / LP turbine: at a held 45 MW the governor closes the CV and MSP rises. Warm 2026-12-06: -10 %/min
@@ -133,13 +138,16 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
         on the rate error against the rise the curve plans at its own load rate (dPT = slope of SH_P x RATE, 0 on the flat top above 40 %)
         and on the hand-over band around the curve (MSP_HAND_BAND), as stage 6 */
      const dq = u.Pms - (H.tP ?? u.Pms); H.tP = u.Pms; const lq = (Math.max(tgt ?? u.MW, u.MW) / 150) * 100, dPT = (SC.shPct(MODE, lq + 1) - SC.shPct(MODE, lq)) * SC.RATE[SC.kind(MODE)], eR = dq - dPT;
-     const r = u.cur < 0 && u.Pms >= PT(u) - OV.v('MSP_HAND_BAND') && eR > -0.5 && tgt < u.MW + 3 ? SC.rateMW(MODE) : 0; if (r) { tgt = Math.min(150, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE[SC.kind(MODE)] }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
+     const r = u.cur < 0 && u.Pms >= PT(u) - OV.v('MSP_HAND_BAND') && eR > -0.5 && tgt < u.MW + 3 ? SC.rateMW(MODE) : 0; if (r) { tgt = Math.min(TOPMW, Math.max(tgt, u.MW) + r); const x = await H.T('tcs', 'loadup', { mw: tgt, rate: SC.RATE[SC.kind(MODE)] }); if (x && m % 5 === 0) log('m' + m, 'target', tgt, x); }
      /* HIC-BM by the pressure error and its rate each minute (+1.5 / -1 % at most); lowered only above 126 (OPERATOR_GUIDE 5.6: near the
         minimum air a lower HIC-BM cuts the fuel demand at LN40). With the heaters in, +0.5 % every 2 min let MSP fall to 96 */
      const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; /* the stage 6 rate rule (BU-CMD, MSP 121.5 ~ 128.6): 0.25 / 1.5 lifted the coal 30 -> 46 T/H in 10 min at MSP 116 and the drum went
         L.L. (2026-12-04): the coal shows in MSP only after ~10 ~ 15 min */
      let kb = Math.max(-1, Math.min(1, 0.05 * (PT(u) - u.Pms) - 1.0 * (dp - dPT))); if (kb < 0 && u.Pms < (PT(u) + 3) && dp <= 1) kb = 0; /* the brake on the rate error (dp - dPT), not on every rise the curve itself plans (YUI 2026-12-25, as PR 939) */ /* lowered below 126 only against a rise faster than the Fig 1 rate */
-     if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', b + kb); } }
+     if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM')));
+       /* the wanted value adds up over the minutes (live 45 -> 90 MW 2026-12-25: the faceplate arrow is 1 % a press, a 0.15 % step from the
+          shown value each minute never reached half a press, HIC-BM stood at 36.9 while the step asked 37.4 and MSP fell to 118 with no load-up) */
+       H.bmW = H.bmW != null && Math.abs(H.bmW - b) < 3 ? H.bmW + kb : b + kb; await H.T('man', 'HIC-BM', H.bmW); } }
    /* spray water shut-off valves DITL-32 / 32 #B (1st stage) and DITL-33 / 33 #B (2nd stage) OPEN P.B.: closed, they hold the spray
       controllers in MANUAL (ABC-011 M.0234 = I.0011 AND I.0091 = SOV CLOSED). The OPEN P.B. is the operator's way here (AUTO is a held CRT
       memory, WORLD.dset, not a press; not used) */
@@ -158,19 +166,19 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
    if (!done.bm && done.cm && u.Qs > 230 && Math.abs(u.Pms - PT(u)) < OV.v('MSP_HAND_BAND') && (await adr('M.2013')) === 0) await once('bm', async () => { await H.T('auto', 'PIC-COBM', num(await H.g('PIC-COBM'), 0) /* bumpless at the PV; then base.cjs mspGuard moves the SV to the HB + line drop goal at 2.1 kg/cm2 a minute (tools/model/msp-sv.cjs, KANA 2026-12-23; was 123, no source) */); await H.T('auto', 'HS-COAL'); await H.T('auto', 'HIC-BM'); await H.run(5); return (await H.g('PIC-COBM')) + ' ' + (await H.g('HS-COAL')) + ' HIC-BM ' + (await mode('HIC-BM')) + ' I.0082 ' + (await adr('I.0082')); });
    if (done.bm && !done.tm) { const e = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('EIC-TM'))); if (Math.abs(e - tgt) < 1 || m % 20 === 0) await once('tm', async () => (await H.T('auto', 'EIC-TM'), await H.run(5), 'EIC-TM ' + (await mode('EIC-TM')) + ' MV ' + e.toFixed(1) + ' target ' + tgt)); }
    /* a run started from a 150 MW save comes here after the ULD 90 press (the once-steps run again): keep 90, not 150 */
-   if (done.tm && !done.uld) await once('uld', async () => (await H.T('man', 'HIC-MWRL', SC.rateMW(down ? 'down' : MODE)), await H.T('man', 'HIC-ULD', OV.v(down ? 'LOAD_90' : 'LOAD_150')), 'ULD ' + (await mode('HIC-ULD'))));
+   if (done.tm && !done.uld) await once('uld', async () => (await H.T('man', 'HIC-MWRL', SC.rateMW(down ? 'down' : MODE)), await H.T('man', 'HIC-ULD', OV.v(down ? 'LOAD_90' : TOPKEY)), 'ULD ' + (await mode('HIC-ULD'))));
    /* 5.11 O2 trim at > 220 T/H near its SV; reheat temperature and the remaining loops A above 60 % load (PR-OPE-5002) */
    if (!done.o2 && u.Qs > 220) { const g = await H.g('AICFG112'); if (Math.abs(num(g, 0) - num(g, 1)) < 0.5) await once('o2', async () => (await H.T('auto', 'AICFG112', num(g, 1)), await H.g('AICFG112'))); }
    /* RH steam temperature (gas dampers) A above 90 MW: in MANUAL the RH stays ~500 C and the same 458 T/H of steam gives 144 MW, not 150 */
-   if (!done.rh && u.MW > 90) await once('rh', rhAuto);
+   if (!done.rh && u.MW > Math.min(90, TOPMW - 3)) await once('rh', rhAuto);
    /* tallies: 150 MW for 30 min, then down to 45 MW */
    if (done.bm) { const sv = num(await H.g('PIC-COBM'), 1); lo = Math.min(lo, u.Pms - sv); hi = Math.max(hi, u.Pms - sv); }
-   if (!down && u.MW > 147 && !mBad) { const b = await H.holdModes(); if (b) { mBad = 'minute ' + m + ': ' + b; log('HOLD FAIL, out of mode at ' + mBad); } }
-   if (!down && u.MW > 147) { n150++; if (n150 === 1) { await H.save(out.replace('.json', '-reach.json')); await say('150 MW reached at minute ' + m); console.log('  modes ' + await modes()); } if (n150 >= 30) { down = m; await H.save(out); await say('150 MW held 30 min'); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }
+   if (!down && u.MW > TOPMW - 3 && !mBad) { const b = await H.holdModes(); if (b) { mBad = 'minute ' + m + ': ' + b; log('HOLD FAIL, out of mode at ' + mBad); } }
+   if (!down && u.MW > TOPMW - 3) { n150++; if (n150 === 1) { await H.save(out.replace('.json', '-reach.json')); await say(TOPMW + ' MW reached at minute ' + m); console.log('  modes ' + await modes()); } if (n150 >= 30 && TOPMW < 150) { await H.save(out); await say(TOPMW + ' MW held 30 min'); break; } if (n150 >= 30) { down = m; await H.save(out); await say('150 MW held 30 min'); await H.T('man', 'HIC-ULD', OV.v('LOAD_90')); log('ULD 90'); } }
    if (down && u.MW < 92) { n45++; if (n45 >= 30) { await say('90 MW held 30 min at minute ' + m); await H.save(out.replace('.json', '-down90.json')); break; } }
    if (m % 20 === 0) await H.save(out.replace('.json', '-last.json')); /* a save point to look at a stall */
    if (m % 10 === 0 || process.env.VB) await say('m' + m + (process.env.VB ? ' ' + (await H.g('FICFW1007')) + ' ' + (await H.g('LICBR1001')) + ' ' + (await H.g('PICMS1006')) + ' ' + (await H.g('PICMS1002')) + ' ' + (await H.g('TICBR1130')) + ' Pd ' + (await H.page.evaluate(() => AN.unit.Pd.toFixed(1))) : ''));
  }
- const ok = !mBad && n150 >= 30 && n45 >= 30 && lo > -8 && hi < 8 && lmax < 150; if (mBad) console.log('stations out of their hold mode: ' + mBad);
- console.log((ok ? 'PASS' : 'FAIL') + ' 150 MW ' + n150 + ' min, back at 90 MW ' + n45 + ' min, MSP - SV ' + lo.toFixed(1) + ' .. ' + hi.toFixed(1) + ', drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
+ const ok = !mBad && n150 >= 30 && (TOPMW < 150 || n45 >= 30) && lo > -8 && hi < 8 && lmax < 150; if (mBad) console.log('stations out of their hold mode: ' + mBad);
+ console.log((ok ? 'PASS' : 'FAIL') + ' ' + TOPMW + ' MW ' + n150 + ' min, back at 90 MW ' + n45 + ' min, MSP - SV ' + lo.toFixed(1) + ' .. ' + hi.toFixed(1) + ', drum max ' + lmax.toFixed(0) + ' mm', H.errs.slice(0, 2));
  await H.browser.close(); process.exit(ok ? 0 : 1); })();

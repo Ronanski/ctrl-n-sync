@@ -248,7 +248,9 @@ module.exports = async o => {
          local panel (the air compressors: live line-up 2026-12-24 "no page item drives DITL-113", their page Instrument and plant air) */
       const hit = v => (Array.isArray(v) ? hit(v[0]) : typeof v === 'string' && /^DITL/.test(v) && ((v = v.replace(/\s*\(.*\)$/, '')) === nm || v.endsWith(' ' + nm) || nm.endsWith(v)));
       for (const it of all) { if (!it) continue;
-        if (it.k === 'mach') { const m = HXREG.machines[it.mach]; if (m && Object.values(m.bind || {}).some(hit)) cand.push({ page: d.title, open: 'mach:' + it.mach, m });
+        /* a push-button box that opens a machine (HX.B hook with mach: the sootblower steam supply valve MV-SB1001 on Sootblowers, DITL-80S;
+           live 45 -> 90 MW 2026-12-25 "no page item drives DITL-80S") is that machine's item too */
+        if (it.k === 'mach' || (it.k === 'hook' && it.mach)) { const m = HXREG.machines[it.mach]; if (m && Object.values(m.bind || {}).some(hit)) cand.push({ page: d.title, open: 'mach:' + it.mach, m });
           /* push buttons of the machine on another sheet (bind.df.pbs [label, row, address, .., .., sheet]: the bottom ash conveyors' START /
              STOP are rows of DITL-BA61, their state is DITL-BA59; live run 2026-12-24 "no page item drives DITL-BA61") */
           else if (m && m.bind && m.bind.df && (m.bind.df.pbs || []).some(q => q[5] && hit(q[5]) && (row == null || q[1] === row))) cand.push({ page: d.title, open: 'mach:' + it.mach, m, pbs: 1 });
@@ -264,11 +266,13 @@ module.exports = async o => {
        is in the row name */
     let rn = ''; try { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(nm)); rn = row == null ? '' : String(DREAD.inName(a, row)); } catch (e) {}
     const byTg = cand.length > 1 && rn ? cand.find(q => q.m && q.m.bind && typeof q.m.bind.tg === 'string' && /^~/.test(q.m.bind.tg) && rn.indexOf(q.m.bind.tg.slice(1)) >= 0) : null;
-    const c = own || byTg || cand.find(q => !q.aux) || cand[0]; return c ? { page: c.page, open: c.open, aux: c.aux } : null; }, [sheet, row]);
+    /* the faceplate whose FIELD SELECTOR is that row (bind.df.sel: the Sootblower sequence on DITL-80A row 15, not a blower on the same sheet) */
+    const selC = cand.find(c => row != null && c.m && c.m.bind && c.m.bind.df && c.m.bind.df.sel === row);
+    const c = selC || own || byTg || cand.find(q => !q.aux) || cand[0]; return c ? { page: c.page, open: c.open, aux: c.aux } : null; }, [sheet, row]);
   const rowName = (sheet, row) => p.evaluate(([sh, r]) => { const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); try { return DREAD.inName(a, r).replace(/^Input row \d+ · /, ''); } catch (e) { return ''; } }, [sheet, row]);
   const fpButtons = () => p.evaluate(() => { const f = [...document.querySelectorAll('#fpop,#fpop2,.fpo-box,#plfp')].filter(x => x.getBoundingClientRect().width > 0);
     return f.flatMap(x => [...x.querySelectorAll('button')].filter(b => b.getBoundingClientRect().width > 0 && !b.disabled).map(b => b.textContent.trim())); });
-  const WORDS = ['START', 'STOP', 'OPEN', 'CLOSE', 'AUTO', 'MAN', 'REMOTE', 'LOCAL', 'RESET', 'ON', 'OFF', 'RUN', 'BYPASS'];
+  const WORDS = ['START', 'STOP', 'OPEN', 'CLOSE', 'AUTO', 'MAN', 'REMOTE', 'LOCAL', 'RESET', 'ON', 'OFF', 'RUN', 'BYPASS', 'REINSTATE', 'ISOLATE'];
   /* the items of every page (HX.pages: a plan or lanes) in the page */
   const ITEMS = "d => (d.plan ? d.plan.items : (d.lanes || []).flatMap(L => L.items.flatMap(c => (Array.isArray(c) ? c : [c])))).filter(Boolean)";
   /* a machine of the field (bind.fld: local panel equipment, the chemical dosing pumps, the oil purifier) or of the TCS (bind.tcs: the
@@ -318,7 +322,14 @@ module.exports = async o => {
     await log('field:', tag, 'to', v, '% ->', now, '%'); await closeAny(); return now === v ? '' : 'NOT SET'; };
   const press = async (sheet, row, want) => {
     const nm = want || (row == null ? '' : await rowName(sheet, row)); /* want: the faceplate button to take (MAN on an AUTO MODE SELECTED row) */
-    const it = await itemOf(sheet, row);
+    let it = await itemOf(sheet, row);
+    /* one field input is one signal on every sheet that reads it (CLAUDE.md 1): a field selector row with no page item of its own (DITL-80M
+       row 1 I.073F "N-1011~38 SOOTBLOWERS SYSTEM REMOTE SELECTED", live 45 -> 90 MW 2026-12-25) is turned on the faceplate of another sheet
+       that reads the same I. address (DITL-80A row 15, Sootblower sequence); the field operator's turn sets every row of it (op-api fieldRow) */
+    if (!it && row != null) { const alt = await p.evaluate(([sh, r]) => { const all = S.sheets.concat(WORLD.inst || []), a = all.find(x => x.name.endsWith(sh)); let ad = '';
+        try { ad = (String(DREAD.inName(a, r)).match(/\bI\.[0-9A-F]{4}\b/) || [''])[0]; } catch (e) {} if (!ad) return [];
+        const o = []; for (const b of all) { if (b === a) continue; for (let k = 0; k < 400; k++) { let n; try { n = String(DREAD.inName(b, k)); } catch (e) { break; } if (new RegExp('(^|[^-])' + ad.replace('.', '\\.') + '\\b').test(n)) o.push([b.name.replace(/^\(\w+\)/, ''), k]); } } return o; }, [sheet, row]);
+      for (const [s2, r2] of alt) { it = await itemOf(s2, r2); if (it) { await log('same field input on', s2, 'row', r2 + 1); break; } } }
     if (!it) { await log('NO HMI PATH: no page item drives', sheet, 'row', row, nm); return 'NO HMI PATH'; }
     if (!(await where(`#plantws [data-open="${it.open}"]`))) await page(it.page);
     if (!(await click(`#plantws [data-open="${it.open}"]`, '', it.open))) return 'NOT FOUND';
