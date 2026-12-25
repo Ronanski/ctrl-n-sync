@@ -1184,6 +1184,10 @@ function anUnitCold() {
   U.asP = U.gsP = 0;
   U.gsY = [0, 0];
   U.asT1 = U.asT3 = U.asT17 = U.Tamb;
+  /* KANA 2026-12-25: and the gland steam desuperheater line (TT-AS1015, AS-1-008) and the gland seal header (TEGS1002): no steam in a cold
+     plant, their metal at the room. They were left out, so a Cold start kept the 150 MW values (TT-AS1015 263 C) and, with no flow, cooled
+     them over the line's own 21,170 s: TICAS1017 read about 80 C at Cold (tests/regress/loop_source.js) */
+  U.asT15 = U.asTgs = U.Tamb;
   U.cdAirP = NaN;
   /* 3.2.0 roadmap 3: the temperatures of anUnitStepX start at their cold value (no lag from the 150 MW anchor) */
   if (U.xt) U.xt.T = {};

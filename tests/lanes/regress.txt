@@ -68,3 +68,5 @@ tests/regress/ia_loss_mft.js
 tests/regress/ms_page_values.js
 # 12-25 (KANA): reset_clean ~315 s, PASS after the TCS memory fix (tcs-sheets.js tcsShSave keeps a memory loaded before the program compiled)
 tests/regress/reset_clean.js
+# 12-25 (KANA): as_page_values (~12 min, page 08 aux steam at 150 MW) PASS with the gland header at the unloading set 0.31 (TCA741 SG A033)
+tests/regress/as_page_values.js
