@@ -7,7 +7,8 @@
    - dryer trains D-0704A ~ C / D-0703A ~ C: inlet V-xA0007 ~ 9, pre-filters S-070xA1 / A2, refrigerated dryer, after-filters A3 / A4,
      PT-xA0107 / 0127 / 0147 (dryer outlet), check V-xA0010 ~ 12 -> header xA-0-020;
    - air tanks T-0706A / B (IA, 5 m3) or T-0705A / B (PA, 10 m3): PT-IA0706-A / B, PT-PA0705-A / B -> distribution: unit 1
-     (PT-IA1706 / PSL-IA1706, PT-PA1705 / PSL-PA1705), unit 2, utility area; cross-tie PA -> IA tanks V-PA0013; start-up compressor C-0707.
+     (PT-IA1706 / PSL-IA1706, PT-PA1705 / PSL-PA1705), unit 2, utility area; tank A inlet valve V-PA0013 (PA-0-033 6", sheet 1/6;
+     sheet 2/6 Rev C draws the same tag on the T-0706A inlet IA-0-030, a copy of sheet 1/6: no PA -> IA cross-tie); start-up compressor C-0707.
    Logic: DITL-113 (IA compressors) / DITL-114 (PA compressors): RUNNING / TRIP contacts of the local panel (rows 6 / 13 / 20, 7 / 14 /
    21), auto start of a standby compressor when 2 of 3 pressures < 5 kg/cm2 for 3 s (M.0300 / M.0310, START COMMAND to the local panel);
    DITL-45 (+ machine instances #B / #C): dryer START / STOP P.B. on the CRT, REMOTE, ALARM, RUNNING; DITL-03G rows 9 ~ 11: MFT on
@@ -344,21 +345,9 @@
         k
       );
       o.push(valve(TX[0] + TW / 2, y0 + 96, 1, 'V-' + X + (X === 'IA' ? '0018' : '0029'), 'l'));
-      /* the cross-tie PA -> IA tanks (V-PA0013, IA-0-030 / PA-0-033 6") */
-      if (X === 'IA') {
-        pipe(
-          [
-            [TX[1] + TW / 2 + 40, y0 + 40],
-            [TX[1] + TW / 2 + 40, y0 + 72],
-            [TX[1] + TW / 2, y0 + 72]
-          ],
-          'p',
-          5,
-          ''
-        );
-        o.push('<g><title>V-PA0013 · cross-tie plant air to the instrument air tanks, manual valve (field)</title>' + valve(TX[1] + TW / 2 + 40, y0 + 56, 1, '', '') + '</g>' + T(TX[1] + TW / 2 + 52, y0 + 46, 'FROM PLANT AIR · V-PA0013 (IA-0-030 6")', 'ia8'));
-      } else
-        o.push(T(TX[1] + TW / 2 + 12, y0 + 62, 'TO IA TANKS · V-PA0013 (PA-0-033 6")', 'ia8'));
+      /* the inlet valve of tank A (PD-023 1/6: V-PA0013 on PA-0-033 6" into T-0705A; sheet 2/6 Rev C draws the same tag on IA-0-030
+         into T-0706A, a copy of sheet 1/6). Not a cross-tie between the two systems (YUI 2026-12-26) */
+      o.push('<g><title>' + (X === 'PA' ? 'V-PA0013 · inlet valve of plant air tank T-0705A, manual valve (field), normally open' : 'inlet valve of instrument air tank T-0706A (tag V-PA0013 on sheet 2/6, a copy of sheet 1/6)') + '</title>' + valve(TX[1] + TW / 2, y0 + 96, 1, X === 'PA' ? 'V-PA0013' : '', 'r') + '</g>');
       ['B', 'A'].forEach((L, j) => {
         const x = TX[j];
         o.push(

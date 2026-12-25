@@ -1649,7 +1649,7 @@
     'V-MU1032': 'Expansion tank inlet, after XV-MU1109 (SOP: OPEN).',
     'V-IA1101': 'Instrument air to unit 1 (PT-IA1706). Closed = the unit 1 header bleeds down.',
     'V-PA1087': 'Plant air to unit 1 (PT-PA1705). Closed = the unit 1 header bleeds down.',
-    'V-PA0013': 'Cross-tie: plant air to the instrument air tanks. Normally closed.',
+    'V-PA0013': 'Inlet valve of plant air tank A (T-0705A). Normally open. Shut: tank A does not fill, it only gives air back when the header falls below it.',
     /* 3.2.1 (IRENE, for SEULGI boiler.js AN_DO.fv0): the diesel oil line-up, PD-022 1/5 Rev D, PR-OPE-5002 section 20 */
     'V-DO0003': 'Diesel oil service tank T-0701 outlet. Closed = the oil pumps have no oil.',
     'V-DO0004': 'Diesel oil strainer inlet (DPT-DO0001). Closed = no oil to the pumps.',

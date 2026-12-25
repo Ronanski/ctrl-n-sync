@@ -1386,7 +1386,8 @@ function anDitlRun(addr, last) {
        2 x 750 T/H; C standby = closed, TEAM LINE-UP 2026-12-18: identical exchangers, either stands by);
      make-up (PD-024 Rev D): demi tank outlets V-MU0001 / 0002, MWP suction V-MU0003 / 4 / 5, discharge V-MU0007 / 9 / 11, recirculation
        V-MU0013 / 15 / 17 (SOP: OPEN);
-     air (PD-023 Rev C): unit 1 header isolation V-IA1101 (IA) / V-PA1087 (PA), cross-tie PA -> IA tanks V-PA0013 (normally closed). */
+     air (PD-023 Rev C): unit 1 header isolation V-IA1101 (IA) / V-PA1087 (PA); V-PA0013 = the inlet ball valve of plant air tank
+       T-0705A on PA-0-033-AA1W-6" (normally open; PD-023 1/6 Rev C zone E-F and Rev 2: NOT a PA -> IA cross-tie, YUI 2026-12-26). */
 const AN_FV0 = {
   /* the water side of the feedwater heaters (PD-017, team-files/plant-study/11-heater-valves.md): manual gear valves, no DCS signal */
   'V-FW1009': 100,
@@ -1428,7 +1429,7 @@ const AN_FV0 = {
   'V-MU1032': 100,
   'V-IA1101': 100,
   'V-PA1087': 100,
-  'V-PA0013': 0,
+  'V-PA0013': 100,
   /* 3.2.1 (IRENE: FEEDWATER): the BFWP suction manual valves V-FW1001 / 1002 open, their limit switches made (IO list STN102 I.028F ZSO-FW1031 BFWP-A / I.032F ZSO-FW1032 BFWP-B suction manual valve
      open; V-FW1001 = A, V-FW1002 = B by the number order of the discharge MOVs MV-FW1001 A / MV-FW1002 B). Normal line-up: both open
      (the standby pump lined up for its auto start) */
@@ -2495,16 +2496,15 @@ const AN_AS = {
      kg/m, carbon steel cp 0.49 kJ/kg K; loss per metre = TDA-15-046 R2 Att-2 design losses over (T op - 35 C): 3" 95.3 W/m at
      260 C = 0.424, 6" 197.6 at 337 = 0.654, 8" 244.8 at 369 = 0.733 W/m K, other sizes linear in the outside diameter (12" 0.895,
      4" 0.497, 14" 0.944). The FHI aux steam insulation thickness is NOT IN DOCS (isometric field blank): the same MHPS design basis
-     (surface <= 60 C at 35 C) is used for those lines. G17 (the TT-AS1017 pipe coupling to the gland header while PV-GS1031 is
-     shut): wall conduction k A / L (8" S40) gives only ~0.02 W/K per 10 m, so it is the steam path below; its one missing value, the
-     RO orifice bore, carries the mark once, at G17 in the constants. YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
+     (surface <= 60 C at 35 C) is used for those lines. TT-AS1017 while PV-GS1031 is shut: wall conduction k A / L (8" S40) gives
+     only ~0.02 W/K per 10 m, so it is the steam path below: the warm-up orifice flow wWu through node 17 (YUI 2026-12-26; the RO
+     bore 5 mm is 310PK01-852 R1, AN_AS cvWu; the coupling G17 that stood for it is gone). YUA read 2026-11-28 (MHPS P&ID 310PB61-987 R5, TDA-15-046 Att-2): PV-GSn031 outlet
      GS-n-021 8" 1.2 m to the header GS-n-001 8" 10.1 m, one drain GS-n-004 2" / orifice 5 mm at the tie-in, no vent; the TT-AS1017
      location (AOI PC read 2026-12-22, project file phase14/pc-reads-2026-12-22/tilde/yui-tilde-reads-2026-12-22.md 4): instrument
      location plan K1AU3-E2-0-102 TG Area p17 item 29 TE-AS1017 at GL.+18650 on AS-1-013-DB1W-3"-HW3; P&ID K1AU3-PD-014 Rev 2: after the
      drain pot DP-AS01, then drain AS-1-039, TP-1401, the bypass V-GS1032 branch, MV-GS1030, the ORIFICE branch RO GS-1-023-KA1W-1"
      around PV-GS1031 (GL.+16350, about 3.7 m of pipe, scaled). So with PV-GS1031 shut the sensor still sees steam through the 1" orifice
-     branch: G17 is a flow path, not wall conduction (3" S40 wall conduction over 3.7 m is only ~0.02 W/K). The orifice bore of RO is not
-     printed, so the value is left as it was */
+     branch: a flow path, not wall conduction (3" S40 wall conduction over 3.7 m is only ~0.02 W/K): the orifice flow wWu (above) */
   /* TCV-CD1124 full open (Phase 14 YUI 2026-12-19, PC read K1AU3-D1-0-043 R0 Engineering Data of Severe Control Valve PDF p13, Copes-Vulcan
      "Main Steam to Aux Steam Water Control Valve" 2" CL300 SD globe, CASCADE trim, MODIFIED LINEAR, max Cv 2.2 at 1"): COND 3 4,436 kg/h
      water 19.48 -> 11.4 kg/cm2 a at Cv 1.83 (80 % travel), so 4,436 x 2.2 / 1.83 = 5,333 kg/h at the sheet pressures (CALC);
@@ -2518,7 +2518,12 @@ const AN_AS = {
   UA3: 0.0985 /* kW/K, DERIVED 105.9 - 7.4 W/K, AS-1-002 is node 1 (see above) */,
   Mc17: 447 /* kJ/K, DERIVED 913 kg x 0.49 (see above) */,
   UA17: 0.018 /* kW/K, DERIVED 18.0 W/K (see above) */,
-  G17: 0.0433 /* kW/K, NO-SOURCE: the RO orifice bore around PV-GS1031 (see above) */,
+  /* the pipe of TT-AS1017 (YUI 2026-12-26): AS-1-013 3" S40, isometric K1AU3-P3-1-101 R23 p27 (AOI PC read 12-22, project file
+     phase14/pc-reads-2026-12-22/d-drive/yui-d-reads.md 4.4: 3268 + 700 + 1202 + 2616 + 2300 mm = 10.1 m CALC, TE-AS1017 on it);
+     ASME B36.10 3" S40 88.9 x 5.49 mm = 11.29 kg/m: 114 kg x 0.49 = 55.9 kJ/K; loss 0.424 W/m K (3", the TDA-15-046 R2 Att-2 basis
+     above) x 10.1 m = 4.28 W/K */
+  Mc13: 55.9 /* kJ/K, DERIVED (above) */,
+  UA13: 0.00428 /* kW/K, DERIVED (above) */,
   k: { sh: null }
 };
 /* steam through a control valve, kg/h (ISA-75.01, see AN_AS): P kg/cm2 G, T C */
@@ -2776,9 +2781,14 @@ function anAuxStep(U, dt) {
       wG = F.wGf || 0,
       sG = cl(anAsCtl('ABC-034', 'TICAS1017')) * K.sprG * (wG > 0 ? 1 : 0),
       hG = steamH(Pa, Math.max(tsA, T3)),
-      T17in = wG > 0 ? tOf(Pg, (wG * hG + sG * hw) / (wG + sG), tsG) : NaN,
-      Tgs = isFinite(U.asTgs) ? U.asTgs : Ta0;
-    const T17 = metal('asT17', T17in, wG + sG, K.Mc17, K.UA17, K.G17, Tgs);
+      /* YUI 2026-12-26 (was a coupling G17 0.0433 kW/K to the header with no document): TE-AS1017 stands upstream of the warm-up orifice
+         branch (PD-014 Rev 2, see AN_AS: TE-AS1017, drain pot DP-AS01, MV-GS1030, then the RO branch around PV-GS1031), so the
+         orifice steam wWu (5 mm, 310PK01-852 R1, AN_AS cvWu) passes the sensor as well as the feed valve flow wG */
+      wO = F.wWu || 0,
+      T17in = wG + wO > 0 ? tOf(Pa, ((wG + wO) * hG + sG * hw) / (wG + wO + sG), tsA) : NaN;
+    /* the sensor is upstream of the feed valve and of the orifice: the aux header pressure Pa (it was read at the gland pressure Pg),
+       and its own pipe AS-1-013 3" (Mc13 / UA13; it borrowed the gland header metal Mc17 / UA17, which stays with TEGS1002 below) */
+    const T17 = metal('asT17', T17in, wG + wO + sG, K.Mc13, K.UA13, 0, Ta0);
     /* Phase 11 (SUZU 2026-11-27, Rule 0, NO-FIT-OK: history; was TEGS1002 = TT-AS1015 + 107 C x MW / 150, a plant load law):
        TT-AS1015 (STN102 AI0643 "gland steam desuperheater outlet") is the steam after the
        spray, upstream of PV-GS1031 (PD-014 zone G-H: desuperheater, TT-AS1015, drain pot DP-AS01, MV-GSn030, PV-GS1031, header): the
@@ -3141,7 +3151,8 @@ function anMotorStep(U, dt) {
                   the local panel; it stops on its TRIP contact (rows 7 / 14 / 21, a field trip of the test tool). The model owns the RUNNING
                   contact (rows 6 / 13 / 20, I.0015 / I.0095 / I.0335 IA, I.0010 / I.0090 / I.0330 PA): the logic reads it (DITL-42
                   "COMPRESSOR STOPPED", the auto start). The state of the scenario (Start at 150 MW, Cold) is taken at its first step;
-     tanks        one header: dP/dt = (Q in - Q use) x 1.033 / V / 3600 (isothermal, free air m3/h, V of both tanks); the PIC holds the set pressure AN_AIR_SP:
+     tanks        one header: dP/dt = (Q in - Q use) x 1.033 / V / 3600 (isothermal, free air m3/h, V of both tanks; PA tank A only
+                  with its inlet valve V-PA0013 open, see anAirStep); the PIC holds the set pressure AN_AIR_SP:
                   at 7.0 the compressors give only the use, below it each gives its capacity;
      use          the consumption at the set pressure (NO-SOURCE: IA 1200, PA 1500 m3/h, as 3.2.0-beta.68) through fixed openings: proportional to the
                   absolute pressure;
@@ -3168,13 +3179,14 @@ const AN_AIR_SP = {
   ia: 0.7 * 10.1972 /* IHI T2A IA panel IXE-00037 ~ 39 PIC1 0.700 MPa (L17-3 sheet 10-45) */
 };
 /* the BOV close interlock current of the compressor panels, A (see AN_AIR power). Kept outside AN_AIR, as AN_AIR_SP: a save carries AN_AIR */
+/* the inlet valve of tank A and that tank's volume (see anAirStep). Kept outside AN_AIR, as AN_AIR_SP: a save carries AN_AIR */
+const AN_AIR_TKA = { pa: { tag: 'V-PA0013' /* T-0705A inlet, PD-023 1/6 */, V: 10 /* m3, T-0705A */ } };
 const AN_AIR_BOV = { ia: 192.5 /* IHI T2A IXE-00037 */, pa: 42.0 /* IHI TRE IXB-01424 */ };
 const AN_AIR = {
   Pa: 1.033,
   loss: 0.2,
   dD: 0.15,
   fU: 0.5 /* NO-SOURCE: the share of unit 1 in the use (unit 1, unit 2, utility area; no consumption list in the docs) */,
-  Kx: 1500 /* free air m3/h at 1 kg/cm2 difference, V-PA0013 6" fully open (NO-SOURCE) */,
   sys: {
     ia: {
       c: 'DITL-113',
@@ -3525,14 +3537,8 @@ function anDitlSheet(name) {
 function anAirStep(U, dt) {
   const K = AN_AIR,
     lag = (k, x, tau) => (U[k] = isFinite(U[k]) ? U[k] + ((x - U[k]) * Math.min(dt, tau)) / tau : x);
-  /* 3.2.1 the cross-tie PA -> IA tanks V-PA0013 (PD-023, field valve, normally closed): free air = Kx x opening x sqrt(PA - IA) while the
-     PA tanks are higher (check valve), the pressures of the step before */
-  const dX = (+U.paP || 0) - (+U.iaP || 0),
-    qx = anFv('V-PA0013') > 0 && dX > 0 ? (K.Kx * anFv('V-PA0013') * Math.sqrt(dX)) / 100 : 0;
-  U.xQ = Math.round(qx);
   for (const k in K.sys) {
     const Y = K.sys[k],
-      xin = k === 'ia' ? qx : -qx,
       iso = anFv(Y.iso) > 0,
       s = anDitlSheet(Y.c),
       trip = K.rows.map(r => anDitlIn(Y.c, r + 1) || 0),
@@ -3586,15 +3592,30 @@ function anAirStep(U, dt) {
     const Psp = AN_AIR_SP[k],
       P0 = isFinite(U[k + 'P']) ? Math.max(0, U[k + 'P']) : 0,
       use = ((Y.Qd * (P0 + K.Pa)) / (Psp + K.Pa)) * (iso ? 1 : 1 - K.fU);
-    let P = P0 + (((n * Y.Qc + xin - use) * K.Pa) / Y.V / 3600) * dt,
-      qin = n * Y.Qc;
+    /* the inlet valve of tank A (PA: V-PA0013, PD-023 1/6 Rev C / Rev 2: PA-0-021 from the dryers -> V-PA0013 -> T-0705A, V-PA0029 ->
+       T-0705B; each tank out through its check valve V-PA0015 / V-PA0026 to the header PA-0-022 / 024). Open: both tanks are one
+       volume. Shut: tank A cannot fill, but its check valve lets it out as soon as the header falls to it, so it holds its pressure while
+       the header is higher and falls with the header below it (mass of both: P V). No valve hydraulics: a 6" ball valve on a free-air
+       flow of a few thousand m3/h has a negligible drop (the line size, PD-023) */
+    const TA = AN_AIR_TKA[k],
+      shutA = !!TA && !(anFv(TA.tag) > 0),
+      PA0 = shutA && isFinite(U[k + 'PA']) ? Math.max(0, U[k + 'PA']) : P0,
+      Vh = shutA ? Y.V - TA.V : Y.V;
+    let P = P0 + (((n * Y.Qc - use) * K.Pa) / Vh / 3600) * dt,
+      qin = n * Y.Qc,
+      PtA = shutA ? PA0 : null;
+    if (shutA && P < PA0) {
+      P = (P * Vh + PA0 * TA.V) / Y.V; /* tank A out through its check valve */
+      PtA = P;
+    }
     if (n && P >= Psp) {
       P = Psp; /* the constant pressure loop of the compressor panel */
-      qin = Math.max(0, use - xin);
+      qin = use;
     }
     P = Math.max(0, P);
     U[k + 'P'] = P;
-    U[k + 'PA'] = U[k + 'PB'] = P;
+    U[k + 'PB'] = P;
+    U[k + 'PA'] = shutA ? Math.max(0, PtA) : P;
     U[k + 'Q'] = qin;
     U[k + 'Use'] = use;
     /* the unit 1 header: through its isolation valve (V-IA1101 / V-PA1087); closed = the unit users bleed it down (NO-SOURCE: 60 s) */
