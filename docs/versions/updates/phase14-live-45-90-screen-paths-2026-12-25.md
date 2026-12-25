@@ -31,3 +31,9 @@ clicking operator could not take it.
 
 ## Tested
 - Live 45 -> 90 MW by clicks on a station build of this branch: result in the PR.
+
+## Stage 5 boiler master steps (live)
+- The pressure rule asks HIC-BM +0.1 ~ +0.2 % a minute; the faceplate arrow is 1 % a press. Taken each minute from the shown value, the
+  step never reached half a press: in the live run HIC-BM stood at 36.9 % while the rule asked 37.4 %, the coal stayed 44.4 T/H, MSP
+  fell 121.9 -> 118.4 and the load stopped at 66.5 MW. The wanted value now adds up over the minutes (one press when it is half a press
+  away), as an operator gives one press now and then.

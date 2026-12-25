@@ -141,7 +141,10 @@ let mBad = '', lo = 1e9, hi = -1e9, lmax = 0, n150 = 0, n45 = 0, tgt = 45, down 
      const dp = u.Pms - (H.bP ?? u.Pms); H.bP = u.Pms; /* the stage 6 rate rule (BU-CMD, MSP 121.5 ~ 128.6): 0.25 / 1.5 lifted the coal 30 -> 46 T/H in 10 min at MSP 116 and the drum went
         L.L. (2026-12-04): the coal shows in MSP only after ~10 ~ 15 min */
      let kb = Math.max(-1, Math.min(1, 0.05 * (PT(u) - u.Pms) - 1.0 * (dp - dPT))); if (kb < 0 && u.Pms < (PT(u) + 3) && dp <= 1) kb = 0; /* the brake on the rate error (dp - dPT), not on every rise the curve itself plans (YUI 2026-12-25, as PR 939) */ /* lowered below 126 only against a rise faster than the Fig 1 rate */
-     if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM'))); await H.T('man', 'HIC-BM', b + kb); } }
+     if (Math.abs(kb) >= 0.1) { const b = await H.page.evaluate(() => +LS_LIVE.mvOf(LS_LIVE.fp('HIC-BM')));
+       /* the wanted value adds up over the minutes (live 45 -> 90 MW 2026-12-25: the faceplate arrow is 1 % a press, a 0.15 % step from the
+          shown value each minute never reached half a press, HIC-BM stood at 36.9 while the step asked 37.4 and MSP fell to 118 with no load-up) */
+       H.bmW = H.bmW != null && Math.abs(H.bmW - b) < 3 ? H.bmW + kb : b + kb; await H.T('man', 'HIC-BM', H.bmW); } }
    /* spray water shut-off valves DITL-32 / 32 #B (1st stage) and DITL-33 / 33 #B (2nd stage) OPEN P.B.: closed, they hold the spray
       controllers in MANUAL (ABC-011 M.0234 = I.0011 AND I.0091 = SOV CLOSED). The OPEN P.B. is the operator's way here (AUTO is a held CRT
       memory, WORLD.dset, not a press; not used) */
