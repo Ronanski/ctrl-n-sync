@@ -85,6 +85,11 @@ const rhAuto = async () => { await H.T('auto', 'HICHR1002B'); await H.T('auto', 
       M.0255 (ABC-013 HIGH MONITOR) = BU-CMD M.2013 (ABC-001C): the boiler and turbine masters and the load demand went MANUAL at 81.5 MW and stayed */
    { const hp = num(await H.g('PICMS1006'), 1), bo = await H.g('PICMS1002'); if (/AUTO/.test(bo) && Number.isFinite(hp) && num(bo, 1) < hp + 5 - 0.05) await H.T('auto', 'PICMS1002', hp + 5); }
    /* 4.5 LP bypass and the RH blow-off: the LP bypass closed by hand -10 %/min, then A 7.6 and R; RH blow-off PICHR1391 closed -10 %/min, then A */
+   /* YUI 2026-12-25 (live 100 -> 150 MW from KANA's hot-loadup-100mw save, TRIP "HP TURBINE INLET/EXHAUST STEAM DIFF. PRESS. VERY HIGH"):
+      the save had the LP bypass already in REMOTE, and this step put it back to AUTO 7.6 and then R. 7.6 is the SV BEFORE the sync
+      (operator-values LP_BYP_SV); at 100 MW the reheat is ~20 kg/cm2, so the bypass opened wide (MV 94 %) while the operator typed the SV
+      down by the arrows, the reheat pressure fell and the TCS tripped the turbine. An LP bypass already in REMOTE is left there. */
+   if (!done.lp && /REM/.test(await mode('PICHR1003'))) done.lp = 1;
    if (!done.lp) { const v = await mv('PICHR1003'); if (v > 0.5) await H.T('man', 'PICHR1003', Math.max(0, v - 10)); else await once('lp', async () => (await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')), await H.run(5), await H.T('rem', 'PICHR1003'), await H.g('PICHR1003'))); }
    /* RH blow-off: OPERATOR_GUIDE 3.3 -5 %/min, and held while MSP > 125 or rising > 0.5 kg/cm2 a minute (FHI Fig 1 rate). Closing it sends
       the vented reheat steam through the IP / LP turbine: at a held 45 MW the governor closes the CV and MSP rises. Warm 2026-12-06: -10 %/min

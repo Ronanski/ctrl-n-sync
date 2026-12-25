@@ -31,7 +31,7 @@
   const MACH = {
     MA: { n: 'MOP-A', t: 'P-1922A', d: 'MAIN OIL PUMP (A)', k: 'mopA', ops: 1 },
     MB: { n: 'MOP-B', t: 'P-1922B', d: 'MAIN OIL PUMP (B)', k: 'mopB', ops: 1 },
-    EO: { n: 'EOP', t: 'P-1923', d: 'DC EMERGENCY OIL PUMP', k: 'eop', ops: 0 },
+    EO: { n: 'EOP', t: 'P-1923', d: 'DC EMERGENCY OIL PUMP', k: 'eop', ops: 1 } /* AUTO / MANUAL: TCE310 motor standard (YUI 2026-12-25) */,
     CA: { n: 'COP-A', t: 'P-1931A', d: 'CONTROL OIL PUMP (A)', k: 'copA', ops: 1 },
     CB: { n: 'COP-B', t: 'P-1931B', d: 'CONTROL OIL PUMP (B)', k: 'copB', ops: 1 },
     VX: { n: 'VAPOUR EXTRACTOR', t: 'F-1937', d: 'MAIN OIL TANK VAPOUR EXTRACTOR', k: 'vex', ops: 0 },
@@ -639,7 +639,7 @@
         const t = AN.tcs && AN.tcs();
         return { run: !!(t && t.aux && t.aux.tg && V.loBrg > 0.3) };
       }
-      if (M.k === 'eop') return { run: !!U.loEopR };
+      if (M.k === 'eop') return { run: !!U.loEopR, au: !!U.loEopAu };
       const m = /^(mop|cop)([AB])$/.exec(M.k),
         i = m[2] === 'A' ? 0 : 1,
         Pk = m[1] === 'mop' ? 'Mop' : 'Cop';
