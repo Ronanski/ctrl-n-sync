@@ -49,6 +49,12 @@ panel-zone density.
   PICAS1005 11) the main steam to aux valve now opens in this case (4.1 T/H, then 0): the open drum / SH store item on a main steam draw
   (KANA). No test changed.
 - On the remade start: tests/lanes/boiler/ash-cooler-inlet PASS (an idle cooler found), ash-cooler-select PASS.
+- Then 2 min plain (settle 1 + 1): the save of minute 101 was taken in the middle of the limestone conveying cycle (vessel PT-LM1811
+  0.97 kg/cm2, DITL-LS80 sequence rows 2 ~ 5 on). The app's own Start (AN.loadStart) carries the logic with it and the rotofeeder ran on
+  (10 min checked), but the tests' start (AN.plantLoad150 + DITL150.apply: plant state + the static line-up) reset the sequence against a
+  pressurised vessel and the rotofeeder stopped (tests/regress/limestone.js, CI lanes 3). Two minutes later the cycle is in its filling
+  phase (LS80 rows off, LS100 rows 4 / 5 on, as in main's start); nothing else changed. tests/regress/limestone.js ALL PASS,
+  ash-cooler-inlet PASS.
 - tests/regress/fw_page_values.js (core): its spray check was written on the old start with the screen SV TICBR1140 462 (No.1 spray MV
   above 22 %, valve (2) full, > 5 T/H). On the sourced SV 489 the start holds MV 8 %: valve (2) 36.2 %, valve (1) 0, 2.4 T/H, exactly the
   split range. The check now tests the split range (LN46 / LN47, fx-info.js) at the MV the start holds, +-1 %, and a flow whenever a valve
