@@ -70,7 +70,6 @@ tests/regress/heater_mw.js | longer than 2 min, not sorted into a lane yet
 tests/regress/heater_valves.js | longer than 2 min, not sorted into a lane yet
 tests/regress/hmi_op.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min
 tests/regress/inapp_update.js | failing on 12-23 (name: 'TimeoutError'), cause not traced yet
-tests/regress/interlock.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL: ABC-004A FIC-CM and ABC-009A PIC-BASC: the station goes MANUAL and refuses AUTO, but 2 scans (1 s) after the select; the test reads 1 scan after (scan-order lag, engine or test still to be decided)
 tests/regress/ladder.js | failing on 12-23 (FAIL all 748 DITL sheets translated to ladder), cause not traced yet
 tests/regress/layout.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: top bar is now Operator | Engineer | VIEW | RUN; the test expects the old [VIEW | RUN] layout
 tests/regress/load_ramp.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 15 min

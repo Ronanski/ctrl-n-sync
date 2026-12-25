@@ -68,3 +68,5 @@ tests/regress/ia_loss_mft.js
 tests/regress/ms_page_values.js
 # 12-25 (KANA): reset_clean ~315 s, PASS after the TCS memory fix (tcs-sheets.js tcsShSave keeps a memory loaded before the program compiled)
 tests/regress/reset_clean.js
+# 12-25 (KANA): interlock ~21 min locally (every A/M station, its trip inputs one at a time from 150 MW); in first.txt so it starts first
+tests/regress/interlock.js
