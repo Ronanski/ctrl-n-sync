@@ -564,7 +564,7 @@ function tcsIbdStep(U, c, dt) {
       if ((c.rst && !ib.rst0) || (c.rst && !c.trip && !(v[TA1_RESET] > 0.5) && !(ib.pb.auto > 0) && !(ib.pb.trip > 0) && !(ib.pb.sd > 0)))
         ib.pb.auto = 2; /* held 2 s: a (WO) of the trip sheets needs the command through its own scan */
       for (const [net, name] of s.i) {
-        if (/RESET ON|TURBINE RESET/.test(name)) v[net] = ib.pb.rst > 0 ? 1 : 0;
+        if (/RESET ON|TURBINE RESET/.test(name)) v[net] = ib.pb.rst > 0 || ib.pb.rstN > 0 ? 1 : 0;
         else if (/AUTO RESET/.test(name)) v[net] = ib.pb.auto > 0 ? 1 : 0;
         else if (/PB|CONTROL ROOM|TCS HMI/.test(name)) v[net] = ib.pb.trip > 0 ? 1 : 0;
       }
@@ -667,7 +667,7 @@ function tcsIbdStep(U, c, dt) {
   /* Mina T3 / N2, 3.2.3-beta.4: the refused reset was written by the page from its own copy of the sheets (Worker ON: no TA-9 values, held = []).
      The engine writes it now, at the end of the 1.5 s push button, from its own values: the TA-9 trip inputs at 1, else the MFT of DITL-03A
      (TA-9 BOILER MFT 1 / 2 into the TURBINE TRIP COMMAND of TA-1) */
-  if (ib.pb.rst > 0 && ib.pb.rst - dt <= 0 && c.trip && window.lsEventAdd && !(window.ENG && ENG.mode === 'mirror')) {
+  if ((ib.pb.rst > 0 || ib.pb.rstN > 0) && ib.pb.rst - dt <= 0 && !(ib.pb.rstN > 1) && c.trip && window.lsEventAdd && !(window.ENG && ENG.mode === 'mirror')) {
     /* Mina B6-1, beta.6: BOILER MFT 1 and 2 both lit read 'BOILER MFT, BOILER MFT' (the numbers are taken off the names): one name each,
        and the MFT gets its hint whether TA-9 shows it or not */
     const h = [...new Set((tcsTripState(U).held || []).filter(Boolean))].filter(x => x !== 'BOILER MFT');
@@ -675,6 +675,7 @@ function tcsIbdStep(U, c, dt) {
     lsEventAdd('TCS TA-1', 'TCS', 'TURBINE RESET refused: the trip is still held by ' + (h.length ? h.join(', ') : 'the TURBINE TRIP COMMAND of IBD TA-9'));
   }
   ib.pb.rst = Math.max(0, (ib.pb.rst || 0) - dt);
+  ib.pb.rstN = Math.max(0, (ib.pb.rstN || 0) - 1);
   ib.pb.sd = Math.max(0, (ib.pb.sd || 0) - dt);
   ib.pb.auto = Math.max(0, (ib.pb.auto || 0) - dt);
 }
@@ -818,6 +819,11 @@ function tcsTripReset(U) {
   if (tcsMirror()) return '';
   const ib = tcsIb(tcsOilState(U));
   ib.pb.rst = 1.5;
+  /* YUI 2026-12-25 (Hot start by mouse: TURBINE RESET never cleared the MANUAL TRIP of the save at fast forward): the reset of TA-1 passes
+     on the third scan of the held push button (the TURBINE TRIP COMMAND of TA-9 falls only after the trip oil pressure is back, TA-9 row 7
+     TURBINE TRIP OIL PRESS. VERY LOW TRIP). 1.5 s held is three scans of 0.5 s but only two of the 1 s steps of the app at x5 and faster
+     (sched.js AN_STEP_MAX): the button stood released before the reset passed. The button is held for 1.5 s AND at least three scans */
+  ib.pb.rstN = 3;
   /* 12-23 YUI (one path per action): the TURBINE RESET no longer resets the 86G-A / 86G-B / 86T lockouts (was beta.240). The drawings give
      them no reset input (310SD03-743 SH-G-5A / SH-G-6A: 86G is an output of the protection OR, its OPERATED / NOT OPERATED contacts go
      out; IBD TA-9 takes them as trip inputs 17 / 19), and the relay test record GEE-2015-0173 R1 resets them by hand: the RESET of the
