@@ -11,7 +11,7 @@ const { anElec, anElecStep, anElecL52, AN_EL } = ctx.API;
 const lab = () => ({ S: { rt: { force: {}, ext: {} }, ext: [5] }, n: 5 });
 /* desk inputs (not a plant reading): three part ports and the 6.6 kV currents of the rows still in AN_EL.mot */
 const PT = { 'q.motor.AOI': { P: 5990, Q: 2900 }, 'q.motor.NANA': { P: 3030, Q: 1700 }, 'q.motor.MEI': { P: 260, Q: 140 }, 'q.motor.SUZU': { P: 2400, Q: 1900 } };
-const mk = () => ({ on: true, MW: 150, tcsT: 150, tb: { st: 'load', rpm: 3600 }, di: { l52: lab(), on: lab() }, pt: JSON.parse(JSON.stringify(PT)), swIa0: 230, swIa1: 230, acI0: 26.8, paI0: 43.8 });
+const mk = () => ({ on: true, MW: 150, tcsT: 150, tb: { st: 'load', rpm: 3600 }, di: { l52: lab(), on: lab() }, el: { l52: true } /* KANA 2026-12-25: the unit's electrical state, 52L1 closed (unit.js AN_UNIT.el, anUnitStart) */, pt: JSON.parse(JSON.stringify(PT)), swIa0: 230, swIa1: 230, acI0: 26.8, paI0: 43.8 });
 let fail = 0;
 const ck = (ok, w, x) => {
   console.log((ok ? 'PASS ' : 'FAIL ') + w + (x !== undefined ? ' ' + JSON.stringify(x) : ''));
@@ -59,11 +59,13 @@ ck(e.exp < 0 && e.src === 'grid (back-feed)', 'before sync: the house load comes
 U = mk();
 ck(anElecL52(U, 0) === '', 'open 52L1 on load: accepted');
 U.di.on.S.rt.ext[5] = 1;
-anElecStep(U);
+const hT = anElecStep(U);
 e = anElec(U);
 ck(U.di.l52.S.rt.ext[5] === 1 && e.house === 1 && e.exp === 0, 'house load: I.0937 = 1, nothing to the grid');
-ck(Math.abs(U.tcsT - e.aux) < 1e-9, 'house load: the turbine target = the house load', +U.tcsT.toFixed(2));
-ck(U.di.on.S.rt.ext[5] === 0, 'house load: DCS control mode on feedback off');
+/* KANA 2026-12-25: the turbine target is the step's return (the unit step writes U.tcsT from it, one path); the drop of DCS CONTROL MODE ON
+   (I.0082) is the TCS sheet TCE180's own since Phase 14 2026-12-13, not the model's: checked in the running world by
+   tests/lanes/gen/house-load.cjs */
+ck(Math.abs(hT - e.aux) < 1e-9, 'house load: the turbine target = the house load', +hT.toFixed(2));
 U.MW = 15;
 ck(anElecL52(U, 1) === '' && U.tb.aim === 15, 'close 52L1: the TCS target stays at the load of the moment');
 ck(/already closed/.test(anElecL52(U, 1)), 'close again: refused');

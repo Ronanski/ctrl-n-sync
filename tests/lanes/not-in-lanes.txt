@@ -40,7 +40,6 @@ tests/regress/ditl_sb.js | failing on 12-23 (FAIL 17 sootblower sheets in the SO
 tests/regress/ditl_selected.js | failing on 12-23 (FAIL header "DITL-03A SHEET 8 · MASTER FUEL TRIP (1) VIEW / TRACE - NO SI", badge VIEW "",), cause not traced yet
 tests/regress/ditl_toolbar.js | failing on 12-23 (FAIL desktop: VIEW | RUN switch in the top bar), cause not traced yet
 tests/regress/dump.js | tool, prints a list (not a pass / fail test)
-tests/regress/elec_desk.js | failing on 12-23 (TypeError: Cannot read properties of undefined (reading 'l52')), cause not traced yet
 tests/regress/eng_full.js | failing on 12-23 (FAIL a normal patch under 60 ms: 65 ms, 10 patches), cause not traced yet
 tests/regress/eng_headless.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD HARNESS: WORLD is not defined in its headless engine load
 tests/regress/eng_keyframe.js | failing on 12-23 (FAIL steady 150 MW: keyframe 460 kB, 200 steps from it again = 19129 differences of 23866 ), cause not traced yet
