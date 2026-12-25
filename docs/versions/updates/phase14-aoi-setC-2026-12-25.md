@@ -43,3 +43,7 @@ panel-zone density.
   balance-steady pegging case: minute 1 res 1.256 T/H (limit 1), signed mean 0.241 (limit 0.5). With the sourced aux SVs (PICAS1004 10,
   PICAS1005 11) the main steam to aux valve now opens in this case (4.1 T/H, then 0): the open drum / SH store item on a main steam draw
   (KANA). No test changed.
+- tests/regress/fw_page_values.js (core): its spray check was written on the old start with the screen SV TICBR1140 462 (No.1 spray MV
+  above 22 %, valve (2) full, > 5 T/H). On the sourced SV 489 the start holds MV 8 %: valve (2) 36.2 %, valve (1) 0, 2.4 T/H, exactly the
+  split range. The check now tests the split range (LN46 / LN47, fx-info.js) at the MV the start holds, +-1 %, and a flow whenever a valve
+  is open; the BFWP-suction-closed part is unchanged. Local: ALL PASS.
