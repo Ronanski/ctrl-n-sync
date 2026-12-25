@@ -393,7 +393,7 @@ module.exports = async o => {
       if (!(await row.count())) { await shot('criterion 1.2 not listed'); await log('NO HMI PATH: criterion 1.2 not on the Start-up criteria page now; rows:', (await p.locator('.st-cr .st-cn').allTextContents()).join(',')); return 'NO HMI PATH'; }
       const bt = row.locator('button', { hasText: /^(Bypass|Press again: Bypass)$/ });
       if (!(await bt.count())) { await log('criterion 1.2:', (await row.locator('.st-cs').textContent()) || '', '(no Bypass to press)'); return ''; }
-      await bt.first().scrollIntoViewIfNeeded(); const R = await bt.first().boundingBox(); const q = { x: R.x + R.width / 2, y: R.y + R.height / 2 };
+      await bt.first().scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {}) /* the row repaints each second (its state blinks): a wait for a stable element timed out and stopped the Hot live run 2026-12-25 */; const R = await bt.first().boundingBox().catch(() => null); if (!R) { await log('criterion 1.2: Bypass not placed on the screen now, pressed next minute'); return ''; } const q = { x: R.x + R.width / 2, y: R.y + R.height / 2 };
       await clickAt(q.x, q.y); await nap(400); await clickAt(q.x, q.y); await log('criterion 1.2 Bypass pressed (twice: Press again)'); return ''; }
     /* a CRT push button of the TCS operator station (stage 3 ANN RESET: CRT:TCE050.TCE050_1_IKR / _IYS): the page Turbine operation of
        the Turbine station list (src/station/station.js TCS_GROUPS 'turbine-operation', card "Turbine alarm reset"); live roll 2026-12-24
