@@ -158,7 +158,21 @@ function steamR2(p, T) {
 /* saturation temperature K of p MPa (IF97 region 4, through steam.js steamTsat in kg/cm2 G) */
 const steamTsatK = p => steamTsat(p / 0.0980665 - 1.0332) + 273.15;
 /* saturated liquid / vapour at p MPa */
+/* KANA 2026-12-25 (speed, same values): steamSatM / steamPhM are pure functions of their numbers; a plant step asks the same state many
+   times (the turbine steam path at every EHG cycle), so the last answers are kept by their exact arguments (a copy is returned) */
+const STEAM_MEMO = { sat: new Map(), ph: new Map() };
+function steamMemo(m, k, fn) {
+  let o = m.get(k);
+  if (!o) {
+    if (m.size > 4096) m.clear();
+    m.set(k, (o = fn()));
+  }
+  return Object.assign({}, o);
+}
 function steamSatM(p) {
+  return steamMemo(STEAM_MEMO.sat, p, () => steamSatM0(p));
+}
+function steamSatM0(p) {
   const T = steamTsatK(p),
     f = steamR1(p, T),
     g = steamR2(p, T);
@@ -166,6 +180,9 @@ function steamSatM(p) {
 }
 /* steam state at p MPa and h kJ/kg: superheated (T by bisection in region 2) or wet (quality x); returns { T, s, x } */
 function steamPhM(p, h) {
+  return steamMemo(STEAM_MEMO.ph, p + '|' + h, () => steamPhM0(p, h));
+}
+function steamPhM0(p, h) {
   const S = steamSatM(p);
   if (h <= S.hg) {
     const x = Math.max(0, (h - S.hf) / (S.hg - S.hf));
