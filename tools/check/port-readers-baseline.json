@@ -23,7 +23,6 @@
   "ms.sh_out": "MIRROR, steam state: RIN takes U.Pms / U.Tt directly",
   "ms.draw": "MIRROR, steam: the drum balance takes U.ms + U.mb directly (plant.js fst)",
   "hrh.rh_out": "MIRROR, steam state: RIN takes U.hxO.rh directly (unit.js anHrT)",
-  "gs.leak": "MIRROR with a design constant: the GSC steam is HB 421 kg/h in every case (AN_TB.ssr.gsc); its heat warms the condensate by the HB duty share (unit.js AN_SJAE_F); its water is in the CV steam counted to the hotwell",
   "aux.hdr": "SIGNAL, header state: the deaerator takes the pegging enthalpy from aux.peg (same h)",
   "ccw": "DECLARED ONLY: no part writes it and none reads it (the closed cooling water has no flow in the model)"
  }
