@@ -86,3 +86,5 @@ tests/regress/man_auto_follows_leg.js
 tests/regress/audit230.js
 tests/regress/loop_source.js
 tests/regress/tcs_reset_fast_steps.js
+tests/regress/tcs_drain_valves.js
+tests/regress/tce_memory_one_scan.js
