@@ -34,15 +34,21 @@ Open: 45 MW main steam, bed and exit (phase14/aoi-45mw-paper-2026-12-25.md). No 
 panel-zone density.
 
 ## 150 MW start save remade on Set C (2026-12-25)
-- src/data/st150.txt settled 90 plant min headless on Set C (tools/steady150/settle.cjs, new INIT `station-sv`: every station SV of
+- src/data/st150.txt settled 91 plant min headless on Set C from main's start (bed 220.9 t), first 1 min with new INIT `bed-t0`
+  (tools/steady150/init/bed-t0.js: the bed reference moved from 194.2 t, nozzles counted as bed, to AN_BI.t0 131.9 t over the grate,
+  D2-0-003; the same furnace DP now means a bed lighter by 131.9 / 194.2, so the saved bed is carried by that ratio. It must be the first
+  minute: once the furnace DP passes the SPEED CONTROL limit 1900 the DCS holds all four ash coolers at speed until the DP is under 1600,
+  DITL-21C / 21D; a later carry left that latch set and the ash cooler inlet test found no idle cooler). End bed 151.9 t, bed 870.3 C.
+  Then 10 min with INIT `station-sv` (tools/steady150/settle.cjs: every station SV of
   tools/model/station-sv.cjs put on its sourced value before the first scan; was the control-room screen values, e.g. TICBR1140 462 -> 489),
-  then 1 min with INIT `lpb-tamb` (KANA 2026-12-25: the LP bypass pipe at the ambient when no LP bypass flow and no hot-well spray, DERIVED from
+  then 80 min plain, then 1 min with INIT `lpb-tamb` (KANA 2026-12-25: the LP bypass pipe at the ambient when no LP bypass flow and no hot-well spray, DERIVED from
   the unit.js energy balance). End: 151.0 MW, drum 143.09, main steam 126.58 kg/cm2, flat over the last 30 min.
 - Checked: every sourced SV in the save equals its list value (TICHR1002 / TICLO1002 have no SV on a faceplate sheet: REM / LOGIC).
 - Local: tests/lanes/qa/pid-sv PASS, tests/lanes/model/turbine-scenarios PASS (MW held 151.6 in the MSV test), balance-steady RH spray PASS;
   balance-steady pegging case: minute 1 res 1.256 T/H (limit 1), signed mean 0.241 (limit 0.5). With the sourced aux SVs (PICAS1004 10,
   PICAS1005 11) the main steam to aux valve now opens in this case (4.1 T/H, then 0): the open drum / SH store item on a main steam draw
   (KANA). No test changed.
+- On the remade start: tests/lanes/boiler/ash-cooler-inlet PASS (an idle cooler found), ash-cooler-select PASS.
 - tests/regress/fw_page_values.js (core): its spray check was written on the old start with the screen SV TICBR1140 462 (No.1 spray MV
   above 22 %, valve (2) full, > 5 T/H). On the sourced SV 489 the start holds MV 8 %: valve (2) 36.2 %, valve (1) 0, 2.4 T/H, exactly the
   split range. The check now tests the split range (LN46 / LN47, fx-info.js) at the MV the start holds, +-1 %, and a flow whenever a valve
