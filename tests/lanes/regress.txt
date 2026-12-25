@@ -17,6 +17,9 @@ tests/regress/forcelist.js
 tests/regress/fphist_mach.js
 tests/regress/gen_panel.js
 tests/regress/gen_unit_transf_87t.js
+tests/regress/gen_52g_breaker.js
+tests/regress/elec_hbt12.js
+tests/regress/elec_52l_50bf.js
 tests/regress/hx_ash_press.js
 tests/regress/hx_dcs_alarm.js
 tests/regress/light_inject.js
@@ -40,3 +43,45 @@ tests/regress/plant_utilities.js
 tests/regress/tcs_excite_waits_sheet.js
 # 12-24 (KANA): extraction_warming ~28 min locally (Cold, 150 MW start, 1 h warming of the LP bypass line); in first.txt so it starts first
 tests/regress/extraction_warming.js
+# 12-25 (KANA): tests that no lane ran, PASS on main 2f65593e (local seconds): isolated 152, ost 16, ann_rows, condensate_polisher 424, diesel_oil 504,
+# fa_standby_150 52, gcb 39, heater_hihi_mov 294, hp_heaters 519, limestone 149, lp_heaters 511, sand 111, station_annunciator, sufw_p1 39, tce_io_page,
+# tce_live, world 172, hold150 135, ia_loss_mft 416, ms_page_values 134 (list: tests/lanes/not-in-lanes.txt, guard tests/lanes/qa/test-orphans.cjs)
+tests/engine/isolated.js
+tests/engine/ost.js
+tests/regress/ann_rows.cjs
+tests/regress/condensate_polisher.js
+tests/regress/diesel_oil.js
+tests/regress/fa_standby_150.js
+tests/regress/gcb.js
+tests/regress/heater_hihi_mov.js
+tests/regress/hp_heaters.js
+tests/regress/limestone.js
+tests/regress/lp_heaters.js
+tests/regress/sand.js
+tests/regress/station_annunciator.js
+tests/regress/sufw_p1.js
+tests/regress/tce_io_page.cjs
+tests/regress/tce_live.cjs
+tests/regress/world.js
+tests/regress/hold150.js
+tests/regress/ia_loss_mft.js
+tests/regress/ms_page_values.js
+# 12-25 (KANA): reset_clean ~315 s, PASS after the TCS memory fix (tcs-sheets.js tcsShSave keeps a memory loaded before the program compiled)
+tests/regress/reset_clean.js
+# 12-25 (KANA): as_page_values (~12 min, page 08 aux steam at 150 MW) PASS with the gland header at the unloading set 0.31 (TCA741 SG A033)
+tests/regress/as_page_values.js
+# 12-25 (KANA): interlock ~21 min locally (every A/M station, its trip inputs one at a time from 150 MW); in first.txt so it starts first
+tests/regress/interlock.js
+# 12-25 (KANA): elec_desk (Node, 1 s): the mock unit has its electrical state again; the I.0082 drop is checked by tests/lanes/gen/house-load.cjs
+tests/regress/elec_desk.js
+# 12-25 (KANA): generator / TCS desk tests (Node, seconds): tcs_gen_desk with a 0.02 Hz slip (the ASD closes at the advance angle), tcs_ibd_b3_desk with the CV lift of turbine.js
+tests/regress/tcs_gen_desk.js
+tests/regress/tcs_ibd_b3_desk.js
+# 12-25 (KANA): feedwater (~2 min, the feedwater plant model at 150 MW), PASS on main; found by the tighter guard
+tests/regress/feedwater.js
+# 12-25 (KANA): why (~1.5 min): faceplate "Why?", MFT first-out across sheets down to the forced drum level L.L. channels
+tests/regress/why.js
+tests/regress/man_auto_follows_leg.js
+# 12-25 (KANA): audit230 (~30 s, drawing-audit links on the page sheets); its turbine trip broadcast check moved to the integrator TCS trip test
+tests/regress/audit230.js
+tests/regress/loop_source.js

@@ -1237,6 +1237,9 @@
             d: m.d,
             why: m.why,
             st: () => mst(m),
+            /* YUI 2026-12-25 (live 100 -> 150 MW): the EOP is a MOTOR STANDARD as the MOP / COP (TCE310 B006, PB AUTO / MANUAL inside,
+               310SC90-794 sheet 14) and the engine takes AUTO / MAN for it (tcs.js oil command); its faceplate offered START / STOP only,
+               so the line-up EOP AUTO had no screen path */
             au: x
               ? () => {
                   const U = AN.unit;
@@ -1244,7 +1247,12 @@
                     ? !!U['lo' + (x[1] === 'mop' ? 'Mop' : 'Cop') + 'Au'][x[2] === 'A' ? 0 : 1]
                     : null;
                 }
-              : null,
+              : m.tcs === 'eop'
+                ? () => {
+                    const U = AN.unit;
+                    return U && U.on && U.loMop ? !!U.loEopAu : null;
+                  }
+                : null,
             cmd: op =>
               !(AN.unit && AN.unit.on)
                 ? 'no plant model: choose Cold or 150 MW (Plant model ON)'

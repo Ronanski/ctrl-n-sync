@@ -466,7 +466,18 @@ function anCycFlows(t) {
        (unit.js U.rr), back to the hotwell through the IP / LP turbine or the LP bypass; before, neither the deaerator nor the reheater
        had them (AOI 2026-12-24) */
     rhSp = pg('spray.rh') + pg('spray.hpb');
-  return { fda, frec, rhSp, hwIn: mt - tbDa - auxNet + rhSp + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
+  /* KANA 2026-12-25 (Set C 150 MW save, balance-steady pegging case, whole-plant residual 1.256 T/H in the first minute): the hotwell took
+     the turbine INLET steam less what left on the way (mt - tbDa - auxNet ...), as if the reheat volumes and the HP heater shells held
+     no steam. When the cold reheat take-off to the aux header rises (PCV-AS1020 4.8 -> 8.5 T/H), the reheat pressure falls and the
+     reheat steam store (store.RIN, AN_RHV volumes at IF97 density) gives up ~1 T/H: the IP / LP turbine passes hrh 398.87 T/H with only
+     397.91 T/H in (crh.rh_in), and that steam reaches the condenser (lp.exh). The hotwell did not get it (MEI part residual +1.02 T/H,
+     the whole of the case's residual; KANA + RIN + NANA + SUZU close). The hotwell now takes what the ports say ENTERS the condenser:
+     the LP exhaust, the LP bypass, the gland spill / leak / LP seal steam, the ejector drain, the LP heater drains (extraction steam,
+     no shell store yet) and the HP heater emergency drains: the MEI inlet list of ports.js (anHeatParts MEI), one path. In a steady
+     state both forms agree (0.014 T/H at minute 3 of that case); before the turbine model has written its ports, the old form */
+  const cdP = U1 && U1.pt && U1.pt['lp.exh'] && isFinite(+U1.pt['lp.exh'].m),
+    hwPorts = cdP ? ['lp.exh', 'lp.bypass', 'gs.spill', 'gs.leak', 'gs.lps', 'ej.steam', 'ext.w_lp', 'hph.emerg'].reduce((a, k) => a + pg(k), 0) : 0;
+  return { fda, frec, rhSp, hwIn: cdP ? hwPorts : mt - tbDa - auxNet + rhSp + (s.mhp || 0), daIn: U1 ? U1.daIn : 0, mu: muOff ? 0 : 0.58 /* LCV-MU1110, valve sheet p90 */ * (AN_CYC.u.hw || 0) + muMv };
 }
 AN_CYC.flows = anCycFlows;
 /* one water inventory: kg of water per mm of level of each vessel, so the three levels add up to one balance.
@@ -1760,11 +1771,13 @@ function anStep(S, dt) {
               b._mo = [];
             }
           const ownMan = !!(b._mo && b._mo.length && b._mo.some(([S2, n]) => +S2.rt.ext[n] > 0.5));
-          if (!pkA) s.op = null;
+          /* the AUTO leg is the station's own output (HIC-MWRL): only then the operator's value s.op holds in AUTO (api.js stVal, YUI 2026-12-25:
+             a save with s.op on ABC-020 HICHR1002A held the RH gas damper at 10 % in AUTO) */
+          const ownLeg = !!(dr && dr.a != null && ((b.o || []).includes(dr.a) || (b.tag && (AN.nm(S, dr.a) || '').toUpperCase() === b.tag.toUpperCase() + '.MV')));
+          if (!pkA || !ownLeg) s.op = null;
           if (ownMan) s.op = null;
           else if (pkA && s.op != null) s.val = s.op;
-          else if (pkA && !(dr.a != null && ((b.o || []).includes(dr.a) || (b.tag && (AN.nm(S, dr.a) || '').toUpperCase() === b.tag.toUpperCase() + '.MV'))))
-            s.val = rd(b.i[b.svI]);
+          else if (pkA && !ownLeg) s.val = rd(b.i[b.svI]);
           /* 2.2.0-beta.9: .MAN is the MODE STATUS of the station (textbook status word; CLAUDE.md 2): while its A / M switch of the
              drawing is on the operator leg (B = COS manual, A = AUTO-MV) because the drawing forces it (BU-CMD: ABC-001C M.2013 =
              NOT M.0101, main steam flow < 220 T/H), the station IS in MANUAL, and the drawing reads that status (ABC-001C "BOILER
@@ -2129,12 +2142,25 @@ function anStep(S, dt) {
       case 'SUM':
       case 'DEV':
       case 'SUB': {
+        /* Phase 14 KANA 2026-12-25 (unit trip test, PAF stop): the SUB of a velocity-form PID loop (compile-step velMv, ABC-008 PICFG108 /
+           PICFG108A, ABC-005 AICFG10571, ABC-034 TICAS1017) is the PID's own output tracking value MV - FF, so that MV = (PID) + FF. That
+           value is the one of the LAST scan: MV(n) = [MV(n-1) - FF(n-1)] + dPID + FF(n). Read with the FF of this scan it cancelled the FF
+           exactly (MV(n) = MV(n-1) + dPID): ABC-008 "PA FLOW CONTROL DEMAND x PA FAN RUNNING + SA ... / 2" (SI0187, LN50 / LN51) did not move
+           the ID fan when the PAF stopped, the furnace went past L.L. -267 and DITL-03D tripped the ID fan (MFT + PSLL-FG1085 ~ 1087) */
         let y = 0;
-        for (const q of b.ip) {
+        const vp = b.velMv != null,
+          fp = vp ? s.fp || [] : null;
+        b.ip.forEach((q, j) => {
           let x = rd(q.n);
           if (q.ia) x = x * q.ia[0] + q.ia[1];
+          if (vp && q.n !== b.velMv) {
+            const x0 = x;
+            if (s.fp && isFinite(s.fp[j])) x = s.fp[j];
+            fp[j] = x0;
+          }
           y += q.sg * x;
-        }
+        });
+        if (vp) s.fp = fp;
         out(y);
         break;
       }

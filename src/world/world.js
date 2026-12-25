@@ -1706,6 +1706,12 @@
        XZS1-11832-A01-I2-S sheets 1 / 23): 87T differential and 51N neutral earth fault (CT of NGR-1A1) to the lockout 86AT (gen-panel.js) */
     'gen.87tu': 'Unit transformer TR-1A1 internal fault (87T differential operates)',
     'gen.51nu': 'Unit transformer TR-1A1 6.9 kV earth fault (51N neutral overcurrent operates)',
+    /* KANA 2026-12-25: the GMCB does not part on a trip command (elec.js an52gStep): the generator motors, the 32 relay operates */
+    /* KANA 2026-12-25: the stand-by of HBT12 lost (elec.js anHbtInit: 2AM-PT U < 0.15 Un blocks the transfer) */
+    'el.2am': 'Unit 2 6.6 kV bus 2AM dead (no stand-by for the bus transfer HBT12)',
+    /* KANA 2026-12-25: GCB2310 does not part on a trip command (elec.js an52lStep): 50BF -> 86BF2310 */
+    'gen.52lbf': 'Line breaker 52L1 (GCB2310) fails to open on a trip (breaker failure 50BF -> 86BF)',
+    'gen.52gbf': 'Generator breaker 52G fails to open on a trip (stuck breaker, the generator motors)',
     /* Phase 11 (YUI): the generator breaker trips open alone, the turbine stays on (elec.js anElec52gTrip): a full load rejection */
     'gen.52g': 'Generator breaker 52G trips open (breaker trip, turbine not tripped)',
     /* Phase 14 row 79 (YUI 2026-12-18): thrust bearing pads wipe, the rotor moves axially (tcs.js U.loRp -> IBD TA-12) */
@@ -1725,7 +1731,7 @@
     else W.ft.delete(id);
     W.busy = true;
     const t = TL[id] || HL[id] || AP[id];
-    return on ? t : 'cleared: ' + t + (id === 'aph.plug' ? ' (washed)' : id === 'aph.leak' ? ' (seals set)' : id === 'cd.air' ? ' (sealed)' : id === 'grid.lo' ? ' (grid back to 60 Hz)' : id === 'gen.86t' ? ' (transformer protection reset: reset 86T and 86G on the panel)' : id === 'gen.87tu' || id === 'gen.51nu' ? ' (fault cleared: reset 86AT and 86G on the panel)' : id === 'gen.52g' ? ' (52G can be closed again: synchronize)' : /^tb\.thr/.test(id) ? ' (thrust pads replaced)' : ' (tube repaired)');
+    return on ? t : 'cleared: ' + t + (id === 'aph.plug' ? ' (washed)' : id === 'aph.leak' ? ' (seals set)' : id === 'cd.air' ? ' (sealed)' : id === 'grid.lo' ? ' (grid back to 60 Hz)' : id === 'gen.86t' ? ' (transformer protection reset: reset 86T and 86G on the panel)' : id === 'gen.87tu' || id === 'gen.51nu' ? ' (fault cleared: reset 86AT and 86G on the panel)' : id === 'gen.52gbf' ? ' (52G breaker repaired)' : id === 'gen.52lbf' ? ' (GCB2310 repaired: reset 86BF and 86G on the panel)' : id === 'el.2am' ? ' (unit 2 bus 2AM back)' : id === 'gen.52g' ? ' (52G can be closed again: synchronize)' : /^tb\.thr/.test(id) ? ' (thrust pads replaced)' : ' (tube repaired)');
   };
   /* 3.2.4-beta.13 (JENNIE, priority list item: coal quality): wet coal, a trainer fault (unit.js anCoalWet: the coal moisture 33.96 % of the
      performance coal, FHI P2S7 Tab 2, rises to 40 %, TRAINER SETTING: rain on the coal yard). No DITL contact: the DCS has no

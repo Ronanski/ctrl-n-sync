@@ -321,7 +321,10 @@ function tcsShSlow(p, R, U, h) {
 /* the keyframe (engine/state.js): the nets that left their start value by name and the block memories; the motors are in c.sm */
 function tcsShSave() {
   const p = tcsShP;
-  if (!p || AN_TCE.n < 0) return null;
+  /* KANA 2026-12-25: a memory loaded before the program was compiled (AN_TCE.ld, tcsShLoad) is the memory: a keyframe taken then kept
+     none (null), so Reset + 150 MW on a fresh page and after a run gave two states (tests/regress/reset_clean.js) */
+  if (!p) return AN_TCE.n < 0 ? null : AN_TCE.ld;
+  if (AN_TCE.n < 0) return null;
   const o = { n: AN_TCE.n, tt: p.tt, vtc: p.vtc || 0, v: {}, st: {}, acc: {} };
   for (let i = 0; i < p.names.length; i++) if (!Object.is(p.v[i], p.v0[i])) o.v[p.names[i]] = p.v[i];
   for (const [key, x] of p.keyed) if (!tcsShIsMot(x) && Object.keys(x.st).length) o.st[key] = x.st;

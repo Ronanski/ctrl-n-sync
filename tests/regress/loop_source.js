@@ -1,7 +1,7 @@
 // 3.2.0-beta.14 (plan phase A, user: "since walang steam, dapat walang ma-generate na PV ito kahit anong SV MV mo"): the SOURCE of
 // each loop (src/analog/engine/source.js). With the plant model on and a starting state:
 //  - Cold: no steam / oil / water / air: the PV stays at 0 (or the ambient) whatever the MV of the loop (MANUAL 0 -> 100 %)
-//  - At 150 MW: the snapshot values stay (no change from before)
+//  - At 150 MW: the loops in AUTO hold PV on SV; the condensate recirculation stays shut (logic, not screen values)
 //  - Diesel oil pump (field equipment): stopped = no oil header pressure; started = the header answers its MV
 // Usage: node tests/regress/loop_source.js [html]
 const fs = require('fs');
@@ -45,7 +45,10 @@ const html =
           if (sh !== u) AN.stepSet(sh, 0.5);
         }
         const pr = c.b.proc,
-          r = { pv: +S.rt.v[pr.pv], out: +S.rt.v[c.out], msp: AN.unit ? AN.unit.Pms : NaN, rel: relN.length };
+          r = { pv: +S.rt.v[pr.pv], out: +S.rt.v[c.out], msp: AN.unit ? AN.unit.Pms : NaN, rel: relN.length },
+          mvN = S.lab.findIndex(l => l && String(l.t).trim() === tag + '.MV');
+        /* KANA 2026-12-25: the loop's MV as drawn (the <tag>.MV net, after the T switch of a BU-CMD), where the sheet names it */
+        r.mv = mvN >= 0 ? +S.rt.v[mvN] : r.out;
         for (const n of relN) delete S.rt.force[n];
         return r;
       },
@@ -90,9 +93,15 @@ const html =
   /* the drawing's protection itself: at Cold, BU-CMD M.0129 on, the operator's MV 100 % does not open PCV-AS1020 */
   {
     const h = await pvAt('ABC-030', 'PICAS1005', 100, 30);
-    ck(h.out < 0.5, `Cold ABC-030 PICAS1005: BU-CMD M.0129 (cold reheat not hot) holds the valve shut: operator MV 100 % -> out ${h.out.toFixed(1)} %`);
+    /* KANA 2026-12-25: ABC-030 draws the BU-CMD as a T switch AFTER the station (AMT#21: A = station out, B = constant 0 %, select M.0129)
+       to the net PICAS1005.MV; the station output itself stays at the operator's 100 %. The check reads PICAS1005.MV (it read the station) */
+    ck(h.mv < 0.5, `Cold ABC-030 PICAS1005: BU-CMD M.0129 (cold reheat not hot) holds the valve shut: operator MV 100 % -> PICAS1005.MV ${h.mv.toFixed(1)} % (station ${h.out.toFixed(1)} %)`);
   }
-  /* 2. At 150 MW: the snapshot */
+  /* 2. At 150 MW (KANA 2026-12-25, Rule 0: the old check held the loops at screen values, 380 T/H / 357.5 C / 12.9, which the plant model may
+     not use, not even as a check). Now from the logic: at the steady 150 MW start the loops in AUTO hold their PV on their SV (integral
+     action, within 1 % of SV), and the condensate minimum-flow recirculation FICCD1120 (ABC-032, FCV-CD1120) stays shut while the
+     condensate flow is above its SV (the recirculation only opens under the minimum flow of the pumps). TICMS1022 (ABC-051) is not
+     judged here: it has no design value at 150 MW */
   await state('plantLoad150');
   {
     const r = await page.evaluate(() => {
@@ -100,24 +109,29 @@ const html =
       for (const [shn, tag] of [
         ['ABC-030', 'PICAS1005'],
         ['ABC-032', 'FICCD1120'],
-        ['ABC-051', 'TICMS1022'],
         ['ABC-053', 'TICLO1002'],
         ['ABC-028', 'PICDO0005']
       ]) {
-        const S = AN.sheets.find(s => s.name === shn).S,
-          b = S.procs.find(z => (z.txt || [])[1] === tag);
-        o[tag] = +(+S.rt.v[b.proc.pv]).toFixed(1);
+        const sh = AN.sheets.find(s => s.name === shn),
+          S = sh.S,
+          c = (AN.hmiCtrls(S) || []).find(x => x.tag === tag),
+          st = c && c.amt && S.rt.st[c.amt.id],
+          mvN = S.lab.findIndex(l => l && String(l.t).trim() === tag + '.MV');
+        o[tag] = {
+          pv: +(+S.rt.v[c.q.pv]).toFixed(2),
+          sv: c.q.sv >= 0 ? +(+S.rt.v[c.q.sv]).toFixed(2) : null,
+          mv: mvN >= 0 ? +(+S.rt.v[mvN]).toFixed(1) : null,
+          m: st ? (st.fm === c.autoLeg ? 'A' : 'M') : '?'
+        };
       }
       return o;
     });
-    ck(
-      Math.abs(r.FICCD1120 - 380) < 5 &&
-        Math.abs(r.TICMS1022 - 357.5) < 20 &&
-        Math.abs(r.PICDO0005 - 12.9) < 0.5 &&
-        r.PICAS1005 > 9 &&
-        r.TICLO1002 > 40,
-      '150 MW: snapshot values kept ' + JSON.stringify(r)
-    );
+    for (const t of ['PICAS1005', 'TICLO1002', 'PICDO0005']) {
+      const x = r[t];
+      ck(x.m === 'A' && Math.abs(x.pv - x.sv) <= 0.01 * Math.abs(x.sv), `150 MW ${t} in AUTO holds PV ${x.pv} on SV ${x.sv} (mode ${x.m})`);
+    }
+    const f = r.FICCD1120;
+    ck(f.m === 'A' && f.pv > f.sv && f.mv < 0.5, `150 MW FICCD1120 condensate ${f.pv} T/H over its minimum-flow SV ${f.sv}: recirculation shut (MV ${f.mv} %, mode ${f.m})`);
   }
   /* 3. Diesel oil pump, field equipment */
   await state('plantCold');

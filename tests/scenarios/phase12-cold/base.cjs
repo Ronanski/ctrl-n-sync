@@ -28,7 +28,13 @@ module.exports = async (html, sp) => {
   else { const sv = JSON.parse(fs.readFileSync(sp, 'utf8'));
     await page.evaluate(async sv => { AN.run = false; WORLD.set(true); await DITL150.savePut({ kf: sv.kf, kd: sv.kd, ver: sv.ver || '' }); AN.run = false; }, sv); }
   const run0 = s => ((simT += s) > 7200 && spNo('a run of more than 2 h plant time (' + Math.round(simT / 60) + ' min)'), page.evaluate(async n => { const C = AN.sheets.find(s => s.name === 'ABC-001C'); for (let j = 0; j < n * 2; j++) { WORLD.live = true; AN.stepSet(C, 0.5); WORLD.tick(0.5); if (j % 200 === 199) await new Promise(r => setTimeout(r, 0)); } }, s));
-  const run = s => (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s));
+  /* PRESS REFUSED stops the run (coordinator 2026-12-25 after the MV-MS1391 roll stall): WORLD.dpress / dset return false when the app does
+     not take a press (no sheet, or the world not running: dock-eng.js live()); that is never a permissive of the drawing (those act on
+     the pressed signal inside the logic). Every refused press of any stage is recorded on the page and the next H.run throws with it */
+  await page.evaluate(() => { const W = window.WORLD; if (!W || W.__rf) return; W.__rf = []; for (const k of ['dpress', 'dset']) { const f = W[k];
+    W[k] = (nm, row, v) => { const r = f(nm, row, v); if (r === false) W.__rf.push(k + ' ' + nm + ' row ' + (+row + 1) + (W.on && W.live ? '' : ' (world not running)')); return r; }; } });
+  const refused = async () => { const r = await page.evaluate(() => (window.WORLD && WORLD.__rf ? WORLD.__rf.splice(0) : [])); if (r.length) throw new Error('PRESS REFUSED by the app: ' + r.join('; ')); };
+  const run = async s => { await refused(); const r = await (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s)); await refused(); return r; };
   /* a step that has no on-screen path (coordinator 2026-12-24: JS is read-only in a live test): headless it just runs; LIVE it is
      logged and counted, and the run STOPS unless LIVE_ALLOW_JS=1 (then the report says "clicks, with N steps by JS") */
   const jsSteps = [];
@@ -54,7 +60,10 @@ module.exports = async (html, sp) => {
   const ditl = async (d, re) => { const [rr, pr] = await page.evaluate(([d, re]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); const v = r => String((DUI.rowInfo(sd, r) || {}).svc || ''), R = [];
       for (let r = 0; r < 30; r++) if (/REMOTE( MODE)? SELECTED|REMOTE$/.test(v(r)) && !DUI.rowVal(sd, r)) R.push(r); let P = -1; for (let r = 0; r < 30; r++) if (new RegExp(re).test(v(r))) { P = r; break; } return [R, P]; }, [d, re]);
     if (LV) { for (const r of rr) await LV.press(d, r, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + (await LV.press(d, pr)); }
-    return page.evaluate(([d, rr, pr]) => { const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (const r of rr) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + WORLD.dpress(sd.name, pr); }, [d, rr, pr]); };
+    /* WORLD.live first, as press() below: between two H.run the scan job is idle and clears it (world.js scanJob), and WORLD.dpress refuses a
+       press then (dock-eng.js live()). The Cold stage 3 opened MV-MS1391 this way at minute 11: refused, the turbine had no main steam
+       (only the warming bypass MV-MS1392) and the ATS acceleration stalled at 40 rpm (YUI 2026-12-25) */
+    return page.evaluate(([d, rr, pr]) => { WORLD.live = true; const sd = S.sheets.concat(WORLD.inst || []).find(z => z.name.endsWith(d)); for (const r of rr) LS_OP.fieldRow(sd.name, r, true, 'REMOTE'); return pr < 0 ? 'none' : pr + ' ' + WORLD.dpress(sd.name, pr); }, [d, rr, pr]); };
   /* a TCS command (AN.turbine): the push button of its page in LIVE */
   const tcs = (cmd, arg) => (LV ? LV.tcs(cmd, arg) : page.evaluate(([c, a]) => AN.turbine(c, a), [cmd, arg]));
   const press = (sh, i) => LV ? LV.press(sh, i) : page.evaluate(([sh, i]) => { WORLD.live = true; const a = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(sh)); return WORLD.dpress(a.name, i); }, [sh, i]);
@@ -171,7 +180,7 @@ module.exports = async (html, sp) => {
      elevator, chain), the four bottom ash screw coolers to REMOTE at the field and the AUTO SEQUENCE (DITL-21C row 7: the logic starts
      them on the furnace DP), limestone isolating valves OPEN (DITL-LS212 M.184C), rotofeeder START (DITL-LS110), FILL CYCLE START
      (DITL-LS10, after the oil burners are out) and the SO2 control AICFG10571 to AUTO, the sand vent fan, system and isolating valves ON and START (DITL-774 / 776 /
-     771). Sand runs while the overall furnace DP (DPICFG108 PV) is under the design 1630 and stops above it (DITL-771 row 3 STOP).
+     771). Sand runs while the overall furnace DP (DPICFG108 PV) is under its set point and stops above it (DITL-771 row 3 STOP).
      Probe from cold-150mw-fresh: bed 913 -> 899.7 C after 5.5 h of sand (inventory 109 -> 152 t) */
   let solN = 0, solOn = 0, sandOn = 0, lmN = 0;
   const solids = async () => { if (solN-- > 0) return; solN = 6;
@@ -194,9 +203,11 @@ module.exports = async (html, sp) => {
     /* the rotofeeder start is refused while an oil burner is in (DITL-LS110 M.1829 ANY OIL BNR IN SERVICE): tried again each round */
     if (!(lmN-- > 0) && !/RUNNING=1/.test(await outs('DITL-LS10', 'SYSTEM RUNNING'))) { lmN = 5; await press('DITL-LS110', 7); await run(10); await press('DITL-LS10', 2); await run(10);
       if (/RUNNING=1/.test(await outs('DITL-LS10', 'SYSTEM RUNNING'))) console.log('limestone system RUNNING', await g('AICFG10571')); }
-    const dp = parseFloat((await g('DPICFG108')).split(' ')[1]);
-    if (!sandOn && dp < 1630) { sandOn = 1; console.log('sand START at furnace DP', dp, await press('DITL-771', 2)); }
-    else if (sandOn && dp > 1630) { sandOn = 0; console.log('sand STOP at furnace DP', dp, await press('DITL-771', 3)); } };
+    /* AOI 2026-12-25 (coordinator, rule 0): the sand stops at the DPICFG108 set point, one rule for every load (was 1630, the MCR value, at all loads) */
+    const dps = String(await g('DPICFG108')).split(' ')[1].split('/'), dp = parseFloat(dps[0]), dsv = parseFloat(dps[1]);
+    if (!isFinite(dsv)) return;
+    if (!sandOn && dp < dsv) { sandOn = 1; console.log('sand START at furnace DP', dp, await press('DITL-771', 2)); }
+    else if (sandOn && dp > dsv) { sandOn = 0; console.log('sand STOP at furnace DP', dp, await press('DITL-771', 3)); } };
   /* air guard (Cold stage 3, 2026-12-05): with the oil burners in service the SA header stood at 200 T/H (FICFA1081 MAN 35 %) and the
      burner air at 13.5 T/H, 1.3 T/H above BURNER x SEC. AIR FLOW < 18.7 % (12.155 T/H, DITL-14 row 21 M.3128, the burner SHUTDOWN
      COMMAND); a small dip shut burner A, and with PA 187 T/H < 200 (ABC-007 M.3131) the loss of the oil was an MFT. The operator keeps
