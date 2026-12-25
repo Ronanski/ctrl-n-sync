@@ -1,5 +1,5 @@
 /* KANA 2026-12-25: the turbine trips through the IBD gates in the WHOLE engine at 150 MW (tools/trace/world.cjs), rebuilt from the old desk
-   test tests/regress/tcs_ibd_desk.js (tcs-sheets.js alone in a vm, which no longer loads: it needs tcs-tpc / tcs-dcs / the turbine
+   test of the regress folder, tcs_ibd_desk (tcs-sheets.js alone in a vm, which no longer loads: it needs tcs-tpc / tcs-dcs / the turbine
    constants). The causes are made the way the plant makes them, not set by hand:
    - CONTROL OIL PRESSURE VERY LOW (IBD TA-13): COP-B to MANUAL, COP-A stopped (TCE305 / 310, MANUAL needed): the control oil falls and the
      turbine trips, first out CONTROL OIL;
