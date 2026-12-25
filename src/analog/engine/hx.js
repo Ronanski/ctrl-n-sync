@@ -85,22 +85,54 @@ const AN_HX = {
   pC: 0.268 /* atm, CO2 + H2O partial pressure of the design gas (FHI Tab 2 fuel at 20 % excess air: x CO2 0.140 + x H2O 0.128); in a
      scan the live value of the mole balance (I.pC, cfb.js anFgMol via U.fgM) replaces it, this one only where there is none */,
   /* bank geometry: OD m, St m, Sl m, legs, elements, pass depth m */
+  /* AOI 2026-12-25 (PC read of the as-built R-001 / C-001 / E-001 p.3 and the section sheets, phase14/pc-reads-2026-12-25/
+     aoi-backpass-bank-counts-2026-12-25.md): PRINTED elements 106 (Eco 1 115), tubes per element RH 3 / SH 2 / Eco 1, OD, side pitch
+     114.3 (Eco 1 "114 SPS @88.9"). No drawing prints a row count: the legs are the tube rows DRAWN on p.3, counted, with the short rows
+     where a pass runs from one bank into the next (the link half-way across the pass) taken at their length over the pass depth (link
+     positions printed on R-002 ~ 005, C-002 ~ 004, E-004 / 005 / 007 / 008; 90 elements one way, 16 the other) = equivalent full rows
+     [CALC]: R-3 25.25, R-4 24.59, R-5 23.41, R-6 22.75 (was 24 / 24 / 24 / 18); S-35 20.74, S-36 22.00, S-37 25.26 (was 20 / 20 / 24);
+     Eco 3 40.00 (E-15 20.62 + E-14 19.38); Eco 2-S 10.69 (was 10); Eco 2-R 17 (was 16); Eco 1 21 (was 20) */
   gR: [
-    [0.05715, 0.1143, 0.1143, 24, 106, 3.3719],
-    [0.05715, 0.1143, 0.1143, 24, 106, 3.3719],
-    [0.05715, 0.1143, 0.1143, 24, 106, 3.3719],
-    [0.05715, 0.1143, 0.1143, 18, 106, 3.3719]
+    [0.05715, 0.1143, 0.1143, 25.25, 106, 3.3719],
+    [0.05715, 0.1143, 0.1143, 24.59, 106, 3.3719],
+    [0.05715, 0.1143, 0.1143, 23.41, 106, 3.3719],
+    [0.05715, 0.1143, 0.1143, 22.75, 106, 3.3719]
   ] /* R-3 (steam in), R-4, R-5, R-6 (gas in) */,
   gF: [
-    [0.0508, 0.1143, 0.1016, 20, 106, 3.0289],
-    [0.0508, 0.1143, 0.1016, 20, 106, 3.0289],
-    [0.0508, 0.1143, 0.1016, 24, 106, 3.0289]
+    [0.0508, 0.1143, 0.1016, 20.74, 106, 3.0289],
+    [0.0508, 0.1143, 0.1016, 22.0, 106, 3.0289],
+    [0.0508, 0.1143, 0.1016, 25.26, 106, 3.0289]
   ] /* S-35 (steam in), S-36, S-37 (gas in) */,
-  gE1: [0.0508, 12.2428 / 115, 0.1016, 20, 115, 5.5],
-  gE2r: [0.05715, 0.1143, 0.1143, 16, 106, 3.3719],
-  gE2s: [0.0508, 0.1143, 0.1016, 10, 106, 3.0289],
+  /* Eco 1 (PC read phase14/pc-reads-2026-12-25/aoi-eco1-duct-2026-12-25.md): its own duct below the dampers, 10,380 x 5,500 outside
+     plates (K1AU3F-304 Rev 3, F-301 Rev 6, PRINTED), plate 6 mm: inside 10.368 x 5.488 m ("DUCT I.D. SIZE 5488", K1AU3E-311); side
+     pitch "114 SPS @88.9" (E-002 Rev 1). Free gas area (10.368 - 115 x 0.0508) x 5.488 = 24.84 m2 [CALC] (was the backpass width:
+     35.2 m2). The 7th number is the duct width; the other banks have none and use the backpass width AN_HX.W */
+  gE1: [0.0508, 0.0889, 0.1016, 21, 115, 5.488, 10.368],
+  gE2r: [0.05715, 0.1143, 0.1143, 17, 106, 3.3719],
+  gE2s: [0.0508, 0.1143, 0.1016, 10.69, 106, 3.0289],
   gE3: [0.0508, 0.1143, 0.1016, 40, 106, 3.0289],
-  wA: 1130 /* m2, steam-cooled backpass walls */,
+  wA: 1130 /* m2, the old one-zone wall; only a call with no zone uses it (AN_HX.wZ below: 1,347 m2 as built) */,
+  /* AOI 2026-12-25 (coordinator: the walls see the LOCAL gas): ZONED BACKPASS WALLS on the as-built elevations (PC read
+     phase14/pc-reads-2026-12-25/aoi-backpass-ga-read-2026-12-25.md: K1AU3B-E004 / E005 / E006, K1AU3R-001, K1AU3C-001, K1AU3E-001,
+     K-307). The steam-cooled walls run from the lower headers FL 26,634.6 to the flat roof FL 48,179 (6,400.8 deep x 12,242.8 wide);
+     the banks start at FL 41,950 (R-6 / S-37 top tube), so the walls above them (the inlet cavity) and the roof see the gas as it comes
+     in, and each wall strip lower down sees the gas of its height. Before, the whole wall (1,130 m2, the platform levels FL 25,200 ~
+     43,650) took its heat from the full stream ahead of every bank. Eco 2-R / 2-S and Eco 1 are below the steam-cooled walls (casing).
+     Wall per m of height: RH pass 2 x 12.2428 (front + division face) + 2 x 3.3719 (sides), SH pass 2 x 12.2428 + 2 x 3.0289 (m2/m).
+     Inlet cavity FL 41,950 ~ 48,179 = 6.229 m both passes + roof 12.2428 x 6.4008, less the 2 gas inlets 5.770 x 5.385 (K-307).
+     Strips (m, top down; bank = beside that bank, cav = the lane under it): RH pass R-6 2.629, cav 0.957, R-5 2.972, cav 0.957, R-4 2.972,
+     cav 0.957, R-3 2.972, under R-3 0.900 (to FL 26,634.6); SH pass S-37 2.540, cav 0.814, S-36 2.337, cav 0.814, S-35 2.134,
+     cav 0.900, Eco 3 (E-15 2.032 + lane 0.814 + E-14 1.930) 4.776, under E-14 1.000. A bank strip takes half its area on the gas into
+     the bank and half on the gas out of it; a lane strip the gas between. One wall metal (M.wl), one film law (anHxWallH, the pass's
+     own flow area) */
+  wZ: {
+    perR: 2 * 12.2428 + 2 * 3.3719,
+    perS: 2 * 12.2428 + 2 * 3.0289,
+    top: (2 * 12.2428 + 2 * 3.3719 + 2 * 12.2428 + 2 * 3.0289) * 6.229 + 12.2428 * 6.4008 - 2 * 5.77 * 5.385,
+    rh: [[2.629, 0.957], [2.972, 0.957], [2.972, 0.957], [2.972, 0.9]] /* [beside, under] R-6, R-5, R-4, R-3 (gas order) */,
+    fsh: [[2.54, 0.814], [2.337, 0.814], [2.134, 0.9]] /* S-37, S-36, S-35 (gas order) */,
+    e3: [4.776, 1.0] /* Eco 3 E-15 + lane + E-14, under E-14 */
+  },
   /* Phase 11 KANA 2026-11-28 (Rule 0, audit item "wall h 5.5 NO-SRC"): the gas runs along the walls as in a duct, so the wall film is
      the turbulent duct law (Dittus-Boelter, Nu = 0.023 Re^0.8 Pr^0.4, gas cooled: n 0.3; Incropera ch. 8) in the hydraulic diameter
      of the two passes together: area W x (RH pass 3.3719 + SH pass 3.0289) = 78.37 m2, wetted perimeter 2 (W + 3.3719) + 2 (W + 3.0289)
@@ -199,16 +231,25 @@ function anHxA(g) {
    (Diamond Power N11639-SC1 gives 28 blowers, 84 min, 3,882 kg only; PC read kana-sh-tubes-sootblow-2026-11-28.md). The growth
    time and the lance effectiveness that were here had no design source; both are deleted. The soot
    blowers still run in the logic; they do not change the heat transfer until a document gives those numbers. */
-const AN_FOUL = { rInf: 0.0042 /* m2K/W, CALC (see above) */ },
+/* TRIAL AOI 2026-12-25 (not for merge): rInf by the MCR rule on the as-built backpass: the value that gives the FHI design AH gas in
+   322 C at the FHI design point (gas 678.43 t/h, furnace exit 840 C), clean bank UAs from the drawing counts:
+   phase14/aoi-backpass-balance-2026-12-25.md addendum 11 (dsn.py) = 0.0083 (was 0.0042 on the old counts) */
+const AN_FOUL = { rInf: 0.0083 /* m2K/W, CALC (see above) */ },
   AN_FOUL_R = { r0: AN_FOUL.rInf, r1: AN_FOUL.rInf, r2: AN_FOUL.rInf, r3: AN_FOUL.rInf, f0: AN_FOUL.rInf, f1: AN_FOUL.rInf, f2: AN_FOUL.rInf, e1: AN_FOUL.rInf, e2r: AN_FOUL.rInf, e2s: AN_FOUL.rInf, e3: AN_FOUL.rInf };
 /* UA (kW/K) of a bank g = [D, St, Sl, legs, elements, depth] at gas m kg/s, gas T, metal Tm */
+/* free gas area of a bank, m2: the duct width less the tubes across it, x the depth (a bank with no own width is in the backpass,
+   width AN_HX.W, where n x St fills it: W (St - D) / St) */
+function anHxFree(g) {
+  const [D, St, , , n, dep, wd] = g;
+  return wd > 0 ? (wd - n * D) * dep : (AN_HX.W * dep * (St - D)) / St;
+}
 function anHxUA(g, m, T, Tm) {
   const [D, St, Sl, N, n, dep] = g,
     A = N * n * Math.PI * D * (dep - 0.2),
     K = T + 273.15,
     mu = (1.716e-5 * Math.pow(K / 273.15, 1.5) * 384.15) / (K + 111),
     k = 0.0253 * Math.pow(K / 273.15, 0.81),
-    Re = (Math.max(0, m) / (AN_HX.W * dep * (St - D) / St)) * D / mu,
+    Re = (Math.max(0, m) / anHxFree(g)) * D / mu,
     hc = Re > 1 ? (0.27 * Math.pow(Re, 0.63) * 0.879 * (N < 16 ? 0.95 : 1) * k) / D : 0,
     Lb = (3.6 * (St * Sl - (Math.PI * D * D) / 4)) / (Math.PI * D),
     dT = T - Tm,
@@ -216,13 +257,13 @@ function anHxUA(g, m, T, Tm) {
   return (A * (hc + Math.max(0, hr))) / 1e3;
 }
 /* the gas film along the steam-cooled backpass walls, W/m2 K, at gas m kg/s and T C (AN_HX wDh: Dittus-Boelter in the duct) */
-function anHxWallH(m, T) {
+function anHxWallH(m, T, af, dh) {
   if (!(m > 0)) return 0;
   const K = T + 273.15,
     mu = (1.716e-5 * Math.pow(K / 273.15, 1.5) * 384.15) / (K + 111),
     k = 0.0253 * Math.pow(K / 273.15, 0.81),
-    D = AN_HX.wDh,
-    Re = ((m / AN_HX.wAf) * D) / mu,
+    D = dh > 0 ? dh : AN_HX.wDh,
+    Re = ((m / (af > 0 ? af : AN_HX.wAf)) * D) / mu,
     Pr = (anHxCp(T) * 1000 * mu) / k;
   return (0.023 * Math.pow(Re, 0.8) * Math.pow(Pr, 0.3) * k) / D;
 }
@@ -237,7 +278,7 @@ function anHxDp(g, m, T) {
     K = T + 273.15,
     mu = (1.716e-5 * Math.pow(K / 273.15, 1.5) * 384.15) / (K + 111),
     r = anHxRho(T),
-    V = m / (r * AN_HX.W * dep * (St - D) / St),
+    V = m / (r * anHxFree(g)),
     Re = Math.max(10, (r * V * D) / mu),
     f = (0.044 + (0.08 * (Sl / D)) / Math.pow(St / D - 1, 0.43 + (1.13 * D) / Sl)) * Math.pow(Re, -0.15);
   return 4 * f * N * r * V * V / 2;
@@ -282,6 +323,30 @@ function anHxTs(P, h) {
     hg = steamH(p, ts + 0.01);
   return h <= hg ? ts : steamTph(p, h);
 }
+/* TRIAL AOI 2026-12-25 (not for merge): THE SH PANELS' STEAM SIDE FROM THE TUBES (replaces the fixed ntu0 form for P1 / P2).
+   Per panel group 140 parallel tubes, 29.2 m (K1AU3 SH panel drawings, as built): ID 36.05 mm (P1, OD 44.5 x 4.2 T12) and 34.8 mm (P2,
+   4.57 / 5.08 T12 / T22). Steam film Gnielinski at 150 MW 5274 / 4163 W/m2K, ~ m^0.8; wall k 35 / 34 W/mK. Per projected m2 (973.9 / 2
+   per group): film 2.02e-4 / 2.65e-4, wall 1.15e-4 / 1.38e-4 m2K/W (CALC, phase14/aoi-backpass-balance-2026-12-25.md addendum 9).
+   q = (Tm - Tin) / (Ri + 1 / (2C)): metal node Tm, steam in Tin, C = m cp */
+const AN_PAN_SIDE = { A: 973.9 / 2, mRef: 455.1, p1: { rf: 2.02e-4, rw: 1.15e-4 }, p2: { rf: 2.65e-4, rw: 1.38e-4 } };
+function anHxPanSide(Tm, m, P, hin, k) {
+  if (!(m > 0.5) || !isFinite(hin)) return { q: 0, h: NaN, T: Tm };
+  const S = AN_PAN_SIDE,
+    Tin = anHxTs(P, hin),
+    Ri = ((k.rf * Math.pow(S.mRef / m, 0.8) + k.rw) / S.A) * 1000;
+  const one = cp => {
+    const C = (m / 3.6) * cp;
+    return Tin + (Tm - Tin) / (Ri + 1 / (2 * C)) / C;
+  };
+  let To = one(2.6);
+  for (let i = 0; i < 2; i++) {
+    const hT = anHxHs(P, To),
+      cp = Math.abs(To - Tin) > 0.5 ? (hT - hin) / (To - Tin) : 2.6;
+    To = one(Math.max(1.5, Math.min(20, cp)));
+  }
+  const ho = anHxHs(P, To);
+  return { q: (m / 3.6) * (ho - hin), h: ho, T: anHxTs(P, ho) };
+}
 /* one metal node, steam / water side: m T/H, m0 design T/H, hin kJ/kg, water = economizer. Returns the heat to the medium (kW) and hout */
 function anHxSide(Tm, m, m0, P, hin, water, a) {
   if (!(m > 0.5) || !isFinite(hin)) return { q: 0, h: NaN, T: Tm };
@@ -298,15 +363,15 @@ function anHxSide(Tm, m, m0, P, hin, water, a) {
 function anHxGas(Tm, g, m, Tg, rf, a) {
   if (!(m > 0.01) || !isFinite(Tg)) return { q: 0, Tg };
   /* 3.2.4: the ash deposit (rf m2K/W on the bank's outside area) in series with the clean gas film: 1 / UA = 1 / UA0 + rf / A */
-  const rA = g && rf > 0 ? (1000 * rf) / anHxA(g) : 0;
+  const rA = g && !(g.wall >= 0) && rf > 0 ? (1000 * rf) / anHxA(g) : 0;
   let Tgm = Tg,
     q = 0,
     Cg = 0;
   for (let i = 0; i < 2; i++) {
     Cg = m * anHxCp(Tgm);
-    const UA = g
+    const UA = g && !(g.wall >= 0)
       ? 1 / (1 / Math.max(1e-6, anHxUA(g, m, Tgm, Tm)) + rA)
-      : (AN_HX.wA * (anHxWallH(m, Tgm) + (Math.abs(Tgm - Tm) > 1 ? (AN_HX.sig * anHxEps(Tgm, 0.21) * (Math.pow(Tgm + 273.15, 4) - Math.pow(Tm + 273.15, 4))) / (Tgm - Tm) : 0))) / 1e3;
+      : ((g && g.wall >= 0 ? g.wall : AN_HX.wA) * (anHxWallH(m, Tgm, g && g.af, g && g.dh) + (Math.abs(Tgm - Tm) > 1 ? (AN_HX.sig * anHxEps(Tgm, 0.21) * (Math.pow(Tgm + 273.15, 4) - Math.pow(Tm + 273.15, 4))) / (Tgm - Tm) : 0))) / 1e3;
     q = Cg * Math.min(0.999, (a > 1 ? a : 1) * (1 - Math.exp(-Math.max(0, UA) / Cg))) * (Tg - Tm);
     Tgm = Tg - q / Cg / 2;
   }
@@ -401,13 +466,27 @@ function anHxStep(U, I, dt) {
     mGS = mG - mGR;
   /* ---- gas side ---- */
   const Rf = AN_FOUL_R;
-  const gWl = anHxGas(M.wl, null, mG, I.Tg);
+  /* zoned walls (AN_HX.wZ): the inlet cavity and roof on the full inlet gas, then each pass's strips on that pass's local gas */
+  const Z = AN_HX.wZ,
+    W = AN_HX.W,
+    pR = { af: W * 3.3719, dh: (4 * W * 3.3719) / (2 * (W + 3.3719)) },
+    pS = { af: W * 3.0289, dh: (4 * W * 3.0289) / (2 * (W + 3.0289)) };
+  let qWl = 0;
+  const wz = (m, T, A, p) => {
+    const r = anHxGas(M.wl, { wall: A, af: p.af, dh: p.dh }, m, T);
+    qWl += r.q;
+    return r.Tg;
+  };
+  const gWl = anHxGas(M.wl, { wall: Z.top }, mG, I.Tg);
+  qWl += gWl.q;
   const gR4 = [];
   let tR = gWl.Tg;
   for (let i = 3; i >= 0; i--) {
+    const z = Z.rh[3 - i];
+    tR = wz(mGR, tR, (Z.perR * z[0]) / 2, pR);
     CFV.r[i] = anHxCfA(K.gR[i], mGR, tR, M.rh[i], Rf['r' + i], isFinite(M.cfMR) ? M.cfMR : 0, K.rh[i][1], isFinite(M.cfPrh) ? M.cfPrh : 1) /* last scan's reheater flow / pressure live on U.hxM, so SAVE / LOAD keeps them */;
     gR4[i] = anHxGas(M.rh[i], K.gR[i], mGR, tR, Rf['r' + i], CFV.r[i]);
-    tR = gR4[i].Tg;
+    tR = wz(mGR, gR4[i].Tg, Z.perR * (z[0] / 2 + z[1]), pR);
   }
   const mWe = Math.max(0, I.mEco || 0),
     cfA = {
@@ -417,12 +496,16 @@ function anHxStep(U, I, dt) {
   const gF = [];
   let tS = gWl.Tg;
   for (let i = 2; i >= 0; i--) {
+    const z = Z.fsh[2 - i];
+    tS = wz(mGS, tS, (Z.perS * z[0]) / 2, pS);
     CFV.f[i] = anHxCfA(K.gF[i], mGS, tS, M.fsh[i], Rf['f' + i], Math.max(0, I.mOut || 0), K.fsh[i][1], Math.max(1, I.Pms || I.Pd || 1));
     gF[i] = anHxGas(M.fsh[i], K.gF[i], mGS, tS, Rf['f' + i], CFV.f[i]);
-    tS = gF[i].Tg;
+    tS = wz(mGS, gF[i].Tg, Z.perS * (z[0] / 2 + z[1]), pS);
   }
+  tS = wz(mGS, tS, (Z.perS * Z.e3[0]) / 2, pS);
   cfA.e3 = anHxCfA(K.gE3, mGS, tS, M.e3, Rf.e3, mWe, K.e3[1]);
-  const gE3 = anHxGas(M.e3, K.gE3, mGS, tS, Rf.e3, cfA.e3);
+  const gE3x = anHxGas(M.e3, K.gE3, mGS, tS, Rf.e3, cfA.e3),
+    gE3 = { q: gE3x.q, Tg: wz(mGS, gE3x.Tg, Z.perS * (Z.e3[0] / 2 + Z.e3[1]), pS) };
   cfA.e2s = anHxCfA(K.gE2s, mGS, gE3.Tg, M.e2s, Rf.e2s, mWe / 2, K.e2s[1]);
   const gE2s = anHxGas(M.e2s, K.gE2s, mGS, gE3.Tg, Rf.e2s, cfA.e2s),
     tMix = mG > 0.01 ? (mGR * anHxCp(gE2r.Tg) * gE2r.Tg + mGS * anHxCp(gE2s.Tg) * gE2s.Tg) / (mGR * anHxCp(gE2r.Tg) + mGS * anHxCp(gE2s.Tg)) : I.Tg,
@@ -474,11 +557,11 @@ function anHxStep(U, I, dt) {
     hsp = anHxHw(isFinite(I.Tsp) ? I.Tsp : 170),
     hsr = anHxHw(isFinite(I.Tsr) ? I.Tsr : isFinite(I.Tsp) ? I.Tsp : 170) /* beta.374: RH spray, BFWP discharge (PD-017 FW-1-016) */;
   const sWl = anHxSide(M.wl, mDr, K.wl[1], Pd, hg, false),
-    sP1 = anHxSide(M.p1, mDr, K.p1[1], Pd, sWl.h, false);
+    sP1 = anHxPanSide(M.p1, mDr, Pd, sWl.h, AN_PAN_SIDE.p1);
   const mix = (m, h, w) => (m + w > 0.5 && isFinite(h) ? (m * h + w * hsp) / (m + w) : h);
   const hD1 = mix(mDr, sP1.h, w1),
     m2 = mDr + w1,
-    sP2 = anHxSide(M.p2, m2, K.p2[1], Pd, hD1, false),
+    sP2 = anHxPanSide(M.p2, m2, Pd, hD1, AN_PAN_SIDE.p2),
     hD2 = mix(m2, sP2.h, w2),
     sF = [];
   let hF = hD2;
@@ -520,7 +603,7 @@ function anHxStep(U, I, dt) {
      carbon steel, 0.434 at 27 C ... 0.685 at 527 C; DESIGN-SRC material property, the same law as the heater shells: one path).
      Mk x cp(T) / 0.5: the SH and RH metal at 400 ~ 545 C holds +20 ~ +37 % */
   const up = (T, qg, qs, Mk) => Math.max(I.Tamb, T + ((qg - qs) * dt) / ((Mk * anSteelCp(T)) / 0.5));
-  M.wl = up(M.wl, gWl.q, sWl.q, K.wl[0]);
+  M.wl = up(M.wl, qWl, sWl.q, K.wl[0]);
   M.p1 = up(M.p1, qP1, sP1.q, K.p1[0]);
   M.p2 = up(M.p2, qP2, sP2.q, K.p2[0]);
   for (let i = 0; i < 3; i++) M.fsh[i] = up(M.fsh[i], gF[i].q, sF[i].q, K.fsh[i][0]);
