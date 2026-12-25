@@ -132,6 +132,19 @@ Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14
 - Ang app mismo ay kulang ng air moisture (0.11 %, standard 0.013 kg/kg) at mas mababa nang 2.3 °C ang gas out ng air heater (0.14 %); hindi sapat ang dalawang ito, kaya hindi pinatakbo.
 - Mga file: phase14/aoi-150mw-loss-list-2026-12-24.md, aoi-nozzle-judge-2026-12-24.md (seksyon fUC).
 
+### Bukas na item: ang 2.72 % na nasusunog sa cyclone ay walang design source (AOI 2026-12-26)
+
+- Sa app, 2.72 % ng init ng coal ang inilalabas sa gas ng cyclone, hindi sa furnace (`cfb.js` AN_PC.f). Kinuwenta ito noong 2026-11-29 sa lumang 62.5 MW na panel anchor (na tinanggal na, labag sa rule 0). Ang FHI design balance (P2S4 p.2-4-7, panels ~73.9 MW) ay nagbibigay ng halos 0. Kaya ito ay bukas na rule 0 line sa main, hindi lang usapin ng trial.
+- Ang epekto, 2026-12-26 (trial na walang AN_PC, PR 965, parehong operator at DCS air, phase14/aoi-diag-2026-12-25/J3/): sa 150 at 90 MW pumasa ang SH spray (10.2 at 1.6). Sa 45 MW naman, pumasa ang RH outlet, pero bumagsak ang economizer outlet (290.5 laban sa 295) at ang bed (774.3 laban sa 720 ~ 770). Hindi naipasok.
+- Published na datos (hindi design ng planta): Li et al., Energy & Fuels 23(9), 2009, 135 MWe CFB. Ang cyclone ay naglalabas ng mga 4 ~ 7 % ng init sa low-volatile bituminous (+20 ~ 50 C sa gas). Bahagyang tumataas ito sa load at sa air, at humihina habang tumataas ang volatile ng coal. Ang coal ng planta ay VM 30.56 % / FC 28.67 % as received (K1AU3-D2-0-102 R0 p.4; ~52 % VM daf), kaya inaasahang mas mababa sa 4 %. Walang numero o batas (kinetics laban sa residence time) na nabasa para sa ganitong coal: abstract lang ang nabasa. Ang buong papel ang susunod na source.
+- Hindi pipili ng share na tumatama sa row. Ang ipapalit ay isang batas lang (char burnout laban sa residence time at temperatura ng cyclone), parehong form sa lahat ng load.
+
+### Bukas na item: ang ash deposit resistance ng backpass ay isang MCR closure (AOI 2026-12-26)
+
+- Ang main ay may `hx.js` AN_FOUL rInf 0.0042 m2K/W: ito ang halaga na nagdadala ng air heater gas in sa design 322 C sa 150 MW, pare-pareho sa bawat bank. Ang trial (PR 965) ay 0.0066, sa parehong paraan pero sa as-built na banks at walang AN_PC. Parehong closure ito sa isang design point, hindi sukat.
+- Published na saklaw (hindi pa specific sa CFB): ang deposit resistance = kapal / conductivity, at ang conductivity ay 0.1 (maluwag na deposit) ~ 1 (sintered) W/mK (search excerpt from the Heat Exchanger Fouling conference papers by Taler and by Ots, heatexchanger-fouling.com; the source PDFs were not opened). Kaya mga 10^-3 ~ 10^-2 m2K/W ang 1 ~ 1.5 mm na deposit. May isang ulat na 6.45 m2K/kW (0.00645) para sa SH2 deposit ng isang 618 MW coal unit (Plaza 2014 PhD, Cardiff), pero search excerpt lang ito: hindi nabuksan ang PDF (403), kaya hindi pa beripikado. Ang CFB na thesis (Tamminen 2017, Tampere) ay hindi rin nabuksan.
+- Ang dalawang halaga (0.0042 at 0.0066) ay parehong nasa loob ng saklaw. Hindi nito pinipili ang alinman, at hindi rin ito dahilan para mag-merge.
+
 ### Bukas na item: walang isang published na solids profile ang tumatama sa FHI gap at sa FHI split nang sabay (AOI 2026-12-25)
 
 - Ang hinanap: ang dami ng solids sa itaas ng furnace (wall zone at panel zone) mula sa published na form lang, sarado sa bigat ng bed na hawak ng DCS, para hindi na kailangan ang 62.5 MW na panel anchor na na-fit sa FHI Fig 10 spray.
