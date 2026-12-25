@@ -28,3 +28,9 @@ Tested: tests/lanes/qa/acceptance.cjs PASS (44). Values from the Set C judge run
   load-down bed minimum 713.4 vs 725.5).
 Derivation script and table: /mnt/project-files/phase14/aoi-dcs-air-targets-2026-12-25.md, aoi-backpass-2026-12-25/dcs-air-targets.py.
 APH gas out and efficiency NOT changed (method basis under review).
+
+## Third part (AOI 2026-12-25 evening): one leak source for the air rows, air heater gas out at the DCS air
+- Air heater gas out target is now at the DCS air, gas WITH the seal leak mixed in (what the app gives): 100.3 / 111.6 / 126.5 C (45 / 90 / 150 MW). The method is a counterflow law calibrated only at Howden case 1A. It reproduces the four printed Howden per-load cases within +0.4 / 0.0 / -0.8 / -1.1 C. The leak is the printed Howden leak of the matching case, which is nearly constant with load. FHI 128.4 is logged. Row state unchanged: Set C 108.2 / 115.9 / 123.7 PASS.
+- O2 target now uses the same printed leak: 11.5 / 6.3 / 2.6 (was 11.8 / 6.5 / 2.7 on a proportional leak law). Row state CHANGED by the target basis, not the model: 45 MW Set C 12.12 is 0.62 over, so the row is open again. Count 45 -> 44.
+- Efficiency at the DCS air (89.3 / 91.0 / 91.3) is logged but not adopted. The efficiency script is calibrated at the MCR point, so its MCR value is not an independent check, and FHI prints no part-load efficiency. The target stays as before.
+- Source files: phase14/aoi-dcs-air-targets-2026-12-25.md (CORRECTION) and phase14/aoi-backpass-2026-12-25/aph-howden-zero-test.py / aph-dcs-air.py.
