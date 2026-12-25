@@ -119,7 +119,12 @@ function anEngAPI() {
           b = S && S.blk.find(q => q.id === id && q.k === 'MAN'),
           si = b && b.svI >= 0 ? b.i[b.svI] : null,
           dr = si != null ? (S.drv[si] || []).find(z => z.k === 'AMT') : null;
-        if (dr && dr.o && dr.o[0] != null && !S.ext.includes(dr.a) && S.rt.st[dr.id] && S.rt.st[dr.id].pk === 'A') {
+        /* YUI 2026-12-25 (live 100 -> 150 MW, RH 497 C at 150 MW): only a station whose AUTO leg is its OWN output keeps the operator's
+           value (s.op). ABC-020 HICHR1002A (AUTO leg SI0130 = TICHR1002A through FX / SUM) and ABC-001C HIC-BM (SI0225 = PIC-COBM.MV +
+           feedforward) follow another controller in AUTO: the ▼ presses of a clicking operator in AUTO kept the RH gas damper at 10 % for
+           good while TICHR1002A asked 100 %. A station in AUTO follows its AUTO-MV leg (textbook MAN station; ABC-020 "A/M", "AUTO-MV") */
+        const own0 = dr && dr.a != null && ((b.o || []).includes(dr.a) || (b.tag && (AN.nm(S, dr.a) || '').toUpperCase() === b.tag.toUpperCase() + '.MV'));
+        if (own0 && dr.o && dr.o[0] != null && !S.ext.includes(dr.a) && S.rt.st[dr.id] && S.rt.st[dr.id].pk === 'A') {
           S.rt.st[id].op = x;
           /* 3.2.3-beta.261 (load swing 150 -> 75 -> 150 MW): only a station whose AUTO leg is its OWN output (HIC-MWRL) gets the value written on
              that loop. ABC-001A HIC-ULD: the A leg of its switch is the demand after the high / low MW limiter (SI0200); writing the raw target
