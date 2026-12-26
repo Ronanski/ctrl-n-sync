@@ -65,7 +65,9 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    for (const q of plan) q.k === 'tcs' ? await H.LV.machKey(q.v, q.b) : await H.LV.press(q.sh, q.r, q.act); return w; };
  /* the blow-off holds the drum at the start pressure P0 (Cold 40 kg/cm2; Warm / Hot the pressure the restart found) until the bypass is in */
  const vent = async () => { const P = await H.page.evaluate(() => AN.unit.Pd); if (H.byp) return; if (P > P0 + 0.5) H.vm = Math.min(100, H.vm + 2); else if (P < P0 - 1 && H.vm > 0) H.vm = Math.max(0, H.vm - 2); await H.T('man', 'PICMS1002', H.vm); };
- let oil = 45, asDone = 0;
+ /* the oil valves as the save left them (YUI 2026-12-27, the mouse run resumes from saves: a fixed 45 % stepped all four burners from
+    the 10 ~ 27 % of the heat-up at once); 45 only when the faceplate gives no number */
+ let oil = parseFloat((await H.g('FICDO1043A')).split('/')[2]), asDone = 0; if (!isFinite(oil)) oil = 45; console.log('oil valves found at ' + oil + ' %');
  /* makeup bypass MV-MU1001 (DITL-60): the blow-off dumps more than LCV-MU1110 can make up (SUZU 2026-12-02) */
  console.log('MV-MU1001', H.LV ? await H.ditl('DITL-60', 'OPEN PB$') /* REMOTE, then row 2 OPEN P.B. (M.0380), as base.cjs hwGuard */ : await H.page.evaluate(() => { const sd = S.sheets.find(z => z.name.endsWith('DITL-60')); for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/ REMOTE( SELECTED)?$/.test(v) && !DUI.rowVal(sd, r)) LS_OP.fieldRow(sd.name, r, true, 'MV-MU1001 REMOTE'); } for (let r = 0; r < 30; r++) { const v = String((DUI.rowInfo(sd, r) || {}).svc || ''); if (/OPEN PB$/.test(v)) return r + ' ' + WORLD.dpress(sd.name, r); } return 'no open pb'; }));
  for (let m = 1; m <= 300; m++) { if (!(await go(60))) await stop('C' + m); await vent(); /* the start-up valve alone cannot feed the Hot HP bypass steam (base.cjs fwHand) */

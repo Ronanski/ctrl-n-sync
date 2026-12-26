@@ -89,7 +89,12 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
     already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
     the burners were lit a second time and the run tripped on LOSS OF ALL FUEL) */
- lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1; await R(5); await say('resumed at the burners save'); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
+ lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1;
+   /* a resume from a save (FROM=heatup) takes the bottom drains as the save left them (YUI 2026-12-27, Cold by mouse piece 2b try 1: the
+      22 kg/cm2 save had them at 25 %; the operator took them as closed, never closed them, and the drum fell +23 -> -182 mm in 4 plant min
+      with the start-up valve at 100 %) */
+   H.op = await P.evaluate(() => (AN.fieldState().lhd && AN.lhdPct ? +AN.lhdPct() || 0 : 0) /* what the drain page shows (hx-sys-ms.js) */); if (H.op) console.log('bottom drains found at ' + H.op + ' % in the save');
+   await R(5); await say('resumed at the burners save'); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
  await R(5); await say('start');
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
     carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
@@ -223,6 +228,12 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     high: it printed up to 240 C/h, cut the oil to its floor and judged FAIL while the true rise was about 40 ~ 55 C/h */
  const now = () => P.evaluate(() => AN.unit.t);
  let oilv = 25, tsP = await tw(), tP = await now(), t0 = tP, mk = 1;
+ /* Cold (YUI 2026-12-27, Cold by mouse piece 2b try 2): there is no bypass before vacuum, so the drum is held at 35 kg/cm2 by the MS
+    blow-off PICMS1002 by hand 2 %/min, and the oil rise slows to 0 at 35 (OPERATOR_GUIDE 1.4 / 2.1, as the headless Cold stage
+    1-heat-to-coal-permit.cjs). Without it the drum went 24 -> 87+ kg/cm2 in 52 plant min with the blow-off shut, then the level fell to
+    -263 mm (DRUM LEVEL L.L., PAF trip DITL-26A row 16). HOLD_PD=<kg/cm2> on a resume from a Cold save; a Cold start holds at 35 */
+ const hold = +process.env.HOLD_PD || (process.argv[3] === 'cold' && !loTo ? 35 : 0);
+ if (hold) { H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0; console.log('drum held at ' + hold + ' kg/cm2 by the MS blow-off by hand (now ' + H.vm + ' %)'); }
  for (let m = 1; m <= (loTo ? 600 : 300); m++) {
    await R(60); if (await mft()) await fail('oil m' + m);
    const ts = await tw(), tN = await now(), r = ((ts - tsP) * 3600) / Math.max(1, tN - tP); tsP = ts; tP = tN; t5.push([tN, await P.evaluate(() => AN.tsat(AN.unit.Pd))]);
@@ -232,7 +243,11 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    /* SAVE_AT_PD=<kg/cm2>: one save on the way (the repeat of a stretch starts there) */
    if (+process.env.SAVE_AT_PD && !H.svPd && (await P.evaluate(() => AN.unit.Pd)) >= +process.env.SAVE_AT_PD) { H.svPd = 1; await H.save(out.replace(/\.json$/, '-' + process.env.SAVE_AT_PD + 'ksc.json')); await say('saved at ' + process.env.SAVE_AT_PD + ' kg/cm2'); }
    if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + pm.toFixed(0) + ' plant min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
-   if (r > 100) oilv = Math.max(10, oilv - 3); else if (r < 85) oilv = Math.min(60, oilv + 2);
+   const Pn = await P.evaluate(() => AN.unit.Pd), rmax = hold && Pn >= hold - 5 ? Math.max(10, (100 * (hold - Pn)) / 5) : 100;
+   if (r > rmax) oilv = Math.max(10, oilv - 3); else if (r < rmax - 15) oilv = Math.min(60, oilv + 2);
+   if (hold) { const st = Math.max(2, Math.round((2 * (tN - (H.tv ?? tN - 60))) / 60)); H.tv = tN;
+     if (Pn > hold - 0.5) H.vm = Math.min(100, H.vm + st); else if (Pn < hold - 1.5 && H.vm > 0) H.vm = Math.max(0, H.vm - st);
+     if (H.vm !== H.vm0) { H.vm0 = H.vm; await H.T('man', 'PICMS1002', H.vm); } }
    for (const x of 'ABCD') await H.T('man', 'FICDO1043' + x, oilv);
    if (m % 10 === 0) await say('m' + m + ' oil ' + oilv + ' % rate ' + r.toFixed(0) + ' C/h');
    if (!loTo && (await rows('DITL-19', [16, 17])) === '11' && (await P.evaluate(() => AN.unit.Tb)) > 700) { await say('coal permit m' + m); break; } }
