@@ -228,12 +228,16 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     high: it printed up to 240 C/h, cut the oil to its floor and judged FAIL while the true rise was about 40 ~ 55 C/h */
  const now = () => P.evaluate(() => AN.unit.t);
  let oilv = 25, tsP = await tw(), tP = await now(), t0 = tP, mk = 1;
- /* Cold (YUI 2026-12-27, Cold by mouse piece 2b try 2): there is no bypass before vacuum, so the drum is held at 35 kg/cm2 by the MS
-    blow-off PICMS1002 by hand 2 %/min, and the oil rise slows to 0 at 35 (OPERATOR_GUIDE 1.4 / 2.1, as the headless Cold stage
-    1-heat-to-coal-permit.cjs). Without it the drum went 24 -> 87+ kg/cm2 in 52 plant min with the blow-off shut, then the level fell to
-    -263 mm (DRUM LEVEL L.L., PAF trip DITL-26A row 16). HOLD_PD=<kg/cm2> on a resume from a Cold save; a Cold start holds at 35 */
+ /* Cold (YUI 2026-12-27, Cold by mouse piece 2b): there is no bypass before vacuum, so the drum is held at 35 kg/cm2 by the MS blow-off
+    PICMS1002 in AUTO, SV 35 (OPERATOR_GUIDE 2.1 "ABC-013 PICMS1002 (MS blow-off) A, SV 35 kg/cm2"). Try 3 had no hold: 24 -> 87+ kg/cm2
+    in 52 plant min with the blow-off shut, the level fell to -263 mm (DRUM LEVEL L.L., PA fan trip DITL-26A row 16). Try 4 held it by
+    hand 2 %/min as the headless 1-heat-to-coal-permit.cjs: a live pass is 5 plant min, so the hand steps of ~10 % swung the drum 29 ~ 51
+    kg/cm2 and the oil rule (rise slows to 0 at the hold) left the bed at 566 C after 200 plant min. Now: the oil rise slows to 0 only on
+    the way up (hold - 5 .. hold); once the blow-off is in AUTO at the hold the saturation rate stays ~0, the oil goes on rising by the rate
+    rule for the bed, and the blow-off takes the steam (rise slowed again only if it is past 95 %). HOLD_PD=<kg/cm2> on a resume from a
+    Cold save; a Cold start holds at 35 */
  const hold = +process.env.HOLD_PD || (process.argv[3] === 'cold' && !loTo ? 35 : 0);
- if (hold) { H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0; console.log('drum held at ' + hold + ' kg/cm2 by the MS blow-off by hand (now ' + H.vm + ' %)'); }
+ if (hold) console.log('drum to be held at ' + hold + ' kg/cm2 by the MS blow-off in AUTO');
  for (let m = 1; m <= (loTo ? 600 : 300); m++) {
    await R(60); if (await mft()) await fail('oil m' + m);
    const ts = await tw(), tN = await now(), r = ((ts - tsP) * 3600) / Math.max(1, tN - tP); tsP = ts; tP = tN; t5.push([tN, await P.evaluate(() => AN.tsat(AN.unit.Pd))]);
@@ -243,11 +247,11 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    /* SAVE_AT_PD=<kg/cm2>: one save on the way (the repeat of a stretch starts there) */
    if (+process.env.SAVE_AT_PD && !H.svPd && (await P.evaluate(() => AN.unit.Pd)) >= +process.env.SAVE_AT_PD) { H.svPd = 1; await H.save(out.replace(/\.json$/, '-' + process.env.SAVE_AT_PD + 'ksc.json')); await say('saved at ' + process.env.SAVE_AT_PD + ' kg/cm2'); }
    if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + pm.toFixed(0) + ' plant min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
-   const Pn = await P.evaluate(() => AN.unit.Pd), rmax = hold && Pn >= hold - 5 ? Math.max(10, (100 * (hold - Pn)) / 5) : 100;
+   const Pn = await P.evaluate(() => AN.unit.Pd);
+   if (hold && !H.boA && Pn >= hold - 0.5) { H.boA = 1; await H.T('auto', 'PICMS1002', hold); await say('MS blow-off AUTO SV ' + hold); }
+   const bo = hold && H.boA ? parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0 : 0;
+   const rmax = hold && (H.boA ? bo > 95 : Pn >= hold - 5) ? Math.max(10, H.boA ? 10 : (100 * (hold - Pn)) / 5) : 100;
    if (r > rmax) oilv = Math.max(10, oilv - 3); else if (r < rmax - 15) oilv = Math.min(60, oilv + 2);
-   if (hold) { const st = Math.max(2, Math.round((2 * (tN - (H.tv ?? tN - 60))) / 60)); H.tv = tN;
-     if (Pn > hold - 0.5) H.vm = Math.min(100, H.vm + st); else if (Pn < hold - 1.5 && H.vm > 0) H.vm = Math.max(0, H.vm - st);
-     if (H.vm !== H.vm0) { H.vm0 = H.vm; await H.T('man', 'PICMS1002', H.vm); } }
    for (const x of 'ABCD') await H.T('man', 'FICDO1043' + x, oilv);
    if (m % 10 === 0) await say('m' + m + ' oil ' + oilv + ' % rate ' + r.toFixed(0) + ' C/h');
    if (!loTo && (await rows('DITL-19', [16, 17])) === '11' && (await P.evaluate(() => AN.unit.Tb)) > 700) { await say('coal permit m' + m); break; } }
