@@ -89,7 +89,12 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
     already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
     the burners were lit a second time and the run tripped on LOSS OF ALL FUEL) */
- lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1; await R(5); await say('resumed at the burners save'); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
+ lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1;
+   /* a resume from a save (FROM=heatup) takes the bottom drains as the save left them (YUI 2026-12-27, Cold by mouse piece 2b try 1: the
+      22 kg/cm2 save had them at 25 %; the operator took them as closed, never closed them, and the drum fell +23 -> -182 mm in 4 plant min
+      with the start-up valve at 100 %) */
+   H.op = await P.evaluate(() => (AN.fieldState().lhd && AN.lhdPct ? +AN.lhdPct() || 0 : 0) /* what the drain page shows (hx-sys-ms.js) */); if (H.op) console.log('bottom drains found at ' + H.op + ' % in the save');
+   await R(5); await say('resumed at the burners save'); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
  await R(5); await say('start');
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
     carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
