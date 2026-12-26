@@ -33,8 +33,24 @@ module.exports = async (html, sp) => {
      the pressed signal inside the logic). Every refused press of any stage is recorded on the page and the next H.run throws with it */
   await page.evaluate(() => { const W = window.WORLD; if (!W || W.__rf) return; W.__rf = []; for (const k of ['dpress', 'dset']) { const f = W[k];
     W[k] = (nm, row, v) => { const r = f(nm, row, v); if (r === false) W.__rf.push(k + ' ' + nm + ' row ' + (+row + 1) + (W.on && W.live ? '' : ' (world not running)')); return r; }; } });
+  /* MACHINE GUARD (coordinator 2026-12-27, after the Cold piece 2 "pass" with BFWP A tripped): a running machine (live runs; headless only with MGUARD=1) (a DITL drawing with a
+     RUNNING output) that stops without an operator STOP press fails the run at that minute, with the TRIP / first-out rows of its drawing.
+     The STOP presses of the operator (any WORLD.dpress of a row named STOP, the faceplate click goes the same way) are recorded on the page */
+  await page.evaluate(() => { const W = window.WORLD; if (!W || W.__mg) return; W.__mg = { ostop: new Set(), prev: null, list: null };
+    const f = W.dpress; W.dpress = (nm, row, v) => { try { const a = S.sheets.concat(W.inst || []).find(x => x.name === nm || x.name.endsWith(nm)); const i = a && DUI.rowInfo(a, +row);
+      if (a && i && /\bSTOP\b/.test(i.svc || '')) W.__mg.ostop.add(a.name); } catch (e) {} return f(nm, row, v); }; });
+  const mguard = async () => { const r = await page.evaluate(() => { const W = window.WORLD, M = W && W.__mg; if (!M || !W.on) return [];
+      const all = S.sheets.concat(W.inst || []).filter(a => /DITL-/.test(a.name));
+      if (!M.list) M.list = all.filter(a => { try { return LS_OP.runOut(a.name) != null; } catch (e) { return false; } }).map(a => a.name);
+      const now = {}; for (const n of M.list) { try { now[n] = LS_OP.runOut(n); } catch (e) { now[n] = null; } }
+      const out = []; if (M.prev) for (const n of M.list) if (M.prev[n] === 1 && now[n] === 0 && !M.ostop.has(n)) { const a = all.find(x => x.name === n); let fo = [];
+        try { fo = (DUI.outs(a) || []).filter(o => /TRIP|FIRST|INTERLOCK/.test(o.name) && DUI.outVal(a, o.row) === 1).map(o => o.name); for (let i = 0; i < 70; i++) { const x = DUI.rowInfo(a, i); if (x && /TRIP|INTERLOCK|> ?\d|LL\b|LOW/.test(x.svc || '') && DUI.rowVal(a, i) === 1) fo.push('row ' + (i + 1) + ' ' + x.svc); } } catch (e) {}
+        try { const m = /DITL-(\d+)[A-Z]?(?: #B)?$/.exec(n); if (m) for (const b of all.filter(x => x !== a && new RegExp('DITL-' + m[1] + '[A-Z]$').test(x.name))) for (let i = 0; i < 70; i++) { const x = DUI.rowInfo(b, i); if (x && /TRIP COMMAND|> ?\d/.test(x.svc || '') && DUI.rowVal(b, i) === 1) fo.push(b.name.replace(/^\(\w+\)\s*/, '') + ' row ' + (i + 1) + ' ' + x.svc); } } catch (e) {}
+        out.push(n + ' stopped without an operator STOP at plant ' + (AN.unit.t / 60).toFixed(1) + ' min' + (fo.length ? ': ' + fo.slice(0, 8).join('; ') : '')); }
+      for (const n of M.list) if (now[n] === 0) M.ostop.delete(n); M.prev = now; return out; });
+    if (r.length) throw new Error('MACHINE TRIP: ' + r.join(' | ')); };
   const refused = async () => { const r = await page.evaluate(() => (window.WORLD && WORLD.__rf ? WORLD.__rf.splice(0) : [])); if (r.length) throw new Error('PRESS REFUSED by the app: ' + r.join('; ')); };
-  const run = async s => { await refused(); const r = await (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s)); await refused(); return r; };
+  const run = async s => { await refused(); const r = await (LV ? ((simT += s) > 7200 && spNo('a run of more than 2 h plant time'), LV.wait(s)) : run0(s)); await refused(); if (LV ? process.env.MGUARD !== '0' : process.env.MGUARD === '1') await mguard(); return r; };
   /* a step that has no on-screen path (coordinator 2026-12-24: JS is read-only in a live test): headless it just runs; LIVE it is
      logged and counted, and the run STOPS unless LIVE_ALLOW_JS=1 (then the report says "clicks, with N steps by JS") */
   const jsSteps = [];

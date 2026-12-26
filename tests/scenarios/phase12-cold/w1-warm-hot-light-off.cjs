@@ -69,10 +69,15 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  if (+process.env.LIGHTOFF_TO && process.env.FROM !== 'heatup') { await field('DITL-113', 5, 'IA compressor A local start'); await H.run(240); console.log('IA ' + (await P.evaluate(() => (+AN.unit.iaPU).toFixed(2))) + ' kg/cm2'); }
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const fail = async w => { console.log('FAIL ' + w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | first out: ' + (await fo()) + ' | ' + (await H.g('PICFG108')) + ' | standing: ' + (await H.why()) + ' | ' + (await H.g('LICBR1001B')) + '\n  first out: ' + ((await H.outs('DITL-05')) + ' | ' + (await H.outs('DITL-06'))).split(' | ').filter(x => /=1$/.test(x)).join(' | ')); await H.browser.close(); process.exit(1); };
+ /* YUI 2026-12-27 (Cold by mouse, piece 2): the auxiliary cooling water first. BFWP A tripped about 64 plant min into the oil heat-up on
+    DITL-23B rows 10 ~ 13 (all four bearing temperatures > 100 C, TRIP COMMAND O.013C): its lube oil is cooled by the ACW (unit.js
+    anLosRet, KSB LOS on the ACW) and no ACW pump ran in the Cold line-up (U.acQ 0). ACWP A (DITL-76): REMOTE, then START */
+ const acw = async () => { if (!(await runO('DITL-76'))) { await rem('DITL-76', 'ACWP A'); await R(3); const m = await miss('DITL-76'); await H.T('motor', 'DITL-76', true); await R(30);
+   console.log('ACWP A', await runO('DITL-76'), m.length ? 'missing before START: ' + m.join(', ') : '', 'ACW flow', await P.evaluate(() => Math.round(+AN.unit.acQ || 0))); } };
  /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
     already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
     the burners were lit a second time and the run tripped on LOSS OF ALL FUEL) */
- lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1; await R(5); await say('resumed at the burners save'); break lineup; }
+ lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1; await R(5); await say('resumed at the burners save'); await acw(); break lineup; }
  await R(5); await say('start');
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
     carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
@@ -121,6 +126,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const fans = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
  if (fans !== '111') await fail('fans ' + fans);
  /* feedwater: BFWP A and MV-FW1001 (bottled up after a warm trip the pump may be stopped), the start-up valve LICBR1001B AUTO SV 0 */
+ await acw();
  if (!(await runO('DITL-23A'))) { await rem('DITL-22', 'LOP'); await rem('DITL-23A', 'BFWP A'); await R(2); if (!(await runO('DITL-22'))) { await H.T('motor', 'DITL-22', true); await R(30); }
    /* YUI 2026-12-26 (Cold by mouse, piece 1 try 4): the pump START waits for its lube oil: DITL-23A row 2 I.0090 BFWP A LUB. OIL PRESS.
       LOW (< 1.5 kg/cm2) blocks the start and the faceplate shows START greyed until the aux LOP has built the pressure. The operator
@@ -211,6 +217,8 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    const pm = (tN - t0) / 60, a5 = t5.filter(q => q[0] <= tN - 300).pop();
    if (a5) H.r5 = Math.max(H.r5 || 0, ((t5[t5.length - 1][1] - a5[1]) * 3600) / (tN - a5[0]));
    if (loTo && pm >= 5 * mk) { mk = Math.floor(pm / 5) + 1; console.log('m' + pm.toFixed(0) + ' Tw ' + ts.toFixed(1) + ' C, Tsat ' + t5[t5.length - 1][1].toFixed(1) + ' C, Pd ' + (await P.evaluate(() => AN.unit.Pd.toFixed(2))) + ', rise ' + r.toFixed(0) + ' C/h, largest 5 min rise so far ' + (H.r5 || 0).toFixed(0) + ' C/h, oil ' + oilv + ' %'); }
+   /* SAVE_AT_PD=<kg/cm2>: one save on the way (the repeat of a stretch starts there) */
+   if (+process.env.SAVE_AT_PD && !H.svPd && (await P.evaluate(() => AN.unit.Pd)) >= +process.env.SAVE_AT_PD) { H.svPd = 1; await H.save(out.replace(/\.json$/, '-' + process.env.SAVE_AT_PD + 'ksc.json')); await say('saved at ' + process.env.SAVE_AT_PD + ' kg/cm2'); }
    if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + pm.toFixed(0) + ' plant min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
    if (r > 100) oilv = Math.max(10, oilv - 3); else if (r < 85) oilv = Math.min(60, oilv + 2);
    for (const x of 'ABCD') await H.T('man', 'FICDO1043' + x, oilv);
