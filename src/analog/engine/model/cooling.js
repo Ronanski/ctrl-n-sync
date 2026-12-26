@@ -507,9 +507,9 @@ function anSwValve(tag, pct) {
                   discharge, so on recirculation no water flows along the header to PT-MU0709, and a line loss needs a flow). This gives about 7.9 kg/cm2 with 2 MWP on recirculation;
      flow         FT-MU1001 = the hotwell make-up of the cycle model (plant.js 0.58 T/H per % of LCV-MU1110 + MV-MU1001) + the expansion tank filling;
                   each running MWP also returns its recirculation 10 m3/h (p6 MIN.FLOW) to the tank;
-     strainer DP  0.03 kg/cm2 while its pump runs (SNAPSHOT-TO-REPLACE: read from the plant; no strainer sheet in the docs read yet);
-     demi tanks   13.8 / 13.7 m, constant (the water treatment refills them; not modelled; SNAPSHOT-TO-REPLACE: read from the plant,
-                  the tank normal level of the P&ID is not read yet); LS-MU0708-A / B (alarm list 0.2 m,
+     strainer DP  0.03 kg/cm2 while its pump runs (NO-SOURCE: the pump package D1-0-032 and the FHI strainer list D2-0-052 have no
+                  MWP suction strainer, so no clean DP; KANA 2026-12-26 took the plant screen citation away, the number stays open);
+     demi tanks   AN_MU_LV, both tanks, constant (the water treatment refills them; not modelled); LS-MU0708-A / B (alarm list 0.2 m,
                   DITL-112 rows 19 / 21) follow it (plantsw.js);
      expansion tank (as 3.2.0-beta.63 / live test #50) fills while XV-MU1109 (DITL-78 row 4) or V-MU1033 is open and the header is above
                   the static head of the tank (AN_MU_ETP 2.0 kg/cm2, CW isometrics) at etQ over the T-1109 section (0.0024 m/s, DERIVED), primes the closed loop at the first opening of V-CW1001 (etPrime / etPrimeT,
@@ -522,6 +522,13 @@ const AN_MU_QMV = 70;
 /* m, the static head of PT-MU0709 over the demi tank level: K1AU3-E2-0-102 LT-MU0708 zero +10.200 - PT-MU0709 body +10.400 (see the
    head). Kept outside AN_MU for the same reason: the st150 save carries AN_MU and would bring back the old 11.3 m fit */
 const AN_MU_Z = -0.2;
+/* m on LT-MU0708-A / B, both demi tanks (KANA 2026-12-26, DERIVED; was 13.8 / 13.7 m read from a plant screen): the model keeps the
+   tanks full because the water treatment that refills them is not modelled, so the level is the top of the effective capacity of the
+   tank drawing K1AU3-S0-1330 R1 (in T-0-102 R5, PC read suzu-reads-batch-2026-11-28.md 4): 1,500 m3 over ID 11,400 mm (102.1 m2) =
+   14.70 m above the bottom plate GL +9.500 (below the overflow N2 at +24.291 = 14.79 m), less the LT zero at the tap N9 +10.200
+   (0.70 m above the bottom, see AN_MU_Z) = 14.0 m. The normal level (NWL) is not printed on the tank drawing. Kept outside AN_MU: a save
+   carries AN_MU and would bring back the old screen numbers */
+const AN_MU_LV = 1500 / ((Math.PI / 4) * 11.4 * 11.4) - (10.2 - 9.5);
 /* kg/cm2 G at PT-MU0709, Phase 11 SUZU fix 19: the make-up header fills the expansion tank T-1109 (open, CW-1-099 O.P. 0.000) only above
    the static head of the tank: DERIVED from the CW isometrics K1AU3-P3-2-101 R3 (unit 2, the 4 units identical; YUA read
    suzu-mb020-units-and-t1109-elevation-2026-11-28.md): tank bottom outlet CW-2-001 8" GL +28.386 m, upper connection CW-2-099 6"
@@ -532,7 +539,6 @@ const AN_MU = {
   mwp: ['DITL-112', 'DITL-112 #B', 'DITL-112 #C'],
   xv: 'DITL-78@3',
   mv: 'DITL-60',
-  lv: [13.8, 13.7],
   cQ: [0, 30, 60, 80.4, 90, 105, 120, 135, 150],
   cH: [65.0, 64.7, 63.2, 60.3, 58.8, 55.5, 52.1, 47.5, 43.5],
   pQ: [0, 30, 60, 80.4, 90, 120, 150],
@@ -575,8 +581,8 @@ function anMakeupStep(U, dt) {
   U.muSpd = U.muSpd || [0, 0, 0];
   run.forEach((r, i) => (U.muSpd[i] = r ? (first ? 1 : Math.min(1, U.muSpd[i] + dt / K.ramp)) : 0));
   U.muN = n;
-  U.muLvA = K.lv[0];
-  U.muLvB = K.lv[1];
+  U.muLvA = AN_MU_LV;
+  U.muLvB = AN_MU_LV;
   /* 3.2.1 the valve itself (the DITL-78 machine), not only its command: XV-MU1109 is spring opening (AN_AV), it opens without air */
   const xp = anDitlPos('DITL-78', 0);
   U.muXv = xp != null ? (xp > 0 ? 1 : 0) : anDitlRun(K.xv) === 1 ? 1 : 0;
@@ -607,7 +613,7 @@ function anMakeupStep(U, dt) {
   /* the hotwell make-up is the one flow of the cycle model (FT-MU1001 used 1.8 T/H per % here while the hotwell got 0.58) */
   const hw = typeof AN_CYC !== 'undefined' && AN_CYC.flows ? Math.max(0, AN_CYC.flows('net').mu) : 0,
     qOut = ss > 0 ? hw + (fill ? K.etQ : 0) : 0,
-    lv = Math.max(K.lv[0], K.lv[1]);
+    lv = AN_MU_LV;
   /* Phase 11 port 'mu' (SUZU -> MEI, ports.js): the make-up water into the hotwell, T/H, only while a make-up pump feeds the header.
      T = the demi water tanks at the ambient (AN_UNIT.Tamb; the make-up temperature of MB-016 is not read: NOT IN DOCS read) */
   if (typeof anPortSet === 'function') anPortSet(U, 'mu', { m: ss > 0 ? hw : 0, T: U.Tamb });
@@ -663,7 +669,8 @@ function anMakeupStep(U, dt) {
                   (item 8 = PT-CW1153), bottom ash conveyor header 6.5 (item 30 = PT-CW1156); the CCWHE part 0.6 kg/cm2 (of it the
                   CCWHE 0.571 = 0.056 MPa of D1-0-041), the users and the return 4.2 kg/cm2; each a loss = k Q^2; two pumps in parallel
                   share the flow. Check: the pump curve gives 3.0 + 4.955 (50 m at 1500) = 7.96, the sheet prints 8.0 (item 6);
-     strainer DP  0.27 kg/cm2 at 1500 m3/h, x (Q / 1500)^2 (SNAPSHOT-TO-REPLACE: read from the plant; no strainer sheet read yet);
+     strainer DP  0.27 kg/cm2 at 1500 m3/h, x (Q / 1500)^2 (SNAPSHOT-TO-REPLACE: read from the plant; the pump package D1-0-033 and
+                  the FHI strainer list D2-0-052 have no ACWP suction strainer, so no clean DP in the docs);
      CCWHE        Hisaka (D1-0-041) per unit: ACW 750 m3/h 50 -> 34 C, seawater 1000 m3/h 30 -> 42.12 C, 13,830 kW, counter flow,
                   357.5 m2: clean UA = 13830 / LMTD 5.72 = 2418 kW/K. 2 of the 3 in service (DERIVED: MB-021 header 7 1500 = 2 x 750, MB-020 header 9 2000 = 2 x 1000; the standby is not printed;
                   ). Phase 11 (SUZU 2026-11-27): the UA in service is the sheet's design point (NO-FIT-OK: history; was 7.2 % of it, a plant

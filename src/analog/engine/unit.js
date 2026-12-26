@@ -1068,7 +1068,9 @@ function anUnitStart() {
     faF: ais('ABC-006', 'AI0545'),
     /* P2 #14: the drum level transmitter LT-BR1001-2 (ABC-010 AI0258) is not one the level model writes (the PV of LICBR1001 does not
        move with it: plant.js anProbe), so it kept its value while the drum filled or emptied, and its level switches never acted.
-       It reads the same water: the mean of LT-BR1001-1 / -3 with its own offset of the snapshot (2 mm against 0 / 8 mm) */
+       It reads the same water: the mean of LT-BR1001-1 / -3, with no offset of its own (KANA 2026-12-26, DERIVED: one drum, and the
+       three transmitters have the same range -422 ~ 820 mm, IO list STN101 AI0130 / AI0258 / AI0386, so the same water gives the same
+       signal; was the difference of the three in the start state, which came from a plant screen, 2 mm against 0 / 8 mm) */
     lt2: ais('ABC-010', 'AI0258'),
     lt13: [ais('ABC-010', 'AI0130'), ais('ABC-010', 'AI0386')].filter(l => l.length)
   };
@@ -1082,7 +1084,7 @@ function anUnitStart() {
     X.rhv0 = X.rhPv && X.rhPv.c.q ? +X.rhPv.S.rt.v[X.rhPv.n] : NaN; /* RH spray MV at the anchor */
     X.hrOff = X.rhPv && X.rhPv.c.q && X.rhPv.c.q.pv != null ? a(X.hr) - +X.rhPv.S.rt.v[X.rhPv.c.q.pv] : 0;
     X.faF0 = a(X.faF);
-    X.lt2Off = X.lt13.length ? a(X.lt2) - X.lt13.reduce((s, L) => s + a(L), 0) / X.lt13.length : NaN;
+    X.lt2Off = X.lt13.length ? 0 : NaN;
     X.T = {};
   }
   /* P1 #1: VALVE POSITION = VALVE COMMAND. The position transmitter (ZT) of a damper / control valve follows the command of its station
