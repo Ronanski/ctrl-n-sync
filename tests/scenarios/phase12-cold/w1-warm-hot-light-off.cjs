@@ -17,7 +17,17 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  /* LIVE (live run, YUI 2026-12-24): the field selector, the local panel and the DITL push buttons are clicks on the faceplate of the
     machine (FIELD · LOCAL PANEL, REMOTE); what has no page item stays a JS call and says so in the log ("JS, no page") */
  const LV = H.LV, viaJs = H.js; /* a step with no screen path: counted, and it stops a live run (base.cjs js) */
- const rem = async (d, n) => { if (LV && (await LV.press(d, null, 'REMOTE')) === '') return true;
+ /* YUI 2026-12-26 (Cold by mouse, piece 1 tries 1 and 5): the PAF REMOTE click was logged but DITL-26A rows 10 / 22 REMOTE MODE
+    SELECTED read 0 on the page and PAF START was refused. Cause: the page showed the plant up to 35 s late (the engine ran on while the
+    page was busy; eng-host.js now holds the plant, tests/regress/screen_lag.js). The operator looks at the REMOTE lamp (read only, up to
+    10 s of plant); not lit is logged, no second press */
+ const remOk = d => P.evaluate(d => { const s = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(d)); const r = [];
+   for (let i = 1; i < 80; i++) { let f; try { f = DUI.rowInfo(s, i); } catch (e) { continue; } if (f && /REMOTE (MODE )?SELECTED/.test(f.svc || '')) r.push(DUI.rowVal(s, i)); }
+   return !r.length || r.every(v => v === 1); }, d);
+ const rem = async (d, n) => { if (LV && (await LV.press(d, null, 'REMOTE')) === '') {
+     for (let k = 0; k < 5 && !(await remOk(d)); k++) await H.run(2);
+     if (!(await remOk(d))) await LV.log(n + ' REMOTE lamp NOT lit 10 s after the click (' + d + ')');
+     return true; }
    return viaJs(n + ' field selector REMOTE (' + d + ')', () => P.evaluate(([d, n]) => ((WORLD.live = true), LS_OP.dremote(d, n)), [d, n])); };
  const field = async (d, i, n) => { if (LV && (await LV.press(d, i, 'START')) === '') return true;
    return viaJs(n + ' (' + d + ' row ' + i + ')', () => P.evaluate(([d, i, n]) => ((WORLD.live = true), LS_OP.fieldRow(d, i, 1, n)), [d, i, n])); };
