@@ -13,3 +13,9 @@
   balance at ang coupling speed ay ang mole-balance gas 705 T/H. Sa 764: design rise 690 mmH2O -> 265 A; sa 705: 590 -> 231.7 A (sa 124.5 C; 235.6 sa 150 C).
   Density 124.5 vs 150 C: -1.6 % lang. Coupling loss 497 kW at pf 0.81 pareho sa dalawa. Bago ang PR 1003 (lumang speed line 899.5 rpm): 233.6 A, halos pareho.
   Ayos: `anFanStep` at `anFanAt` gumagamit na ng U.mIdG (mole balance) para sa ID gas; ID inlet sa 150 MW -662 -> -566 mmH2O. IDF 234.8 vs 231.7 = PASS.
+- Item 2 (natitirang screen estimate ng air / gas page): ang mga page na nakikita ng operator (HX "Furnace and flue gas" at "Combustion air";
+  ang lumang 007 AIR & FLUE GAS at 038 AIR PREHEATER ay inililipat sa mga ito, hx-app.js GONE) ay bumabasa na ng engine para sa lahat ng
+  gas temperature, draft, seal pot, O2 at stack CEMS (hx-sys-fg.js unit map). Ang lumang `hmi2.js` EST ay ginawang engine-first din
+  (U.tgF, U.gCy, U.gSp, U.aphGi / aphGo, U.idfGo, U.tt PT-FG1121 / 1134 / DPT-FG1052-5 / PT-FG1009-A2 / B2 / AT-FG1131 / AT-FG1057-x /
+  FT-FG1057-7, U.fnGi / fnGo); ang lumang numero ay natitira lang kapag plant model OFF. Bukas: APH main drive motor current IT-FA1052M1
+  (walang motor sheet; hindi ipinapakita ng HX page, ang lumang 038 page ay 4.7 A off screen).
