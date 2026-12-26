@@ -197,12 +197,18 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     warming at the atmosphere is printed as Tw) */
  const tw = () => P.evaluate(() => (isFinite(AN.unit.Tw) ? AN.unit.Tw : AN.tsat(AN.unit.Pd)));
  const loTo = +process.env.LIGHTOFF_TO || 0, t5 = []; H.lo = loTo > 0;
- let oilv = 25, tsP = await tw();
+ /* the rates are per PLANT time (AN.unit.t). Live (YUI 2026-12-26, Cold by mouse piece 2 try 2): one pass of R(60) took 2.5 ~ 5.3 plant
+    min (the waits end on the plant clock, the drain and draft clicks add more), so the old "x 60 per pass" rate read 2.5 ~ 5 times too
+    high: it printed up to 240 C/h, cut the oil to its floor and judged FAIL while the true rise was about 40 ~ 55 C/h */
+ const now = () => P.evaluate(() => AN.unit.t);
+ let oilv = 25, tsP = await tw(), tP = await now(), t0 = tP, mk = 1;
  for (let m = 1; m <= (loTo ? 600 : 300); m++) {
    await R(60); if (await mft()) await fail('oil m' + m);
-   const ts = await tw(), r = (ts - tsP) * 60; tsP = ts; t5.push(await P.evaluate(() => AN.tsat(AN.unit.Pd)));
-   if (loTo && m % 5 === 0) { const r5 = (t5[t5.length - 1] - t5[t5.length - 6 >= 0 ? t5.length - 6 : 0]) * 12; H.r5 = Math.max(H.r5 || 0, t5.length >= 6 ? r5 : 0); console.log('m' + m + ' Tw ' + ts.toFixed(1) + ' C, Tsat ' + t5[t5.length - 1].toFixed(1) + ' C, Pd ' + (await P.evaluate(() => AN.unit.Pd.toFixed(2))) + ', 5 min rise ' + r5.toFixed(0) + ' C/h, oil ' + oilv + ' %'); }
-   if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + m + ' min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
+   const ts = await tw(), tN = await now(), r = ((ts - tsP) * 3600) / Math.max(1, tN - tP); tsP = ts; tP = tN; t5.push([tN, await P.evaluate(() => AN.tsat(AN.unit.Pd))]);
+   const pm = (tN - t0) / 60, a5 = t5.filter(q => q[0] <= tN - 300).pop();
+   if (a5) H.r5 = Math.max(H.r5 || 0, ((t5[t5.length - 1][1] - a5[1]) * 3600) / (tN - a5[0]));
+   if (loTo && pm >= 5 * mk) { mk = Math.floor(pm / 5) + 1; console.log('m' + pm.toFixed(0) + ' Tw ' + ts.toFixed(1) + ' C, Tsat ' + t5[t5.length - 1][1].toFixed(1) + ' C, Pd ' + (await P.evaluate(() => AN.unit.Pd.toFixed(2))) + ', rise ' + r.toFixed(0) + ' C/h, largest 5 min rise so far ' + (H.r5 || 0).toFixed(0) + ' C/h, oil ' + oilv + ' %'); }
+   if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + pm.toFixed(0) + ' plant min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
    if (r > 100) oilv = Math.max(10, oilv - 3); else if (r < 85) oilv = Math.min(60, oilv + 2);
    for (const x of 'ABCD') await H.T('man', 'FICDO1043' + x, oilv);
    if (m % 10 === 0) await say('m' + m + ' oil ' + oilv + ' % rate ' + r.toFixed(0) + ' C/h');
