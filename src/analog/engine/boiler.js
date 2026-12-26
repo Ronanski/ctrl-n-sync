@@ -632,6 +632,8 @@ const anFanAt = q => {
     paP: pa,
     paAh: pa ? pa - AN_FD.pa.Lah * Math.pow(q.pa / AN_FD.pa.Q, 2) : 0,
     paI: pa ? anFdEl(AN_FD.mot.paf, AN_FD.pa.kW, anFdKw('pa', q.pa, pa)).I : 0,
+    saP: sa,
+    gi: q.air > 0 ? G.top - G.Li * Math.pow(gas / G.G, 2) : 0,
     saI: sa ? anFdEl(AN_FD.mot.saf, AN_FD.sa.kW, anFdKw('sa', q.sa, sa)).I : 0,
     idfI: q.air > 0 ? anFdEl(AN_FD.mot.idf, G.kW, (anIdFan(gas, G.T0, n).kw * G.nm) / Math.max(G.n0, n)).I : 0,
     faP: fp,
