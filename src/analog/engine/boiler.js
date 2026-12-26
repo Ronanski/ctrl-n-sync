@@ -616,13 +616,14 @@ const anFanAt = q => {
   const G = AN_FD.ga,
     pa = q.pa > 0 ? anFdSys('pa', q.pa, 1) : 0,
     sa = q.sa > 0 ? anFdSys('sa', q.sa, 1) : 0,
-    gas = (Math.max(0, q.air || 0) * G.G) / G.A,
+    gas = q.gas > 0 ? q.gas : (Math.max(0, q.air || 0) * G.G) / G.A /* q.gas: the ID inlet gas when known (U.mIdG) */,
+    Tg = isFinite(q.T) ? q.T : G.T0,
     rise = (G.Li + G.Lo) * Math.pow(gas / G.G, 2) - G.top;
   let lo = G.n0,
     hi = G.n1;
   for (let k = 0; k < 40; k++) {
     const n = (lo + hi) / 2;
-    anIdFan(gas, G.T0, n).sp < rise ? (lo = n) : (hi = n);
+    anIdFan(gas, Tg, n).sp < rise ? (lo = n) : (hi = n);
   }
   const n = (lo + hi) / 2,
     fq = Math.max(0, q.fa || 0),
@@ -632,8 +633,10 @@ const anFanAt = q => {
     paP: pa,
     paAh: pa ? pa - AN_FD.pa.Lah * Math.pow(q.pa / AN_FD.pa.Q, 2) : 0,
     paI: pa ? anFdEl(AN_FD.mot.paf, AN_FD.pa.kW, anFdKw('pa', q.pa, pa)).I : 0,
+    saP: sa,
+    gi: gas > 0 ? G.top - G.Li * Math.pow(gas / G.G, 2) : 0,
     saI: sa ? anFdEl(AN_FD.mot.saf, AN_FD.sa.kW, anFdKw('sa', q.sa, sa)).I : 0,
-    idfI: q.air > 0 ? anFdEl(AN_FD.mot.idf, G.kW, (anIdFan(gas, G.T0, n).kw * G.nm) / Math.max(G.n0, n)).I : 0,
+    idfI: gas > 0 ? anFdEl(AN_FD.mot.idf, G.kW, (anIdFan(gas, Tg, n).kw * G.nm) / Math.max(G.n0, n)).I : 0,
     faP: fp,
     faI: fq > 0 ? anFabI(true, fq / nb, fp) : 0,
     faDT: anFabDT(fq / nb, fp)
@@ -871,7 +874,12 @@ function anFanStep(U, dt) {
   /* IDF: the flue gas goes with the total air (unit.js U.taf) over the design total air; the draft losses with its square (AN_FD.ga) */
   const G = AN_FD.ga,
     taf = U.taf && U.tafS ? U.taf.reduce((a, n) => a + (+U.tafS.rt.v[n] || 0), 0) : 0,
-    rg = Math.pow(taf / G.A, 2),
+    /* Phase 14 AOI 2026-12-27 (IDF current trace): the gas through the ID path is the furnace gas of the mole balance plus the seal leak
+       (unit.js U.mIdG, the same gas the draft balance anIdDraft and the coupling speed use). Was the FAN air over the FHI Fig 12 FURNACE
+       air 596 x 732.73: at 150 MW 621.8 T/H of fan air (the leak included) gave 764 T/H of gas against 705 of the mole balance, so the
+       draft losses shown (PT-FG1121 / 1134 / 1141 / 1151) were (764 / 705)^2 = 17 % deep */
+    gM = isFinite(U.mIdG) && U.mIdG > 0 ? U.mIdG : (taf * G.G) / G.A,
+    rg = Math.pow(gM / G.G, 2),
     idf = fnRun(K.run.idf),
     pl = AN_APL.dp * (U.aphPl || 0);
   U.fnGi = [0, 1].map(i => lag('gi' + i, idf ? G.top - G.Li * rg - pl : 0, 2));
@@ -887,8 +895,8 @@ function anFanStep(U, dt) {
     'PT-FA1078': Math.round(Math.max(0, U.fnPaP - (paf ? AN_FD.pa.Lah * Math.pow(qpa / AN_FD.pa.Q, 2) : 0)))
   });
   /* ID fan: the shaft power of the p157 curve at the speed of the hydraulic coupling and the gas of the ID inlet (anIdFan) */
-  const n = idf && U.idfV && typeof anIdfN === 'function' ? anIdfN(+U.idfV.S.rt.v[U.idfV.n] || 0, (taf * G.G) / G.A, U.aphGo) : G.n0,
-    pf = anIdFan((taf * G.G) / G.A, U.aphGo, n).kw;
+  const n = idf && U.idfV && typeof anIdfN === 'function' ? anIdfN(+U.idfV.S.rt.v[U.idfV.n] || 0, gM, U.aphGo) : G.n0,
+    pf = anIdFan(gM, U.aphGo, n).kw;
   /* the ID motor shaft = the fan kW x rated / coupling output speed (the coupling passes the torque, AOI) */
   const eId = idf ? anFdEl(AN_FD.mot.idf, G.kW, (pf * G.nm) / Math.max(G.n0, n)) : null;
   U.fnIdfI = lagI('ii', eId ? eId.I : 0, 2);

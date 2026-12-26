@@ -12,6 +12,7 @@ tests/regress/ditl_sand.js
 tests/regress/ditl_timer_tags.js
 tests/regress/events.js
 tests/regress/faceplate.js
+tests/regress/fans_design.js
 tests/regress/field_ctl.js
 tests/regress/forcelist.js
 tests/regress/fphist_mach.js

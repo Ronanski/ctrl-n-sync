@@ -252,34 +252,40 @@
   };
   const EST = {
     /* TIFG1092A and the backpass banks TIFG1100 ~ 1113 are field rows of lane 3 (src/world/field/boiler.js), no estimates (beta.520) */
-    /* gas temperatures: ambient + (snapshot - ambient) x kb; after a heat exchanger also a little lower at low gas flow */
-    TIFG1092B: E => E.T(900, 0),
-    TIFG1095A: E => E.T(882, 0),
-    TIFG1096A: E => E.T(855, 0),
-    TIFG1095B: E => E.T(873, 0),
-    TIFG1096B: E => E.T(846, 0),
-    TIFG1009A: E => E.T(870, 0),
-    TIFG1009B: E => E.T(870, 0),
-    /* the air preheater: Tab 3, boiler.js AN_GAS; the two sides of the snapshot differ by a few degrees */
-    TIFG1124: E => E.gi - 2,
-    TIFG1125: E => E.gi + 2,
-    TIFG1132: E => E.go,
-    TIFG1133: E => E.go,
-    TIFG1152: E => E.go + 8 * E.g,
+    /* Phase 14 AOI 2026-12-27 (screen values out): the gas temperatures of the engine first, the same values its field rows give the
+       DCS (unit.js U.tgF furnace exit = cyclone inlet, U.gCy gas leaving each cyclone, U.gSp seal pots = the circulating ash at the bed
+       temperature, boiler.js U.aphGi / U.aphGo the air heater, U.idfGo the ID fan outlet: gas + fan heat). One value per point: no
+       spread between the two thermocouples of one point (no design source). The scaled numbers after them show only with the plant model
+       OFF (page estimate, ambient + (old screen value - ambient) x kb) */
+    TIFG1092B: E => uv('tgF', null, () => E.T(900, 0)),
+    TIFG1095A: E => uv('gCy', 0, () => E.T(882, 0)),
+    TIFG1096A: E => uv('gCy', 0, () => E.T(855, 0)),
+    TIFG1095B: E => uv('gCy', 1, () => E.T(873, 0)),
+    TIFG1096B: E => uv('gCy', 1, () => E.T(846, 0)),
+    TIFG1009A: E => uv('gSp', 0, () => E.T(870, 0)),
+    TIFG1009B: E => uv('gSp', 1, () => E.T(870, 0)),
+    /* the air preheater: Tab 3, boiler.js AN_GAS */
+    TIFG1124: E => uv('aphGi', null, () => E.gi),
+    TIFG1125: E => uv('aphGi', null, () => E.gi),
+    TIFG1132: E => uv('aphGo', null, () => E.go),
+    TIFG1133: E => uv('aphGo', null, () => E.go),
+    TIFG1152: E => uv('idfGo', null, () => E.go + 8 * E.g),
     TIFA1052: E => E.T(287, 1),
-    /* gas path pressures: furnace pressure + (snapshot drop) x gas^2 (IDF stopped: open to the stack) */
+    /* gas path pressures (AOI 2026-12-27): the engine's draft (boiler.js anFanStep: U.tt PT-FG1121 / PT-FG1134 / DPT-FG1052-5, U.fnGi
+       ESP outlet = ID fan inlet, U.fnGo ID fan outlet; furnace top + the K1AU3-D2-0-003 losses x (gas / design gas)^2). Seal pot tap (1)
+       = the furnace pressure (unit.js tag list), tap (2) = tap (1) + the solids head (U.tt PT-FG1009-A2 / B2). Plant model OFF: the
+       page estimate, furnace pressure + (old screen drop) x gas^2 */
     PIFG10872: E => E.pf,
-    PIFG1121: E => E.P(-233),
-    PIFG1134: E => E.P(-372),
-    PIFG1141A: E => E.P(-442),
-    PIFG1141B: E => E.P(-450),
-    PIFG1151: E => (E.idf ? -7 * E.g * E.g : 0),
-    DPIFG10525: E => 113 * E.g * E.g,
-    PIFG1009A1: E => E.P(-82),
-    PIFG1009B1: E => E.P(-84),
-    /* seal pot bottom: the solids head, fluidized by the FA air (9.png 465 / 382; 7.PNG 533 / 308) */
-    PIFG1009A2: E => E.pf + 549 * clamp(E.fa, 0, 1.2),
-    PIFG1009B2: E => E.pf + 324 * clamp(E.fa, 0, 1.2),
+    PIFG1121: E => uvT('PT-FG1121', () => E.P(-233)),
+    PIFG1134: E => uvT('PT-FG1134', () => E.P(-372)),
+    PIFG1141A: E => uv('fnGi', 0, () => E.P(-442)),
+    PIFG1141B: E => uv('fnGi', 1, () => E.P(-450)),
+    PIFG1151: E => uv('fnGo', null, () => (E.idf ? -7 * E.g * E.g : 0)),
+    DPIFG10525: E => uvT('DPT-FG1052-5', () => 113 * E.g * E.g),
+    PIFG1009A1: E => E.pf,
+    PIFG1009B1: E => E.pf,
+    PIFG1009A2: E => uvT('PT-FG1009-A2', () => E.pf + 549 * clamp(E.fa, 0, 1.2)),
+    PIFG1009B2: E => uvT('PT-FG1009-B2', () => E.pf + 324 * clamp(E.fa, 0, 1.2)),
     /* bed DPs: distributor and bed, with the primary air (7.PNG) */
     /* 3.2.4-beta.16: the plant model's split of the bed DP (unit.js U.dpLo / U.dpUp: the solids the gas lifts); before, PA ratio fits */
     DPIFG1084: () => dpU('dpLo', 0),
@@ -320,12 +326,12 @@
     },
     PISB1040: () => 0,
     PISB1042: () => 0,
-    /* APH outlet O2 (7.PNG 19.2 % at 4.3 % inlet: the snapshot analyzer, kept) */
-    AIFG1131: E => (E.idf && E.o2 != null ? E.o2 + (21 - E.o2) * 0.892 : 21),
-    /* stack CEMS (7.PNG): O2 from the APH inlet, NOx with the bed temperature, CO above 0 only with little O2 */
-    AIFG10574: E => (E.idf && E.o2 != null ? E.o2 * (4.0 / 4.3) : 21),
-    AIFG10572: E => (E.idf ? 69 * clamp(E.kb, 0, 1.3) ** 2 : 0),
-    AIFG10573: E => (E.idf && E.o2 != null && E.kb > 0.3 ? Math.max(0, 2.5 - E.o2) * 150 : 0),
+    /* APH outlet O2 and the stack CEMS (AOI 2026-12-27): the engine's analyzers (boiler.js U.tt AT-FG1131 after the seal leak, AT-FG1057-4
+       O2, -2 NOx (anNox), -3 CO, -5 dust, -6 opacity, FT-FG1057-7 velocity; stack temperature = U.idfGo). Plant model OFF: the page estimate */
+    AIFG1131: E => uvT('AT-FG1131', () => (E.idf && E.o2 != null ? E.o2 + (21 - E.o2) * 0.892 : 21)),
+    AIFG10574: E => uvT('AT-FG1057-4', () => (E.idf && E.o2 != null ? E.o2 * (4.0 / 4.3) : 21)),
+    AIFG10572: E => uvT('AT-FG1057-2', () => (E.idf ? 69 * clamp(E.kb, 0, 1.3) ** 2 : 0)),
+    AIFG10573: E => uvT('AT-FG1057-3', () => (E.idf && E.o2 != null && E.kb > 0.3 ? Math.max(0, 2.5 - E.o2) * 150 : 0)),
     /* dust and opacity: with the ESP in service 7.PNG; with it out the inlet dust of the design basis, 31,000 mg/Nm3 (L19-1) passes.
        3.2.3-beta.106: the reading stops at the top of the transmitter, AT-FG1057-5 0 ~ 100 mg/m3 (I/O list STN101 AI0464). Before it
        showed 31,000 mg/m3, a value the instrument cannot give */
@@ -333,9 +339,9 @@
     AIFG10575: E => Math.min(100, uv('dustIn', null, () => 31000 * clamp(E.g, 0, 1.3)) * (AN.fieldState && AN.fieldState().esp === false ? 1 : 1 - uv('espEta', null, () => 1 - 2.9 / 31000))),
     /* opacity with the dust by Beer-Lambert, 1 - exp(-b x dust): b from the one plant reading 12.5 % at 2.9 mg/m3 (7.PNG), the stack
        path and the particle size are not in the docs */
-    AIFG10576: E => 100 * (1 - Math.exp((Math.log(1 - 0.125) / 2.9) * EST.AIFG10575(E))),
-    FIFG10577: E => 21.5 * E.g,
-    TIFG10578: E => E.T(50, 0)
+    AIFG10576: E => uvT('AT-FG1057-6', () => 100 * (1 - Math.exp((Math.log(1 - 0.125) / 2.9) * EST.AIFG10575(E)))),
+    FIFG10577: E => uvT('FT-FG1057-7', () => 21.5 * E.g),
+    TIFG10578: E => uv('idfGo', null, () => E.T(50, 0))
   };
   /* stack CEMS rows of the side panel: tag, label, unit, dp, I/O */
   const CEMS = [
