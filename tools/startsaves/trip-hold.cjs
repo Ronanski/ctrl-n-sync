@@ -168,10 +168,23 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
       /* a BFWP stop while the drum level is held by hand is a failed run: no save */
       if (o.fansOff != null && r.bfpA === 0) throw new Error('BFWP-A stopped during the hold (deaerator ' + f1(r.da) + ' mm, condensate pumps ' + r.cep + ')');
     if (t % 300 === 0 || w) log(t, r, w);
+    /* KANA 2026-12-26 (coordinator: two pieces lost to the 2 h limit): a checkpoint every 30 plant minutes of a cool piece, <out>.ck.json,
+       the same full save as at the end (plant + DITL). The operator of this tool keeps no state that a save cannot give back: a cool piece
+       re-reads the feedwater output from the station, starts bottled up with the draft stopped, and restarts the condensate pump from the
+       hotwell level, so a piece resumed from a checkpoint goes on as the piece that was cut (tools/startsaves/warm-runner.sh) */
+    if (mode === 'cool' && t % 1800 === 0) {
+      E.ctx.__name = 'COOLING (checkpoint) - held after a turbine trip at 150 MW (MFT, draft stopped), HP metal ' + f1(r.Thp) + ' C';
+      const ck = JSON.parse(E.js('JSON.stringify({ kf: AN.engState.capture(), kd: DITL.ditlCapture(), ver: "", name: __name, at: Date.now() })'));
+      fs.writeFileSync(a2.replace(/\.json$/, '') + '.ck.json', JSON.stringify(ck));
+      log(t, r, 'checkpoint ' + a2.replace(/\.json$/, '') + '.ck.json');
+    }
     if (r.trip === '' && mode === 'hot' && t > 60) throw new Error('the turbine trip is gone');
-    const metal = Math.min(r.Thp, r.Trh);
+    /* the band of the TCS start-up mode is the HP turbine metal (tcs.js TCS.modes, STIE-14811 p147 Fig. 1.4: Hot above 420 C, Warm
+       230 ~ 420 C; tests/regress/warm_hot_start.js). KANA 2026-12-27: was the lower of HP and RH metal, which ended a Warm hold with
+       the RH metal at 420.0 and the HP metal still 422.2 C (Hot by the TCS) */
+    const metal = r.Thp;
     if (mode === 'hot' && t >= 3600 && o.fansOff != null) {
-      if (!(metal >= lowBand)) throw new Error('HP / RH metal ' + f1(metal) + ' C is under the HOT band at 60 min');
+      if (!(metal >= lowBand)) throw new Error('HP metal ' + f1(metal) + ' C is under the HOT band at 60 min');
       const z = rd();
       if (!(z.paf < 0.5 && z.saf < 0.5 && z.idf < 0.5)) throw new Error('fans still running: ' + JSON.stringify(z));
       if (!(Math.abs(z.lvl) < 150)) throw new Error('drum level ' + f1(z.lvl) + ' mm outside +-150 at the save');
@@ -188,6 +201,6 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
   fs.writeFileSync(out, JSON.stringify(sv));
   const r = rd();
   log(t, r, 'SAVED ' + out + ' : ' + E.ctx.__name);
-  console.log(Math.min(r.Thp, r.Trh) < lowBand ? 'WARM' : 'HOT', 'band at the end');
+  console.log(r.Thp < lowBand ? 'WARM' : 'HOT', 'band at the end');
   process.exit(0);
 })();
