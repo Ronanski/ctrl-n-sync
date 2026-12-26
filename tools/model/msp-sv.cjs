@@ -19,7 +19,12 @@ const hbAta = mw => SJ.at(PMS, Math.max(PMS[0][0], (mw / 150) * 100));
 /* the line drop of this minute, evaluated in the page or the headless world */
 const DROP_JS = "(typeof anMsDrop === 'function' ? anMsDrop(AN.unit, AN.unit.ms, AN.unit.mhp).msv : (+AN.unit.kln || 0) * AN.unit.ms * AN.unit.ms)";
 const goal = (mw, drop) => hbAta(mw) - 1.0332 + (isFinite(drop) ? drop : 0);
-/* the next SV after dtMin minutes, rate limited both ways; rising, at most LEAD above the pressure pv (pv not given: no cap) */
+/* the next SV after dtMin minutes, rate limited both ways; at most LEAD away from the pressure pv, rising AND falling (pv not given: no
+   cap). AOI 2026-12-26 (coordinator, load-down bed dip): falling had no cap, so on the 90 -> 45 MW load-down the SV ran 14 kg/cm2 under
+   the pressure (the stored heat holds it), the hand firing read that as an error and cut the coal 16 % under the 45 MW need with the air
+   on its floor, and the bed dipped (sweepBS/PAPER-loaddown-bed-dip-2026-12-26.md). One rule both ways */
 const next = (sv, g, dtMin, pv) =>
-  sv > g ? Math.max(g, sv - RATE * dtMin) : Math.min(g, sv + RATE * dtMin, isFinite(pv) ? Math.max(sv, pv + LEAD) : Infinity);
+  sv > g
+    ? Math.max(g, sv - RATE * dtMin, isFinite(pv) ? Math.min(sv, pv - LEAD) : -Infinity)
+    : Math.min(g, sv + RATE * dtMin, isFinite(pv) ? Math.max(sv, pv + LEAD) : Infinity);
 module.exports = { RATE, LEAD, hbAta, DROP_JS, goal, next };
