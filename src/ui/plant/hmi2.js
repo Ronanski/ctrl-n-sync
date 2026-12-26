@@ -40,6 +40,14 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   /* a value of the engine's plant model (AN.unit key, or its element i), else the estimate f() of this page */
+  /* the fan readings of the engine laws at the flows of the page (boiler.js anFanAt): one law, the engine's */
+  const D = E => AN.fanAt({ pa: E.paf ? E.fpa || 0 : 0, sa: E.saf ? E.fsa || 0 : 0, fa: E.fabA || E.fabB ? E.ffa || 0 : 0, nfa: (E.fabA ? 1 : 0) + (E.fabB ? 1 : 0) || 1, air: E.idf ? (E.fpa || 0) + (E.fsa || 0) + (E.ffa || 0) : 0 });
+  /* a display transmitter of the engine by tag (U.tt) */
+  const uvT = (t, f) => {
+    const U = window.AN && AN.plantOn && AN.unit,
+      x = U && U.tt ? U.tt[t] : undefined;
+    return x != null && isFinite(x) ? +x : f();
+  };
   const uv = (k, i, f) => {
     const U = window.AN && AN.plantOn && AN.unit,
       x = U ? (i == null ? U[k] : U[k] && U[k][i]) : undefined;
@@ -283,28 +291,32 @@
     TIFA1074: E => AN.aphAir(E.tpa, E.paf ? E.pa : 0, 'p'),
     TIFA1083: E => AN.aphAir(E.tsa, E.saf ? E.sa : 0, 's'),
     TIFA1084: E => AN.aphAir(E.tsa, E.saf ? E.sa : 0, 's'),
-    PIFA1075: E => (E.paf ? 1551 * clamp(E.pa, 0, 1.3) ** 2 : 0),
-    PIFA1078: E => (E.paf ? 1444 * clamp(E.pa, 0, 1.3) ** 2 : 0),
+    /* Phase 14 AOI 2026-12-27: the PAF outlet and the PA after the air heater from the engine (boiler.js U.fnPaP, U.tt PT-FA1078: the
+       D2-0-003 system curve); without the plant model, the same law at the flow of the page (AN.fanAt). Was 1551 / 1444
+       read off the 150 MW screen */
+    PIFA1075: E => uv('fnPaP', null, () => D(E).paP),
+    PIFA1078: E => uvT('PT-FA1078', () => D(E).paAh),
     /* Mina item 5 (beta.72, sweep item 6): FAB-A 37.3 A and PIFA1055A 3257 never moved and the PAF current was 4 ~ 5 A above the engine:
        this page had its own estimates. The engine values (boiler.js anFanStep: U.fnFaP, U.fnPafI ...) first, the estimate only without them */
-    PIFA1055A: E => uv('fnFaP', 0, () => (E.fabA ? 3257 * clamp(E.fa, 0, 1.3) ** 2 : 0)),
-    PIFA1055B: E => uv('fnFaP', 1, () => (E.fabB ? 3315 * clamp(E.fa, 0, 1.3) ** 2 : 0)),
-    TIFA1055A: E => (E.fabA ? E.tpa + 51 : E.tpa),
-    TIFA1055B: E => (E.fabB ? E.tpa + 46 : E.tpa),
-    /* motor currents: the law of the engine, boiler.js anFanI; air power = flow^3 on the system curve */
-    IIF1056: E => uv('fnIdfI', null, () => AN.fanI(199.6, E.idf, clamp(E.g, 0, 1.3) ** 3)),
-    IIF1053: E => uv('fnPafI', null, () => AN.fanI(253.6, E.paf, clamp(E.pa, 0, 1.3) ** 3)),
-    IIF1054: E => uv('fnSafI', null, () => AN.fanI(134, E.saf, clamp(E.sa, 0, 1.3) ** 3)),
-    IIF1055A: E => uv('fnIa', null, () => AN.fanI(37.3, E.fabA, clamp(E.fa, 0, 1.3) ** 3)),
-    IIF1055B: E => uv('fnIb', null, () => AN.fanI(37.3, E.fabB, clamp(E.fa, 0, 1.3) ** 3)),
+    PIFA1055A: E => uv('fnFaP', 0, () => D(E).faP),
+    PIFA1055B: E => uv('fnFaP', 1, () => D(E).faP),
+    /* the blower heat of compression of the engine (boiler.js anFabDT, U.fnFaDT); was +51 / +46 C off the screen */
+    TIFA1055A: E => E.tpa + uv('fnFaDT', 0, () => (E.fabA ? D(E).faDT : 0)),
+    TIFA1055B: E => E.tpa + uv('fnFaDT', 1, () => (E.fabB ? D(E).faDT : 0)),
+    /* motor currents: the engine's (boiler.js anFdEl / anFabI); without the plant model, the same laws at the flows of the page
+       (AN.fanAt). Was 253.6 / 134 / 199.6 / 37.3 A off the screen x the cube of the flow */
+    IIF1056: E => uv('fnIdfI', null, () => D(E).idfI),
+    IIF1053: E => uv('fnPafI', null, () => D(E).paI),
+    IIF1054: E => uv('fnSafI', null, () => D(E).saI),
+    IIF1055A: E => uv('fnIa', null, () => (E.fabA ? D(E).faI : 0)),
+    IIF1055B: E => uv('fnIb', null, () => (E.fabB ? D(E).faI : 0)),
     IIFA1052M1: E => (E.idf ? 4.7 : 0),
-    /* 3.2.3-beta.106: the same coupling to speed curve as the plant engine (unit.js U.idfN: 0 % 350 / 46.1 % 872 / 100 % 1140 rpm, fan
-       manual range and 7.PNG). Before: 872 x (MV / 46.1) ^ 0.5, 0 rpm at 0 % with the fan running and 1,280 rpm at 100 % (over the
-       1,140 rpm of the fan) */
     SILO1756: E => {
       if (!E.idf) return 0;
-      const m = clamp(E.scoop, 0, 100);
-      return m <= 46.1 ? 350 + ((872 - 350) * m) / 46.1 : 872 + ((1140 - 872) * (m - 46.1)) / 53.9;
+      /* Phase 14 AOI 2026-12-27: the engine's coupling law (unit.js anIdfN: Voith scoop torque meets the fan torque, PR 1003) at the gas
+         of the engine, or the design gas without it; was the line 350 / 872 at 46.1 % (screen) / 1140 rpm */
+      const U = window.AN && AN.plantOn && AN.unit;
+      return AN.idfN(clamp(E.scoop, 0, 100), U && U.mIdG, U && U.aphGo);
     },
     PISB1040: () => 0,
     PISB1042: () => 0,

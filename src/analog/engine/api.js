@@ -140,7 +140,9 @@ function anEngAPI() {
         }
       } catch (e) {}
     },
-    fanI: anFanI,
+    /* Phase 14 AOI 2026-12-27: the fan readings of the engine laws at given flows (boiler.js anFanAt) and the ID fan coupling speed (unit.js anIdfN), for the HMI air page */
+    fanAt: q => anFanAt(q),
+    idfN: (m, g, T) => anIdfN(m, g, T),
     aphIn: anAphIn,
     aphAir: anAphAir,
     aphOut: anAphOut,
