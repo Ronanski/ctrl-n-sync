@@ -69,8 +69,7 @@ const AN_DO = {
      (offer XZ-EPPA31 2014-02-21, K1AU3-D1-0-060 R0 Engineering Data of Diesel Oil Pump p 7, PC only): "Liquid pumped Diesel Oil,
      Density 0,87 kg/dm3", 40 C. Used only for the tank level (the volume of the oil burnt) */
   rho: 0.87 /* t/m3 */,
-  L0: 4.978 /* m, the tank level of the start state: NO-SOURCE start state set by scope (oil supply unlimited, scope 2026-11-07); the
-     docs give the capacity (7.7 m = 300 m3, inventory table) but no working fill level; below the HIGH alarm 7.5 m */,
+  L0: 4.978 /* m, the tank level of the start state (SNAPSHOT-TO-REPLACE: read from the plant) */,
   /* the field valves of the diesel oil line-up (PD-022 1/5 Rev D): tank outlet V-DO0003, strainer inlet V-DO0004, pump A
      suction V-DO0015 / discharge V-DO0007, pump B suction V-DO0016 / discharge V-DO0009; open in service (the start state) */
   fv0: { 'V-DO0003': 100, 'V-DO0004': 100, 'V-DO0015': 100, 'V-DO0007': 100, 'V-DO0016': 100, 'V-DO0009': 100 },
@@ -196,7 +195,7 @@ function anBoilerStart(U) {
   C.b = 'ABCD'.split('').map(x => doOut('ABC-003' + x, 'FICDO1043' + x));
   const lists = [A.p1, A.p2, A.lv, A.dp, A.za, A.zr, A.zf].concat(A.i, A.pb, A.fb, A.zb);
   for (const l of lists) for (const [S2, b] of l) U.own.add(S2.rt.st[b.id]);
-  /* the tank: the level of the starting state (AN_DO.L0) */
+  /* the tank: the level of the starting state (6.PNG 4.978 m) */
   const lv = anUnitVal(A.lv);
   U.doLv = isFinite(lv) ? lv : AN_DO.L0;
   U.doP1 = U.doP2 = NaN; /* the first step is at the steady value */
@@ -1160,8 +1159,7 @@ function anLmStart(U) {
   L.pl = 0;
   L.pd = AN_LM.pRest;
   L.sp = doOut('ABC-005', 'AICFG10571');
-  L.silo = 69.4; /* LT-LM1800 %: NO-SOURCE start state set by scope (silo unlimited, scope 2026-11-07; the level stands); no design
-     working fill level in the docs; above the LOW alarm 27.3 % */
+  L.silo = 69.4; /* 19.PNG LILM1800 69.4 % */
   lmPub(U);
 }
 /* a dome / isolating valve: position 0 (closed) ~ 1 (open) toward its solenoid, the seal inflated after it is closed */
@@ -1260,7 +1258,7 @@ function lmPub(U) {
      air buffer tank PS-PA1800 (DITL-775 row 7: < 4 bar, O&M 5.6), silo LSH / LSL-SD1800 (DITL-774 rows 3 / 4), vent filter
        M-1301 running (DITL-774 row 10, DITL-777 row 7) on its start command (DITL-774 OUT22 O.060A).
    Numbers: vessel 0.113 m3 x 1440 kg/m3 = 163 kg, silo 100 m3, max 6000 kg/h (O&M L5-2 section 1); conveying of one batch 55 s
-   ("Peak Air Duration 55 seconds"); silo start level: anSdStart. Fill of the vessel 20 s (3.2.3-beta.58, was 15 s NO-SOURCE): the inlet
+   ("Peak Air Duration 55 seconds"); silo 50.1 % at 150 MW (20.PNG). Fill of the vessel 20 s (3.2.3-beta.58, was 15 s NO-SOURCE): the inlet
    dome valve stays open 20 s or until the level high LSH-SD1801, whichever first (O&M L5-2 system start cycle IV; filling timer 20 s,
    4.2.1). NO-SOURCE: valve stroke 2 s, seal 1 s, vessel pressure while conveying 2.0 kg/cm2 (L5-2 gives only the end of conveying,
    120 s AND PT-SD1800 < 0.5 bar, conveying air 5.0 barg, vessel design 7.0 barg), silo LSH / LSL at the LT-SD1800 alarms 85 / 30 %
@@ -1284,8 +1282,7 @@ function sdOut(n, ...rows) {
   return rows.some(r => fnOut(')' + n, r) === 1);
 }
 function anSdStart(U, pa0) {
-  U.sd = { v: {}, sw: {}, m: 0, p: 0, silo: 50.1 /* LT-SD1800 %: NO-SOURCE start state set by scope (silo unlimited, scope 2026-11-07);
-     no design working fill level in the docs; inside the LOW 30 / HIGH 85 % alarms */ };
+  U.sd = { v: {}, sw: {}, m: 0, p: 0, silo: 50.1 /* 20.PNG LISD1800 */ };
   /* Mina F7: the field switches stand from the first scan. With no switch yet the DITL read "dome valve not closed, no seal" for one scan at
      the 150 MW load: INLET DV CLOSE FAULT, SYSTEM TRIP on DITL-777, reset 2 s later */
   anSdStep(U, 1e-3, pa0);
