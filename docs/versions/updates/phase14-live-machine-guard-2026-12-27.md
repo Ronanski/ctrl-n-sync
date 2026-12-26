@@ -24,3 +24,10 @@ Running machines compared between consecutive saves: 90 -> 45 MW held, 45 -> 90 
 the Hot start chain (purge / MFT reset -> coal permit -> bypass at roll pressure -> 45 MW after sync). The only machines that stopped
 are the bottom ash screw coolers (DITL-21A A / C / D), in AUTO SEQUENCE. No trip. A machine that stopped and started again between
 two saves cannot be seen this way (the logs do not record machine states).
+
+## Make-up water pump in the Cold line-up (piece 2 try 4)
+Try 4 reached 22 kg/cm2 (largest 5 min rise 102 C/h) but condensate pump A stopped on the hotwell LL (DITL-61A row 12 LSLL-CD1110,
+hotwell -300 mm): the heat-up vents about 35 T/H of steam and no make-up water pump ran (DITL-112, `cooling.js` muFeed 0), so
+LCV-MU1110 at 100 % and MV-MU1001 open gave no water. App right. The test operator now starts MWP A (REMOTE, then START) with the
+cooling water, also on `FROM=heatup`. Found by comparing the running machines of the start and end saves (the guard was not yet in
+that run).

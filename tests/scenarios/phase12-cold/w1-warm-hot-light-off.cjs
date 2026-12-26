@@ -72,7 +72,12 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  /* YUI 2026-12-27 (Cold by mouse, piece 2): the auxiliary cooling water first. BFWP A tripped about 64 plant min into the oil heat-up on
     DITL-23B rows 10 ~ 13 (all four bearing temperatures > 100 C, TRIP COMMAND O.013C): its lube oil is cooled by the ACW (unit.js
     anLosRet, KSB LOS on the ACW) and no ACW pump ran in the Cold line-up (U.acQ 0). ACWP A (DITL-76): REMOTE, then START */
- const acw = async () => { if (!(await runO('DITL-76'))) { await rem('DITL-76', 'ACWP A'); await R(3); const m = await miss('DITL-76'); await H.T('motor', 'DITL-76', true); await R(30);
+ /* YUI 2026-12-27 (piece 2 try 4): the make-up water too. The heat-up vents about 35 T/H of steam; with no make-up water pump running
+    (DITL-112, cooling.js muFeed 0) LCV-MU1110 at 100 % and MV-MU1001 open give nothing, the hotwell fell to LSLL-CD1110 (-300 mm) and
+    stopped condensate pump A (DITL-61A row 12). MWP A: REMOTE, then START */
+ const mwp = async () => { if (!(await runO('DITL-112'))) { await rem('DITL-112', 'MWP A'); await R(3); const m = await miss('DITL-112').catch(() => []); await H.T('motor', 'DITL-112', true); await R(30);
+   console.log('MWP A', await runO('DITL-112'), m.length ? 'missing before START: ' + m.join(', ') : ''); } };
+ const acw = async () => { await mwp(); if (!(await runO('DITL-76'))) { await rem('DITL-76', 'ACWP A'); await R(3); const m = await miss('DITL-76'); await H.T('motor', 'DITL-76', true); await R(30);
    console.log('ACWP A', await runO('DITL-76'), m.length ? 'missing before START: ' + m.join(', ') : '', 'ACW flow', await P.evaluate(() => Math.round(+AN.unit.acQ || 0))); } };
  /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
     already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
