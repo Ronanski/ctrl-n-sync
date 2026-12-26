@@ -2383,7 +2383,11 @@ function anAsTagStep(U, dt) {
                       reheat pressure (Hitachi HB case 1: 1,820 kg/h at 150 MW, AN_AS.Whp0); volume 0.45 m3 (AN_AS.Vg); "in service" (ATS 1.10) = header >= 0.10 kg/cm2 G (IBD TD-3 LOW alarm);
      condenser air    the evacuated volume 338 m3 (ED 066 p15) at the condenser temperature; in: the air in-leakage, an orifice that passes
                       the design 25.5 kg/h (ED 066 p6) at the design 0.055 kg/cm2 A, the LP glands while their steam is below the
-                      atmosphere (orifice CdA 0.00072 m2, NO-SOURCE: 610 kg/h into full vacuum, the gland clearances are not in the docs),
+                      atmosphere (orifice CdA 0.000623 m2, DERIVED KANA 2026-12-26: the same labyrinth as the seal steam to the condenser, Hitachi HB
+                      PPE-14-0725 R1 case 1 No.3 PKG 372 kg/h from the 1.353 ata header (enthalpy of the HP leaks 767.5 kcal/kg = 369 C) to
+                      0.0714 ata; labyrinth m = K sqrt((P1^2 - P2^2) / (R T1)), so air at 1.0332 ata, 30 C (K1AU3-P1-0-001 ambient) into full
+                      vacuum = 372 / sqrt(1.353^2 - 0.0714^2) x 1.0332 x sqrt(461.5 x 642 / (287 x 303)) = 525 kg/h, CdA by anAirOr at 30 C;
+                      was 0.00072 = 610 kg/h, the gland clearances are not in the docs),
                       the vacuum breaker MV-AV1391 (DITL-56; K1AU3-E2-0-122 RA item 29: Nihon Koso 2" 800# SW globe with bellows,
                       bore d 44 mm, drawing page 27 PDF p36; Crane TP-410 globe K = 340 fT, 2" fT 0.019 = 6.46, CdA = (pi/4 d^2) /
                       sqrt(K) = 0.001521 / 2.542 = 0.000598 m2, CALC; the actuator sheet (Limitorque, 2B-800 globe, 10 s) is for the same 2" valve.
@@ -2455,7 +2459,7 @@ const AN_AS = {
   cvWu: 0.7,
   Vc: 338,
   cdaLeak: 25.5 / 3600 / 235 /* m2, the orifice that passes 25.5 kg/h into the design vacuum */,
-  cdaGl: 0.00072,
+  cdaGl: 0.000623 /* m2, DERIVED from HB case 1 No.3 PKG (see the head) */,
   cdaVb: 0.000598,
   /* P abs kg/cm2 -> S m3/h (see the head) */
   sStart: [
