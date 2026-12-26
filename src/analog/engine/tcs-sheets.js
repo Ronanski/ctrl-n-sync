@@ -227,7 +227,33 @@ function tcsShOp(c, k, op) {
     P = 'CRT:' + t[0] + '.',
     auto = pb[P + 'MANUAL'] > 0 ? false : pb[P + 'AUTO'] > 0 || !!tcsShMot(c, k).auto;
   if ((op === 'start' || op === 'stop') && auto) return t[4] + ' is in AUTO: set MANUAL first, then ' + b + ' (SOP; ' + t[3] + ')';
+  /* controls audit 2026-12-26 (Cold line-up, by mouse): COP-A START with no main oil pump running was taken by the sheet and dropped in
+     the same scan (MOTOR STANDARD: stop = STOP ABSOLUTE, the TRP pin = TCE305 BEARING OIL PRESS. VERY LOW TRIP of TCE111), and the
+     faceplate said EXECUTED. A START refused by the sheet's own STOP ABSOLUTE (TRP) or MOTOR ELECTRICAL TROUBLE (EF) now says which */
+  if (op === 'start') {
+    const why = tcsShHold(t);
+    if (why) return t[4] + ' START not taken: ' + why + ' (' + t[3] + ')';
+  }
   return tcsShPress(c, P + b);
+}
+/* the pins of a MOTOR STANDARD that hold its start off now: TRP (STOP ABSOLUTE) and EF (MOTOR ELECTRICAL TROUBLE), named by the sheet
+   connector that feeds them (TCE_SHEETS c: [key, 'in', .., text]); '' = nothing holds it */
+function tcsShHold(t) {
+  const p = tcsShProg();
+  if (!p || !p.keyed) return '';
+  const k0 = t[0].replace('.', ':') + '.',
+    x = (p.keyed.find(([k]) => String(k || '').startsWith(k0)) || [])[1];
+  if (!x || !x.ins) return '';
+  const nm = i => {
+      /* the net is the source block (TCE111:tid2.OUT): the text is the input connector of the motor's own sheet from that sheet */
+      const n = String(p.names[i] || ''),
+        src = (/^([A-Z]+\d+):/.exec(n) || [])[1],
+        sh = typeof window !== 'undefined' && (window.TCE_SHEETS || []).find(q => q.id === t[3]),
+        cs = sh ? (sh.c || []).filter(q => q[1] === 'in' && (q[6] || []).includes(src)) : [];
+      return cs.length === 1 && cs[0][5] ? cs[0][5] + ' (' + src + ')' : n;
+    },
+    on = pin => x.ins[pin] != null && p.v[x.ins[pin]] > 0.5;
+  return on('TRP') ? 'STOP ABSOLUTE ' + nm(x.ins.TRP) + ' is on' : on('EF') ? nm(x.ins.EF) + ' is on' : '';
 }
 /* every step of the oil model, after the pressures (tcs.js tcsOil) */
 function tcsSheets(U, c, dt) {
