@@ -47,7 +47,9 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  
  const cep = async () => { if (await H.page.evaluate(() => /RUNNING[^|]*=0/.test(''))) return; const o = await H.outs('DITL-61A', 'A RUNNING'); if (/=0$/.test(o) && await H.page.evaluate(() => AN_CYC.levels().hw > -150)) console.log('CEP A start', await H.press('DITL-61A', 1)); };
  const U = () => H.page.evaluate(() => { const U = AN.unit, ts = AN.tcs ? AN.tcs() : {}; return { Pms: U.Pms, Prh: U.Prh, cdP: U.cdP, MW: U.MW, ld: U.tcsT, rpm: U.tb.rpm, st: U.tb.st, step: ts.step, cur: ts.cur, hold: ts.hold || (ts.next ? 'waits: ' + ts.next : ''), Tb: U.Tb, Fc: U.Fc, Qs: U.Qs }; });
- let rb = 85, lpOn = 1, roll = null, exc = null, sync = null, load = null, cl = parseFloat((await H.g('FICCL1061A')).split('/')[2]) || 10, lvA = onA ? 1 : 0;
+ /* the RH blow-off PICHR1391 as the stage 2 save left it (stage 2 sets it 20 %; a fixed 85 opened it at once, YUI 2026-12-27) */
+ let rb = parseFloat((await H.g('PICHR1391')).split('/')[2]); if (!isFinite(rb)) rb = 85; console.log('RH blow-off found at ' + rb + ' %');
+ let lpOn = 1, roll = null, exc = null, sync = null, load = null, cl = parseFloat((await H.g('FICCL1061A')).split('/')[2]) || 10, lvA = onA ? 1 : 0;
  /* Warm / Hot (from a 150 MW trip): the turbine trip of that trip is still latched (U.tc.trip) and the ATS AUTO does not stay on; the
     operator presses TURBINE RESET (TCS TA-1 RESET P.B., AN.turbine('tripreset')) once the trip inputs are clear */
  const rst = async () => { const t = await H.page.evaluate(() => (AN.unit.tc || {}).trip || ''); if (!t) return;

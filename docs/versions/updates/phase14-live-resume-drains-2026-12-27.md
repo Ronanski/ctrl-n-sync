@@ -17,3 +17,16 @@ machine guard stopped the run on the PA fan trip (DITL-26A). Operator (tool) gap
 Fix: the mouse operator does what the headless Cold stage 1 (1-heat-to-coal-permit.cjs) and OPERATOR_GUIDE 1.4 / 2.1 already do:
 oil rise slows to 0 at 35 kg/cm2, blow-off opened by hand 2 %/min above 34.5 and closed below 33.5 (HOLD_PD=35 on a resume; a Cold
 start holds at 35). Test-tool change only.
+
+## Mouse operator vs the headless Cold stages and OPERATOR_GUIDE, 22 kg/cm2 to sync
+
+The live pieces after 2b run the same stage scripts (2-coal-vacuum-bypass.cjs, 3-roll-sync-load.cjs) with base.cjs in LIVE mode, so their
+steps are the same steps by mouse. Checked step by step against OPERATOR_GUIDE 2.1 ~ 4.8: blow-off hold, coal feeder A at the coal permit,
+HP bypass spray block AUTO, aux steam, gland, SJAE, start-up ejector, make-up bypass, CEP restart, HP / LP bypass, RH blow-off, lube oil
+TICLO1002, MV-MS1392 / 1391, ATS roll / sync / load, burner retract at 750 C (stage 4), O2 by PA / SA. The places where an operator
+took a valve as a fixed number instead of reading it from the save:
+- stage 2: the four oil valves started at a fixed 45 % (the heat-up leaves them at 10 ~ 27 %): now read from FICDO1043A;
+- stage 3: the RH blow-off PICHR1391 started at a fixed 85 % (stage 2 leaves it at 20 %): now read from the faceplate.
+The drains (stage 2 / 3 close them by an explicit press), the blow-off PICMS1002 (read), the coal master FICCL1061A (read) and the drum
+valves (read) were already right. Kept as found: stage 2 holds the drum at max(40, start pressure) until the bypass, the guide says 35;
+from a 35 kg/cm2 save it rises to 40 with the blow-off before the bypass (no trip path), noted, not changed.
