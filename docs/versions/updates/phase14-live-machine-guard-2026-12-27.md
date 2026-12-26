@@ -15,3 +15,12 @@ with the TRIP / interlock rows of its drawing and the trip rows of its sibling s
 with `MGUARD=1` (headless scenario tests stop machines by logic on purpose).
 Proof: headless from the piece 1 four-burner save (no ACW), `MGUARD=1`: "MACHINE TRIP: DITL-23A stopped without an operator STOP at
 plant 169.2 min".
+
+A machine stopped by its own drawing's AUTO sequence (a row "AUTO (SEQUENCE) (MODE) SELECTED" = 1, e.g. the bottom ash screw
+coolers DITL-21A that hand over on the furnace DP band) is logged as "machine guard: ... stopped by its AUTO sequence", not failed.
+
+## Earlier mouse runs on the new furnace, checked save to save
+Running machines compared between consecutive saves: 90 -> 45 MW held, 45 -> 90 MW held, 90 -> 150 MW reached, 150 -> 90 MW held, and
+the Hot start chain (purge / MFT reset -> coal permit -> bypass at roll pressure -> 45 MW after sync). The only machines that stopped
+are the bottom ash screw coolers (DITL-21A A / C / D), in AUTO SEQUENCE. No trip. A machine that stopped and started again between
+two saves cannot be seen this way (the logs do not record machine states).
