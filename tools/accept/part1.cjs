@@ -17,6 +17,7 @@ const html = path.resolve(process.argv[2] || ''),
 const PT = JSON.parse(fs.readFileSync(path.join(root, 'docs/accept/part1-targets.json'), 'utf8'));
 const T = PT.rows.filter(r => r.measured !== false).map(r => [r.key, r.label, r.t, r.tol, r.kind]);
 const NOT_MEASURED = PT.rows.filter(r => r.measured === false).map(r => r.label);
+const MSPG = require(path.join(root, 'tools/model/msp-sv.cjs')) /* the HB pressure goal of a load (guard) */;
 /* the DCS boiler demand feed-forward S1-LN54 (ABC-001C, src/data/aln.json), unit load demand MW -> fuel flow demand T/H, straight lines between its points */
 const LN54 = (() => {
   const P = JSON.parse(fs.readFileSync(path.join(root, 'src/data/aln.json'), 'utf8')).find(x => x.key === 'S1-LN54').pts.filter((q, i, a) => i === 0 || q[0] > a[i - 1][0]);
@@ -232,6 +233,13 @@ const judge = (v, tg, tol, kind) => {
       /* AOI 2026-12-26: the PIC-COBM PV (SH outlet, kg/cm2g) against its SV; before, the turbine-inlet Pms (ata) was read against the
          kg/cm2g SV, 1.03 + the line drop apart */
       if (isFinite(g.sv) && isFinite(g.pv) && Math.abs(g.pv - g.sv) > 2) why.push('main steam pressure at PIC-COBM ' + g.pv.toFixed(1) + ' kg/cm2g (set point ' + g.sv.toFixed(1) + ')');
+      /* AOI 2026-12-26 (coordinator): the SV itself must be at the HB goal of the load (the HB pressure at the MSVs + the line drop of this
+         minute, tools/model/msp-sv.cjs goal, the one the operator slides to), within the same 2 kg/cm2. A slide that froze short of it
+         (the falling SV cap of PR 983: SV and PV both at 120 against 98 at 45 MW) passed the PV-SV check above and was judged */
+      {
+        const drop = await page.evaluate(MSPG.DROP_JS), gl = MSPG.goal(load, drop);
+        if (isFinite(g.sv) && isFinite(gl) && Math.abs(g.sv - gl) > 2) why.push('pressure set point ' + g.sv.toFixed(1) + ' kg/cm2g not at the HB goal ' + gl.toFixed(1) + ' for ' + load + ' MW');
+      }
       if (OP.aim == null && (g.bm !== 'AUTO' || g.tm !== 'AUTO')) why.push('boiler master ' + g.bm + ', turbine master ' + g.tm + ' with no operator working them');
       if (why.length) throw new Error('STOPPED: the ' + where + ' is not the plant at ' + load + ' MW: ' + why.join('; ') + '. Fix the run set-up; nothing was judged.');
     };
