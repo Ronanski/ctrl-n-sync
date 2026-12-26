@@ -17,6 +17,11 @@ const html = path.resolve(process.argv[2] || ''),
 const PT = JSON.parse(fs.readFileSync(path.join(root, 'docs/accept/part1-targets.json'), 'utf8'));
 const T = PT.rows.filter(r => r.measured !== false).map(r => [r.key, r.label, r.t, r.tol, r.kind]);
 const NOT_MEASURED = PT.rows.filter(r => r.measured === false).map(r => r.label);
+/* the DCS boiler demand feed-forward S1-LN54 (ABC-001C, src/data/aln.json), unit load demand MW -> fuel flow demand T/H, straight lines between its points */
+const LN54 = (() => {
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'src/data/aln.json'), 'utf8')).find(x => x.key === 'S1-LN54').pts.filter((q, i, a) => i === 0 || q[0] > a[i - 1][0]);
+  return x => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return P[i - 1][1] + ((P[i][1] - P[i - 1][1]) * (x - P[i - 1][0])) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
+})();
 if (NOT_MEASURED.length) console.log('not measured by this tool yet: ' + NOT_MEASURED.join(', '));
 const judge = (v, tg, tol, kind) => {
   if (tg == null || !isFinite(v)) return tg == null ? 'n/a' : 'FAIL';
@@ -362,7 +367,12 @@ const judge = (v, tg, tol, kind) => {
            press, in proportion (first principles: the steam, so the fuel, scales with the load; no curve, so the coal row is not fed
            its own target): ff = MV x dMW / MW, in 1 % presses. The pressure part (d / 3 presses) is as before */
         if (OP.mwRef == null) OP.mwRef = s.MW;
-        const ff = isFinite(s.bmMv) && s.MW > 1 ? (s.bmMv * (s.MW - OP.mwRef)) / s.MW : 0,
+        /* AOI 2026-12-26 (coordinator, load-down bed dip): the feed-forward is the DCS's own boiler demand line, not MW x MV / MW. ABC-001C:
+           SI0201 = S1-LN54 (unit load demand -> fuel flow demand T/H: 60 / 75 / 90 / 150 MW = 35 / 42.8 / 50.5 / 81 T/H) + BIR, and the
+           boiler master demand SI0213 = 1.2 x HIC-BM MV (MUL#33), so in AUTO the MV moves LN54 / 1.2 per MW of demand; by hand the
+           operator moves it the same: ff = (LN54(MW) - LN54(MW at the last press)) / 1.2 % MV. Before, the MV was scaled with MW, which
+           assumes the fuel per MW is the same at every load (it is not: the air floor and the fixed losses) */
+        const ff = s.MW > 1 && OP.mwRef != null ? (LN54(s.MW) - LN54(OP.mwRef)) / 1.2 : 0,
           q = d / 3 + ff;
         if (OP.n - (OP.last || -9) >= 3 && (Math.abs(d) >= 0.5 || Math.abs(ff) >= 0.5) && (OP.last = OP.n)) {
           OP.mwRef = s.MW;
