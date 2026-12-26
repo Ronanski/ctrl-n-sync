@@ -1,8 +1,6 @@
 // 3.2.1 (SEULGI : PLANT MODEL, boiler side: FANS, AIR AND FLUE GAS, src/analog/engine/boiler.js AN_FN; docs/versions/v3.2.1/
 // FANS_PLANT_MODEL.md). The one world ON (ABC + DITL), plant model ON. Checks:
-//  DESIGN ZERO (Phase 14 AOI 2026-12-27, coordinator: no screen value even as a check): the engine fan laws at the K1AU3-D2-0-003 MCR
-//    fan flows give the printed MCR pressures (PA discharge 1,862 mmH2O at 387,620 kg/h, SA 1,537 at 236,950, ID inlet -610 at 732,730 gas;
-//    FA header 5,230 at 22.8 T/H, MB-054), within 1 %;
+//  (the design zero of the same laws is tests/regress/fans_design.js, in CI; this file is not in CI while its 150 MW rows fail, ACCEPTANCE)
 //  150 MW: the currents and pressures of the plant against the same design laws (fan curves D1-0-003, TECO motor sheets, Continental
 //    chart) at the plant's own flows with the DESIGN bed (AN.fanAt), within 5 %. A miss is reported, not fitted (the 150 MW start bed is
 //    153.7 t against 131.9 t design: a known error, ACCEPTANCE);
@@ -90,10 +88,9 @@ const html =
     /* the design laws at the plant's own flows (design bed) and at the D2-0-003 MCR flows */
     {
       const taf = U().taf.reduce((a, n) => a + (+U().tafS.rt.v[n] || 0), 0),
-        q = { pa: Math.max(0, +U().tafS.rt.v[U().taf[0]]), sa: Math.max(0, +U().tafS.rt.v[U().taf[1]]), fa: U().fnFaQ, nfa: 1, air: taf };
+        q = { pa: Math.max(0, +U().tafS.rt.v[U().taf[0]]), sa: Math.max(0, +U().tafS.rt.v[U().taf[1]]), fa: U().fnFaQ, nfa: 1, air: taf, gas: U().mIdG, T: U().aphGo } /* the ID gas and its temperature of the plant (mole balance, air heater outlet) */;
       o.qd = Object.fromEntries(Object.entries(q).map(([k, x]) => [k, f(x)]));
       o.des = Object.fromEntries(Object.entries(AN.fanAt(q)).map(([k, x]) => [k, f(x)]));
-      o.mcr = Object.fromEntries(Object.entries(AN.fanAt({ pa: 387.62, sa: 236.95, fa: 22.8, nfa: 1, air: 596 })).map(([k, x]) => [k, f(x)]));
     }
     /* FA blower A trips at the field (protection relay) */
     sh('DITL-28A')._ftrip = true;
@@ -121,10 +118,6 @@ const html =
   });
   const s = r.s150,
     near = (a, b, p) => Math.abs(a - b) <= Math.abs(b) * p;
-  ck(
-    near(r.mcr.paP, 1862, 0.01) && near(r.mcr.saP, 1537, 0.01) && near(r.mcr.gi, -610, 0.01) && near(r.mcr.faP, 5230, 0.01),
-    'design zero: engine laws at the D2-0-003 / MB-054 MCR flows give PA discharge 1,862, SA 1,537, ID inlet -610 and FA header 5,230 mmH2O: ' + JSON.stringify(r.mcr)
-  );
   ck(
     near(s.I[0], r.des.paI, 0.05) && near(s.I[1], r.des.saI, 0.05) && near(s.I[2], r.des.idfI, 0.05) && near(s.I[3], r.des.faI, 0.05) && s.I[4] === 0,
     '150 MW currents PAF / SAF / IDF / FA-A / FA-B vs the design laws at the plant flows (TECO sheets, fan curves, Continental chart) ' +

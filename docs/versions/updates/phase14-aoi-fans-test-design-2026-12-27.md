@@ -7,3 +7,9 @@
   Dahilan ng PAF / SAF: ang bed ng 150 MW start (153.7 t vs 131.9 t, kilalang mali) ang nagpapataas ng presyon at current.
   IDF: tingnan ang ulat (gas temperature 126 vs design 150 C at ang speed ng coupling sa MV).
 - Hindi pa nilagay sa CI (`tests/lanes/regress.txt`) dahil may 2 bagsak; ilalagay kapag naayos ang mga sanhi.
+- Hati (coordinator): `tests/regress/fans_design.js` = design zero, nasa CI (`tests/lanes/regress.txt`); `fans.js` = 150 MW laban sa design, wala sa CI, bagsak nakalista sa ACCEPTANCE.
+- IDF trace (bawat termino, 150 MW, gas 124.5 C): ang -11.4 % ay HINDI galing sa coupling o density. Ang reference at ang draft display (PT-FG1121 / 1134 /
+  1141 / 1151) ay gumamit ng gas = fan air x 732.73 / 596 = 764 T/H (kasama ang seal leak sa fan air, pero ang 596 ay furnace air), samantalang ang draft
+  balance at ang coupling speed ay ang mole-balance gas 705 T/H. Sa 764: design rise 690 mmH2O -> 265 A; sa 705: 590 -> 231.7 A (sa 124.5 C; 235.6 sa 150 C).
+  Density 124.5 vs 150 C: -1.6 % lang. Coupling loss 497 kW at pf 0.81 pareho sa dalawa. Bago ang PR 1003 (lumang speed line 899.5 rpm): 233.6 A, halos pareho.
+  Ayos: `anFanStep` at `anFanAt` gumagamit na ng U.mIdG (mole balance) para sa ID gas; ID inlet sa 150 MW -662 -> -566 mmH2O. IDF 234.8 vs 231.7 = PASS.
