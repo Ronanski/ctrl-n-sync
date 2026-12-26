@@ -317,7 +317,9 @@ function anDieselOilStep(U, dt) {
      PV FIFA1055 = FT-FA1055 AI0545) needs a blower running with its outlet SOV open (XV-FA1055-A3 / B3, DITL-28C rows 9 "OUTLET SOV
      CLOSED" I.0045 / I.008F, or its OPEN COMMAND output 25: the closed limit of instance #B stays 1 after the command, a finding
      of the DITL valve model, FANS_PLANT_MODEL.md). No blower = no FA flow -> ABC-006 M.3114 "FAB OUTLET AIR FLOW L.L. < 20 T/H" -> DITL-28A #B standby start.
-     Each blower gives flow by its inlet damper (FCV-FA1055-A1 / B1, ABC-014 FICFA1055A / B MV; linear, NO-SOURCE), 26.3 T/H at 42.8 %.
+     Each blower gives flow by its inlet damper (FCV-FA1055-A1 / B1, ABC-014 FICFA1055A / B MV) through anFav below (Phase 11 AOI 2026-12-06:
+     Continental 500.04 blower chart + FHI MB-054 header nozzle law + TEXTBOOK DN500 butterfly Kv curve). The old "linear, 26.3 T/H at 42.8 %" of
+     this line was a screen value and is no longer used (Phase 14 AOI 2026-12-26: stale comment corrected).
      PAF / SAF field trip: their air stops (unit.js U.mul with the motor drawings DITL-26A / 27A).
    - motor currents IT-F1053 PAF / IT-F1054 SAF / IT-F1056 IDF / IT-F1055A / B (STN103 AI0454 / 0469 / 0453 / 0452 / 0468): the current
      of the snapshot times (no-load share fI + the rest x air power / air power of the snapshot), air power = flow x pressure rise
