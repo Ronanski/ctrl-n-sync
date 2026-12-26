@@ -40,7 +40,10 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const say = async w => console.log(w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | ' + (await H.g('PICFG108')) + ' ' + (await H.g('PICMS1002')) + ' ' + (await H.g('LICBR1001B')) + ' da ' + (await P.evaluate(() => Math.round(AN_CYC.levels().da))));
  /* the drum swells when the hot bed and the fans start to make steam again: the operator drains (OPERATOR_GUIDE 1.x, stage 1 drain) */
  const drain = async () => { const l = await lv(); H.op = H.op || 0; const o0 = H.op;
-   if (l > 100) H.op = Math.min(40, H.op + 2); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - 2);
+   /* Cold light-off (YUI 2026-12-27, live piece 2 try 3): the field drain has steps CLOSE / 10 / 25 / 50 % (base.cjs lhd takes the step
+      at or below), so +2 % a pass opened 10 % only after five passes above +100 mm: the swell of the rising oil ran on to +164 mm (about
+      3 min above +150) before the drain opened. In the light-off the first step is taken at once */
+   if (l > 100) H.op = Math.min(40, H.lo && H.op < 10 ? 10 : H.op + 2); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - 2);
    /* Cold light-off: the first boil (water near 100 C at 0 kg/cm2) swells the drum by ~250 mm in 5 min (run 2026-12-12: 97 -> 340 mm,
       DRUM LEVEL H.H. MFT): the operator drains to about -150 mm before it (from -29 mm the swell still ran to 318 mm) */
    if (H.lo) { const [tw, pd] = await P.evaluate(() => [+AN.unit.Tw, +AN.unit.Pd]); H.pre = tw > 80 && pd < 1; if (H.pre && l > -150) H.op = Math.min(40, Math.max(H.op, o0) + 4); }
