@@ -89,13 +89,21 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
     already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
     the burners were lit a second time and the run tripped on LOSS OF ALL FUEL) */
+ /* KANA 2026-12-27 (Warm by mouse, piece 2 try 1): after the trip the HP bypass PICMS1006 is on its AUTO leg with the SV of the logic
+    (ABC-050 station select M.0704 <- M.0124 turbine trip / 52G open; its MANUAL is refused, live click 2026-12-27), 80.3 kg/cm2 in the
+    Warm save. The save's blow-off PICMS1002 SV is 115 (ABC-013 b, the trip preset), so the light-off raised the drum 59 -> 87 kg/cm2,
+    the bypass opened to 56 % at once (~100 T/H), the drum fell from +26 to below -100 mm in 2 min and DRUM LEVEL L.L. stopped the PA
+    fan (DITL-26A). OPERATOR_GUIDE 9 (Warm / Hot): the blow-off holds the pressure found. The operator sets PICMS1002 AUTO at the drum
+    pressure he finds, below the bypass SV (Cold: LIGHTOFF_TO / HOLD_PD keep their own way) */
+ const holdP = async () => { if (!(+process.env.LIGHTOFF_TO) && !(+process.env.HOLD_PD) && process.argv[3] !== 'cold') {
+   const p0 = Math.ceil(await P.evaluate(() => AN.unit.Pd)); await H.T('auto', 'PICMS1002', p0); console.log('blow-off holds', await H.g('PICMS1002')); } };
  lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1;
    /* a resume from a save (FROM=heatup) takes the bottom drains as the save left them (YUI 2026-12-27, Cold by mouse piece 2b try 1: the
       22 kg/cm2 save had them at 25 %; the operator took them as closed, never closed them, and the drum fell +23 -> -182 mm in 4 plant min
       with the start-up valve at 100 %) */
    H.op = await P.evaluate(() => (AN.fieldState().lhd && AN.lhdPct ? +AN.lhdPct() || 0 : 0) /* what the drain page shows (hx-sys-ms.js) */); if (H.op) console.log('bottom drains found at ' + H.op + ' % in the save');
-   await R(5); await say('resumed at the burners save'); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
- await R(5); await say('start');
+   await R(5); await say('resumed at the burners save'); await holdP(); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
+ await R(5); await say('start'); await holdP();
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
     carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
     First the debris filters: the Warm / Hot saves have both DITL-39 panels NOT IN OPERATION (the Cold chain that made them never pressed
@@ -103,7 +111,11 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     AUTO START P.B. (DITL-39 row 8 M.0790 / row 19 M.0792): the panel PLC flushes on DP high 30 s, 3 min a flush, until the DP is under 800 */
  /* only with a seawater pump running (DITL-39 output row 1 ANY SEAWATER PUMP RUNNING): S-1502's START needs it (its faceplate blocks the
     press without it; the Cold save has no pump running here, the JS press went nowhere, live line-up 2026-12-24) */
- if (await P.evaluate(() => { const a = S.sheets.find(x => /DITL-39$/.test(x.name)); return DUI.outVal(a, 0) === 1; })) { await dpress('DITL-39$', 7); await dpress('DITL-39$', 18); }
+ if (await P.evaluate(() => { const a = S.sheets.find(x => /DITL-39$/.test(x.name)); return DUI.outVal(a, 0) === 1; })) {
+   /* KANA 2026-12-27 (Warm by mouse, piece 1 try 1): the Warm save of 12-26 (trip-hold.cjs) keeps both panels IN OPERATION (DITL-39
+      output rows 4 / 15 = 1); the faceplate then greys AUTO START (it is lit), the press was refused and the live run stopped. The
+      operator looks at the IN OPERATION lamp first and presses START only for a panel that is not in operation */
+   for (const [o, r] of [[3, 7], [14, 18]]) if (!(await P.evaluate(o => DUI.outVal(S.sheets.find(x => /DITL-39$/.test(x.name)), o) === 1, o))) await dpress('DITL-39$', r); }
  for (let m = 0; m < 30 && (await P.evaluate(() => AN.unit.swDp1 >= 800 || AN.unit.swBw1 > 0)); m++) await R(60);
  console.log('S-1502 DP', await P.evaluate(() => Math.round(AN.unit.swDp1)), 'mmH2O after the flushes');
  { const [v0, now] = await P.evaluate(() => [AN.swV0(), AN.swValves ? AN.swValves() : {}]);
