@@ -77,12 +77,19 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     stopped condensate pump A (DITL-61A row 12). MWP A: REMOTE, then START */
  const mwp = async () => { if (!(await runO('DITL-112'))) { await rem('DITL-112', 'MWP A'); await R(3); const m = await miss('DITL-112').catch(() => []); await H.T('motor', 'DITL-112', true); await R(30);
    console.log('MWP A', await runO('DITL-112'), m.length ? 'missing before START: ' + m.join(', ') : ''); } };
+ /* YUI 2026-12-27 (coordinator: compare the Cold line-up with KANA's on-load list, lineup150.cjs / PR 898): machines that run at the
+    150 MW line-up and that the mouse Cold line-up had not started by 22 kg/cm2 (start and end saves compared): seawater pumps A and B
+    (DITL-29A, two by MB-020) and the seawater booster pump A (DITL-30) for the condenser vacuum and the auxiliary cooling water cooler,
+    the plant / instrument air dryer A (DITL-45). Each: REMOTE, then START; what the drawing still misses is logged */
+ const startM = async (d, n) => { if (await runO(d)) return; await rem(d, n); await R(3); const m = await miss(d).catch(() => []); await H.T('motor', d, true); await R(30);
+   console.log(n, await runO(d), m.length ? 'missing before START: ' + m.join(', ') : ''); };
+ const preCoal = async () => { for (const [d, n] of [['DITL-29A', 'SWP A'], ['DITL-29A #B', 'SWP B'], ['DITL-30', 'SW booster pump A'], ['DITL-45', 'air dryer A']]) await startM(d, n); };
  const acw = async () => { await mwp(); if (!(await runO('DITL-76'))) { await rem('DITL-76', 'ACWP A'); await R(3); const m = await miss('DITL-76'); await H.T('motor', 'DITL-76', true); await R(30);
    console.log('ACWP A', await runO('DITL-76'), m.length ? 'missing before START: ' + m.join(', ') : '', 'ACW flow', await P.evaluate(() => Math.round(+AN.unit.acQ || 0))); } };
  /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
     already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
     the burners were lit a second time and the run tripped on LOSS OF ALL FUEL) */
- lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1; await R(5); await say('resumed at the burners save'); await acw(); break lineup; }
+ lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1; await R(5); await say('resumed at the burners save'); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
  await R(5); await say('start');
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
     carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
@@ -131,7 +138,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const fans = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
  if (fans !== '111') await fail('fans ' + fans);
  /* feedwater: BFWP A and MV-FW1001 (bottled up after a warm trip the pump may be stopped), the start-up valve LICBR1001B AUTO SV 0 */
- await acw();
+ await acw(); await preCoal();
  if (!(await runO('DITL-23A'))) { await rem('DITL-22', 'LOP'); await rem('DITL-23A', 'BFWP A'); await R(2); if (!(await runO('DITL-22'))) { await H.T('motor', 'DITL-22', true); await R(30); }
    /* YUI 2026-12-26 (Cold by mouse, piece 1 try 4): the pump START waits for its lube oil: DITL-23A row 2 I.0090 BFWP A LUB. OIL PRESS.
       LOW (< 1.5 kg/cm2) blocks the start and the faceplate shows START greyed until the aux LOP has built the pressure. The operator
