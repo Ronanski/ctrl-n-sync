@@ -17,11 +17,14 @@ click path (faceplate, EXECUTE, sheet input, lamp), report works / command missi
 - Manual station faceplate (hmi.js): ▲ ▼ that could not act stayed open and did nothing with no reason (coal feeder speeds
   FICCL1061A ~ C, HIC-BM, EIC-TM in AUTO; ash cooler speed SICL1060A tracking its interlock leg). They are now shut while the station
   follows its AUTO-MV leg (unless that leg is the operator's own set, HIC-ULD) or tracks (ST trk), with the reason on the faceplate.
-- Test tests/regress/ctl_audit.js (regress lane): old app 3 FAIL (no PROGRAM RESET, arrows open in AUTO), new app ALL PASS.
+- Push button faceplates (fp-pop.js pb): a refused command now says what the drawing needs, read from the sheet's own netlist
+  (LS_OP.pbBlock on the status output, the push button rows left out). Drum level low-low bypass at 150 MW: "BYPASS needs MFT = 1
+  (now 0) [DITL-03E]" (out row 27 = BYPASS P.B. AND S4 I.0560 MFT). A sweep of all 214 machine / valve faceplates at 150 MW showed no
+  other text from this rule.
+- Test tests/regress/ctl_audit.js (regress lane): old app 4 FAIL (no PROGRAM RESET, arrows open in AUTO), new app ALL PASS.
 
 ## Open
 - Air preheater LOW / NORMAL SPEED (DITL-43 rows 14 / 15) reach the sheet; the plant model has no low-speed drive (model change, hold rule).
-- Drum level low-low bypass (DITL-03E row 25) is refused at 150 MW with no reason on the faceplate (needs MFT, furnace < 150 °C).
 
 ## Checked, not a bug
 - Interlock-cut outputs PICFG108A (M.0202) and FICCD1121 (M.0220): the faceplate says OUTPUT CUT BY INTERLOCK.

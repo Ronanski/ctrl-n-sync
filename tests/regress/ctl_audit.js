@@ -3,6 +3,8 @@
 //     on the faceplate and, after EXECUTE, press DITL-80A row 3.
 //  2. A manual station that does not take the operator value showed open ▲ ▼ that did nothing, with no word why: coal feeder A speed
 //     FICCL1061A in AUTO (it follows its AUTO-MV leg). The arrows must be shut with the reason; after M they open and ▲ moves the output.
+//  3. Drum level low-low bypass (page Purge and trip): BYPASS is refused at 150 MW (DITL-03E out row 27 needs S4 I.0560 MFT = 1) and the
+//     faceplate said nothing. It must say what the drawing needs.
 // Usage: node tests/regress/ctl_audit.js [html]
 const { open, startAs, pressRun, openHx } = require('./lib.js');
 const fs = require('fs');
@@ -86,6 +88,13 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
   await p.waitForTimeout(1500);
   const v1 = await rd();
   ck(v1 > v0 + 0.01, 'in MANUAL ▲ raises the output (' + v0.toFixed(2) + ' -> ' + v1.toFixed(2) + ')');
+  await p.keyboard.press('Escape');
+  /* 3. drum level low-low bypass: the reason from the drawing */
+  await openHx(p, 'HX-purge-trip');
+  ck(await clickSel('#plantws [data-open="mach:Drum level low-low bypass"]'), 'Purge and trip: the drum level low-low bypass opens by a click');
+  await p.waitForTimeout(800);
+  const t3 = await p.evaluate(() => [...document.querySelectorAll('.fpo-box,#fpop')].filter(c => c.getBoundingClientRect().width > 0).map(c => c.innerText).join(' '));
+  ck(/BYPASS needs MFT = 1 \(now 0\)/.test(t3), 'at 150 MW the faceplate says BYPASS needs MFT = 1 (DITL-03E)');
   ck(errs.length === 0, 'no page error' + (errs.length ? ' (' + errs[0] + ')' : ''));
   await browser.close();
   console.log(fail ? fail + ' FAIL' : 'ALL PASS');
