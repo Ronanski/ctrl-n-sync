@@ -5,16 +5,15 @@
 // 817 C), the generator (90 C), the cooling water. Checks, from the Cold load with Run and nothing started for 600 plant seconds:
 //  1. the named stores of the lining and the bed at the ambient;
 //  2. EVERY temperature transmitter of the field (U.fld TT / TI / TE, so a store added later that reaches a transmitter is caught) within
-//     2 C of the ambient, except OPEN below;
+//     2 C of the ambient;
 //  3. the bed still at the ambient.
-// OPEN (not a start value, so not fixed here): the steam temperatures of the turbine path read from the steam tables with no steam:
-// main steam at the turbine TT-MS1007 (anMsT at no flow, 100 C = saturation at 1 ata) and the extraction lines TT-TS1014 / 1018 / 1023 /
-// 1027 (tbPath keeps the stage enthalpies when nothing flows: 408 / 303 / 178 / 100 C). They are printed on their own line.
+// The five steam temperatures of the turbine path (TT-MS1007, TT-TS1014 / 1018 / 1023 / 1027), OPEN in the first version, read their
+// pipe wall with no steam since KANA's PR 995: no exception is left.
 // Usage: node tests/regress/cold_ambient.js [html]
 const { open, startAs, pressRun } = require('./lib.js');
 const fs = require('fs');
 const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSync('dist').find(x => /^logic-sim-v[\d.]+(?:-beta\.\d+)?\.html$/.test(x));
-const OPEN = ['TTMS1007', 'TTTS1014', 'TTTS1018', 'TTTS1023', 'TTTS1027'];
+const OPEN = [];
 (async () => {
   const { browser, page: p } = await open(html);
   let fail = 0;

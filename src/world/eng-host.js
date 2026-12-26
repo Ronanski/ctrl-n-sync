@@ -106,6 +106,8 @@
       acc = 0,
       busy = false;
     const cs = () => AN.sheets[AN.i] || AN.sheets.find(x => /057/.test(x.name));
+    const PACE_MS = 1000, /* ms: the most the page may lag the plant (YUI 2026-12-26, below) */
+      PACE_MAX = 10000; /* ms: a page that has not answered for this long (a tab in the background, a lost ack) does not hold the plant */
     timers.push(
       setInterval(() => {
         N.t = (N.t || 0) + 1;
@@ -127,6 +129,13 @@
         acc += (lastT ? Math.min((now - lastT) / 1000, 2) : 0.1) * AN.spd; /* Mina F37: up to 2 s, a world scan can hold the engine that long */
         lastT = now;
         if (busy) return void N.skip++;
+        /* YUI 2026-12-26 (coordinator: the PA fan / BFWP / air heater START "lost" in the Cold run by mouse, 2 in 5 tries): the engine
+           ran on while the page was still putting in its last patch (a slow PC, a second run on the same CPU, a video): at x10 with the
+           CPU 6x slower the page showed the plant 45 ~ 75 s of plant time late, so a START answered in the engine showed on the screen
+           only a minute later and the operator (and the live test) took it as lost; a permissive read on the screen was that old too.
+           Now the plant waits while a patch has not been put in for more than PACE_MS: the screen is never more than about that far
+           behind the plant (a DCS screen: about 1 s), and the speed drops to what the page can show. A page silent for PACE_MAX holds it no more */
+        if (G.ENG && G.ENG.mode === 'engine' && G.ENG.wait && Date.now() - (G.ENG._ls || 0) > PACE_MS && Date.now() - (G.ENG._ls || 0) < PACE_MAX) return void ((acc = 0), (lastT = now), (N.pace = (N.pace || 0) + 1));
         const sh = cs();
         if (!sh || !sh.S) return void (N.nosh = (N.nosh || 0) + 1);
         /* beta.188 (sched.js group 1): the plant does not run more than 60 s ahead of the DITL world (WORLD._owe) */

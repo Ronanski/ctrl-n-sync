@@ -363,10 +363,17 @@ module.exports = async o => {
     if (!pick && offSame) { await log(sheet, 'row', row, nm, '-> already in that state (', offSame, ')'); await closeAny(); return ''; }
     if (!pick) { await log('NO HMI PATH: faceplate', it.open, 'has no button for', sheet, 'row', row, nm, '| buttons:', allBs.join(',')); await closeAny(); return 'NO HMI PATH'; }
     await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + pick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', pick);
-    await nap(500);
-    if (await where('button', '^EXECUTE$')) await click('button', '^EXECUTE$', 'EXECUTE');
+    /* YUI 2026-12-26 (coordinator: the PA fan REMOTE that did not light, 2 in 5 Cold tries): the faceplate asks EXECUTE in a bar; the
+       tool looked for it once after 500 ms and went on without it when the page was still busy with the plant scan (fast forward, a
+       second run on the same CPU), so the press was logged but never sent. Now it waits for the bar (up to 5 s, as an operator waits for
+       it) and logs when it never came */
+    const hasEx = await p.evaluate(() => [...document.querySelectorAll('#fpop button,#fpop2 button,.fpo-box button,#plfp button')].some(b => b.textContent.trim() === 'EXECUTE'));
+    let exOk = false, exK = 0;
+    for (; exK < (hasEx ? 25 : 3) && !exOk; exK++) { await nap(200); exOk = !!(await where('button', '^EXECUTE$')); }
+    if (exOk && exK > 3) await log('EXECUTE bar came late: after about', exK * 200, 'ms (the old tool looked once at 500 ms and went on without it)');
+    if (exOk) await click('button', '^EXECUTE$', 'EXECUTE');
     await nap(800);
-    await log('press', sheet, 'row', row, nm, '->', it.open, pick);
+    await log('press', sheet, 'row', row, nm, '->', it.open, pick, exOk || !hasEx ? '' : '(NO EXECUTE BAR: not sent)');
     await closeAny();
     return '';
   };
