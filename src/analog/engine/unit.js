@@ -1,9 +1,54 @@
-/* 3.2.3-beta.104 / beta.106 (JENNIE): ID fan speed ST-LO1756 against the hydraulic coupling PICFG108 MV: 0 % 350 / 46.1 % 872 / 100 % 1140 rpm */
-const AN_IDF_CRV = [
-  [0, 350],
-  [46.1, 872],
-  [100, 1140]
-];
+/* Phase 14 AOI 2026-12-26 (TRIAL): ID FAN SPEED = WHERE THE HYDRAULIC COUPLING MEETS THE FAN. Was a line through 0 % 350 / 46.1 % 872 /
+   100 % 1140 rpm, whose middle point was the 150 MW plant screen (Rule 0). Now the output speed n at scoop m (PICFG108 MV straight to
+   AO0801 SC-LO1756 0 ~ 100 %, ABC-008; 0 % = minimum speed, Voith manual p.37) is where the coupling torque at that scoop equals the fan
+   torque at that speed: T_c(m, n) = fan shaft kW (anIdFan, Cheng Chen p157 curve at the gas of the ID inlet) / omega(n).
+   T_c: Voith scoop characteristic, SISTER UNIT: LMYP-2 Voith manual p.153 dwg 215001177-0060 ("for information only"), the same
+   coupling type 1150 SVNL 22-32 as LMYP-1 (LMYP-1 manual 215001055-0400 p.14-15: input 1180 rpm, slip 1.84 %, fan 2850 kW, 4:1 range);
+   torque in Nm along each scoop line from its first point (lowest speed it reaches) to 1180 rpm at 0 Nm (PC read 2026-12-26,
+   phase14/pc-reads-2026-12-26/aoi-howden-coupling-reads-2026-12-26.md). Between two scoop lines the torque is interpolated in scoop;
+   below the first point of a line its first-point torque holds. Coupling torque falls with speed, fan torque rises: one crossing,
+   found by halving. */
+const AN_VC = {
+  s: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+  l: [
+    [[289, 2319], [300, 2210], [400, 1444], [500, 1052], [600, 858], [700, 735], [800, 623], [900, 496], [1000, 346], [1050, 259], [1100, 164], [1125, 115], [1150, 65], [1159, 46], [1170, 22], [1180, 0]],
+    [[365, 5298], [400, 4551], [500, 2744], [600, 1883], [700, 1502], [800, 1255], [900, 1008], [1000, 710], [1050, 537], [1100, 346], [1125, 242], [1150, 136], [1159, 95], [1170, 46], [1180, 0]],
+    [[540, 6750], [600, 4871], [700, 3219], [800, 2538], [900, 2038], [1000, 1456], [1050, 1108], [1100, 719], [1125, 508], [1150, 283], [1159, 200], [1170, 95], [1180, 0]],
+    [[682, 8635], [700, 7905], [800, 5254], [900, 4101], [1000, 2967], [1050, 2280], [1100, 1492], [1125, 1056], [1150, 593], [1159, 420], [1170, 201], [1180, 0]],
+    [[806, 11371], [900, 8262], [1000, 6007], [1050, 4663], [1100, 3084], [1125, 2193], [1150, 1238], [1159, 876], [1170, 424], [1180, 0]],
+    [[915, 15832], [1000, 12040], [1050, 9438], [1100, 6312], [1125, 4516], [1150, 2563], [1159, 1820], [1170, 880], [1180, 0]],
+    [[1002, 23212], [1050, 18489], [1100, 12474], [1125, 8975], [1150, 5115], [1159, 3636], [1170, 1766], [1180, 0]],
+    [[1092, 23484], [1100, 21724], [1125, 15601], [1150, 8874], [1159, 6301], [1170, 3057], [1180, 0]],
+    [[1128, 23484], [1150, 14137], [1159, 10021], [1170, 4851], [1180, 0]],
+    [[1148, 23484], [1150, 22169], [1159, 15686], [1170, 7577], [1180, 0]],
+    [[1157, 23484], [1159, 21937], [1170, 8544], [1180, 0]]
+  ]
+};
+const anVcLine = (L, n) => {
+  if (n <= L[0][0]) return L[0][1];
+  for (let i = 1; i < L.length; i++)
+    if (n <= L[i][0]) return L[i - 1][1] + ((L[i][1] - L[i - 1][1]) * (n - L[i - 1][0])) / (L[i][0] - L[i - 1][0]);
+  return 0;
+};
+const anVcT = (m, n) => {
+  const x = Math.max(0, Math.min(100, +m || 0)),
+    i = Math.min(AN_VC.s.length - 2, Math.floor(x / 10)),
+    w = (x - AN_VC.s[i]) / 10;
+  return anVcLine(AN_VC.l[i], n) * (1 - w) + anVcLine(AN_VC.l[i + 1], n) * w;
+};
+/* the output speed at scoop m with the ID inlet gas g (T/H) at T (C); without a gas (first scan) the fan torque of the design gas */
+function anIdfN(m, g, T) {
+  const G = AN_FD.ga,
+    gas = isFinite(g) && g > 0 ? g : G.G,
+    fanT = n => ((typeof anIdFan === 'function' ? anIdFan(gas, T, n).kw : 0) * 1000) / ((n * 2 * Math.PI) / 60);
+  let lo = 200,
+    hi = 1180;
+  for (let k = 0; k < 40; k++) {
+    const n = (lo + hi) / 2;
+    anVcT(m, n) > fanT(n) ? (lo = n) : (hi = n);
+  }
+  return (lo + hi) / 2;
+}
 /* Phase 11 rank 10: the MV of the IDF inlet damper PCDFG10561 (ABC-008 PICFG108A), found each scan from the sheets (a save point
    restores U as it was saved, so a reference kept in U would be missing on the saves made before it) */
 let anIdfDc = null;
@@ -53,12 +98,6 @@ function anIdDraft(taf, mG, saQ, bedI, Tg, idf, n, d, pl) {
     else hi = m;
   }
   return at((lo + hi) / 2);
-}
-function anIdfN(m) {
-  const c = AN_IDF_CRV,
-    x = Math.max(0, Math.min(100, +m || 0)),
-    i = x <= c[1][0] ? 0 : 1;
-  return c[i][1] + ((c[i + 1][1] - c[i][1]) * (x - c[i][0])) / (c[i + 1][0] - c[i][0]);
 }
 /* 2.2.0-beta.9 (M2, user: "sundin ang plant physics"): UNIT MODEL. The boiler and the turbine as ONE plant, so that a load change
    moves the plant and not only the demands of the drawing:
@@ -1033,7 +1072,6 @@ function anUnitStart() {
   /* 3.2.3-beta.108: the curve is a module function (anIdfN, below), not a function on U: a save keeps U as JSON, so a save loaded
      into this build had no U.idfN and the Worker engine stopped at each scan (TypeError U.idfN is not a function, plant frozen) */
   U.idfRpm = [350, 1140];
-  U.idfCrv = AN_IDF_CRV;
   /* ---- 3.2.0 roadmap 3 (starting points: Cold = a cold plant, not the 150 MW state) and the P1 fix queue of
      docs/versions/v3.2.0/INSTRUMENT_VALVE_COVERAGE.md ---- */
   /* P2 #14: the second drum pressure transmitter PT-BR1001-2 (ABC-010 AI0385) reads the drum too (it kept 134.1 kg/cm2 in a cold plant) */
@@ -5254,7 +5292,7 @@ function anUnitStep0(dt) {
   if (U.idfS && U.idfS.length) {
     const on = !U.idf || +U.idf.S.rt.v[U.idf.n] > 0.5,
       m = U.idfV ? Math.max(0, Math.min(100, +U.idfV.S.rt.v[U.idfV.n] || 0)) : 0;
-    anUnitWrite(U.idfS, () => (on ? anIdfN(m) : 0));
+    anUnitWrite(U.idfS, () => (on ? anIdfN(m, U.mIdG, U.aphGo) : 0));
   }
   const Pms = isFinite(U.Psn)
     ? U.Psn
@@ -5672,7 +5710,7 @@ function anUnitStep0(dt) {
       dO = anIdfDmp(),
       dmp = dO ? Math.max(0, Math.min(100, +dO.S.rt.v[dO.n] || 0)) : 100,
       saQ = U.taf.length > 1 ? +U.tafS.rt.v[U.taf[1]] || 0 : 0,
-      pfP = anIdDraft(taf, U.mIdG, saQ, U.bedI, U.aphGo, idf, anIdfN(mv), dmp, AN_APL.dp * (U.aphPl || 0));
+      pfP = anIdDraft(taf, U.mIdG, saQ, U.bedI, U.aphGo, idf, anIdfN(mv, U.mIdG, U.aphGo), dmp, AN_APL.dp * (U.aphPl || 0));
     U.pfSS = pfP;
     for (const p of U.fp) {
       p.pr.uf = undefined;

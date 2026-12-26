@@ -889,7 +889,7 @@ function anFanStep(U, dt) {
     'PT-FA1078': Math.round(Math.max(0, U.fnPaP - (paf ? AN_FD.pa.Lah * Math.pow(qpa / AN_FD.pa.Q, 2) : 0)))
   });
   /* ID fan: the shaft power of the p157 curve at the speed of the hydraulic coupling and the gas of the ID inlet (anIdFan) */
-  const n = idf && U.idfV && typeof anIdfN === 'function' ? anIdfN(+U.idfV.S.rt.v[U.idfV.n] || 0) : G.n0,
+  const n = idf && U.idfV && typeof anIdfN === 'function' ? anIdfN(+U.idfV.S.rt.v[U.idfV.n] || 0, (taf * G.G) / G.A, U.aphGo) : G.n0,
     pf = anIdFan((taf * G.G) / G.A, U.aphGo, n).kw;
   /* the ID motor shaft = the fan kW x rated / coupling output speed (the coupling passes the torque, AOI) */
   const eId = idf ? anFdEl(AN_FD.mot.idf, G.kW, (pf * G.nm) / Math.max(G.n0, n)) : null;
