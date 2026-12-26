@@ -100,7 +100,12 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const fans = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
  if (fans !== '111') await fail('fans ' + fans);
  /* feedwater: BFWP A and MV-FW1001 (bottled up after a warm trip the pump may be stopped), the start-up valve LICBR1001B AUTO SV 0 */
- if (!(await runO('DITL-23A'))) { await rem('DITL-22', 'LOP'); await rem('DITL-23A', 'BFWP A'); await R(2); if (!(await runO('DITL-22'))) { await H.T('motor', 'DITL-22', true); await R(30); } await H.T('motor', 'DITL-23A', true); await R(30); console.log('BFWP A', await runO('DITL-23A')); }
+ if (!(await runO('DITL-23A'))) { await rem('DITL-22', 'LOP'); await rem('DITL-23A', 'BFWP A'); await R(2); if (!(await runO('DITL-22'))) { await H.T('motor', 'DITL-22', true); await R(30); }
+   /* YUI 2026-12-26 (Cold by mouse, piece 1 try 4): the pump START waits for its lube oil: DITL-23A row 2 I.0090 BFWP A LUB. OIL PRESS.
+      LOW (< 1.5 kg/cm2) blocks the start and the faceplate shows START greyed until the aux LOP has built the pressure. The operator
+      looks at the oil pressure, then starts (read only, up to 120 s) */
+   for (let k = 0; k < 12 && (await P.evaluate(() => DUI.rowVal(S.sheets.find(x => /DITL-23A$/.test(x.name)), 2))) === 1; k++) await R(10);
+   await H.T('motor', 'DITL-23A', true); await R(30); console.log('BFWP A', await runO('DITL-23A')); }
  /* condensate: after the trip both condensate pumps stand stopped (CONDENSATE PUMPS OUTLET PRESSURE LOW), the deaerator then empties
     into the boiler feed: condensate pump A (DITL-61A) and the hotwell / deaerator level loops in AUTO */
  /* the makeup bypass MV-MU1001 (DITL-60): field selector REMOTE, then its OPEN P.B. */

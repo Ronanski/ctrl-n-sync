@@ -1286,6 +1286,15 @@ function anUnitCold() {
     Trf: U.Tamb,
     Tsp: U.Tamb,
     TspB: U.Tamb,
+    /* YUI 2026-12-26 (Cold by mouse, piece 1): the cyclone lining (Tcy hot face, TcyB back), the gas leaving it (tgB) and the
+       outlet thermocouples (tcCy, gCy) kept the 150 MW anchors (844 / 855 / 316 / 824 C) in the Cold load; since the doorway
+       exchange of cfb.js (KANA, PR 970) the lining gives its heat back to the bed with the fans stopped, so the bed of a Cold plant
+       rose 30 -> 123 C in 20 plant minutes with no fire. A Cold plant is at the room, as the bed and the seal pot above. */
+    Tcy: U.Tamb,
+    TcyB: U.Tamb,
+    tgB: U.Tamb,
+    tcCy: U.Tamb,
+    gCy: [U.Tamb, U.Tamb],
     oilF: 0,
     burn: 0,
     unb: 0,
@@ -1323,9 +1332,30 @@ function anUnitCold() {
   AN_SRC.field.mu1033 = false;
   AN_SRC.field.cw1001 = false; /* live test #50: the expansion tank outlet closed, the closed cooling loop not primed */
   U.loTr = NaN; /* 3.2.1 AN_LO: the lube oil starts at its steady value */
-  U.cdTs = NaN; /* 3.2.1 AN_CD: the condenser starts at its steady value */
-  U.lpT = undefined; /* 3.2.1 AN_LP: the LP heaters too */
-  U.lpSh = undefined;
+  /* YUI 2026-12-26 (coordinator: close the class of 150 MW values left in the Cold load). The "steady value" of the condenser (NaN) was
+     taken on the first scan from the 150 MW exhaust still in the turbine path: 100 C, then held with no seawater (no shell loss), and the
+     LP heaters, the hotwell and the condensate took it. A cold condenser is at the room */
+  U.cdTs = U.cdT = U.Tamb;
+  /* 3.2.1 AN_LP: the LP heaters too. YUI 2026-12-26: their tubes (lpT) and shell water (lpSh) at the room; left undefined, the shell
+     was solved on the first scan from the 150 MW extraction state with no store behind it (No.2 shell 95.9 C, then 294.7 C once the
+     condenser was cold; No.3 drain TT-HD1103 -101 C, the saturation of a 1e-8 ata shell) */
+  U.lpT = { H1: U.Tamb, H2: U.Tamb, H3: U.Tamb };
+  U.lpSh = { H1: U.Tamb, H2: U.Tamb, H3: U.Tamb };
+  /* YUI 2026-12-26: the stores and lags of the other parts that kept their 150 MW value in the Cold load (found by the drift audit of
+     tests/regress/cold_ambient.js: a cold plant with nothing started must not move): the deaerator water (fw.js U.da, 158.9 C), the HP
+     heater shells and outlets (fw.js U.hpS / hpT1 / hpT2 / hpD1 / hpD2, 195 / 245 C), the bed ash cooler ash and water transmitters
+     (U.bhX1 / bhX2 / bwX1 / bwX2, TT-BH1060-D1 817 C), the generator stator / air / exciter (anGenTemp U.genT, 90 C), the aux cooling
+     water and the seawater outlets (U.acT*, U.swToA / B), the turbine bearing metal (U.loM*, loThF / R) and the process temperature of
+     the ports no writer refreshes while nothing flows (U.pt dea, fw.eco_in, fw.spray_src). All at the room, as the bed above */
+  if (U.da && isFinite(U.da.T)) U.da.T = U.Tamb;
+  for (const h of U.hpS || []) if (h && isFinite(h.T)) h.T = U.Tamb;
+  U.hpT1 = U.hpT2 = U.hpD1 = U.hpD2 = U.Tamb;
+  U.genT = null;
+  for (const k of Object.keys(U)) if (/^(bh|bw)[A-D][12]$|^acT\d+$|^swTo[AB]$|^loM\d$|^loTh[FR]$/.test(k)) delete U[k];
+  for (const k in U.pt || {}) {
+    const v = U.pt[k];
+    if (v && isFinite(v.T) && v.T > U.Tamb) v.T = U.Tamb;
+  }
   U.bedI = NaN; /* the bed inventory starts again (anBedStep) */
   U.svOpen = {}; /* 3.2.4-beta.1: the safety valves start seated (AN_SV) */
   U.soxZ = NaN; /* the lime in the bed too (boiler.js anSoxStep) */
