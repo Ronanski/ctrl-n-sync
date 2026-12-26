@@ -343,7 +343,7 @@ module.exports = async o => {
     /* the faceplate button named by the row (a whole-word match, the longest first: REMOTE AUTO START -> START is not taken over AUTO START) */
     /* the faceplate button whose words are all in the row name ("BURNER C "ON" P.B." -> BURNER ON, not IGNITER ON), the most words first */
     const uw = u.replace(/"/g, ' ').split(/[^A-Z0-9]+/).filter(Boolean);
-    const pick = bs.filter(b => { const w = b.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean); return w.length && w.every(x => uw.includes(x)) && w.some(x => WORDS.includes(x)); })
+    let pick = bs.filter(b => { const w = b.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean); return w.length && w.every(x => uw.includes(x)) && w.some(x => WORDS.includes(x)); })
       .sort((a, b) => b.split(/\s+/).length - a.split(/\s+/).length || b.length - a.length)[0];
     /* the faceplate shows only the command it can take: START gone and STOP there = it already runs (CEP A, debris filter S-1502 in the
        live line-up 2026-12-24). Taken as done, logged */
@@ -358,7 +358,18 @@ module.exports = async o => {
     /* YUI 2026-12-26 (Cold by mouse, piece 1 try 4): a greyed command is "already in that state" only when the faceplate also offers
        the other one (START greyed + STOP to press = it runs). START greyed with no STOP = the start is blocked (BFWP A before its lube
        oil pressure): REFUSED, not done */
-    const oppOn = want1 && allBs.some(b => new RegExp('\\b' + OPP[want1] + '\\b').test(b.toUpperCase()) && !/\(off\)/.test(b));
+    let oppOn = want1 && allBs.some(b => new RegExp('\\b' + OPP[want1] + '\\b').test(b.toUpperCase()) && !/\(off\)/.test(b));
+    /* YUI 2026-12-26 (piece 1 tries 9 / 10: BFWP lube oil pump, FA blower A START greyed a few seconds after its line-up): the operator
+       keeps the faceplate open and waits for the command to be offered (a valve still on its travel, a pressure still rising), up to
+       120 s of plant time, reading the screen only; what the logic still missed is logged, then it is pressed or refused */
+    if (!pick && offSame && want1 && !oppOn) {
+      const t0 = await p.evaluate(() => AN.unit.t), miss0 = await p.evaluate(sh => { try { const L = LS_OP.interlock(sh); return ((L && L.miss) || []).map(x => x.svc || x.t || '').join(', '); } catch (e) { return ''; } }, sheet);
+      let on2 = false, dt = 0;
+      while (dt < 120) { await nap(500); dt = (await p.evaluate(() => AN.unit.t)) - t0;
+        const b2 = await p.evaluate(w => [...document.querySelectorAll('#fpop button,#fpop2 button,.fpo-box button,#plfp button')].filter(b => b.getBoundingClientRect().width > 0 && !b.disabled).map(b => b.textContent.trim().toUpperCase()), want1);
+        if (b2.some(b => b === offSame.replace(/\s*\(off\)$/, '').toUpperCase())) { on2 = true; break; } }
+      await log(sheet, 'row', row, nm, on2 ? '-> waited ' + Math.round(dt) + ' s of plant for ' + offSame.replace(/\s*\(off\)$/, '') + ' to be offered' : '-> still greyed after 120 s of plant', '| missing at first:', miss0 || 'none listed');
+      if (on2) pick = offSame.replace(/\s*\(off\)$/, ''); }
     if (!pick && offSame && want1 && !oppOn) { await log(sheet, 'row', row, nm, '-> REFUSED: the faceplate shows', offSame, 'greyed and no', OPP[want1], '| buttons:', allBs.join(',')); await closeAny(); return 'REFUSED'; }
     if (!pick && offSame) { await log(sheet, 'row', row, nm, '-> already in that state (', offSame, ')'); await closeAny(); return ''; }
     if (!pick) { await log('NO HMI PATH: faceplate', it.open, 'has no button for', sheet, 'row', row, nm, '| buttons:', allBs.join(',')); await closeAny(); return 'NO HMI PATH'; }
@@ -372,8 +383,12 @@ module.exports = async o => {
     for (; exK < (hasEx ? 25 : 3) && !exOk; exK++) { await nap(200); exOk = !!(await where('button', '^EXECUTE$')); }
     if (exOk && exK > 3) await log('EXECUTE bar came late: after about', exK * 200, 'ms (the old tool looked once at 500 ms and went on without it)');
     if (exOk) await click('button', '^EXECUTE$', 'EXECUTE');
-    await nap(800);
-    await log('press', sheet, 'row', row, nm, '->', it.open, pick, exOk || !hasEx ? '' : '(NO EXECUTE BAR: not sent)');
+    /* YUI 2026-12-26: the click on EXECUTE is judged by the bar closing (piece 1: the button moved 23 px after it showed, the click
+       landed under it, the bar stayed and nothing was sent; fp-pop.js now keeps it still). Not clicked again: logged */
+    const exMiss = exOk && (await nap(300), !!(await where('button', '^EXECUTE$')));
+    if (exMiss) await log('EXECUTE CLICK NOT TAKEN: the bar is still up after the click (', sheet, 'row', row, nm, ')');
+    await nap(500);
+    await log('press', sheet, 'row', row, nm, '->', it.open, pick, exMiss ? '(EXECUTE NOT TAKEN: not sent)' : exOk || !hasEx ? '' : '(NO EXECUTE BAR: not sent)');
     await closeAny();
     return '';
   };

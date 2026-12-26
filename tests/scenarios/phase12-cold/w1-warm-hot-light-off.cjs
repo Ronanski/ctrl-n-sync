@@ -105,7 +105,11 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    await H.T('man', 'FICFA1071', OV.v('FAN_VANE_START')); await R(20); const m = await miss('DITL-26A'); await H.T('motor', 'DITL-26A', true); await R(30);
    console.log('PAF', await runO('DITL-26A'), 'missing', m.join(', ') || 'none');
    /* a START with no effect (Hot live 2026-12-25, once, not repeated with the same presses): what the drawing missed after the press, and whether the press reached the sheet */
-   if (!(await runO('DITL-26A'))) console.log('PAF START had no effect: missing now', (await miss('DITL-26A')).join(', ') || 'none', '|', await H.outs('DITL-26A', 'START|PERMI|READY|TRIP|RUN|STOP')); }
+   if (!(await runO('DITL-26A'))) console.log('PAF START had no effect: missing now', (await miss('DITL-26A')).join(', ') || 'none', '|', await H.outs('DITL-26A', 'START|PERMI|READY|TRIP|RUN|STOP'));
+   /* read only: every input row of the sheet, and whether the fan comes 60 s later (a slow start sequence or a press not taken) */
+   if (!(await runO('DITL-26A'))) { console.log('PAF inputs:', await P.evaluate(() => { const s = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith('DITL-26A')); const r = [];
+       for (let i = 1; i < 80; i++) { let f, v; try { f = DUI.rowInfo(s, i); v = DUI.rowVal(s, i); } catch (e) { continue; } if (f && v != null) r.push('r' + i + ' ' + String(f.svc || f.tag || '').slice(0, 40) + '=' + v); } return r.join(' | '); }));
+     await R(60); console.log('PAF 60 s later:', await runO('DITL-26A'), '|', await H.outs('DITL-26A', 'START|RUN|STOP')); } }
  H.idf = 1;
  const fans = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
  if (fans !== '111') await fail('fans ' + fans);
@@ -115,7 +119,10 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
       LOW (< 1.5 kg/cm2) blocks the start and the faceplate shows START greyed until the aux LOP has built the pressure. The operator
       looks at the oil pressure, then starts (read only, up to 120 s) */
    for (let k = 0; k < 12 && (await P.evaluate(() => DUI.rowVal(S.sheets.find(x => /DITL-23A$/.test(x.name)), 2))) === 1; k++) await R(10);
-   await H.T('motor', 'DITL-23A', true); await R(30); console.log('BFWP A', await runO('DITL-23A')); }
+   await H.T('motor', 'DITL-23A', true); await R(30); console.log('BFWP A', await runO('DITL-23A'));
+   /* read only: a refused START names what the drawing still misses and the selector rows (piece 1 try 9: the lube oil pump START greyed) */
+   for (const d of ['DITL-22', 'DITL-23A']) if (!(await runO(d))) console.log(d, 'not running: missing', (await miss(d)).join(', ') || 'none', '|', await H.outs(d, 'REMOTE|LOCAL|START|RUN|STOP|TRIP|PERMI'), '| selector rows', await P.evaluate(d => { const s = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(d)), r = [];
+       for (let i = 0; i < 40; i++) { let f; try { f = DUI.rowInfo(s, i); } catch (e) { continue; } if (f && /REMOTE|LOCAL/.test(f.svc || '')) r.push('r' + (i + 1) + '=' + DUI.rowVal(s, i)); } return r.join(' '); }, d)); }
  /* condensate: after the trip both condensate pumps stand stopped (CONDENSATE PUMPS OUTLET PRESSURE LOW), the deaerator then empties
     into the boiler feed: condensate pump A (DITL-61A) and the hotwell / deaerator level loops in AUTO */
  /* the makeup bypass MV-MU1001 (DITL-60): field selector REMOTE, then its OPEN P.B. */

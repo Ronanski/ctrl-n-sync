@@ -129,7 +129,15 @@
   }
   /* the window got smaller (a phone turned, the browser narrowed): an open pop-out placed for the old size stays inside the page (it
      stood off the screen at the right and the whole page scrolled sideways: 867 px wide at 390 px) */
-  function keepIn(el) {
+  /* YUI 2026-12-26 (Cold by mouse, piece 1: the air preheater START was clicked, the EXECUTE click landed 23 px under the button and no
+     command was sent): an open pop-out near the bottom of the view was moved up into the view by a later keepIn (the area changed)
+     while its EXECUTE bar waited for the operator, so the button moved away under the mouse. Now the pop-out is put in its place in the
+     same moment the bar shows (before it is drawn), and it is not moved again while the bar waits; a move owed meanwhile is done when
+     the bar closes */
+  const exOpen = el => !!el.querySelector('.fpo-ex:not([hidden])');
+  function keepIn(el, now) {
+    if (!now && exOpen(el)) return void (el._keepOwed = 1);
+    el._keepOwed = 0;
     const H = area(),
       R = host().getBoundingClientRect(),
       /* a faceplate taller than the part of the page the window shows scrolls inside itself (F3) */
@@ -147,6 +155,19 @@
     if (Math.abs(ny - y) > 0.5) el.style.top = Math.round(ny) + 'px';
   }
   addEventListener('resize', () => document.querySelectorAll('.fpo-near, .fpo-box').forEach(el => el.offsetParent && keepIn(el)));
+  /* each pop-out watches its own EXECUTE bar (a pop-out can sit in a shadow root: the station page) */
+  function watchEx(el) {
+    try {
+      new MutationObserver(L => {
+        for (const m of L) {
+          const ex = m.target;
+          if (!ex.classList || !ex.classList.contains('fpo-ex') || !el.offsetParent) continue;
+          if (!ex.hidden) keepIn(el, true);
+          else if (el._keepOwed && !exOpen(el)) keepIn(el);
+        }
+      }).observe(el, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    } catch (e) {}
+  }
   /* Mina beta.175: the Plant view gets narrower AFTER the pop-out was placed (a side panel opens or the page changes): the open pop-outs move back into the free area */
   try {
     let ro = null;
@@ -218,6 +239,7 @@
   function frame(title, sub, slot = 'control') {
     closeEl(BOX[slot]);
     box = E('div', 'fpo-box');
+    watchEx(box);
     box.id = slot === 'info' ? 'fpop2' : 'fpop';
     BOX[slot] = box;
     const me = box;
