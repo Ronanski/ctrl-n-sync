@@ -12,11 +12,11 @@ Source of the list: AOI screen audit (no-snapshot list read line by line).
   (0.70 m above the bottom). The model keeps the tanks full (the water treatment is not modelled); the drawing prints no NWL.
   Kept outside AN_MU, because a save carries AN_MU. PT-MU0709 at 150 MW: 7.85 -> 7.87 kg/cm2.
 - Make-up pump suction strainer DP 0.03 kg/cm2: no strainer data in the docs (pump package D1-0-032, FHI strainer list D2-0-052).
-  Screen citation removed, marked NO-SOURCE (no-source 80 -> 81).
-- Aux cooling water pump strainer DP 0.27 kg/cm2: also no data in the docs. It stays marked SNAPSHOT-TO-REPLACE, because a second
-  NO-SOURCE mark in cooling.js is over that file's no-source ratchet (baseline 9); the ratchet only goes down.
+  It stays marked SNAPSHOT-TO-REPLACE: main closed another cooling.js NO-SOURCE line meanwhile (file baseline 8), so a
+  NO-SOURCE mark here is over the ratchet. DITL-112 gives only its DP alarm 0.8 kg/cm2.
+- Aux cooling water pump strainer DP 0.27 kg/cm2: also no data in the docs. It stays marked SNAPSHOT-TO-REPLACE, for the same ratchet reason.
 
-Checks: no-source PASS 81 (baseline 82); no-snapshot PASS 236 (was 239). Tests mu_ccw_model, fw_page_values, field_valves:
+Checks (after merging main 12-27): no-source PASS 78 (baseline 78); no-snapshot PASS 226 (baseline 228). Tests mu_ccw_model, fw_page_values, field_valves:
 ALL PASS (start: the 150 MW start state st150).
 Not tested: the Hot / Warm saves on this change (they are made on main without it; the drum level reading moves by a few mm).
 

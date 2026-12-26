@@ -507,8 +507,8 @@ function anSwValve(tag, pct) {
                   discharge, so on recirculation no water flows along the header to PT-MU0709, and a line loss needs a flow). This gives about 7.9 kg/cm2 with 2 MWP on recirculation;
      flow         FT-MU1001 = the hotwell make-up of the cycle model (plant.js 0.58 T/H per % of LCV-MU1110 + MV-MU1001) + the expansion tank filling;
                   each running MWP also returns its recirculation 10 m3/h (p6 MIN.FLOW) to the tank;
-     strainer DP  0.03 kg/cm2 while its pump runs (NO-SOURCE: the pump package D1-0-032 and the FHI strainer list D2-0-052 have no
-                  MWP suction strainer, so no clean DP; KANA 2026-12-26 took the plant screen citation away, the number stays open);
+     strainer DP  0.03 kg/cm2 while its pump runs (SNAPSHOT-TO-REPLACE: read from the plant; the pump package D1-0-032 and the FHI
+                  strainer list D2-0-052 have no MWP suction strainer, so no clean DP in the docs; DITL-112 gives only the DP alarm 0.8);
      demi tanks   AN_MU_LV, both tanks, constant (the water treatment refills them; not modelled); LS-MU0708-A / B (alarm list 0.2 m,
                   DITL-112 rows 19 / 21) follow it (plantsw.js);
      expansion tank (as 3.2.0-beta.63 / live test #50) fills while XV-MU1109 (DITL-78 row 4) or V-MU1033 is open and the header is above
