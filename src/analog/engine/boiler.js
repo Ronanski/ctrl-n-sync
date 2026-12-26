@@ -317,7 +317,9 @@ function anDieselOilStep(U, dt) {
      PV FIFA1055 = FT-FA1055 AI0545) needs a blower running with its outlet SOV open (XV-FA1055-A3 / B3, DITL-28C rows 9 "OUTLET SOV
      CLOSED" I.0045 / I.008F, or its OPEN COMMAND output 25: the closed limit of instance #B stays 1 after the command, a finding
      of the DITL valve model, FANS_PLANT_MODEL.md). No blower = no FA flow -> ABC-006 M.3114 "FAB OUTLET AIR FLOW L.L. < 20 T/H" -> DITL-28A #B standby start.
-     Each blower gives flow by its inlet damper (FCV-FA1055-A1 / B1, ABC-014 FICFA1055A / B MV; linear, NO-SOURCE), 26.3 T/H at 42.8 %.
+     Each blower gives flow by its inlet damper (FCV-FA1055-A1 / B1, ABC-014 FICFA1055A / B MV) through anFav below (Phase 11 AOI 2026-12-06:
+     Continental 500.04 blower chart + FHI MB-054 header nozzle law + TEXTBOOK DN500 butterfly Kv curve). The old "linear, 26.3 T/H at 42.8 %" of
+     this line was a screen value and is no longer used (Phase 14 AOI 2026-12-26: stale comment corrected).
      PAF / SAF field trip: their air stops (unit.js U.mul with the motor drawings DITL-26A / 27A).
    - motor currents IT-F1053 PAF / IT-F1054 SAF / IT-F1056 IDF / IT-F1055A / B (STN103 AI0454 / 0469 / 0453 / 0452 / 0468): the current
      of the snapshot times (no-load share fI + the rest x air power / air power of the snapshot), air power = flow x pressure rise
@@ -1119,7 +1121,8 @@ function anAphStep(U, dt) {
                   14,000 kg/h; DITL-LS240 OUT3 "ACTURE ROTOFEEDER SPEED 0~14T/H") = the SOx control output (ABC-005 AICFG10571,
                   the speed of INV-M1311) while the dispensing vessel has material.
      pressures    PT-LM1811 lock vessel (AI0434), PT-LM1812 dispensing vessel = conveying pressure (AI0433), 0 ~ 6 kg/cm2.
-                  At rest 0.0 / 0.1 (snapshot 19.PNG, limestone feeding STOP, conveying air closed). Conveying air on: 0.8 kg/cm2 +
+                  At rest: the lock vessel vented, 0; the dispensing vessel open to the conveying line, so at the design back pressure
+                  at the boiler 1020 mmAq = 0.102 kg/cm2 (DERIVED, AN_LM.pRest; was 0.1 off a plant screen). Conveying air on: 0.8 kg/cm2 +
                   0.05 per T/H of limestone: NO-SOURCE (between the DITL-LS230 LOW 0.5 and the O&M 2.5 blockage 1.5 bar; design
                   back pressure 1020 mmAq at the boiler). Time constants 1 s (vent), 4 s (equalising), 3 s (conveying): NO-SOURCE.
      air tank     PS-PA1811 (I.016A) made below 4 bar (O&M 2.9 "air tank pressure < 4 bar") of the plant air header.
@@ -1136,7 +1139,7 @@ const AN_LM = {
   iso: 3,
   sealBar: 5,
   tankBar: 4,
-  pRest: 0.1,
+  pRest: 1020 / 1e4 /* kg/cm2 g, the design back pressure at the boiler, see the note above */,
   pAir: 0.8,
   kQ: 0.05,
   pEq: 3.5 / 0.980665,
@@ -1149,9 +1152,12 @@ function lmOut(n, r) {
 }
 function anLmStart(U) {
   const L = (U.lm = { v: {}, sw: {} });
-  L.mDisp =
-    AN_LM.m.disp *
-    0.6; /* NO-SOURCE: the dispensing vessel above its LSL at the 150 MW start (19.PNG: feeding STOP, no filling) */
+  /* Phase 14 AOI 2026-12-26: the start content is the top of the feed cycle, the state right after a refill (was 0.6 x the vessel from
+     a plant screen, Rule 0): the dispensing vessel refills when LSL-LM1815 uncovers (DITL-LS20 OUT3) with one lock vessel charge, and
+     the lock fill ends at LSH-LM1812 (it reaches it before the 30 s SHORT FILL TIMER: silo to lock at the full lock in 30 s). So
+     m = LSL x dispensing + LSH x lock = 0.3 x 1792 + 0.9 x 896 = 1344 kg (75 %). DERIVED from the vessel volumes (O&M L5-3 section 1),
+     the bulk density and the two probe heights (their missing source is marked once, in the note above). */
+  L.mDisp = AN_LM.lsl * AN_LM.m.disp + AN_LM.lsh * AN_LM.m.lock;
   L.mLock = 0;
   L.pl = 0;
   L.pd = AN_LM.pRest;
