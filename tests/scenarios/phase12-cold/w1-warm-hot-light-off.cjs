@@ -63,9 +63,13 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const R = async s => { for (let k = 0; k < s; k += 10) { await H.run(Math.min(10, s - k)); await drain(); } };
  /* Cold light-off: instrument air first (idf_cold_start.js): without air the start-up valve LICBR1001B and the dampers hold their
     position (unit.js anAv), so the drum never fills. IA compressor A at its local panel (DITL-113 row 6), header PT-IA1706 > 5 kg/cm2 */
- if (+process.env.LIGHTOFF_TO) { await field('DITL-113', 5, 'IA compressor A local start'); await H.run(240); console.log('IA ' + (await P.evaluate(() => (+AN.unit.iaPU).toFixed(2))) + ' kg/cm2'); }
+ if (+process.env.LIGHTOFF_TO && process.env.FROM !== 'heatup') { await field('DITL-113', 5, 'IA compressor A local start'); await H.run(240); console.log('IA ' + (await P.evaluate(() => (+AN.unit.iaPU).toFixed(2))) + ' kg/cm2'); }
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const fail = async w => { console.log('FAIL ' + w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | first out: ' + (await fo()) + ' | ' + (await H.g('PICFG108')) + ' | standing: ' + (await H.why()) + ' | ' + (await H.g('LICBR1001B')) + '\n  first out: ' + ((await H.outs('DITL-05')) + ' | ' + (await H.outs('DITL-06'))).split(' | ').filter(x => /=1$/.test(x)).join(' | ')); await H.browser.close(); process.exit(1); };
+ /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
+    already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
+    the burners were lit a second time and the run tripped on LOSS OF ALL FUEL) */
+ lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1; await R(5); await say('resumed at the burners save'); break lineup; }
  await R(5); await say('start');
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
     carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
@@ -183,6 +187,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  await say('four burners');
  /* STOP_AT=burners: a short piece of the live run ends here with its own save (the heat-up goes on from it) */
  if (process.env.STOP_AT === 'burners') { await H.save(out.replace(/\.json$/, '-burners.json')); console.log('STOP_AT burners', H.errs.slice(0, 2)); await H.browser.close(); return; }
+ } /* end of the line-up (FROM=heatup skips it) */
  /* oil by the saturation rate (Fig 1, <= 100 C/h) with the drum held by the MS blow-off PICMS1002 (AUTO at its own SV); the bed rises
     to > 700 C and the coal permit (DITL-19 rows 15 / 16, furnace lower layer temperature) */
  /* the drum water temperature U.Tw (saturation once it boils; below the first boil the water heats at 0 kg/cm2 g, Fig 1 "0 to 10 psig
