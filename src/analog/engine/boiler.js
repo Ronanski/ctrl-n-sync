@@ -925,7 +925,23 @@ const AN_GAS = {
   dtP: 10,
   dtS: 4,
   tauG: 60,
-  tauR: 120
+  tauR: 120,
+  /* the matrix heat capacity rate Cr = M cp N (held patch, APH LOW SPEED 2026-12-26). Howden OMM Rev0 (L20) Technical Data 2.0:
+     28.0 VNT 1900, heating surface 23039 m2 single sided, elements HC11c hot end 800 mm x 0.50 mm, intermediate 800 x 0.50, cold
+     end 300 x 0.80 (surface split by depth), rotor 1.10 rpm. M = (23039 x (800 x 0.5 + 800 x 0.5 + 300 x 0.8) / 1900 mm) x 7850
+     kg/m3 = 99.0 t of steel, cp 0.47 kJ/kg K (carbon steel): Cr = 99 000 x 0.47 x 1.10 / 60 = 853 kW/K at normal speed. The
+     effectiveness of a rotary regenerator falls with Cr / Cmin (Kays & London, Compact Heat Exchangers, 3rd ed., eq. for
+     Cr* >= 1.25 range: eps = eps_cf x (1 - 1 / (9 Cr*^1.93))). The model keeps its design ePA / eSA at normal speed and takes only
+     the RATIO to the normal-speed value at the same air flow, so normal speed gives exactly the result of before (ratio 1) */
+  mCr: (((23039 * (800 * 0.5 + 800 * 0.5 + 300 * 0.8)) / 1900 / 1000) * 7850 * 0.47 * 1.1) / 60
+};
+/* the Kays & London matrix factor; cr = Cr / Cmin */
+const anAphKL = cr => 1 - 1 / (9 * Math.pow(Math.max(0.5, cr), 1.93));
+/* rotor speed over normal from the DITL-43 inverter panel (03b-sim.js invStep, LOW SPEED SELECT): 1 at normal, 827.4 / 1765 slow */
+const anAphSpd = () => {
+  const s = typeof anDitlSheet === 'function' ? anDitlSheet('DITL-43') : null,
+    x = s && s._fd && s._fd.inv;
+  return x && x.slow ? 827.4 / 1765 : 1;
 };
 const anAphClamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* gas entering the air preheater: k = bed rise over its MCR rise, g = gas flow over the MCR flow */
@@ -983,8 +999,14 @@ function anAphStep(U, dt) {
   const lkE = anAphLeak(U, v),
     thru = v[0] - lkE[0] + v[1] - lkE[1],
     fE = anAphEps((thru + v[2]) * K.gm, z.gi, thru) / AN_APH_E0,
-    kE = isFinite(fE) ? Math.min(1 / K.eSA, fE) : 1;
+    /* matrix factor at the rotor speed over the factor at normal speed, same through-air (Cmin, cp 1.01 kJ/kg K): 1 at normal speed.
+       The cap 1 / eSA (SA not above the gas) is on the product of the two (AOI 2026-12-26) */
+    sp = anAphSpd(),
+    cmin = Math.max(1, (thru / 3.6) * 1.01),
+    kM = sp < 1 ? anAphKL((K.mCr * sp) / cmin) / anAphKL(K.mCr / cmin) : 1,
+    kE = Math.min(1 / K.eSA, (isFinite(fE) ? fE : 1) * kM);
   U.aphE = kE;
+  U.aphSpd = sp;
   const pa = tpa + K.ePA * kE * z.rot * Math.max(0, z.gi - tpa),
     sa = tsa + K.eSA * kE * z.rot * Math.max(0, z.gi - tsa);
   U.aphGi = z.gi;

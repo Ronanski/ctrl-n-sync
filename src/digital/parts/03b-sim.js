@@ -596,7 +596,13 @@ function fdStep(s, dt) {
    (input row 10) and the speed switches SAL / SALL-FA1052 I.0653 / I.0654 SPEED NOT LOW / NOT L.L. (rows 12, 13). The panel holds the
    drive running until a STOP COMMAND or a trip (I.0651 NOT TRIP = 0, a field trip). Before: nothing answered the START COMMAND (no
    MOR / MIR label on this sheet), the air preheater stayed STOPPED */
-const INV = { 'DITL-43': { st: 'START COMMAND', sp: 'STOP COMMAND', run: 9, spd: [11, 12], ok: 4, t: 2 } };
+/* LOW SPEED (held patch, controls audit 2026-12-26): the DCS LOW SPEED SELECT P.B. (DITL-43 row 14 M.1423, NORMAL row 15 M.1424)
+   makes O.0208 CSC-FA1052M1-2 "LOW SPEED SELECT" (net into the box). Howden OMM Rev0 (L20) sheet 43, 3.2.24: the ATV71 inverter panel
+   takes "Slow speed select: contact closed for slow"; Normal SPD 1765 r.p.m. 60 Hz, Slow SPD 827.4 r.p.m. 28.13 Hz, the slow speed is for
+   washing duty. Sheet 41-42: two speed monitors, one set below the normal running speed (SPEED NOT LOW opens), the other below the
+   water wash speed (SPEED NOT L.L. opens), so at wash speed NOT LOW = 0 and NOT L.L. = 1. Rotor 1.10 rpm at normal speed (Technical
+   Data 2.0), so 1.10 x 827.4 / 1765 = 0.516 rpm at slow speed. Before: the select reached O.0208 and nothing answered it */
+const INV = { 'DITL-43': { st: 'START COMMAND', sp: 'STOP COMMAND', lo: 'LOW SPEED SELECT', run: 9, spd: [11, 12], ok: 4, t: 2, rpm: 1.1, slow: 827.4 / 1765 } };
 function invNets(s) {
   if (s.nl._inv) return s.nl._inv;
   const all = [...s.tx, ...Object.values(s.cells).flat()],
@@ -610,7 +616,7 @@ function invNets(s) {
     };
   const b = (s._inst && s._inst.base) || s,
     d = INV[/(DITL-\d+[A-Z]?)$/.exec(b.name)[1]];
-  return (s.nl._inv = { st: net(d.st), sp: net(d.sp) });
+  return (s.nl._inv = { st: net(d.st), sp: net(d.sp), lo: d.lo ? net(d.lo) : -1 });
 }
 function invStep(s, v, dt) {
   const b = (s._inst && s._inst.base) || s,
@@ -629,6 +635,9 @@ function invStep(s, v, dt) {
   const trip = s._ftrip || !(s.sig[d.ok + ':S'] || (s._win && s._win.has(d.ok)));
   if (trip) tgt = 0;
   x.tgt = tgt;
+  /* slow speed selected (the contact stays closed while the DCS output is 1); the inverter ramps in the same d.t as a start */
+  const lo = N.lo >= 0 && !!v[N.lo];
+  if (x.slow == null) x.slow = false;
   let ch = false;
   if (tgt !== x.run) {
     TMBUSY = true;
@@ -641,6 +650,21 @@ function invStep(s, v, dt) {
       ch = true;
     }
   } else x.acc = 0;
+  if (lo !== x.slow) {
+    TMBUSY = true;
+    x.accL = (x.accL || 0) + dt;
+    if (x.accL >= d.t) {
+      x.slow = lo;
+      x.accL = 0;
+      ch = true;
+    }
+  } else x.accL = 0;
+  /* the speed monitors (rows 11 / 12): running at normal speed both made; at the wash speed NOT LOW opens; stopped both open */
+  if (x.run && d.spd.length === 2 && !!s.sig[d.spd[0] + ':S'] !== !x.slow) {
+    s.sig[d.spd[0] + ':S'] = !x.slow;
+    ch = true;
+  }
+  x.rpm = x.run && d.rpm ? +(d.rpm * (x.slow ? d.slow : 1)).toFixed(3) : 0;
   return ch;
 }
 function motTxt(s) {

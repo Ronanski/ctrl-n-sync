@@ -89,3 +89,4 @@ tests/regress/tcs_reset_fast_steps.js
 tests/regress/tcs_drain_valves.js
 tests/regress/tce_memory_one_scan.js
 tests/regress/ctl_audit.js
+tests/regress/aph_speed.js
