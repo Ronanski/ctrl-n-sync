@@ -676,7 +676,7 @@ function mvTr(s, j) {
   if (b && /^PA1043-[A-D]2$/.test(b.tag)) return 1;
   /* the oil valves must show closed inside TR894, the 1 s the air stays on after their command drops, else DITL-14 gives M.0141 at each OFF: under 1 s, not in the documents */
   if (b && /^DO1043-[A-D]1$/.test(b.tag)) return 0.5;
-  const ct = b && b.tag && mvCloseTime(b.tag);
+  const ct = b && mvCloseTime(b.tag || mvSheetTag(s));
   if (ct) return ct;
   return b && b.sv ? 3 : 10;
 }
@@ -693,7 +693,27 @@ const MV_CLOSE_S = [
      13 s. MV-AS1397 and MV-TS1400 are not in the valve list of the drawing (PDF p 3, 33 items): they keep 10 s (NO-SOURCE) */
   [/IW0391$/, 32], [/AS[12]394$/, 10], [/AS[12]395$/, 20], [/AS[12]396$/, 13]
 ];
+/* controls audit 2026-12-26 (MOV full travel from the Cold line-up): a drawing with no tag beside its MOV block (DITL-38, shared by
+   eight valves, and DITL-80S) gave every one of its valves the 10 s default, so MV-FW1002 (48 s) and MV-MS1391 (60 s) ran full travel in
+   10 s. The tag is the copy's name (DITL-38 #MV-FW1002), else the one MV tag of the drawing that no copy takes (DITL-38 itself =
+   MV-BD1001, DITL-80S = MV-SB1001) */
+function mvSheetTag(s) {
+  const m = /#\s*(MV-[A-Z]{2}\d{4})\b/.exec(s.name || '');
+  if (m) return m[1];
+  if (s._mvTag != null) return s._mvTag;
+  const all = [...(s.tx || []), ...Object.values(s.cells || {}).flat()],
+    tags = [...new Set(all.map(q => String(q.t || '').trim()).filter(t => /^MV-[A-Z]{2}\d{4}$/.test(t)))],
+    base = (s.name || '').replace(/\s*#.*$/, ''),
+    taken = new Set(
+      (typeof WORLD !== 'undefined' && WORLD.inst ? WORLD.inst : [])
+        .filter(x => (x.name || '').replace(/\s*#.*$/, '') === base)
+        .map(x => (/#\s*(MV-[A-Z]{2}\d{4})/.exec(x.name) || [])[1])
+    ),
+    free = tags.filter(t => !taken.has(t));
+  return (s._mvTag = free.length === 1 ? free[0] : '');
+}
 function mvCloseTime(tag) {
+  if (!tag) return 0;
   const t = String(tag).replace(/^MV-?/i, '').replace(/[-\s].*$/, '');
   for (const [re, s] of MV_CLOSE_S) if (re.test(t)) return s;
   return 0;
