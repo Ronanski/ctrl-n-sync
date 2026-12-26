@@ -90,7 +90,16 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    const ax = []; for (let j = 0; j < 3; j++) ax.push(await aux());
    const vac = await H.page.evaluate(() => +AN.unit.vac);
    if (!H.byp && vac > 0.5) { H.byp = 1; const msp = await H.page.evaluate(() => Math.ceil(AN.unit.Pms)); H.hp = Math.max(50, msp);
-     await spray(); await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); await H.T('man', 'PICHR1391', OV.v('BYP_RH_WARM')); console.log('BYPASS IN SERVICE at', msp); }
+     /* the HP bypass to AUTO with its SV brought down to the pressure in 5 kg/cm2 steps, 30 s apart (YUI 2026-12-27, Cold by mouse piece 3
+        try 2): the save leaves PICMS1006 MANUAL 0 with SV 127; the app's SV is for AUTO only (hmi.js, user rule 2026-10-15), so it cannot
+        be set to the PV before A as PR-OPE-5002 7150 / OPERATOR_GUIDE 3.1 ask. A press of A and the arrows straight down to the MSP gave
+        the P part kp x 73 kg/cm2: 97 % in one plant minute, pressure 54 -> 47.5, drum +158 mm. In steps the integral (Ti 100 s) takes
+        each step back while the SV is still above the PV, and the bypass opens only near the MSP */
+     await spray();
+     { let sv = parseFloat((await H.g('PICMS1006')).split('/')[1]); if (!isFinite(sv) || sv < H.hp) sv = H.hp;
+       while (sv - H.hp > 5) { sv -= 5; await H.T('auto', 'PICMS1006', sv); await go(30); }
+       console.log('HP bypass SV down in steps', await H.g('PICMS1006')); }
+     await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); await H.T('man', 'PICHR1391', OV.v('BYP_RH_WARM')); console.log('BYPASS IN SERVICE at', msp); }
    if (H.byp && m % 1 === 0) { const msp = await H.page.evaluate(() => AN.unit.Pms); const h0 = H.hp; if (msp >= H.hp - 1 && H.hp < ROLL) H.hp = Math.min(ROLL, H.hp + 1); /* above the roll pressure (a Warm / Hot save bottled up at ~123) the HP bypass SV is not lowered: blowing the drum down to the roll
       pressure through the bypass (Warm 2026-12-24, 1 a minute, then held 5 below the pressure) opened it to 46 %, 143 T/H, drum L.L. MFT at
       minute 6 / 9. The Fig 3 / 4 boiler is below its roll pressure at the light-off (Warm 40, Hot 100); a higher one comes down in stage 3

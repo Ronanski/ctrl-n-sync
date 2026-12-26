@@ -25,3 +25,14 @@ after AUTO with PV 47.5 / SV 54.3 and the pressure fell 54 -> 47.5 kg/cm2. Not r
 by mouse) is bumpless, 2.4 -> 27 % in 80 s. The cause of the 96.7 % stays open. Stage 2 now keeps a blow-off that a save left in AUTO in
 AUTO (SV = P0) instead of starting it by hand from 100 % (not yet run). Stage 3 ROLL_TEST=3600 saves c-3600.json at rated speed for the
 live breaker-open button checks.
+
+## HP bypass 97 % at AUTO: cause and operator fix
+
+Cause: the save left PICMS1006 MANUAL 0 with SV 127. The live operator pressed A (bumpless, MV 0), then stepped the SV down to the MSP
+54 at once: the positional P part (P 33.3 % -> kp 3, face-defaults ABC-050) gave kp x 73 kg/cm2, the output went to 97 % within one plant
+minute (dMVH 20 %/s), the pressure fell 54 -> 47.5 and the drum swelled to +158 mm. No override, and the SV does not follow the PV in
+MANUAL (the engine has no PV tracking). PR-OPE-5002 7150 / OPERATOR_GUIDE 3.1 ask SV = PV before A, but the app's SV is for AUTO only
+(hmi.js, user rule 2026-10-15; checked by mouse: the SV box does not open in MANUAL). Not changed (user rule).
+Operator fix (2-coal-vacuum-bypass.cjs): A with the SV still high (bypass shut), then the SV down 5 kg/cm2 every 30 s to the MSP; the
+integral (Ti 100 s) takes each step back while the SV is above the PV. Headless replay from the coal permit save: SV down in steps
+(PICMS1006 44.3 / 52.3 / 7.0 % AUTO), bypass in at 47 kg/cm2, roll pressure 60 reached, drum -14 ~ +117 mm in the samples.
