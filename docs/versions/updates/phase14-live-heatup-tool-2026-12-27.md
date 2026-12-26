@@ -13,3 +13,12 @@ No app change. Both faults were in the live test operator `tests/scenarios/phase
 **Result (live, clicks, 0 steps by JS, save point = piece 1 four-burner save):** light-off to 22 kg/cm2 PASS in 121 plant min, largest
 5 min rise 110 C/h (FHI Fig 1 / Sect 8 Tab 9: 110), drum level -86 ~ +158 mm, no trip.
 Files: `/mnt/project-files/phase14/live-rehearsal-2026-12-23/cold-to-sync-2026-12-26/p2/` (tries 1 and 2 in `p2-try1-relined/`, `p2-try2-rate-per-pass/`).
+
+## App fix: the faceplate names the reason when a force-manual comes by a link on the sheet
+
+In piece 2 the start-up valve LICBR1001B refused AUTO at 9 kg/cm2 with FICFW1007 and LICBR1001A both MANUAL. The drawing is right:
+ABC-010 M.0226 has a third OR input that comes by a LINK on the same sheet from "no BFWP running" (NOT M.3343 BFWP A RUNNING AND
+NOT M.3344 BFWP B RUNNING), and BFWP A had stopped. But the Why walk (`src/ui/shell/why.js`) skipped the LINK and ended, so the
+faceplate showed "FORCE MANUAL: → OR (digital) = 1". The walk now goes through a same-sheet link to the net it joins.
+Test `tests/regress/why.js` check 5: old app FAIL (`["M.0226 = 1 · OR…","→ OR (digital) = 1"]`), new app PASS (walk ends at
+M.3343 = 0 and M.3344 = 0). UI only, no MOC record.
