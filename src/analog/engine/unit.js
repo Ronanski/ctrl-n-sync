@@ -4385,23 +4385,14 @@ const AN_IO_T = {
 function anHxRun(U, dt, tsat) {
   /* the cyclone refractory (AN_FG): the gas touches only the hot face (U.Tcy) through the film hA (effectiveness 1 - exp(-hA / gas
      cp)); the hot face conducts into the back of the lining (U.TcyB) */
-  const K = AN_FG,
-    gcp = isFinite(U.gcp) ? U.gcp : 0;
+  const gcp = isFinite(U.gcp) ? U.gcp : 0;
   const tgF = isFinite(U.tgF)
     ? U.tgF
     : U.Tb; /* the bed balance of anUnitStep0 writes U.tgF; a state loaded without it reads the bed */
-  if (!isFinite(U.Tcy)) U.Tcy = tgF;
-  if (!isFinite(U.TcyB)) U.TcyB = U.Tcy;
-  const eCy = gcp > 0.01 ? 1 - Math.exp(-anFgHA(tgF, U.Tcy) / gcp) : 1,
-    qCy = gcp * eCy * (tgF - U.Tcy) /* kW, gas to the hot face */,
-    qCyB = K.kAB * (U.Tcy - U.TcyB); /* kW, hot face to the back */
-  U.Tcy += ((qCy - qCyB) * dt) / K.mF;
-  U.TcyB += (qCyB * dt) / K.mB;
-  /* + the coal heat released in the cyclones (cfb.js AN_PC, set by the bed balance) */
-  const tG = gcp > 0.01 ? tgF - qCy / gcp + (U.qPc > 0 ? U.qPc : 0) / gcp : U.Tcy; /* gas into the backpass */
+  const tG = anFgStep(U, dt, tgF, gcp); /* cfb.js: the cyclone lining, one scan; the gas into the backpass */
   U.tgB = tG;
-  /* the cyclone outlet thermocouples TT-FG1095-A / B read the gas leaving the cyclones */
-  U.gCy = [tG, tG];
+  /* the cyclone outlet thermocouples TT-FG1095-A / B */
+  U.gCy = [U.tcCy, U.tcCy]; /* KANA 2026-12-25: the sheath balance of cfb.js anFgStep (gas and the lining it sees) */
   const tcr = U.xt && U.xt.T && isFinite(U.xt.T.cr) ? U.xt.T.cr : tsat,
     /* the reheater steam: the HP turbine exhaust less the No.2 HP heater extraction (U.hpF2, its drain) and the HP gland leak-off
        (2.7 % of the HP steam: HEAT_BALANCE.md 458.7 T/H to the turbine, 401 T/H to the reheater, 45.15 T/H No.2 HPH), plus the HP
@@ -5047,6 +5038,8 @@ function anUnitStep0(dt) {
         ? (Math.max(0, U.bedInC || 0) / 3.6) * Math.max(0, anBedH(U.Tb) - anBedH(U.Tamb))
         : 0;
     U.qSd = qSd;
+    /* KANA 2026-12-25: the cyclone exchange gas back into the furnace when the draft is stopped (anHxRun U.qCx, the last scan) */
+    const qCx = U.qCx > 0 ? U.qCx : 0;
     /* the suspension gives qWu + qPan = Cs (Tb - tgF) on its way up; of it the gas share gcp (Tb - tgF) is the gas cooling from the bed to
        the exit, already in qAirG (the gas heated to Tb): the bed pays the solids share only, and the gas leaves at tgF (beta.256) */
     /* 1.0.0-beta.366 (JENNIE, D31): the terms of this balance, kW and kJ/K, for the energy check of tests/regress/bed_heatup.js */
@@ -5057,6 +5050,7 @@ function anUnitStep0(dt) {
       lm: qLm,
       tl: qTl,
       sd: qSd,
+      cx: qCx,
       airG: qAirG,
       sus: qWu + qPan - gcp * (U.Tb - sus.tgF),
       br: qBR + qSP /* all bed -> lining */,
@@ -5065,11 +5059,11 @@ function anUnitStep0(dt) {
     };
     U.Tb = Math.max(
       U.Tamb,
-      U.Tb + ((qFuel - qLm - qTl - qSd - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR - qSP) * dt) / Cb
+      U.Tb + ((qFuel + qCx - qLm - qTl - qSd - qAirG - (qWu + qPan - gcp * (U.Tb - sus.tgF)) - qBR - qSP) * dt) / Cb
     );
     U.Trf = Trf + ((qBR - qRW) * dt) / B.mRef;
     U.Tsp = Tsp + ((qSP - qSPB) * dt) / AN_SP.mF;
-    U.TspB = TspB + (qSPB * dt) / AN_SP.mB;
+    U.TspB = TspB + ((qSPB - AN_SP.uaCs * (TspB - U.Tamb)) * dt) / AN_SP.mB; /* KANA 2026-12-25: less the casing loss (cfb.js AN_SP) */
     /* the furnace exit gas and the mean of the upper furnace (the panels of hx.js take Tu): the suspension above */
     U.tgF = sus.tgF;
     U.Tu = sus.Tu;

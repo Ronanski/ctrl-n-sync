@@ -76,8 +76,88 @@ function anCharTau(T, o2, ur) {
    - hot face layer 50 mm (the depth that follows the gas within about an hour): 1,200 m2 x 0.05 m x 2.3 t/m3 x 1.0 kJ/kg K = 138 MJ/K;
      the back of the lining = the rest of the 780 MJ/K (642 MJ/K).
    - face to back: fireclay k 1.2 W/m K (textbook) over 0.15 m between the layer centres: 1.2 x 1,200 / 0.15 = 9.6 kW/K.
-   Lining fully soaked: the gas leaves at the furnace exit temperature (no loss term: 75 mm calcium silicate behind, P4S1) */
-const AN_FG = { cpG: 1.15, ash: 0.0682, mCy: 780e3, aCy: 1200 /* m2, lining area (above) */, lCy: 7.1 /* m, beam length (above) */, mF: 138e3, mB: 642e3, kAB: 9.6 };
+   Lining fully soaked: the gas leaves at the furnace exit temperature.
+   KANA 2026-12-25 (coordinator: in the Warm hold the cyclone outlet read 846.9 -> 851.8 C over 9.5 plant hours while the bed fell
+   645 -> 284 C with the fans stopped; the lining had no path for its heat once the gas stopped, so the hot face only soaked into the
+   back and the 535 C hold of the HP bypass, M.3103 / M.0708, never released). Two paths were missing:
+   - casing loss uaCs, back of the lining -> ambient through the layers of the cyclone cylinder (C-0-007 04.01 A5, YUA layer read
+     2026-11-29): SDB 60 dense brick + ASTM C155 Group 23 insulating brick + 75 mm calcium silicate = 305 mm (shell ID 8,500, lining
+     ID 7,890). The split of the 230 mm of brick is not printed: one standard 114 mm brick each (ASSUMED, the 9 inch series). k:
+     dense 60 % alumina brick 1.3 W/m K, Group 23 insulating fire brick 0.17 W/m K at 500 C mean, calcium silicate ASTM C533 Type I
+     0.10 W/m K at 260 C mean (PUBLIC: maker data sheets / the ASTM limits); shell to air 10 W/m2 K (TEXTBOOK, natural convection +
+     radiation of a casing near 60 C). R = 0.115 / 1.3 + 0.115 / 0.17 + 0.075 / 0.10 + 1 / 10 = 1.61 m2 K/W -> 0.62 W/m2 K x
+     1,200 m2 = 0.75 kW/K (DERIVED). At 150 MW about 0.6 MW (0.2 % of the fuel heat), the gas into the backpass about 3 K cooler.
+   - exchange with the furnace through the inlet duct when the draft stops: the cyclone gas is lighter than the furnace gas, so a
+     two-way buoyant flow runs through the inlet opening (doorway exchange flow, textbook: Q = Cd / 3 x W x sqrt(g' H^3), g' = g x
+     drho / rho mean, Cd 0.6; Linden 1999, The fluid mechanics of natural ventilation). The opening: height hIn = 0.5 x D = 3.95 m
+     (Stairmand high efficiency proportion, TEXTBOOK) and area at the cyclone inlet velocity 25 m/s (TEXTBOOK, CFB cyclones 20 ~ 30
+     m/s, Basu, Circulating Fluidized Bed Boilers) on the design gas about 680 T/H at 880 C (0.31 kg/m3): 307 m3/s each -> 12.3 m2,
+     width wIn = 3.1 m (DERIVED; the duct size is not in the docs). The exchange takes the place of the forced gas only when it is the
+     larger flow (max of the two capacities), so with the draft on nothing changes (exchange 10 ~ 15 kW/K, purge air 48, 150 MW 200).
+     The gas that goes back to the furnace gives its heat to the bed lump (unit.js U.qCx).
+   - the outlet thermocouples TT-FG1095 / 1096 read a sheath in the gas inside the lined outlet duct: its own balance of convection
+     from the gas and radiation from the lining, Ttc = (hc x gas + hr x lining) / (hc + hr). hc: Whitaker cylinder law (TEXTBOOK)
+     for an 8 mm sheath (TEXTBOOK size of a sheathed thermocouple; the well size is not in the docs) in flue gas at 850 C (nu 1.4e-4
+     m2/s as AN_BB jl, k 0.075 W/m K, Pr 0.7) at 20 m/s (ASSUMED outlet duct velocity; its size is not in the docs): Re 1,143, Nu 17.4,
+     hc 163 W/m2 K, scaled as Re^0.5 with the forced gas against the 150 MW gas capacity 230 kW/K (the app's st150), never under
+     10 W/m2 K (natural convection, TEXTBOOK). hr = 4 x eps x sigma x T^3 with an oxidised sheath eps 0.8 (TEXTBOOK) at 1,120 K = 255
+     W/m2 K. With the draft stopped the sheath reads the lining it sees (hot face), not the exchange gas. At 150 MW the gas is the
+     lining + the coal heat released in the cyclones (AN_PC, about 44 K on the gas only), so the sheath reads about 26 K under the gas.
+   The seal pot lining (AN_SP below) has the same no-loss form; it is AOI's and is not on the path of the hold, so it is not changed here. */
+const AN_FG = {
+  cpG: 1.15,
+  ash: 0.0682,
+  mCy: 780e3,
+  aCy: 1200 /* m2, lining area (above) */,
+  lCy: 7.1 /* m, beam length (above) */,
+  mF: 138e3,
+  mB: 642e3,
+  kAB: 9.6,
+  uaCs: 0.75 /* kW/K, back of the lining to the ambient (above) */,
+  hIn: 3.95 /* m, inlet opening height (above) */,
+  wIn: 3.1 /* m, inlet opening width (above) */,
+  cdIn: 0.6 /* doorway discharge coefficient (above) */,
+  nCy: 2,
+  tcHc: 163 /* W/m2 K, thermocouple sheath convection at the design gas (below) */,
+  tcHr: 255 /* W/m2 K, thermocouple sheath radiation to the lining (below) */,
+  tcHn: 10 /* W/m2 K, natural convection floor (below) */,
+  gcp0: 230 /* kW/K, the gas capacity at 150 MW (below) */
+};
+/* the buoyant exchange through the inlet openings of the two cyclones, kW/K of gas capacity: cyclone gas tc, furnace gas tf (C) */
+function anFgExC(tc, tf) {
+  const K = AN_FG;
+  if (!isFinite(tc) || !isFinite(tf)) return 0;
+  const r1 = 352.9 / (tc + 273.15),
+    r2 = 352.9 / (tf + 273.15) /* kg/m3, flue gas at 1 atm (M 29: 1.293 x 273.15) */,
+    rm = (r1 + r2) / 2,
+    q = (K.cdIn / 3) * K.wIn * Math.sqrt((9.81 * Math.abs(r1 - r2) * K.hIn ** 3) / rm); /* m3/s each way, one opening */
+  return K.nCy * rm * q * K.cpG;
+}
+/* the cyclone lining, one scan (unit.js anHxRun): the gas that crosses it, the hot face U.Tcy, the back U.TcyB; returns the gas into
+   the backpass. The gas the hot face meets is the forced gas (gcp, kW/K) or, when the draft stops, the buoyant exchange with the
+   furnace through the inlet openings, whichever is the larger; the exchange share goes back to the furnace (U.qCx, kW, the bed balance
+   takes it the next scan). The back loses heat through the casing (U.qCs, kW). With the draft on (gcp over the exchange) this is the
+   law of before plus the casing loss */
+function anFgStep(U, dt, tgF, gcp) {
+  if (!isFinite(U.Tcy)) U.Tcy = tgF;
+  if (!isFinite(U.TcyB)) U.TcyB = U.Tcy;
+  const K = AN_FG,
+    cG = Math.max(gcp, anFgExC(U.Tcy, tgF)) /* kW/K, gas capacity at the hot face */,
+    tAmb = isFinite(U.Tamb) ? U.Tamb : 30;
+  const eCy = cG > 0.01 ? 1 - Math.exp(-anFgHA(tgF, U.Tcy) / cG) : 1,
+    qCy = cG * eCy * (tgF - U.Tcy) /* kW, gas to the hot face */,
+    qCyB = K.kAB * (U.Tcy - U.TcyB) /* kW, hot face to the back */,
+    qCs = K.uaCs * (U.TcyB - tAmb); /* kW, back to the ambient through the casing */
+  U.Tcy += ((qCy - qCyB) * dt) / K.mF;
+  U.TcyB += ((qCyB - qCs) * dt) / K.mB;
+  U.qCx = cG > gcp ? ((cG - gcp) * -qCy) / cG : 0;
+  U.qCs = qCs;
+  /* + the coal heat released in the cyclones (AN_PC, set by the bed balance) */
+  const tG = cG > 0.01 ? tgF - qCy / cG + (gcp > 0.01 && U.qPc > 0 ? U.qPc / gcp : 0) : U.Tcy,
+    hc = Math.max(K.tcHn, K.tcHc * Math.sqrt(Math.max(0, gcp) / K.gcp0));
+  U.tcCy = (hc * tG + K.tcHr * U.Tcy) / (hc + K.tcHr) /* C, the outlet thermocouple sheath: the gas and the lining it sees */;
+  return tG;
+}
 /* gas film conductance kW/K of the cyclone lining: gas tg to the hot face tf (C) */
 function anFgHA(tg, tf) {
   const K = AN_FG,
@@ -138,8 +218,8 @@ function anFgHA(tg, tf) {
 const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the D2-003 design gas, see above */ };
 /* Phase 11 AOI 2026-11-29 (phase thread, MEI mei-refractory-mass-geometry item 3): THE SEAL POTS, STANDPIPES AND RETURN LEGS. Their
    lining holds the circulating solids on the way from the cyclones back to the bed; the model had no lump for them. A slow store in
-   parallel with the bed (unit.js bed balance), two layers like the cyclone lining (AN_FG), no loss term (the back is insulated:
-   CAST XL 110 T + calcium silicate, the same choice as AN_FG), so it changes no steady state.
+   parallel with the bed (unit.js bed balance), two layers like the cyclone lining (AN_FG); the casing loss of the back is below the
+   derivation (KANA 2026-12-25; before, no loss term).
    - Volumes (READ, K1AU3-C-0-007 as-built, YUA yua-refractory-layers-c0007-2026-11-29.md): sheet 06.01 one seal pot with standpipe
      CAST 50 A 10.760 + CAST XL 110 T 17.690 + FLOW LF 50 A 1.760 m3; sheet 07.01 one return leg CAST 50 A 2.990 + CAST XL 110 T
      8.900 m3 + SDB 60 bricks + mortar 60 S 0.250 MT; two of each = 84.20 m3 castable; 13-thermal-masses A6 total 86.82 m3 (the
@@ -166,7 +246,12 @@ const AN_PC = { f: 0.0272 /* DERIVED: FHI P2S7 Tab 3 heat balance at MCR on the 
      less, so this is the fastest the back can follow) = 8.57 W/m2 K x 241 = 2.07 kW/K.
    Time constants: hot face 77.9 t x 1.21 = 94.3 MJ/K / 4.52 = 5.8 h, back 62.9 / 2.07 = 8.4 h. Solids temperature = the bed U.Tb (the loop is closed
    through the bed: the heat the lining takes from the solids leaves the bed) */
-const AN_SP = { mF: 77.9e3 * 1.21 /* kJ/K, cp CAST 50 A at 850 C, DERIVED above */, mB: 62.9e3, hA: 4.52, kAB: 2.07 };
+/* KANA 2026-12-25 (AOI agreed, same form as AN_FG): the back had no loss, so after a trip the seal pot lining kept 878.7 C for 9 plant
+   hours (Warm hold). Casing loss uaCs, back centre -> shell -> ambient: the outer 100 mm of the 200 mm CAST XL 110 T (06.01 / 07.01
+   Detail E) at k 0.35 W/m K (TEXTBOOK insulating castable of its density class, 1.18 t/m3 from the bracket above; its TDS is not in the
+   docs) = 0.286 m2 K/W, + shell to air 10 W/m2 K (TEXTBOOK, as AN_FG) = 0.386 m2 K/W -> 2.6 W/m2 K x 241 m2 = 0.62 kW/K (DERIVED).
+   The CA-SI block of the 06.01 bill is 2 m2 per seal pot only and is left out. At 150 MW about 0.53 MW. */
+const AN_SP = { mF: 77.9e3 * 1.21 /* kJ/K, cp CAST 50 A at 850 C, DERIVED above */, mB: 62.9e3, hA: 4.52, kAB: 2.07, uaCs: 0.62 /* kW/K, above */ };
 const AN_BB = {
   lhvC: (3662 * 4.1868) / 3.6,
   /* 3.2.3-beta.271 (Jennie, physics audit 2026-11-15 MISSING item): the coal heat that never reaches the bed, gas or water: carbon
@@ -667,7 +752,7 @@ function anFgX(g) {
 function anPortsAoi(U, o) {
   const x = anFgX(o.fgm),
     cp = T => (isFinite(T) ? anHxCp(T) : null),
-    gCy = Array.isArray(U.gCy) && isFinite(U.gCy[0]) ? U.gCy[0] : null;
+    gCy = isFinite(U.tgB) ? U.tgB : Array.isArray(U.gCy) && isFinite(U.gCy[0]) ? U.gCy[0] : null; /* the gas, not the thermocouple */
   anPortSet(U, 'coal.feed', { m: o.F, x: { burnt: o.Fb } } /* fed by the running feeders; x.burnt = volatiles + char burning now */);
   /* the furnace air: the fan inlet flows less the air heater seal leak (anAphLeak), at the air heater outlet temperature (anAphStep).
      P (kg/cm2 abs): SA = PIFA1088, written with that transmitter in anUnitStep0. PA (no transmitter after the air heater): the PAF
@@ -677,7 +762,7 @@ function anPortsAoi(U, o) {
   anPortSet(U, 'air.pa', { m: o.av[0], T: o.tPa, P: isFinite(U.fnPaP) ? Math.max(0, U.fnPaP - AN_FD.pa.Lah * rPa * rPa) / 1e4 + 1.0332 : null });
   anPortSet(U, 'air.sa', { m: o.av[1], T: o.tSa });
   anPortSet(U, 'air.fa', { m: o.av[2], T: U.Tamb } /* the FA blowers take room air, no heater on PD-021 */);
-  /* the gas leaving the cyclones into the backpass (anHxRun U.gCy of the last scan; the mole balance gas incl. a wall leak steam) */
+  /* the gas leaving the cyclones into the backpass (anHxRun U.tgB of the last scan; the mole balance gas incl. a wall leak steam) */
   anPortSet(U, 'gas.fe', { m: o.fgm.m, T: gCy, cp: cp(gCy), x });
   anPortSet(U, 'q.wall', { Q: o.qSol } /* kW to the furnace walls: upper walls + through the lower refractory */);
   anPortSet(U, 'q.panel', { Q: o.qPan, T: U.Tu } /* kW to the in-furnace SH panels (hx.js, from the upper furnace mean Tu) */);
