@@ -530,14 +530,16 @@ const anFanI = (I0, on, x, f = AN_FN.fI[Object.keys(AN_FN.I0).find(k => AN_FN.I0
 const AN_FD = {
   pa: { Q: 387.62, E: 1092, N: 550, Qb: 354.5, L: 550 + 220, Lah: 130, S: -118, kW: 3700, P0: 470, Ps: 3341, As: (6907 / 60) * 2481 * 0.00980665 },
   sa: { Q: 236.95, E: 1016, L: 521, Lah: 131, S: -118, kW: 1850, P0: 260, Ps: 1698, As: (4222 / 60) * 2075 * 0.00980665 },
-  ga: { A: 596, G: 732.73, top: -15, Lah: 405, Lao: 515, Li: 595, Lo: 25, rho: 879300 / 60 / 17621, T0: 150, n1: 1141, kW: 3300, n0: 350, nm: 1193, qd: 17.5 },
+  ga: { A: 596, G: 732.73, top: -15, Lah: 405, Lao: 515, Li: 595, Lo: 25, rho: 879300 / 60 / 17621, T0: 150, n1: 1141, kW: 3300, n0: 350, nm: 1193, qd: 30.0 },
   /* ID fan D1-003 p157 at 1141 rpm, 150 C (YUA pixel read 2026-11-28, /mnt/project-files/aoi-id-fan-curve-2026-11-27.md): SP mmAq and
      BKW/3 vs ACMM; the other speeds are exact affinity scalings of this curve (Q ~ n, SP ~ n^2, power ~ n^3, checked on all 9 curves) */
   cid: [[0, 935], [1000, 956], [2000, 975], [3000, 988], [4000, 1000], [5000, 1007], [6000, 1011], [7000, 1015], [8000, 1019], [11000, 1019], [12000, 1025], [13000, 1030], [13500, 1033], [14000, 1029], [15000, 993], [16000, 944], [17000, 894], [17621, 862], [18000, 841], [19000, 787], [20000, 733], [21000, 680], [22000, 627], [23000, 570], [24000, 513], [25000, 457], [26000, 400], [26530, 373]],
   bid: [[0, 355], [2000, 462], [4000, 537], [6000, 608], [8000, 684], [10000, 765], [12000, 855], [14000, 951], [16000, 978], [17000, 983], [17621, 985], [20000, 987], [22000, 994], [24000, 975], [26000, 948], [26530, 940]],
   /* inlet damper PCDFG10561 (PICFG108A): butterfly loss coefficient vs closing angle from open (deg), Idelchik Diagram 9-17 (textbook);
-     velocity pressure at the damper at the MCR gas qd = 17.5 mmH2O (NO-SOURCE: 20 m/s duct at 0.86 kg/m3; damper and duct size not
-     in the docs searched). At 150 MW the damper is 99.1 % open (7.PNG): its loss there is under 1 mmH2O */
+     velocity pressure at the damper at the MCR gas qd = 30.0 mmH2O, DERIVED (YUI 2026-12-26; was 17.5 from an assumed 20 m/s duct):
+     Cheng Chen I.D. FAN ASS'Y A-RF2-0582-01 Rev 0 (Fan Instruction Manual PDF p30): DWDI fan, two inlet boxes, inlet damper item 11 at
+     each, INLET FLANGE 4600 x 1000 mm clear -> 2 x 4.6 = 9.2 m2; MCR gas G 732.73 T/H at the design density rho (879,300 kg/h /
+     17,621 ACMM, 150 C, the spec sheet) = 0.8317 kg/m3 -> 26.6 m/s; 0.5 rho v^2 / 9.80665 = 30.0 mmH2O (CALC) */
   zd: [[0, 0.24], [10, 0.52], [20, 1.54], [30, 3.91], [40, 10.8], [50, 32.6], [60, 118], [70, 751], [80, 5000], [90, 50000]],
   rho: 1.1225,
   /* SP mmAq at axis ACMM 0, 1000, ... (p151 PA to 17,000 then the curve end 17,450; p145 SA to 11,000 then the axis end 11,800) */
