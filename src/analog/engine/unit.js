@@ -168,6 +168,56 @@ function anMsT(U, Tsh, ms, mhp, Pa, part) {
   if (part === 'msv') U.qLms = (q18 * t) / Math.max(lo, t) + (q12 * a) / Math.max(lo, a);
   return steamPhM(Math.max(0.01, Pa) * 0.0980665, h0 - dh).T - 273.15;
 }
+/* KANA 2026-12-26 (coordinator, YUI Cold transmitter audit): the line temperature transmitters at NO STEAM FLOW. TT-MS1007 and the
+   extraction TT-TS1014 / 1018 / 1023 / 1027 read the steam of the line (anMsT, the turbine stage ports ext.*). With no flow there is no
+   steam to read: anMsT gives saturation at the line pressure (100 C at 1 ata) and the stage ports keep the last stage enthalpy (the
+   design one on a Cold load), so a Cold plant read 100 ~ 408 C and held it. Form: the thermowell sits in the pipe; the pipe wall is
+   a metal store per metre (anPipeWall of turbine.js: steel, the steam inside by Dittus-Boelter, the lagging to the room), and the
+   reading is the steam above 5 % of the line's design flow (the 5 % of anMsT), the wall at no flow, in line between. At load the
+   reading is the steam exactly as before; with no flow the line cools from where it stood to the room at C / UA of its own pipe.
+   Per metre, ASME B36.10 walls, steel 7,850 kg/m3 x 0.55 kJ/kg K (AN_PIPE; P91 7,770 x 0.59 as AN_RHPIPE), lagging mineral fibre
+   k 0.06 W/m K with the cladding film 10 W/m2 K (AN_PIPE), thickness by class (K1AU3-P1-0-001 p6, rin-hrh-ms-insulation-reads):
+     ms  MS-1-001 18" SCH120 P91 (OD 457.2, wall 34.93, line list K1AU3-L1-0-011 R0 p36): 212 kJ/K; loss AN_MSQ 475 W/m at
+         538 / 35 C = 0.944 W/K; C / UA 62 h. Design flow MCR 460 T/H.
+     x2  extraction II TS-1-002-CB1W-8"-HW5 (8" S-40 P11, wall 8.18; HW5 8" 150 mm): 23.4 kJ/K, 0.426 W/K, 15 h; HP heater No.1
+         design steam 69.347 t/h (K1AU3-D1-0-036 p3).
+     x3  extraction III TS-1-003-DA1W-12"-HW4 (12" S-40, wall 10.31; HW4 12" 125 mm): 43.8 kJ/K, 0.636 W/K, 19 h; deaerator design
+         steam 26.79 t/h (K1AU3-D1-0-038 p3).
+     x4  extraction IV TS-1-004-DA1W-16"-HW2 (16" STD, wall 9.53; HW2 50 mm, the class of AN_PIPE HR-1-008): 51.3 kJ/K, 1.55 W/K,
+         9.2 h; LP heater No.3 design steam 15.246 t/h (K1AU3-D1-0-037 p10).
+     x5  extraction V TS-1-005-DA1W-18"-HW15 (18" STD, wall 9.53): 57.9 kJ/K; LP heater No.2 design steam 27.516 t/h (D1-0-037 p7).
+         NO-SOURCE: the thickness of class HW15 (the class rows read are HW4 ~ HW6); 50 mm of HW2 taken: 1.72 W/K, 9.4 h.
+   Line sizes and classes: the ISO list 1-ISO-TS (K1AU3-MM-1303 Rev 1, rin-extraction-2026-11-28.md). The inside film uses the low
+   pressure steam properties of AN_PIPE: it only matters under 5 % flow, where the steam is reaching the wall. */
+const AN_LNW = (() => {
+  const ring = (od, t) => Math.PI * (od - t) * t,
+    ins = (od, th) =>
+      1 / (Math.log((od / 2 + th) / (od / 2)) / (2 * Math.PI * 0.06) + 1 / (10 * Math.PI * (od + 2 * th)));
+  return {
+    ms: { cw: ring(0.4572, 0.03493) * 7770 * 590, di: 0.4572 - 2 * 0.03493, ua: 475 / (538 - 35), m0: 460 },
+    x2: { cw: ring(0.2191, 0.00818) * 7850 * 550, di: 0.2191 - 2 * 0.00818, ua: ins(0.2191, 0.15), m0: 69.347 },
+    x3: { cw: ring(0.3238, 0.01031) * 7850 * 550, di: 0.3238 - 2 * 0.01031, ua: ins(0.3238, 0.125), m0: 26.79 },
+    x4: { cw: ring(0.4064, 0.00953) * 7850 * 550, di: 0.4064 - 2 * 0.00953, ua: ins(0.4064, 0.05), m0: 15.246 },
+    x5: { cw: ring(0.4572, 0.00953) * 7850 * 550, di: 0.4572 - 2 * 0.00953, ua: ins(0.4572, 0.05), m0: 27.516 }
+  };
+})();
+/* the reading of line k: Ts the steam (C, NaN = none), m the flow (T/H); the wall state U.lnW[k] (a save without it starts at the steam,
+   else the room); implicit step, stable at any dt */
+function anLineWall(U, k, Ts, m, dt) {
+  const L = AN_LNW[k],
+    S = U.lnW || (U.lnW = {}),
+    Ta = isFinite(U.Tamb) ? U.Tamb : 30,
+    f = m > 0 && isFinite(Ts),
+    w = f ? Math.min(1, m / (0.05 * L.m0)) : 0;
+  if (!isFinite(S[k])) S[k] = isFinite(Ts) ? Ts : Ta;
+  if (dt > 0) {
+    const P = AN_PIPE,
+      Re = (4 * (m / 3.6)) / (Math.PI * L.di * P.mu),
+      hp = f ? Math.max(3.66, 0.023 * Math.pow(Re, 0.8) * P.pr) * P.k * Math.PI : 0;
+    S[k] = (L.cw * S[k] + dt * (hp * (f ? Ts : S[k]) + L.ua * Ta)) / (L.cw + dt * (hp + L.ua));
+  }
+  return w >= 1 ? Ts : f ? w * Ts + (1 - w) * S[k] : S[k];
+}
 /* the hot reheat line heat loss (AOI 2026-12-23, coordinator: the IP inlet temperature from the line, not the reheater outlet): class HW6
    on the HRH as-built isos (K1AU3-P3-1-002 R7), thickness FHI K1AU3-P1-0-001 (24" 200 mm, 18" / 16" 190 mm), loss per metre by the same
    MHPS TDA-15-046 R2 / JIS A9501 law as AN_MSQ at 538 / 35 C: 24" 570, 18" 475, 16" 436 W/m; lengths = HRH BOM K1AU3-MM-102 R3
@@ -1256,6 +1306,8 @@ function anUnitCold() {
      plant, their metal at the room. They were left out, so a Cold start kept the 150 MW values (TT-AS1015 263 C) and, with no flow, cooled
      them over the line's own 21,170 s: TICAS1017 read about 80 C at Cold (tests/regress/loop_source.js) */
   U.asT15 = U.asTgs = U.Tamb;
+  /* KANA 2026-12-26: and the line walls of TT-MS1007 and the extraction transmitters (anLineWall): no steam, at the room */
+  U.lnW = { ms: U.Tamb, x2: U.Tamb, x3: U.Tamb, x4: U.Tamb, x5: U.Tamb };
   U.cdAirP = NaN;
   /* 3.2.0 roadmap 3: the temperatures of anUnitStepX start at their cold value (no lag from the 150 MW anchor) */
   if (U.xt) U.xt.T = {};
@@ -2170,9 +2222,15 @@ function anHxTagStep(U, dt) {
        TT-MS1007 (at PT-MS1006, the HP bypass tee end of the 18" run, AN_MSLN): the steam of TE-MS1004 / the MSP throttled at constant
        enthalpy through the line drop to the tee (anMsDrop) less the heat the 18" run loses through its lagging (anMsT, AN_MSQ) */
     'TT-MS1007': r1(
-      isFinite(t1004) && isFinite(U.Pms)
-        ? anMsT(U, t1004, ms, U.mhp, U.Pms - anMsDrop(U, ms, U.mhp).tee + 1.0332, 'tee')
-        : NaN
+      anLineWall(
+        U,
+        'ms',
+        isFinite(t1004) && isFinite(U.Pms)
+          ? anMsT(U, t1004, ms, U.mhp, U.Pms - anMsDrop(U, ms, U.mhp).tee + 1.0332, 'tee')
+          : NaN,
+        ms + Math.max(0, +U.mhp || 0),
+        dt
+      )
     ),
     /* PT-HR1001 (the reheater outlet): PT-HR1003 (AI0421, the turbine end) + the hot reheat line drop dP = k m^2 / rho, k from the design:
        FHI P2S7 RH outlet 35.1 kg/cm2 G against HB PPE-14-0725 case 1 HRH 34.77 ata at 400,944 kg/h, 538 C: 1.36 kg/cm2 (AN_HRLN) */
@@ -2193,6 +2251,22 @@ function anHxTagStep(U, dt) {
     'LT-CL1008-B': AN_COAL_LVL,
     'LT-CL1008-C': AN_COAL_LVL
   });
+  /* KANA 2026-12-26: the extraction line transmitters (fw.js anFwTagStep wrote the stage steam) read the wall of their line with no
+     flow (anLineWall): the flows the heaters draw, ports ext.w_hp (NANA) / ext.w_lp (MEI, signed: a flash back flow passes steam too) */
+  {
+    const pg = k => (typeof anPortGet === 'function' ? anPortGet(U, k) : null) || {},
+      xh = pg('ext.w_hp').x || {},
+      xl = pg('ext.w_lp').x || {};
+    for (const [t, k, p, m] of [
+      ['TT-TS1014', 'x2', 'ext.hp1', xh.hp1],
+      ['TT-TS1018', 'x3', 'ext.da', xh.da],
+      ['TT-TS1023', 'x4', 'ext.lp3', xl.lp3],
+      ['TT-TS1027', 'x5', 'ext.lp2', xl.lp2]
+    ]) {
+      const q = pg(p);
+      T[t] = r1(anLineWall(U, k, q.T != null && isFinite(q.T) ? +q.T : NaN, Math.abs(+m || 0), dt));
+    }
+  }
   /* IT-SB01 (I/O list STN2 AI0804 "#1 Sootblower system current", MCC --> DCS): the current of the Unit 1 460 V sootblower MCC SB-11.
      Source: LV MCC drawing K1AU3-E1-0-107 (ABB/Xiamen LV, 1TNR003746D1007 SLD for UNIT 1 460V SYSTEM SB-11): incomer 3P MCCB with CT 75/5 A,
      31 reversing DOL starters (RD1.x, MO325 + TA25DU), 29 with the overload relay TA25DU-2.4M (1.7-2.4 A) = the lance drives and 2 with
