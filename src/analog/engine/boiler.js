@@ -1121,7 +1121,8 @@ function anAphStep(U, dt) {
                   14,000 kg/h; DITL-LS240 OUT3 "ACTURE ROTOFEEDER SPEED 0~14T/H") = the SOx control output (ABC-005 AICFG10571,
                   the speed of INV-M1311) while the dispensing vessel has material.
      pressures    PT-LM1811 lock vessel (AI0434), PT-LM1812 dispensing vessel = conveying pressure (AI0433), 0 ~ 6 kg/cm2.
-                  At rest 0.0 / 0.1 (snapshot 19.PNG, limestone feeding STOP, conveying air closed). Conveying air on: 0.8 kg/cm2 +
+                  At rest: the lock vessel vented, 0; the dispensing vessel open to the conveying line, so at the design back pressure
+                  at the boiler 1020 mmAq = 0.102 kg/cm2 (DERIVED, AN_LM.pRest; was 0.1 off a plant screen). Conveying air on: 0.8 kg/cm2 +
                   0.05 per T/H of limestone: NO-SOURCE (between the DITL-LS230 LOW 0.5 and the O&M 2.5 blockage 1.5 bar; design
                   back pressure 1020 mmAq at the boiler). Time constants 1 s (vent), 4 s (equalising), 3 s (conveying): NO-SOURCE.
      air tank     PS-PA1811 (I.016A) made below 4 bar (O&M 2.9 "air tank pressure < 4 bar") of the plant air header.
@@ -1138,7 +1139,7 @@ const AN_LM = {
   iso: 3,
   sealBar: 5,
   tankBar: 4,
-  pRest: 0.1,
+  pRest: 1020 / 1e4 /* kg/cm2 g, the design back pressure at the boiler, see the note above */,
   pAir: 0.8,
   kQ: 0.05,
   pEq: 3.5 / 0.980665,
