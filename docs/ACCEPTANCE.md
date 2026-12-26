@@ -139,6 +139,14 @@ Mga file: patch phase14/aoi-combined-version-2026-12-24.patch; mga takbo phase14
 - Published na datos (hindi design ng planta): Li et al., Energy & Fuels 23(9), 2009, 135 MWe CFB. Ang cyclone ay naglalabas ng mga 4 ~ 7 % ng init sa low-volatile bituminous (+20 ~ 50 C sa gas). Bahagyang tumataas ito sa load at sa air, at humihina habang tumataas ang volatile ng coal. Ang coal ng planta ay VM 30.56 % / FC 28.67 % as received (K1AU3-D2-0-102 R0 p.4; ~52 % VM daf), kaya inaasahang mas mababa sa 4 %. Walang numero o batas (kinetics laban sa residence time) na nabasa para sa ganitong coal: abstract lang ang nabasa. Ang buong papel ang susunod na source.
 - Hindi pipili ng share na tumatama sa row. Ang ipapalit ay isang batas lang (char burnout laban sa residence time at temperatura ng cyclone), parehong form sa lahat ng load.
 
+### Kilalang mali na nasa app pa: kulang ang solids ng bed (AOI 2026-12-26, PR 979 hindi na-merge)
+
+- Sa app (`cfb.js` AN_BI / AN_PSD), ang SO3 na kinukuha ng limestone (CaO + SO2 + 1/2 O2 -> CaSO4) ay walang bigat sa solids, at ang bottom ash share ay 0.20. Ang gas side (SO2 at O2) at ang init (unit.js qLm) ay bilang na; ang bigat lang ang kulang.
+- Ang may source: FHI bottom ash 4,950 kg/h (D2-0-010 p.3) / (4,950 + fly ash 11,500, D2-0-017 p.3) = 0.30, at ang FHI test procedure 70 / 30. Sa design point (coal 89 T/H, ash 6.82 %, limestone 12 T/H, capture 92.3 %): ash 6.07 + CaO at inerts 7.06 + SO3 3.06 = 16.18 T/H laban sa nakalimbag na 16.45 (1.6 %); kung walang SO3, 13.1.
+- Sinubok (sweep S laban sa B, 2026-12-26, phase14/aoi-diag-2026-12-25/sweepBS/RESULT-BS-2026-12-26.md): pareho ang 150 at 90 MW; sa 45 MW pumasa ang boiler efficiency (90.48 FAIL -> 90.01 PASS). Pero ang pinakamababang bed sa load-down 90 -> 45 MW ay 724.3 C laban sa 731.7 ng B.
+- Bakit hindi na-merge: ang rule na itinakda bago ang run (walang pass ng B na babagsak, at hindi bababa ang pinakamababang bed sa load-down). Ang sanhi: ang parehong share ay pumapasok sa bed size balance (AN_PSD), kaya tumataas ang circulating solids sa part load (+6.5 % sa 90 MW) at lumalamig ang bed nang mga 6 C sa parehong coal.
+- Susunod: titingnan kung ano ang nagtatakda ng pinakamababang bed sa load-down (ang coal at air ng test operator laban sa FHI load change at sa DCS air floor 446 T/H). Kapag galing sa operator ang dip, doon ang ayos, at muling huhusgahan ang PR 979 (at ang parked na PR 965) sa patas na load-down.
+
 ### Bukas na item: ang ash deposit resistance ng backpass ay isang MCR closure (AOI 2026-12-26)
 
 - Ang main ay may `hx.js` AN_FOUL rInf 0.0042 m2K/W: ito ang halaga na nagdadala ng air heater gas in sa design 322 C sa 150 MW, pare-pareho sa bawat bank. Ang trial (PR 965) ay 0.0066, sa parehong paraan pero sa as-built na banks at walang AN_PC. Parehong closure ito sa isang design point, hindi sukat.
