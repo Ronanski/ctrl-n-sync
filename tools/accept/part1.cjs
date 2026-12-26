@@ -17,6 +17,12 @@ const html = path.resolve(process.argv[2] || ''),
 const PT = JSON.parse(fs.readFileSync(path.join(root, 'docs/accept/part1-targets.json'), 'utf8'));
 const T = PT.rows.filter(r => r.measured !== false).map(r => [r.key, r.label, r.t, r.tol, r.kind]);
 const NOT_MEASURED = PT.rows.filter(r => r.measured === false).map(r => r.label);
+const MSPG = require(path.join(root, 'tools/model/msp-sv.cjs')) /* the HB pressure goal of a load (guard) */;
+/* the DCS boiler demand feed-forward S1-LN54 (ABC-001C, src/data/aln.json), unit load demand MW -> fuel flow demand T/H, straight lines between its points */
+const LN54 = (() => {
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'src/data/aln.json'), 'utf8')).find(x => x.key === 'S1-LN54').pts.filter((q, i, a) => i === 0 || q[0] > a[i - 1][0]);
+  return x => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return P[i - 1][1] + ((P[i][1] - P[i - 1][1]) * (x - P[i - 1][0])) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
+})();
 if (NOT_MEASURED.length) console.log('not measured by this tool yet: ' + NOT_MEASURED.join(', '));
 const judge = (v, tg, tol, kind) => {
   if (tg == null || !isFinite(v)) return tg == null ? 'n/a' : 'FAIL';
@@ -224,7 +230,16 @@ const judge = (v, tg, tol, kind) => {
     const guard = async (load, where) => {
       const g = await st(), why = [];
       if (Math.abs(g.MW - load) > 1) why.push('MW ' + g.MW.toFixed(1) + ' (load ' + load + ')');
-      if (isFinite(g.sv) && Math.abs(g.P - g.sv) > 2) why.push('main steam pressure ' + g.P.toFixed(1) + ' (set point ' + g.sv.toFixed(1) + ')');
+      /* AOI 2026-12-26: the PIC-COBM PV (SH outlet, kg/cm2g) against its SV; before, the turbine-inlet Pms (ata) was read against the
+         kg/cm2g SV, 1.03 + the line drop apart */
+      if (isFinite(g.sv) && isFinite(g.pv) && Math.abs(g.pv - g.sv) > 2) why.push('main steam pressure at PIC-COBM ' + g.pv.toFixed(1) + ' kg/cm2g (set point ' + g.sv.toFixed(1) + ')');
+      /* AOI 2026-12-26 (coordinator): the SV itself must be at the HB goal of the load (the HB pressure at the MSVs + the line drop of this
+         minute, tools/model/msp-sv.cjs goal, the one the operator slides to), within the same 2 kg/cm2. A slide that froze short of it
+         (the falling SV cap of PR 983: SV and PV both at 120 against 98 at 45 MW) passed the PV-SV check above and was judged */
+      {
+        const drop = await page.evaluate(MSPG.DROP_JS), gl = MSPG.goal(load, drop);
+        if (isFinite(g.sv) && isFinite(gl) && Math.abs(g.sv - gl) > 2) why.push('pressure set point ' + g.sv.toFixed(1) + ' kg/cm2g not at the HB goal ' + gl.toFixed(1) + ' for ' + load + ' MW');
+      }
       if (OP.aim == null && (g.bm !== 'AUTO' || g.tm !== 'AUTO')) why.push('boiler master ' + g.bm + ', turbine master ' + g.tm + ' with no operator working them');
       if (why.length) throw new Error('STOPPED: the ' + where + ' is not the plant at ' + load + ' MW: ' + why.join('; ') + '. Fix the run set-up; nothing was judged.');
     };
@@ -311,7 +326,7 @@ const judge = (v, tg, tol, kind) => {
     const st = () => page.evaluate(() => {
       const L = window.LS_LIVE, f = t => L.fp(t);
       return { bm: L.modeOf(f('HIC-BM')), tm: L.modeOf(f('EIC-TM')), bmMv: +L.mvOf(f('HIC-BM')), tmMv: +L.mvOf(f('EIC-TM')),
-        P: AN.unit.Pms, sv: +L.svOf(f('PIC-COBM')), msf: AN.unit.ms, MW: AN.unit.MW };
+        P: AN.unit.Pms, sv: +L.svOf(f('PIC-COBM')), pv: +L.pvOf(f('PIC-COBM')), msf: AN.unit.ms, MW: AN.unit.MW };
     });
     const OP = { aim: null, e1: false, log: [] };
     const operate = async () => {
@@ -347,8 +362,11 @@ const judge = (v, tg, tol, kind) => {
          Phase thread 2026-11-27: the 3-min trend of the ERROR (SV - MSP) followed the slide better (107 ata at the end of the ramp, was
          119) but undershot to 93 ata at 45 MW and held fewer samples in band (24 of 121, was 36 of 112): the trend of the MSP stays */
       if (s.bm === 'MAN') {
-        OP.h = OP.h || []; OP.h.push(s.P); OP.n = (OP.n || 0) + 1;
-        const dP3 = OP.h.length > 3 ? s.P - OP.h[OP.h.length - 4] : 0, d = 0.3 * (s.sv - s.P) - 3.0 * dP3;
+        /* AOI 2026-12-26: the operator watches the pressure the PIC-COBM set point is for, its PV (SH outlet, kg/cm2g); before, the
+           turbine-inlet Pms in ata was read against the kg/cm2g SV (about 0.8 apart at 45 MW, the firing aimed that much high) */
+        const pP = isFinite(s.pv) ? s.pv : s.P;
+        OP.h = OP.h || []; OP.h.push(pP); OP.n = (OP.n || 0) + 1;
+        const dP3 = OP.h.length > 3 ? pP - OP.h[OP.h.length - 4] : 0, d = 0.3 * (s.sv - pP) - 3.0 * dP3;
         /* 2026-11-28 (minute-sample sweep): one 1 % press per 3 min could not follow a large error (MSP 127 -> 39 ata while the
            SV slid to 99, then 39 -> 131 at 45 MW, a ~1 h cycle): the operator presses as many 1 % steps as the size of d asks
            (one per 3 units of d, at most 5), still once per 3 min, so the small-error behaviour above is the same */
@@ -357,7 +375,12 @@ const judge = (v, tg, tol, kind) => {
            press, in proportion (first principles: the steam, so the fuel, scales with the load; no curve, so the coal row is not fed
            its own target): ff = MV x dMW / MW, in 1 % presses. The pressure part (d / 3 presses) is as before */
         if (OP.mwRef == null) OP.mwRef = s.MW;
-        const ff = isFinite(s.bmMv) && s.MW > 1 ? (s.bmMv * (s.MW - OP.mwRef)) / s.MW : 0,
+        /* AOI 2026-12-26 (coordinator, load-down bed dip): the feed-forward is the DCS's own boiler demand line, not MW x MV / MW. ABC-001C:
+           SI0201 = S1-LN54 (unit load demand -> fuel flow demand T/H: 60 / 75 / 90 / 150 MW = 35 / 42.8 / 50.5 / 81 T/H) + BIR, and the
+           boiler master demand SI0213 = 1.2 x HIC-BM MV (MUL#33), so in AUTO the MV moves LN54 / 1.2 per MW of demand; by hand the
+           operator moves it the same: ff = (LN54(MW) - LN54(MW at the last press)) / 1.2 % MV. Before, the MV was scaled with MW, which
+           assumes the fuel per MW is the same at every load (it is not: the air floor and the fixed losses) */
+        const ff = s.MW > 1 && OP.mwRef != null ? (LN54(s.MW) - LN54(OP.mwRef)) / 1.2 : 0,
           q = d / 3 + ff;
         if (OP.n - (OP.last || -9) >= 3 && (Math.abs(d) >= 0.5 || Math.abs(ff) >= 0.5) && (OP.last = OP.n)) {
           OP.mwRef = s.MW;
@@ -440,6 +463,13 @@ const judge = (v, tg, tol, kind) => {
       STEADY.push(await page.evaluate(() => { const U = AN.unit, o = U.hxO || {}; return [o.ms, o.rh, U.Tb, U.Pms, U.bedI]; }));
       if (STEADY.length < 15) return false;
       const L = STEADY.slice(-10), sp = i => Math.max(...L.map(x => x[i])) - Math.min(...L.map(x => x[i]));
+      /* AOI 2026-12-26 (coordinator): and the plant is AT the load: steady also needs the guard's own limits (guard below: MW within 1 of
+         the load, the PIC-COBM PV within 2 of its SV), not looser ones. Without them the rule called a slow drift steady off the set point
+         (B 45 MW: settled at minute 57 with PV 100.6 against SV 98.0, then the guard stopped the window) or a load still ramping
+         (90 MW: settled at MW 104.2). The cap (SETTLE min) stays */
+      const load = +String(stage).replace(/\D/g, ''), g = await st();
+      if (load > 0 && !(Math.abs(g.MW - load) <= 1)) return false;
+      if (isFinite(g.sv) && isFinite(g.pv) && !(Math.abs(g.pv - g.sv) <= 2)) return false;
       return sp(0) < 1 && sp(1) < 1 && sp(2) < 2 && sp(3) < 0.5 && !(sp(4) >= 1) /* AOI 2026-12-23: and the bed weight, under 1 t (the sand / ash cooler cycles of the DCS move it) */;
     };
     if (FROM) {
@@ -526,6 +556,10 @@ const judge = (v, tg, tol, kind) => {
         if (Math.abs(sv - s.sv) > 1e-3) await page.evaluate(v => TOP.auto('PIC-COBM', v), sv);
         return Math.abs(sv - goal) <= 1e-6;
       };
+      /* AOI 2026-12-26: the 150 MW start save (st150) carries the unit load demand HIC-ULD TARGET MW at 151.5 (the plant then makes 151.0 MW),
+         so a hold or window from it was not the plant at 150 MW (the guard stopped minute 0). From the 150 MW start the operator first sets
+         the TARGET MW to 150 on the HIC-ULD faceplate, as for every other load */
+      if (!FROM && (stage === 'hold150' || stage === 'win150')) R.t150 = await press(150);
       if (at('hold150')) for (let m = done; m < (+process.env.HOLD150 || 0); m++) { await slide(150); await run(1); await operate(); await guard(150, '150 MW hold, minute ' + m); await drainOp(); await onMinute(); }
       if (at('win150')) { if (!FROM) await run(5); R[150] = await win(150); R.t90 = await press(90); }
       if (at('settle90')) { while (!(await slide(90))) { await run(1); await onMinute(); } await runL(SETTLE); }

@@ -1051,7 +1051,12 @@
       B[0].classList.toggle('lit-run', on && !P.free);
       if (on) sent = 0;
       const nm = on || P.free ? [] : needMiss(),
-        late = sent && Date.now() - sent > 3000;
+        late = sent && Date.now() - sent > 3000,
+        /* controls audit 2026-12-26 (DRUM LEVEL L.L. INTERLOCK BYPASS refused at 150 MW with no word why): the inputs of the drawing
+           that hold the status output off, read from the sheet's own netlist (LS_OP.pbBlock: DITL-03E out row 27 needs S4 I.0560 MFT = 1);
+           the push button rows themselves are left out (they are the press) */
+        blk = on || P.free || noSt || nm.length || !run ? [] : (call(() => dk.pbBlock(P.st.d || P.d, P.st.row), null) || []).filter(x => !/P\.\s?B\.?(\s|$)|\bPB\b/.test(x.svc)),
+        blkTx = blk.map(x => String(x.svc).replace(/^(S\d\s+)?[IMB]\.[0-9A-F]{4}\s+/, '') + ' = ' + x.want + ' (now ' + (x.now == null ? '-' : x.now) + (x.other ? ', ' + x.other : '') + ')').join('; ');
       if (sent && Date.now() - sent > 20000) sent = 0;
       why.textContent = !run
         ? 'Simulation PAUSED: press ▶ RUN first (nothing moves while paused).'
@@ -1059,9 +1064,11 @@
           ? P.pbs[0][0] + ' blocked: no ' + (P.permWhy || 'permissive') + '.'
           : nm.length
             ? (late ? P.pbs[0][0] + ' sent, NOT PERMITTED by the logic: no ' : P.pbs[0][0] + ' not permitted: no ') + nm.map(x => x.l + ' [' + x.d + ' out row ' + (x.row + 1) + ']').join('; ') + '.'
-            : late
-              ? P.pbs[0][0] + ' sent, but the logic did not start it (no ' + P.st.on + ' status after 3 s). Open Logic ' + P.d + ' to see the missing input.'
-              : '';
+            : blkTx
+              ? (late ? P.pbs[0][0] + ' sent, NOT PERMITTED by the logic: needs ' : P.pbs[0][0] + ' needs ') + blkTx + ' [' + (P.st.d || P.d) + '].'
+              : late
+                ? P.pbs[0][0] + ' sent, but the logic did not start it (no ' + P.st.on + ' status after 3 s). Open Logic ' + P.d + ' to see the missing input.'
+                : '';
       why.hidden = !why.textContent;
       for (const [v, f] of V) {
         const x = call(f, null);
@@ -1649,7 +1656,7 @@
     'V-MU1032': 'Expansion tank inlet, after XV-MU1109 (SOP: OPEN).',
     'V-IA1101': 'Instrument air to unit 1 (PT-IA1706). Closed = the unit 1 header bleeds down.',
     'V-PA1087': 'Plant air to unit 1 (PT-PA1705). Closed = the unit 1 header bleeds down.',
-    'V-PA0013': 'Cross-tie: plant air to the instrument air tanks. Normally closed.',
+    'V-PA0013': 'Inlet valve of plant air tank A (T-0705A). Normally open. Shut: tank A does not fill, it only gives air back when the header falls below it.',
     /* 3.2.1 (IRENE, for SEULGI boiler.js AN_DO.fv0): the diesel oil line-up, PD-022 1/5 Rev D, PR-OPE-5002 section 20 */
     'V-DO0003': 'Diesel oil service tank T-0701 outlet. Closed = the oil pumps have no oil.',
     'V-DO0004': 'Diesel oil strainer inlet (DPT-DO0001). Closed = no oil to the pumps.',

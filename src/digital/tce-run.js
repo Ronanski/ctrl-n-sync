@@ -7,12 +7,24 @@
 (function (root) {
   'use strict';
   /* a printed parameter: "TP:10.0S" -> 10, "R :0.5degC/s" -> 0.5, "K:-5.0%" -> -5 (the unit stays on the drawing) */
+  /* KANA 2026-12-25 (speed, same meaning): the parse of a notes array is kept by the array (first match of each key, as the loop of
+     before); the notes of a block are made once when the sheet is compiled and not changed after */
+  const PAR_RE = /^\s*([A-Z][A-Z0-9]*)\s*:\s*([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)/,
+    PAR_C = new WeakMap();
   function par(notes, key, dflt) {
-    for (const n of notes || []) {
-      const m = /^\s*([A-Z][A-Z0-9]*)\s*:\s*([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)/.exec(n);
-      if (m && m[1] === key) return +m[2];
+    if (!notes) return dflt;
+    if (typeof notes !== 'object') notes = [].concat(notes);
+    let m = PAR_C.get(notes);
+    if (!m || m.n !== notes.length) {
+      m = new Map();
+      m.n = notes.length;
+      for (const n of notes) {
+        const r = PAR_RE.exec(n);
+        if (r && !m.has(r[1])) m.set(r[1], +r[2]);
+      }
+      PAR_C.set(notes, m);
     }
-    return dflt;
+    return m.has(key) ? m.get(key) : dflt;
   }
   const b01 = v => (v ? 1 : 0);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -1592,7 +1604,7 @@
       b: [["FTR", "021", ["pin CL.POS"], []], ["NOT", "008", ["REF TURBINETRIP"], []], ["A", "001", ["pin FCLS", "NOT 008"], []], ["OR", "022", ["A 001", "REF TURBINETRIP"], []], ["ASW", "017", ["FTR 021", "AM 006", "SW:OR 022"], []], ["TD", "004", ["pin FOPN", "SW:REF INITIAL"], [0.03]], ["FTR", "019", ["pin RATE"], []], ["SGW", "011", [], [1]], ["FTR", "020", ["pin OP.POS"], []], ["PA46", "006", ["FTR 019", "SGW 011", "FTR 020", "FTR 021"], []], ["AM", "006", ["pin FOPN", "const 0", "ASW 017", "SW:TD 004"], []], ["UCK", "005", ["RL 007"], [-0.1]], ["A", "002", ["OR 022", "UCK 005"], []], ["PA24", "007", ["FTR 019", "FTR 019"], []], ["RL", "007", ["AM 006", "SW:A 002"], []], ["SUB", "013", ["RL 007", "FTR 020"], []], ["UCK", "014", ["SUB 013"], [-0.01]], ["SUB", "015", ["RL 007", "FTR 021"], []], ["LCK", "016", ["SUB 015"], [0.01]]],
       at: {"TCE155 002": {}, "TCE155 011": {}} },
     LME025: { name: "CRT OPE INC/DEC", pi: ["PERM", "Z", "RATE", "X", "INC", "DEC", "HSS", "LSS"], po: {"MANU": "A 003", "OUT": "ASW 008"}, pb: ["SV-C", "SYNCHRO"],
-      b: [["A", "003", ["pb SYNCHRO", "pin PERM"], []], ["BTR", "023", ["pin PERM"], []], ["ASW", "005", ["pb SV-C", "pin Z", "SW:A 003"], []], ["SUB", "006", ["ASW 005", "pin Z"], []], ["LMS", "007", ["SUB 006"], [1, -1]], ["SG", "015", [], [0.03]], ["MLT", "014", ["pin RATE", "SG 015"], []], ["SC", "010", ["MLT 014"], []], ["ASW", "013", ["MLT 014", "pin X", "SW:pin LSS"], []], ["ASW", "011", ["SC 010", "ASW 013", "SW:pin LSS"], []], ["ASW", "008", ["LMS 007", "ASW 011", "SW:A 003"], []], ["FTR", "009", ["pin Z"], []], ["BTR", "019", ["pin LSS"], []], ["BTR", "021", ["pin LSS"], []]],
+      b: [["A", "003", ["pb SYNCHRO", "pin PERM"], []], ["BTR", "023", ["pin PERM"], []], ["ASW", "005", ["pb SV-C", "pin Z", "SW:A 003"], []], ["SUB", "006", ["ASW 005", "pin Z"], []], ["LMS", "007", ["SUB 006"], [1, -1]], ["SG", "015", [], [0.03]], ["MLT", "014", ["pin RATE", "SG 015"], []], ["SC", "010", ["MLT 014"], []], ["ASW", "013", ["MLT 014", "pin X", "SW:pin INC"], []], ["ASW", "011", ["SC 010", "ASW 013", "SW:pin DEC"], []], ["ASW", "008", ["LMS 007", "ASW 011", "SW:A 003"], []], ["FTR", "009", ["pin Z"], []], ["BTR", "019", ["pin HSS"], []], ["BTR", "021", ["pin LSS"], []]],
       /* TCE196 004: the lane 0 read of 2026-11-26 3 PM (phase5-tcs-macros-17) reads it with the same wiring (slice D had "other wiring") */
       at: {"TCE194 001": {}, "TCE196 004": {}} },
     LME026: { name: "CRT OPE INC/DEC", pi: ["PERM", "Z", "RATE", "X", "INC", "DEC", "LIMIT"], po: {"MANU": "A 003", "OUT": "ASW 008"}, pb: ["SV-C", "SYNCHRO"],
@@ -1796,21 +1808,45 @@
       order.push(b);
     };
     bl.forEach(visit);
+    /* KANA 2026-12-25 (speed, same meaning): each input name is read by a reader made once here, not by four regular expressions on
+       every scan (the TCS sheets were most of the scan time of a plant step) */
+    const rdOf = s =>
+      /^pin /.test(s)
+        ? (k => (I, v) => +I[k] || 0)(s.slice(4).replace(/\s+/g, ''))
+        : /^pb /.test(s)
+          ? (k => (I, v) => +I[k] || 0)('PB ' + s.slice(3))
+          : /^const /.test(s)
+            ? (c => () => c)(+s.slice(6))
+            : /^REF /.test(s)
+              ? (r => I => I['DEF ' + f.map[r]])(s.slice(4))
+              : (I, v) => v[s] || 0;
+    for (const b of order) {
+      b.rS = b.S ? rdOf(b.S) : null;
+      b.rL = b.L.map(rdOf);
+      b.rP = b.pa ? b.pa.map(rdOf) : null;
+      b.o2 = [];
+    }
+    const poK = Object.keys(M.po).map(p => [p.replace(/\s+/g, ''), M.po[p]]);
     const f = (I, notes, st, dt) => {
       const v = (st.v = st.v || {});
-      const rd = s => (/^pin /.test(s) ? +I[s.slice(4).replace(/\s+/g, '')] || 0 : /^pb /.test(s) ? +I['PB ' + s.slice(3)] || 0 : /^const /.test(s) ? +s.slice(6) : /^REF /.test(s) ? I['DEF ' + f.map[s.slice(4)]] : v[s] || 0);
       for (const b of order) {
         const bs = (st[b.id] = st[b.id] || {});
         let sw;
-        if (b.S) sw = b01(rd(b.S));
+        if (b.rS) sw = b01(b.rS(I, v));
         else if (INTL_SW[b.op]) (sw = bs.intl ? 1 : 0), (bs.intl = 1);
-        const nt = b.pa ? b.pa.map((s, i) => BKPAR[b.op][i] + ':' + rd(s)).concat(b.notes) : b.notes;
-        const y = b.f(b.L.map(rd), nt, bs, dt, sw);
+        const nt = b.rP ? b.rP.map((r, i) => BKPAR[b.op][i] + ':' + r(I, v)).concat(b.notes) : b.notes;
+        const y = b.f(
+          b.rL.map(r => r(I, v)),
+          nt,
+          bs,
+          dt,
+          sw
+        );
         v[b.id] = y[0];
-        for (let k = 1; k < y.length; k++) v[b.id + ' out' + (k + 1)] = y[k]; /* "MJL 001 out2" = the second output (Z1) */
+        for (let k = 1; k < y.length; k++) v[b.o2[k] || (b.o2[k] = b.id + ' out' + (k + 1))] = y[k]; /* "MJL 001 out2" = the second output (Z1) */
       }
       const O = {};
-      for (const p in M.po) O[p.replace(/\s+/g, '')] = v[M.po[p]];
+      for (const [k, n] of poK) O[k] = v[n];
       return O;
     };
     f.src = BK;
@@ -2112,7 +2148,7 @@
         if (x.sw >= 0) sw = b01(v[x.sw]);
         else if (x.swc !== undefined) sw = x.swc;
         else if (INTL_SW[x.type]) (sw = x.st.intl ? 1 : 0), (x.st.intl = 1);
-        const nt = x.pa ? Object.keys(x.pa).map(k => k + ':' + v[x.pa[k]]).concat(x.notes || []) : x.notes;
+        const nt = x.pa ? (x.paK || (x.paK = Object.keys(x.pa))).map(k => k + ':' + v[x.pa[k]]).concat(x.notes || []) : x.notes;
         v[x.out] = x.f(xs, nt, x.st, dt, sw)[0];
       } else {
         if (!x.f) {

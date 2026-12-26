@@ -880,6 +880,27 @@
       /* the A / M of the station (live Cold line-up 2026-12-24: HICHR1002A / B had one MAN toggle, no AUTO to press): the drawing gives
          the station an A/M status with an AUTO-MV leg (ABC-020 "A/M", "AUTO-MV", HICHR1002A.MAN / HICHR1002B.MAN); A clears and M sets
          the .MAN address on every sheet that uses this tag (the same nets as before). A station with no .MAN on the sheets has no A / M */
+      /* controls audit 2026-12-26 (every button pressed by the mouse at 150 MW): the ▲ ▼ of a station that does not take the operator
+         value stayed open and did nothing, with no word why (SICL1060A ash cooler speed tracks its interlock leg, ST trk; FICCL1061A ~ C,
+         HIC-BM, EIC-TM in AUTO follow their AUTO-MV leg). They are now shut while that holds and the faceplate says which it is */
+      const arw = [
+          stepBtn('▲▲', '+' + sfmt(coarse) + ' ' + u + ' (hold = faster)', m => set(cur() + coarse * m)),
+          stepBtn('▲', '+' + sfmt(fine) + ' ' + u + ' (hold = faster)', m => set(cur() + fine * m)),
+          stepBtn('▼', '-' + sfmt(fine) + ' ' + u + ' (hold = faster)', m => set(cur() - fine * m)),
+          stepBtn('▼▼', '-' + sfmt(coarse) + ' ' + u + ' (hold = faster)', m => set(cur() - coarse * m))
+        ],
+        lockTx = E('div', { cls: 'sub fplock' }),
+        /* the AUTO leg is the operator's own set (HIC-ULD TARGET MW, the same test as in set above): the arrows work in AUTO */
+        opAuto = () => {
+          try {
+            const si = b.svI >= 0 ? b.i[b.svI] : null,
+              dr = si != null ? (S.drv[si] || []).find(z => z.k === 'AMT') : null,
+              ds = dr && S.rt.st[dr.id];
+            return !!(dr && ds && ds.pk === 'A' && dr.a != null && S.ext.includes(dr.a) && !(S.xlk && S.xlk[dr.a]));
+          } catch (e) {
+            return false;
+          }
+        };
       const manNets = () => modeNetsByTag(tag, MODEK.MAN),
         isMan = () => manNets().some(([S2, n]) => S2.rt.ext[n] > 0.5),
         setMan = on => {
@@ -899,13 +920,9 @@
             E('div', { cls: 'mlc' }, [
               E('div', { cls: 'fl fl-mv' }, [E('span', { txt: 'MV' }), E('span', { txt: u })]),
               inp,
-              E('div', { cls: 'row mls' }, [
-                stepBtn('▲▲', '+' + sfmt(coarse) + ' ' + u + ' (hold = faster)', m => set(cur() + coarse * m)),
-                stepBtn('▲', '+' + sfmt(fine) + ' ' + u + ' (hold = faster)', m => set(cur() + fine * m)),
-                stepBtn('▼', '-' + sfmt(fine) + ' ' + u + ' (hold = faster)', m => set(cur() - fine * m)),
-                stepBtn('▼▼', '-' + sfmt(coarse) + ' ' + u + ' (hold = faster)', m => set(cur() - coarse * m))
-              ]),
-              E('div', { cls: 'sub', txt: '▲ ' + sfmt(fine) + ' · ▲▲ ' + sfmt(coarse) + ' ' + u + ' per press; hold to ramp' })
+              E('div', { cls: 'row mls' }, arw),
+              E('div', { cls: 'sub', txt: '▲ ' + sfmt(fine) + ' · ▲▲ ' + sfmt(coarse) + ' ' + u + ' per press; hold to ramp' }),
+              lockTx
             ])
           ]),
           E('div', { cls: 'tg' }, [
@@ -923,6 +940,12 @@
           manB.classList.toggle('on', m);
           autoB.classList.toggle('on', !m);
         }
+        const st = S.rt.st[b.id],
+          why = st && st.trk != null ? 'TRACKING: the output follows the leg the logic selected; ▲ ▼ do not act' : hasAM && !isMan() && !opAuto() ? 'AUTO: the output follows its AUTO-MV input; press M to set it' : '';
+        arw.forEach(x => (x.disabled = !!why));
+        inp.disabled = !!why;
+        lockTx.textContent = why;
+        lockTx.style.display = why ? '' : 'none';
       });
     });
     if (only) return;

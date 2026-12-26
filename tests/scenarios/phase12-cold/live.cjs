@@ -400,6 +400,10 @@ module.exports = async o => {
        stopped here because the tool still said the page was not in the list */
     if (cmd === 'tce' && arg && /^CRT:/.test(arg.port || '')) return (await crt(arg.port, 'Turbine operation')) ? '' : 'NO HMI PATH';
     if (cmd === 'tce') { await log('NO HMI PATH: TCS port', arg && arg.port); return 'NO HMI PATH'; }
+    /* a push button of an IBD sheet of the TCS (YUI 2026-12-26, the turbine drain valves): its button on the page Turbine oil pumps and
+       motors (hx-page-turbine-motors.js, hook ibd:<sheet>.<PB>) */
+    if (cmd === 'ibd' && arg) { const sel = `#plantws [data-hook="ibd:${arg.id}.${arg.pb}"]`; if (!(await where(sel))) await page('Turbine oil pumps and motors');
+      const ok = await click(sel, '', 'IBD ' + arg.id + ' ' + arg.pb); await log('TCS IBD', arg.id, arg.pb, ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
     if (cmd === 'gen' && arg && arg.op === 'reset86') { await page('Generator panel'); const ok = await click('button', '^Reset lockout relays', 'Reset lockout relays'); await log('generator panel: Reset lockout relays', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
     const b = TPB[cmd];
     if (!b) { await log('NO HMI PATH: TCS', cmd, JSON.stringify(arg)); return 'NO HMI PATH'; }

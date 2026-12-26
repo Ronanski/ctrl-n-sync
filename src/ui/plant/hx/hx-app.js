@@ -288,6 +288,20 @@
     press: (port, ms) => call(() => CRT.api().press(port, ms), null),
     read: (sheet, key) => call(() => CRT.api().read(sheet, key), null)
   };
+  /* an IBD lamp: 'TC-1|1' = net 1 of IBD TC-1 (AN.tcsIbd), 'dev:msvA|o' = the open (o) or closed (c) limit switch of a drain valve */
+  const ibdLamp = spec => {
+    const [a, k] = spec.split('|'),
+      x = call(() => {
+        if (!(AN.unit && AN.unit.on)) return null;
+        if (a.slice(0, 4) === 'dev:') {
+          const v = ((AN.unit.dev || {}).mov || {})[a.slice(4)];
+          return v ? +v[k] || 0 : null;
+        }
+        const v = (AN.tcsIbd(a) || {}).v;
+        return v && v[k] != null ? +v[k] : null;
+      }, null);
+    return { text: x == null ? '-----' : x >= 0.5 ? 'ON' : 'OFF', tone: x == null ? '' : x >= 0.5 ? 'on' : '' };
+  };
   const crtLamp = h => {
     const i = h.indexOf('|'),
       v = CRT.api() ? CRT.read(h.slice(5, i), h.slice(i + 1)) : null,
@@ -439,6 +453,10 @@
         return { text: o == null ? '' : o ? 'OPEN' : 'CLOSED', tone: o == null ? '' : o ? 'run' : 'stop' };
       }
       if (h.slice(0, 5) === 'crtl:') return crtLamp(h);
+      /* YUI 2026-12-26: the push buttons of an IBD sheet of the TCS ('ibd:<sheet>.<PB>', tcs-trip.js TCS_IBD_PBN) and its lamps
+         ('ibdl:<sheet>|<net>' = a net of the sheet; 'ibdl:dev:<valve>|o' or '|c' = the limit switch of a turbine drain valve, tcs-dev.js) */
+      if (h.slice(0, 4) === 'ibd:') return { text: AN.unit && AN.unit.on ? '' : '-----', tone: '' };
+      if (h.slice(0, 5) === 'ibdl:') return ibdLamp(h.slice(5));
       /* beta.556 (EIMI): 'fld:TAG|word at 1|word at 0' = the state of a field row (a limit switch that no drawing reads) */
       if (h.slice(0, 4) === 'fld:') {
         const [t, a, b] = h.slice(4).split('|'),
@@ -467,7 +485,14 @@
         CRT.press(h.slice(4), CRT.HOLD);
         return void call(() => window.lsEventAdd('TCS', 'DCS', 'Operator: ' + h.slice(4) + ' pressed (HMI)'));
       }
-      if (h.slice(0, 5) === 'crtl:') return;
+      if (h.slice(0, 5) === 'crtl:' || h.slice(0, 5) === 'ibdl:') return;
+      if (h.slice(0, 4) === 'ibd:') {
+        const i = h.lastIndexOf('.'),
+          id = h.slice(4, i),
+          pb = h.slice(i + 1),
+          r = AN.unit && AN.unit.on ? call(() => AN.turbine('ibd', { id, pb }), 'refused') || '' : 'no plant model';
+        return void call(() => window.lsEventAdd('TCS ' + id, 'DCS', r ? id + ' ' + pb + ' refused: ' + r : 'Operator (TCS): IBD ' + id + ' push button ' + pb + ' (HMI)'));
+      }
       const e = S && S.hooks[h] && pq('[data-hxk="' + S.hooks[h].i + '"]');
       if (e)
         e.dispatchEvent(

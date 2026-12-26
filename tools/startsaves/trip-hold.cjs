@@ -34,7 +34,7 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
   E.js(`globalThis.OPK = (() => {
     const ctl = t => { for (const sh of AN.sheets) { if (!sh.S || /^ABC-000/.test(sh.name)) continue; const c = (AN.hmiCtrls(sh.S) || []).find(x => x.tag === t); if (c) return { sh, S: sh.S, c }; } return null; };
     const pv = t => { const k = ctl(t); return k && k.c.q ? +k.S.rt.v[k.c.q.pv] : NaN; };
-    const mvOf = t => { const k = ctl(t); if (!k) return NaN; const n = k.S.lab.findIndex(l => l && String(l.t).trim() === t + '.MV'); return n >= 0 ? +k.S.rt.v[n] : NaN; };
+    const mvOf = t => { const k = ctl(t); if (!k) return NaN; const n = k.S.lab.findIndex(l => l && String(l.t).trim() === t + '.MV'); return n >= 0 ? +k.S.rt.v[n] : k.c.out != null ? +k.S.rt.v[k.c.out] : NaN; }; /* no .MV label on the sheet (LICCD1104, ABC-031): the controller output net */
     const man = (t, x) => { const k = ctl(t); if (!k) return false; const { S, c } = k, st = S.rt.st[c.amt.id]; st.al = c.autoLeg; st.fm = c.autoLeg === 'A' ? 'B' : 'A';
       if (c.manBlk && S.rt.st[c.manBlk.id]) S.rt.st[c.manBlk.id].val = x; else S.rt.ext[c.manNet] = x; for (const [S3, n] of AN.modeNets(t)) S3.rt.ext[n] = 1; return true; };
     const bit = l => { for (const s2 of AN.sheets) { if (!s2.S || /ABC-000/.test(s2.name)) continue; const n = s2.S.lab.findIndex(x => x && String(x.t).trim() === l); if (n >= 0) return +s2.S.rt.v[n]; } return NaN; };
@@ -42,7 +42,12 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
     const press = (d, r) => { WORLD.live = true; const s = DITL.S.sheets.find(z => z.name.endsWith(d)); return s ? WORLD.dpress(s.name, r) : false; };
     const band = () => { const c = AN.unit.tc || AN.unit.tco || {}; return { Thp: c.Thp, Trh: c.Trh, mode: c.mode }; };
     const svOf = t => { const k = ctl(t); return k && k.c.q.sv >= 0 ? +k.S.rt.v[k.c.q.sv] : NaN; };
-    return { ctl, pv, mvOf, man, bit, bitOn, press, band, svOf };
+    /* AUTO = the A / M switch back on its auto leg and the mode status addresses to 0 (src/ui/uat/check.js autoSv, no SV typed) */
+    const auto = t => { const k = ctl(t); if (!k) return false; const { S, c } = k; if (c.amt && S.rt.st[c.amt.id]) S.rt.st[c.amt.id].fm = c.autoLeg;
+      for (const [S3, n] of AN.modeNets(t)) S3.rt.ext[n] = 0; if (AN.latchMode) AN.latchMode(t, 'LOC'); return true; };
+    const modeMan = t => { const k = ctl(t); return !!(k && k.c.amt && k.S.rt.st[k.c.amt.id].pk !== k.c.autoLeg); };
+    const rowOn = (d, r) => { const s = DITL.S.sheets.find(z => z.name.endsWith(d)); return s ? +DUI.rowVal(s, r) : NaN; };
+    return { ctl, pv, mvOf, man, auto, modeMan, rowOn, bit, bitOn, press, band, svOf };
   })()`);
   const C1 = 'AN.sheets.find(s => s.name === "ABC-001C")';
   let tPlant = 0;
@@ -70,11 +75,30 @@ const CAP = 115 * 60; /* plant seconds of one run: under the 2 h cap of CLAUDE.m
   }
   const lowBand = 420; /* TCS.modes: below 420 C = WARM */
   let fpMv = null;
+  /* the hotwell guard of the operator, every 10 s (the same rule as the Cold chain, tests/scenarios/phase12-cold base hwGuard, and
+     docs/OPERATOR_GUIDE.md 9.3). After the trip the drawing itself drains the cycle: ABC-013 switches the MS blow-off PCV-MS1001 set
+     point to 115 kg/cm2 on TURBINE TRIP / 52G OPEN / HOUSE OPERATION (SI0361 b) and the steam goes to the atmosphere (probe 12-26:
+     227 -> 0 T/H in 5 min, about 13 t), while the boiler takes the shrink back (drum -315 -> +145 mm). The deaerator level loop ABC-031
+     LICCD1104 is one PID with no trip override, so it opens 100 % and the condensate pump empties the hotwell (68.8 m2, 20.6 m3 from 0
+     to the M.3211 -300 mm of the CEP trip, DITL-61A) faster than LCV-MU1110 can make up (3 inch, 58 T/H at 100 %): CEP A tripped at
+     m6 with no operator. The operator: LICCD1104 MAN and 5 % down per step while the hotwell is under -100 mm (not under 10 %), AUTO
+     again above 0 mm; the 8 inch make-up bypass MV-MU1001 (DITL-60, operator only, 70 T/H MB-016 item 20) OPEN P.B. under the LOW
+     alarm -150 mm, CLOSE P.B. over the HIGH alarm +150 mm (alarm list PD-016 LT-CD1110) */
+  const hwGuard = () => {
+    const g = JSON.parse(E.js(`JSON.stringify({hw:AN.unit.cdHw,mv:OPK.mvOf('LICCD1104'),man:OPK.modeMan('LICCD1104'),op:OPK.rowOn('DITL-60',5),cl:OPK.rowOn('DITL-60',10)})`));
+    const a = [];
+    if (g.hw < -100 && g.mv > 10) E.js(`OPK.man('LICCD1104', ${Math.max(10, g.mv - 5)})`), a.push('LICCD1104 MAN ' + f1(Math.max(10, g.mv - 5)) + ' %');
+    else if (g.hw > 0 && g.man) E.js(`OPK.auto('LICCD1104')`), a.push('LICCD1104 AUTO');
+    if (g.hw < -150 && g.cl === 1) { if (E.js(`OPK.press('DITL-60', 2)`) === false) throw new Error('PRESS REFUSED DITL-60 OPEN'); a.push('MV-MU1001 OPEN P.B.'); }
+    else if (g.hw > 150 && g.op === 1) { if (E.js(`OPK.press('DITL-60', 11)`) === false) throw new Error('PRESS REFUSED DITL-60 CLOSE'); a.push('MV-MU1001 CLOSE P.B.'); }
+    return a.length ? a.join(', ') + ' (hotwell ' + f1(g.hw) + ' mm)' : '';
+  };
   for (;;) {
-    step(30);
+    let gw = '';
+    for (let k = 0; k < 3; k++) { step(10); const x = hwGuard(); if (x && !gw.includes(x.split(' (')[0])) gw += (gw ? '; ' : '') + x; }
     t += 30;
     const r = rd();
-    let w = '';
+    let w = gw;
     /* a cool piece starts bottled up with the draft stopped (its input is a save of this tool): only the level and bypass parts act */
     if (mode === 'cool' && o.fansOff == null) o.bott = o.purge = o.fansOff = 0;
     {

@@ -360,6 +360,18 @@ const TCS_IBD_PUMP = {
    circles are added here, where the reader saw those words, and the stray inputs are taken off (TCS_IBD_DROP) */
 const TCS_IBD_PATCH = {
   'TB-22': [['A', [14, 18], 15, 0, 0, 0]],
+  /* YUI 2026-12-26 (live Hot start): the turbine drain valves (TORQUE SEAT, sheets TC-1 / 2 / 7 / 8 / 12 / 13, INCHING TC-5): the open and
+     close command leaves the 3 s pulse (or the OR of the inching type) as one wire through the box OPEN / CLOSE to the MCC output
+     (IBD-TC-1.js wires s21 1329 -> 1664 into the box, s23 1838 -> 1988 out of it, y 327; the same at the CLOSE box, y 371). The reader
+     cut the wire at the box, so the MCC nets that tcs-dev.js TCS_DEV reads (TC-1 23 / 25 ...) had no source and no drain valve ever moved
+     (CRI 1.25 never made after a trip). One wire again: the pulse net drives the MCC net */
+  'TC-1': [['A', [21], 23, 0, 0, 0], ['A', [22], 25, 0, 0, 0]],
+  'TC-2': [['A', [15], 17, 0, 0, 0], ['A', [16], 19, 0, 0, 0]],
+  'TC-7': [['A', [24], 30, 0, 0, 0], ['A', [25], 32, 0, 0, 0]],
+  'TC-8': [['A', [21], 22, 0, 0, 0], ['A', [20], 24, 0, 0, 0]],
+  'TC-12': [['A', [14], 16, 0, 0, 0], ['A', [15], 18, 0, 0, 0]],
+  'TC-13': [['A', [14], 16, 0, 0, 0], ['A', [15], 18, 0, 0, 0]],
+  'TC-5': [['A', [19], 20, 0, 0, 0], ['A', [13], 22, 0, 0, 0]],
   'TD-2': [
     ['NOT', [25], 3, 0, 555, 216, 0, 0],
     ['NOT', [8], 4, 0, 555, 249, 0, 0],
@@ -395,7 +407,19 @@ const TCS_IBD_PBN = {
   'TB-12': { START: 7, STOP: 11 },
   'TC-28': { START: 7, AUTO: 3, MANUAL: 5, STOP: 9 },
   'TC-31': { OPEN: 4, AUTO: 0, MANUAL: 2, CLOSE: 6 },
-  'TC-35': { OPEN: 10, AUTO: 0, MANUAL: 9 }
+  'TC-35': { OPEN: 10, AUTO: 0, MANUAL: 9 },
+  /* YUI 2026-12-26 (live Hot start): the turbine drain valves had no push button, so after a turbine trip they stayed in MANUAL and
+     closed (their memory starts at 0), CRI 1.25 DRAIN VALVE OPEN (TCA543 A001) never came and the ATS waited in TURBINE PREPARATION
+     for good. Their sheets draw four push buttons each, PB OPEN / AUTO / MANUAL / CLOSE (310SC90-794 TC-1 sheet 64, the typical
+     TORQUE SEAT (SEAL-IN) of sheet 16): the nets below are read from the gates, AUTO = the S of the mode FF, MANUAL = its R, OPEN /
+     CLOSE = the PB ANDed with NOT AUTO into the open / close pulse (TC-1: A(3, 4) -> OR 12 -> PO 21 open, A(6, 3) -> OR 13 -> PO 22 close) */
+  'TC-1': { OPEN: 4, AUTO: 0, MANUAL: 2, CLOSE: 6 },
+  'TC-2': { OPEN: 4, AUTO: 0, MANUAL: 2, CLOSE: 6 },
+  'TC-7': { OPEN: 8, AUTO: 5, MANUAL: 6, CLOSE: 9 },
+  'TC-8': { OPEN: 8, AUTO: 5, MANUAL: 6, CLOSE: 9 },
+  'TC-12': { OPEN: 8, AUTO: 5, MANUAL: 6, CLOSE: 9 },
+  'TC-13': { OPEN: 8, AUTO: 5, MANUAL: 6, CLOSE: 9 },
+  'TC-5': { OPEN: 6, AUTO: 3, MANUAL: 4, CLOSE: 8 } /* TORQUE SEAT (INCHING): the valve moves while OPEN / CLOSE is held (1.5 s a press) */
 };
 const tcsRpm = U => (U.tb && U.tb.rpm) || 0;
 const TCS_IBD_DEV = {

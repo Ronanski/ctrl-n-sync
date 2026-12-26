@@ -4,7 +4,10 @@
 //    ACWP-A discharge at 5 % (throttled: the flow falls);
 //  make-up: the discharge valves of the running MWP closed (the header falls to its static pressure, the logic sees PT-MU0709 low);
 //  instrument air: unit 1 header V-IA1101 closed (PT-IA1706 falls, PSL-IA1706 LOW);
-//  cross-tie V-PA0013 open with all IA compressors tripped: the plant air holds the instrument air tanks (no MFT).
+//  plant air tank A inlet V-PA0013 shut (PD-023 1/6 Rev C zone E-F: the inlet ball valve of T-0705A on PA-0-033 6", normally open;
+//    YUI 2026-12-26: it is NOT a PA -> IA cross-tie, the old case of this test checked that wrong link): PA compressor A tripped,
+//    tank A falls with the header through its check valve; compressor B starts and fills tank B only, tank A stays low until
+//    V-PA0013 is opened again.
 // Usage: node tests/regress/field_valves.js [html]
 const fs = require('fs');
 const { open } = require('./lib.js');
@@ -38,7 +41,8 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
     const U = () => AN.unit;
     const cw = () => ({ Q: U().acQ, P1: f(U().acP1), n: U().acHxN, I: f(U().acI0), N: U().acN, qA: Math.round((U()._acR || { q: [0] }).q[0]) });
     const mu = () => ({ P: f(U().muP), feed: U().muFeed, N: U().muN, d112: f((sh('DITL-112').avw || {}).r28) });
-    const ia = () => ({ P: f(U().iaP), PU: f(U().iaPU), N: U().iaN, xQ: U().xQ, psl: (WORLD.plantSw() || []).filter(x => x.tag === 'PSL-IA1706').map(x => x.on) });
+    const pa = () => ({ A: f(U().paPA), B: f(U().paPB), N: U().paN });
+    const ia = () => ({ P: f(U().iaP), PU: f(U().iaPU), N: U().iaN, psl: (WORLD.plantSw() || []).filter(x => x.tag === 'PSL-IA1706').map(x => x.on) });
     const V = (t, p) => AN.swValve(t, p);
     const o = {};
     AN.run = false;
@@ -77,10 +81,21 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
     V('V-IA1101', 100);
     await run(30);
     o.isoBack = ia();
-    V('V-PA0013', 100);
-    for (const r of [6, 13, 20]) set('DITL-113', r, true);
+    o.paBase = pa();
+    V('V-PA0013', 0);
+    set('DITL-114', 6, true); /* I.0011 PLANT AIR COMPRESSOR A TRIP */
+    let lo = { A: 99, B: 99, d: 0 };
+    for (let t = 0; t < 240; t++) {
+      await run(1);
+      const q = pa();
+      if (q.B < lo.B) lo = { A: q.A, B: q.B, d: Math.abs(q.A - q.B) };
+    }
+    o.paLo = lo;
     await run(300);
-    o.xt = ia();
+    o.paShut = pa();
+    V('V-PA0013', 100);
+    await run(60);
+    o.paOpen = pa();
     return o;
   });
   console.log(JSON.stringify(r));
@@ -94,7 +109,11 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
   ck(r.muBack.P > 7.5, `discharges opened: header ${r.muBack.P} kg/cm2, ${r.muBack.N} MWP running (Phase 11 design head: about 7.9 with the E2-0-102 elevations)`);
   ck(r.iso.PU < 2.8 && r.iso.psl.includes(true) && r.iso.P > 6.9, `unit 1 header V-IA1101 closed: PT-IA1706 ${r.iso.PU}, PSL-IA1706 ${r.iso.psl}, tanks ${r.iso.P}`);
   ck(r.isoBack.PU > 6.5, `V-IA1101 opened: PT-IA1706 ${r.isoBack.PU}`);
-  ck(r.xt.N === 0 && r.xt.P > 5 && r.xt.xQ > 0, `all IA compressors tripped, cross-tie V-PA0013 open: IA tanks ${r.xt.P} kg/cm2 from the plant air (${r.xt.xQ} m3/h)`);
+  const sp = 0.8 * 10.1972 /* IHI TRE PIC1 0.800 MPa, unit.js AN_AIR_SP */;
+  ck(Math.abs(r.paBase.A - sp) < 0.05 && r.paBase.A === r.paBase.B, `150 MW plant air tanks A / B ${r.paBase.A} / ${r.paBase.B} kg/cm2 (V-PA0013 open)`);
+  ck(r.paLo.B < sp - 1 && r.paLo.d < 0.01, `V-PA0013 shut, PA compressor A tripped: tank A follows the header down through its check valve (low point A ${r.paLo.A} / B ${r.paLo.B})`);
+  ck(r.paShut.N >= 1 && Math.abs(r.paShut.B - sp) < 0.05 && Math.abs(r.paShut.A - r.paLo.A) < 0.01, `V-PA0013 shut, compressor B running: tank B back to ${r.paShut.B}, tank A stays ${r.paShut.A} (no inlet)`);
+  ck(r.paOpen.A === r.paOpen.B && Math.abs(r.paOpen.B - sp) < 0.05, `V-PA0013 opened: tanks A / B ${r.paOpen.A} / ${r.paOpen.B}`);
   ck(!errs.length, 'no page error' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close();
   console.log(fail ? 'FAILED ' + fail : 'ALL PASS');
