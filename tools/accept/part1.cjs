@@ -445,6 +445,13 @@ const judge = (v, tg, tol, kind) => {
       STEADY.push(await page.evaluate(() => { const U = AN.unit, o = U.hxO || {}; return [o.ms, o.rh, U.Tb, U.Pms, U.bedI]; }));
       if (STEADY.length < 15) return false;
       const L = STEADY.slice(-10), sp = i => Math.max(...L.map(x => x[i])) - Math.min(...L.map(x => x[i]));
+      /* AOI 2026-12-26 (coordinator): and the plant is AT the load: steady also needs the guard's own limits (guard below: MW within 1 of
+         the load, the PIC-COBM PV within 2 of its SV), not looser ones. Without them the rule called a slow drift steady off the set point
+         (B 45 MW: settled at minute 57 with PV 100.6 against SV 98.0, then the guard stopped the window) or a load still ramping
+         (90 MW: settled at MW 104.2). The cap (SETTLE min) stays */
+      const load = +String(stage).replace(/\D/g, ''), g = await st();
+      if (load > 0 && !(Math.abs(g.MW - load) <= 1)) return false;
+      if (isFinite(g.sv) && isFinite(g.pv) && !(Math.abs(g.pv - g.sv) <= 2)) return false;
       return sp(0) < 1 && sp(1) < 1 && sp(2) < 2 && sp(3) < 0.5 && !(sp(4) >= 1) /* AOI 2026-12-23: and the bed weight, under 1 t (the sand / ash cooler cycles of the DCS move it) */;
     };
     if (FROM) {
