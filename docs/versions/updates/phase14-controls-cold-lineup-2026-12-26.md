@@ -23,4 +23,4 @@ travel (waits up to 150 s plant time) on MV-CD1001, MV-MS1392, MV-AS1394, MV-FW1
 **Note:** the DCS overtime alarm timers of DITL-38 (TON_ON 46 s for MV-FW1001 / 1002, 58 s for MV-MS1391) are 2 s under the Limitorque
 "approx." times (48 / 60 s), the same pattern as MV-CD1001 (49 / 51 s): a short overtime alarm can show near the end of those strokes.
 
-**Test:** tests/regress/ctl_audit.js cases 4 and 5 (old app 10 FAIL, new ALL PASS).
+**Test:** tests/regress/ctl_audit.js cases 4 and 5 (old app 10 FAIL, new ALL PASS). tests/regress/plant_utilities.js corrected to the drawing: its operator pressed COP-A START in the same moment as MOP-A (no bearing oil yet, TCE305 STOP ABSOLUTE drops it); COP-A START now follows the bearing oil, with the turning gear (the result and its limits unchanged).

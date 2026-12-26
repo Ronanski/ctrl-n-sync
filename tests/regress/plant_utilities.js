@@ -83,9 +83,12 @@ const html = process.argv.find(a => /\.html$/.test(a)) || 'dist/' + fs.readdirSy
     AN.unit.Tw = AN.tsat(20);
     /* 1.0.0-beta.362 D18: the push buttons of the sheets: MOP-A / COP-A START (IBD TB-1 / TB-21), the vapour extractor START (TB-12), the
        turning gear START (TB-9, after the bearing oil is up: a start permissive of the sheet) */
-    const rr = [AN.turbine('oil', { p: 'mopA', op: 'start' }), AN.turbine('oil', { p: 'copA', op: 'start' }), AN.turbine('ibd', { id: 'TB-12', pb: 'START' })];
+    /* controls audit 2026-12-26: COP-A START in the same moment as MOP-A was dropped by its own sheet (TCE305 MOTOR STANDARD STOP
+       ABSOLUTE = BEARING OIL PRESS. VERY LOW TRIP of TCE111, no bearing oil yet) and the app said nothing; it now says so. By the
+       drawing the control oil pump starts after the main oil pump has the bearing oil up, with the turning gear */
+    const rr = [AN.turbine('oil', { p: 'mopA', op: 'start' }), AN.turbine('ibd', { id: 'TB-12', pb: 'START' })];
     await wrun(10);
-    rr.push(AN.turbine('ibd', { id: 'TB-9', pb: 'START' }));
+    rr.push(AN.turbine('oil', { p: 'copA', op: 'start' }), AN.turbine('ibd', { id: 'TB-9', pb: 'START' }));
     await wrun(10);
     /* MV-AS1391 OPEN from the CRT: REMOTE at the field (DITL-51 row 12 I.0203, LS_OP.fieldRow), then the OPEN P.B. row (row 5, M.0360) */
     const s51 = S.sheets.find(x => x.name.endsWith('DITL-51'));
