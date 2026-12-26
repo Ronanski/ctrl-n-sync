@@ -19,3 +19,5 @@ Source of the list: AOI screen audit (no-snapshot list read line by line).
 Checks: no-source PASS 81 (baseline 82); no-snapshot PASS 236 (was 239). Tests mu_ccw_model, fw_page_values, field_valves:
 ALL PASS (start: the 150 MW start state st150).
 Not tested: the Hot / Warm saves on this change (they are made on main without it; the drum level reading moves by a few mm).
+
+ACCEPTANCE (coordinator 2026-12-26 9:21 PM): the backpass gas film uses AIR properties; real flue gas gives 1-4 % less film (NIST gases), so it is recorded as a known form error with its size, NOT the economizer cause. No trial; the economizer row stays open, not explained.
