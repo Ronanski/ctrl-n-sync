@@ -1149,9 +1149,12 @@ function lmOut(n, r) {
 }
 function anLmStart(U) {
   const L = (U.lm = { v: {}, sw: {} });
-  L.mDisp =
-    AN_LM.m.disp *
-    0.6; /* NO-SOURCE: the dispensing vessel above its LSL at the 150 MW start (19.PNG: feeding STOP, no filling) */
+  /* Phase 14 AOI 2026-12-26: the start content is the top of the feed cycle, the state right after a refill (was 0.6 x the vessel from
+     a plant screen, Rule 0): the dispensing vessel refills when LSL-LM1815 uncovers (DITL-LS20 OUT3) with one lock vessel charge, and
+     the lock fill ends at LSH-LM1812 (it reaches it before the 30 s SHORT FILL TIMER: silo to lock at the full lock in 30 s). So
+     m = LSL x dispensing + LSH x lock = 0.3 x 1792 + 0.9 x 896 = 1344 kg (75 %). DERIVED from the vessel volumes (O&M L5-3 section 1),
+     the bulk density and the two probe heights (their missing source is marked once, in the note above). */
+  L.mDisp = AN_LM.lsl * AN_LM.m.disp + AN_LM.lsh * AN_LM.m.lock;
   L.mLock = 0;
   L.pl = 0;
   L.pd = AN_LM.pRest;
