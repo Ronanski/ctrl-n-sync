@@ -56,7 +56,7 @@ tests/regress/fab_current_ll_cause.js | needs a save that no longer exists (12-2
 tests/regress/fab_curve_current.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: 9.png current values; also A and B sharing gives 35.1 / 0 A (physics, open)
 tests/regress/fab_standby_current.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): SKIP: needs a save that no longer exists; remake from a current save
 tests/regress/fan_motor_temp.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): TIMEOUT: over 25 min with no output; too long for a lane
-tests/regress/fans.js | KANA 12-25 run on main 2f65593e (start "At 150 MW"): FAIL, OLD TEST: checks fan values against screen snapshots 7.PNG / 9.png (Rule 0); to be rewritten from the Cheng Chen fan curves or deleted where furnace-draft.cjs covers it
+tests/regress/fans.js | AOI 2026-12-27: the 150 MW plant against the engine fan design laws (+-5 %); FAIL SAF current +5.6 % and PAF outlet +8.4 % (150 MW start bed 153.7 t vs design 131.9 t), open in ACCEPTANCE (fans row); the design zero of the same laws is tests/regress/fans_design.js in Checks
 tests/regress/fault_groups.js | failing on 12-23 (FAIL no fault left in Other), cause not traced yet
 tests/regress/field_valves.js | longer than 2 min, not sorted into a lane yet
 tests/regress/fw_fp.js | failing on 12-23 (FAIL BFWP-A on the page), cause not traced yet

@@ -59,6 +59,10 @@
       /* a FORCE of the user (not the plant model) wins over everything */
       if (S.rt.force && S.rt.force[n] !== undefined && !(S.rt.pf && S.rt.pf[n])) return add(d, 'force', L + ' = ' + v + ' · FORCED by you (release it in the Inspector or the FORCED list)', s, n);
       const b = driver(S, n);
+      /* a net drawn as a LINK on the same sheet (ABC-010 M.0226: its third OR input comes by a link from "no BFWP running"): walk on
+         to the net it joins, else the walk ended on a bare "n12 = 1" and the faceplate could not say which condition holds AUTO off */
+      const lk = !b && (S.drv[n] || []).find(d => d.k === 'LINK' && (d.i || []).some(i => i != null && i >= 0));
+      if (lk && !(S.xlk && S.xlk[n])) return go(s, lk.i.find(i => i != null && i >= 0), d);
       if (!b) {
         const l = S.xlk && S.xlk[n];
         if (l && l.from && l.from !== s && l.fromNets && l.fromNets.length) {

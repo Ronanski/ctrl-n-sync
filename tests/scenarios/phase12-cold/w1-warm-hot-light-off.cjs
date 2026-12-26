@@ -40,7 +40,10 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const say = async w => console.log(w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | ' + (await H.g('PICFG108')) + ' ' + (await H.g('PICMS1002')) + ' ' + (await H.g('LICBR1001B')) + ' da ' + (await P.evaluate(() => Math.round(AN_CYC.levels().da))));
  /* the drum swells when the hot bed and the fans start to make steam again: the operator drains (OPERATOR_GUIDE 1.x, stage 1 drain) */
  const drain = async () => { const l = await lv(); H.op = H.op || 0; const o0 = H.op;
-   if (l > 100) H.op = Math.min(40, H.op + 2); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - 2);
+   /* Cold light-off (YUI 2026-12-27, live piece 2 try 3): the field drain has steps CLOSE / 10 / 25 / 50 % (base.cjs lhd takes the step
+      at or below), so +2 % a pass opened 10 % only after five passes above +100 mm: the swell of the rising oil ran on to +164 mm (about
+      3 min above +150) before the drain opened. In the light-off the first step is taken at once */
+   if (l > 100) H.op = Math.min(40, H.lo && H.op < 10 ? 10 : H.op + 2); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - 2);
    /* Cold light-off: the first boil (water near 100 C at 0 kg/cm2) swells the drum by ~250 mm in 5 min (run 2026-12-12: 97 -> 340 mm,
       DRUM LEVEL H.H. MFT): the operator drains to about -150 mm before it (from -29 mm the swell still ran to 318 mm) */
    if (H.lo) { const [tw, pd] = await P.evaluate(() => [+AN.unit.Tw, +AN.unit.Pd]); H.pre = tw > 80 && pd < 1; if (H.pre && l > -150) H.op = Math.min(40, Math.max(H.op, o0) + 4); }
@@ -63,9 +66,35 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  const R = async s => { for (let k = 0; k < s; k += 10) { await H.run(Math.min(10, s - k)); await drain(); } };
  /* Cold light-off: instrument air first (idf_cold_start.js): without air the start-up valve LICBR1001B and the dampers hold their
     position (unit.js anAv), so the drum never fills. IA compressor A at its local panel (DITL-113 row 6), header PT-IA1706 > 5 kg/cm2 */
- if (+process.env.LIGHTOFF_TO) { await field('DITL-113', 5, 'IA compressor A local start'); await H.run(240); console.log('IA ' + (await P.evaluate(() => (+AN.unit.iaPU).toFixed(2))) + ' kg/cm2'); }
+ if (+process.env.LIGHTOFF_TO && process.env.FROM !== 'heatup') { await field('DITL-113', 5, 'IA compressor A local start'); await H.run(240); console.log('IA ' + (await P.evaluate(() => (+AN.unit.iaPU).toFixed(2))) + ' kg/cm2'); }
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const fail = async w => { console.log('FAIL ' + w + ' | ' + (await H.st()) + ' | lvl ' + (await lv()).toFixed(0) + ' | first out: ' + (await fo()) + ' | ' + (await H.g('PICFG108')) + ' | standing: ' + (await H.why()) + ' | ' + (await H.g('LICBR1001B')) + '\n  first out: ' + ((await H.outs('DITL-05')) + ' | ' + (await H.outs('DITL-06'))).split(' | ').filter(x => /=1$/.test(x)).join(' | ')); await H.browser.close(); process.exit(1); };
+ /* YUI 2026-12-27 (Cold by mouse, piece 2): the auxiliary cooling water first. BFWP A tripped about 64 plant min into the oil heat-up on
+    DITL-23B rows 10 ~ 13 (all four bearing temperatures > 100 C, TRIP COMMAND O.013C): its lube oil is cooled by the ACW (unit.js
+    anLosRet, KSB LOS on the ACW) and no ACW pump ran in the Cold line-up (U.acQ 0). ACWP A (DITL-76): REMOTE, then START */
+ /* YUI 2026-12-27 (piece 2 try 4): the make-up water too. The heat-up vents about 35 T/H of steam; with no make-up water pump running
+    (DITL-112, cooling.js muFeed 0) LCV-MU1110 at 100 % and MV-MU1001 open give nothing, the hotwell fell to LSLL-CD1110 (-300 mm) and
+    stopped condensate pump A (DITL-61A row 12). MWP A: REMOTE, then START */
+ const mwp = async () => { if (!(await runO('DITL-112'))) { await rem('DITL-112', 'MWP A'); await R(3); const m = await miss('DITL-112').catch(() => []); await H.T('motor', 'DITL-112', true); await R(30);
+   console.log('MWP A', await runO('DITL-112'), m.length ? 'missing before START: ' + m.join(', ') : ''); } };
+ /* YUI 2026-12-27 (coordinator: compare the Cold line-up with KANA's on-load list, lineup150.cjs / PR 898): machines that run at the
+    150 MW line-up and that the mouse Cold line-up had not started by 22 kg/cm2 (start and end saves compared): seawater pumps A and B
+    (DITL-29A, two by MB-020) and the seawater booster pump A (DITL-30) for the condenser vacuum and the auxiliary cooling water cooler,
+    the plant / instrument air dryer A (DITL-45). Each: REMOTE, then START; what the drawing still misses is logged */
+ const startM = async (d, n) => { if (await runO(d)) return; await rem(d, n); await R(3); const m = await miss(d).catch(() => []); await H.T('motor', d, true); await R(30);
+   console.log(n, await runO(d), m.length ? 'missing before START: ' + m.join(', ') : ''); };
+ const preCoal = async () => { for (const [d, n] of [['DITL-29A', 'SWP A'], ['DITL-29A #B', 'SWP B'], ['DITL-30', 'SW booster pump A'], ['DITL-45', 'air dryer A']]) await startM(d, n); };
+ const acw = async () => { await mwp(); if (!(await runO('DITL-76'))) { await rem('DITL-76', 'ACWP A'); await R(3); const m = await miss('DITL-76'); await H.T('motor', 'DITL-76', true); await R(30);
+   console.log('ACWP A', await runO('DITL-76'), m.length ? 'missing before START: ' + m.join(', ') : '', 'ACW flow', await P.evaluate(() => Math.round(+AN.unit.acQ || 0))); } };
+ /* FROM=heatup (YUI 2026-12-26, Cold by mouse piece 2): the save is the STOP_AT=burners save (fans, drum feed and four oil burners
+    already in service); the operator goes on with the heat-up only. Without it a save start runs the whole line-up again (piece 2 try 1:
+    the burners were lit a second time and the run tripped on LOSS OF ALL FUEL) */
+ lineup: { if (process.env.FROM === 'heatup') { H.idf = H.hwg = H.fw = 1;
+   /* a resume from a save (FROM=heatup) takes the bottom drains as the save left them (YUI 2026-12-27, Cold by mouse piece 2b try 1: the
+      22 kg/cm2 save had them at 25 %; the operator took them as closed, never closed them, and the drum fell +23 -> -182 mm in 4 plant min
+      with the start-up valve at 100 %) */
+   H.op = await P.evaluate(() => (AN.fieldState().lhd && AN.lhdPct ? +AN.lhdPct() || 0 : 0) /* what the drain page shows (hx-sys-ms.js) */); if (H.op) console.log('bottom drains found at ' + H.op + ' % in the save');
+   await R(5); await say('resumed at the burners save'); await acw(); if (process.env.PRECOAL === '1') await preCoal(); break lineup; }
  await R(5); await say('start');
  /* the field operator puts the condenser outlet valves V-SW1009 / 1010 to the normal line-up (cooling.js swLineup, 35 %): the save
     carries 40 %, where the outlet taps PT-SW1110-A2 / B2 read under their LOW 0.3 (KANA 2026-12-23, seawater siphon geometry).
@@ -105,17 +134,25 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
    await H.T('man', 'FICFA1071', OV.v('FAN_VANE_START')); await R(20); const m = await miss('DITL-26A'); await H.T('motor', 'DITL-26A', true); await R(30);
    console.log('PAF', await runO('DITL-26A'), 'missing', m.join(', ') || 'none');
    /* a START with no effect (Hot live 2026-12-25, once, not repeated with the same presses): what the drawing missed after the press, and whether the press reached the sheet */
-   if (!(await runO('DITL-26A'))) console.log('PAF START had no effect: missing now', (await miss('DITL-26A')).join(', ') || 'none', '|', await H.outs('DITL-26A', 'START|PERMI|READY|TRIP|RUN|STOP')); }
+   if (!(await runO('DITL-26A'))) console.log('PAF START had no effect: missing now', (await miss('DITL-26A')).join(', ') || 'none', '|', await H.outs('DITL-26A', 'START|PERMI|READY|TRIP|RUN|STOP'));
+   /* read only: every input row of the sheet, and whether the fan comes 60 s later (a slow start sequence or a press not taken) */
+   if (!(await runO('DITL-26A'))) { console.log('PAF inputs:', await P.evaluate(() => { const s = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith('DITL-26A')); const r = [];
+       for (let i = 1; i < 80; i++) { let f, v; try { f = DUI.rowInfo(s, i); v = DUI.rowVal(s, i); } catch (e) { continue; } if (f && v != null) r.push('r' + i + ' ' + String(f.svc || f.tag || '').slice(0, 40) + '=' + v); } return r.join(' | '); }));
+     await R(60); console.log('PAF 60 s later:', await runO('DITL-26A'), '|', await H.outs('DITL-26A', 'START|RUN|STOP')); } }
  H.idf = 1;
  const fans = [await runO('DITL-25A'), await runO('DITL-27A'), await runO('DITL-26A')].join('');
  if (fans !== '111') await fail('fans ' + fans);
  /* feedwater: BFWP A and MV-FW1001 (bottled up after a warm trip the pump may be stopped), the start-up valve LICBR1001B AUTO SV 0 */
+ await acw(); await preCoal();
  if (!(await runO('DITL-23A'))) { await rem('DITL-22', 'LOP'); await rem('DITL-23A', 'BFWP A'); await R(2); if (!(await runO('DITL-22'))) { await H.T('motor', 'DITL-22', true); await R(30); }
    /* YUI 2026-12-26 (Cold by mouse, piece 1 try 4): the pump START waits for its lube oil: DITL-23A row 2 I.0090 BFWP A LUB. OIL PRESS.
       LOW (< 1.5 kg/cm2) blocks the start and the faceplate shows START greyed until the aux LOP has built the pressure. The operator
       looks at the oil pressure, then starts (read only, up to 120 s) */
    for (let k = 0; k < 12 && (await P.evaluate(() => DUI.rowVal(S.sheets.find(x => /DITL-23A$/.test(x.name)), 2))) === 1; k++) await R(10);
-   await H.T('motor', 'DITL-23A', true); await R(30); console.log('BFWP A', await runO('DITL-23A')); }
+   await H.T('motor', 'DITL-23A', true); await R(30); console.log('BFWP A', await runO('DITL-23A'));
+   /* read only: a refused START names what the drawing still misses and the selector rows (piece 1 try 9: the lube oil pump START greyed) */
+   for (const d of ['DITL-22', 'DITL-23A']) if (!(await runO(d))) console.log(d, 'not running: missing', (await miss(d)).join(', ') || 'none', '|', await H.outs(d, 'REMOTE|LOCAL|START|RUN|STOP|TRIP|PERMI'), '| selector rows', await P.evaluate(d => { const s = S.sheets.concat(WORLD.inst || []).find(x => x.name.endsWith(d)), r = [];
+       for (let i = 0; i < 40; i++) { let f; try { f = DUI.rowInfo(s, i); } catch (e) { continue; } if (f && /REMOTE|LOCAL/.test(f.svc || '')) r.push('r' + (i + 1) + '=' + DUI.rowVal(s, i)); } return r.join(' '); }, d)); }
  /* condensate: after the trip both condensate pumps stand stopped (CONDENSATE PUMPS OUTLET PRESSURE LOW), the deaerator then empties
     into the boiler feed: condensate pump A (DITL-61A) and the hotwell / deaerator level loops in AUTO */
  /* the makeup bypass MV-MU1001 (DITL-60): field selector REMOTE, then its OPEN P.B. */
@@ -176,6 +213,7 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
  await say('four burners');
  /* STOP_AT=burners: a short piece of the live run ends here with its own save (the heat-up goes on from it) */
  if (process.env.STOP_AT === 'burners') { await H.save(out.replace(/\.json$/, '-burners.json')); console.log('STOP_AT burners', H.errs.slice(0, 2)); await H.browser.close(); return; }
+ } /* end of the line-up (FROM=heatup skips it) */
  /* oil by the saturation rate (Fig 1, <= 100 C/h) with the drum held by the MS blow-off PICMS1002 (AUTO at its own SV); the bed rises
     to > 700 C and the coal permit (DITL-19 rows 15 / 16, furnace lower layer temperature) */
  /* the drum water temperature U.Tw (saturation once it boils; below the first boil the water heats at 0 kg/cm2 g, Fig 1 "0 to 10 psig
@@ -185,13 +223,31 @@ const OV = require('../../../tools/model/operator-values.cjs'); /* typed numbers
     warming at the atmosphere is printed as Tw) */
  const tw = () => P.evaluate(() => (isFinite(AN.unit.Tw) ? AN.unit.Tw : AN.tsat(AN.unit.Pd)));
  const loTo = +process.env.LIGHTOFF_TO || 0, t5 = []; H.lo = loTo > 0;
- let oilv = 25, tsP = await tw();
+ /* the rates are per PLANT time (AN.unit.t). Live (YUI 2026-12-26, Cold by mouse piece 2 try 2): one pass of R(60) took 2.5 ~ 5.3 plant
+    min (the waits end on the plant clock, the drain and draft clicks add more), so the old "x 60 per pass" rate read 2.5 ~ 5 times too
+    high: it printed up to 240 C/h, cut the oil to its floor and judged FAIL while the true rise was about 40 ~ 55 C/h */
+ const now = () => P.evaluate(() => AN.unit.t);
+ let oilv = 25, tsP = await tw(), tP = await now(), t0 = tP, mk = 1;
+ /* Cold (YUI 2026-12-27, Cold by mouse piece 2b try 2): there is no bypass before vacuum, so the drum is held at 35 kg/cm2 by the MS
+    blow-off PICMS1002 by hand 2 %/min, and the oil rise slows to 0 at 35 (OPERATOR_GUIDE 1.4 / 2.1, as the headless Cold stage
+    1-heat-to-coal-permit.cjs). Without it the drum went 24 -> 87+ kg/cm2 in 52 plant min with the blow-off shut, then the level fell to
+    -263 mm (DRUM LEVEL L.L., PAF trip DITL-26A row 16). HOLD_PD=<kg/cm2> on a resume from a Cold save; a Cold start holds at 35 */
+ const hold = +process.env.HOLD_PD || (process.argv[3] === 'cold' && !loTo ? 35 : 0);
+ if (hold) { H.vm = parseFloat((await H.g('PICMS1002')).split('/')[2]) || 0; console.log('drum held at ' + hold + ' kg/cm2 by the MS blow-off by hand (now ' + H.vm + ' %)'); }
  for (let m = 1; m <= (loTo ? 600 : 300); m++) {
    await R(60); if (await mft()) await fail('oil m' + m);
-   const ts = await tw(), r = (ts - tsP) * 60; tsP = ts; t5.push(await P.evaluate(() => AN.tsat(AN.unit.Pd)));
-   if (loTo && m % 5 === 0) { const r5 = (t5[t5.length - 1] - t5[t5.length - 6 >= 0 ? t5.length - 6 : 0]) * 12; H.r5 = Math.max(H.r5 || 0, t5.length >= 6 ? r5 : 0); console.log('m' + m + ' Tw ' + ts.toFixed(1) + ' C, Tsat ' + t5[t5.length - 1].toFixed(1) + ' C, Pd ' + (await P.evaluate(() => AN.unit.Pd.toFixed(2))) + ', 5 min rise ' + r5.toFixed(0) + ' C/h, oil ' + oilv + ' %'); }
-   if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + m + ' min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
-   if (r > 100) oilv = Math.max(10, oilv - 3); else if (r < 85) oilv = Math.min(60, oilv + 2);
+   const ts = await tw(), tN = await now(), r = ((ts - tsP) * 3600) / Math.max(1, tN - tP); tsP = ts; tP = tN; t5.push([tN, await P.evaluate(() => AN.tsat(AN.unit.Pd))]);
+   const pm = (tN - t0) / 60, a5 = t5.filter(q => q[0] <= tN - 300).pop();
+   if (a5) H.r5 = Math.max(H.r5 || 0, ((t5[t5.length - 1][1] - a5[1]) * 3600) / (tN - a5[0]));
+   if (loTo && pm >= 5 * mk) { mk = Math.floor(pm / 5) + 1; console.log('m' + pm.toFixed(0) + ' Tw ' + ts.toFixed(1) + ' C, Tsat ' + t5[t5.length - 1][1].toFixed(1) + ' C, Pd ' + (await P.evaluate(() => AN.unit.Pd.toFixed(2))) + ', rise ' + r.toFixed(0) + ' C/h, largest 5 min rise so far ' + (H.r5 || 0).toFixed(0) + ' C/h, oil ' + oilv + ' %'); }
+   /* SAVE_AT_PD=<kg/cm2>: one save on the way (the repeat of a stretch starts there) */
+   if (+process.env.SAVE_AT_PD && !H.svPd && (await P.evaluate(() => AN.unit.Pd)) >= +process.env.SAVE_AT_PD) { H.svPd = 1; await H.save(out.replace(/\.json$/, '-' + process.env.SAVE_AT_PD + 'ksc.json')); await say('saved at ' + process.env.SAVE_AT_PD + ' kg/cm2'); }
+   if (loTo && (await P.evaluate(() => AN.unit.Pd)) >= loTo) { console.log((H.r5 <= 110 ? 'PASS' : 'FAIL') + ' light-off to ' + loTo + ' kg/cm2 in ' + pm.toFixed(0) + ' plant min, largest 5 min rise ' + (H.r5 || 0).toFixed(0) + ' C/h (FHI Fig 1 / Sect 8 Tab 9: 110)'); break; }
+   const Pn = await P.evaluate(() => AN.unit.Pd), rmax = hold && Pn >= hold - 5 ? Math.max(10, (100 * (hold - Pn)) / 5) : 100;
+   if (r > rmax) oilv = Math.max(10, oilv - 3); else if (r < rmax - 15) oilv = Math.min(60, oilv + 2);
+   if (hold) { const st = Math.max(2, Math.round((2 * (tN - (H.tv ?? tN - 60))) / 60)); H.tv = tN;
+     if (Pn > hold - 0.5) H.vm = Math.min(100, H.vm + st); else if (Pn < hold - 1.5 && H.vm > 0) H.vm = Math.max(0, H.vm - st);
+     if (H.vm !== H.vm0) { H.vm0 = H.vm; await H.T('man', 'PICMS1002', H.vm); } }
    for (const x of 'ABCD') await H.T('man', 'FICDO1043' + x, oilv);
    if (m % 10 === 0) await say('m' + m + ' oil ' + oilv + ' % rate ' + r.toFixed(0) + ' C/h');
    if (!loTo && (await rows('DITL-19', [16, 17])) === '11' && (await P.evaluate(() => AN.unit.Tb)) > 700) { await say('coal permit m' + m); break; } }

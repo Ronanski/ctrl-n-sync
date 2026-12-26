@@ -31,6 +31,15 @@ ck(!w.err&&/^FORCE MANUAL: (FICFW1007|LICBR1001A)\.MAN = 0 .*AUTO not allowed$/.
 // 2. info card Why = ?
 const ic=await p.evaluate(async()=>{const S=AN.sheets[AN.i].S;let n=-1;for(const k in S.lab||{})if(S.lab[k]&&S.lab[k].t==='M.0226')n=+k;const L=AN.why(AN.sheets[AN.i],n).lines;return L.map(l=>l.txt)});
 ck(ic.length>=3&&/^M\.0226 = 1/.test(ic[0]),'AN.why(ABC-010, M.0226) = the same walk for the info card: '+JSON.stringify(ic.slice(0,3)));
+// 5. (YUI 2026-12-27, live Cold piece 2: the start-up valve refused AUTO at 9 kg/cm2 with both stations MANUAL) the third OR input of
+//    M.0226 comes by a LINK on the same sheet from "no BFWP running" (NOT M.3343 AND NOT M.3344): the walk goes through the link and
+//    names the pump signals, not a bare net number
+const lk=await p.evaluate(async()=>{const sh=AN.sheets[AN.i],S=sh.S,nl=t=>{for(const k in S.lab||{})if(S.lab[k]&&S.lab[k].t===t)return +k;return -1};
+ for(const t of ['M.3343','M.3344'])AN.setForce(sh,nl(t),0);for(const t of ['FICFW1007.MAN','LICBR1001A.MAN'])AN.setForce(sh,nl(t),1);
+ await new Promise(r=>setTimeout(r,2500));const L=AN.why(sh,nl('M.0226')).lines.map(l=>l.txt);
+ for(const t of ['M.3343','M.3344','FICFW1007.MAN','LICBR1001A.MAN'])AN.setForce(sh,nl(t),undefined);await new Promise(r=>setTimeout(r,1500));return L});
+ck(/^M\.0226 = 1/.test(lk[0]||'')&&lk.some(x=>/^M\.3343 = 0/.test(x))&&lk.some(x=>/^M\.3344 = 0/.test(x))&&!lk.some(x=>/^n\d+ = /.test(x)),
+ 'M.0226 with both stations MANUAL and no BFWP running: the walk follows the link to the pumps: '+JSON.stringify(lk));
 // 3. first-out of an MFT
 await p.evaluate(()=>{lsEvents.length=0;const s=S.sheets.find(x=>/DITL-03A/.test(x.name));s.sig['13:S']=true});await p.waitForTimeout(2500);
 await p.evaluate(()=>{const s=S.sheets.find(x=>/DITL-03A/.test(x.name));s.sig['13:S']=false});await p.waitForTimeout(1200);
