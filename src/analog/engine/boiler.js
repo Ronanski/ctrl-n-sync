@@ -321,41 +321,14 @@ function anDieselOilStep(U, dt) {
      Continental 500.04 blower chart + FHI MB-054 header nozzle law + TEXTBOOK DN500 butterfly Kv curve). The old "linear, 26.3 T/H at 42.8 %" of
      this line was a screen value and is no longer used (Phase 14 AOI 2026-12-26: stale comment corrected).
      PAF / SAF field trip: their air stops (unit.js U.mul with the motor drawings DITL-26A / 27A).
-   - motor currents IT-F1053 PAF / IT-F1054 SAF / IT-F1056 IDF / IT-F1055A / B (STN103 AI0454 / 0469 / 0453 / 0452 / 0468): the current
-     of the snapshot times (no-load share fI + the rest x air power / air power of the snapshot), air power = flow x pressure rise
-     (fan law; no-load share fI per fan: PAF / SAF / IDF from their curves and motor data, beta.308; FA blower from its own curve, beta.324). IT-F1055A / B also feed DITL-28B row 12 "FAB A CURRENT" < 24.6 A (L.L.).
+   - motor currents IT-F1053 PAF / IT-F1054 SAF / IT-F1056 IDF / IT-F1055A / B (STN103 AI0454 / 0469 / 0453 / 0452 / 0468): the shaft
+     power of the design fan law on the TECO motor curve (anFdEl, AN_FD below); FA blower from its own curve (anFabI, beta.324). IT-F1055A / B also feed DITL-28B row 12 "FAB A CURRENT" < 24.6 A (L.L.).
    - pressures: PAF outlet PT-FA1075 (AI0160) and FA header PT-FA1055-A / B (AI0294 / 0417) with the square of their flow (system
      curve); ESP outlet / IDF inlet PT-FG1141-A / B (AI0416 / 0772) and IDF outlet PT-FG1151 (AI0432) with the square of the total air.
-   Anchors: 7.PNG (151 MW) PAF 253.6 A, SAF 134.0 A, IDF 199.6 A, PIFA1075 1551 at FIFA1071 354.0, PIFA1085 1427 at FIFA1081 213.0,
-   PIFG1141A / B -442 / -450, PIFG1151 -7, TAF 592.1 T/H; 9.png (150 MW) FA BLOWER-A 37.3 A, FIFA1055 26.3 T/H, PIFA1055A 3257 /
-   PIFA1055B 3315 mmH2O (B stopped with its outlet SOV closed reads the header: the transmitters are on the common side, from the
-   snapshot). */
+   No screen anchor is left in this group (Phase 14 AOI 2026-12-27): the laws are AN_FD (D2-0-003, fan curves, TECO motors), AN_FAV / AN_FAB. */
 const AN_FN = {
-  I0: { paf: 253.6, saf: 134.0, idf: 199.6, fa: 37.3 },
-  /* beta.308 (JENNIE, Audit #5, PAF / SAF / IDF were fI 0.45 NO-SOURCE): the current at no air power, as a share of the snapshot current
-     (PC-only vendor data). Motor current = sqrt(magnetizing^2 + active^2); magnetizing = the reactive current of the motor's own
-     Eff & PF vs load curve at 10 - 20 % load; active = machine power at no flow / motor efficiency / (sqrt3 x 6.6 kV).
-     PAF / SAF / IDF: K1AU3-D1-0-003 R0 (archive, Engineering Data of Boiler Fan): RF2-0580-DOC-1-0 TECO motor data, fan spec sheets.
-     PAF: TECO AEZK 3700 kW 4 P (3A057H186-72076: 373 A, eff 95.8 %, PF 0.905). Curve FE14A701B1-E-P-L: 10 % load eff 0.80, PF 0.475
-       -> 85.6 A, reactive 75 A. Fan D2118A TLT/1027 DWDI at 1780 rpm: power at no flow 480 on the chart (/2 = BkW) = 960 kW
-       (26 % load, eff about 0.92) -> active 91 A. sqrt(75^2 + 91^2) = 118 A = 0.47 x 253.6 A.
-     SAF: TECO AECK 1850 kW 4 P (FD14A202B1). Curve E-P-L: 10 % load eff 0.80, PF 0.39 -> reactive 48 A (20 %: 49 A). Fan D2118A
-       TLT/935 DWDI at 1780 rpm: no flow 260 (/2) = 520 kW (28 % load, eff about 0.925) -> active 49 A. sqrt(48^2 + 49^2) = 69 A
-       = 0.51 x 134.0 A.
-     IDF: TECO AEZK 3300 kW 6 P (3A057H186-72068: 350 A, eff 96.0 %, PF 0.86). Curve FE14A702B1-E-P-L: 10 % load eff 0.80, PF 0.31
-       -> reactive 112 A (20 %: 109 A). Fan D1902/10600 DWDI with Voith hydraulic coupling, speed 350 ~ 1145 rpm: at no air power it
-       runs at the bottom speed; no-flow power 25 x 3 = 75 kW at 456 rpm -> x (350/456)^3 = 34 kW, and a fluid coupling takes the
-       same torque at motor speed: 34 x 1193 / 350 = 116 kW, plus about 70 kW motor losses (10 % point) -> active 16 A.
-       sqrt(112^2 + 16^2) = 113 A = 0.57 x 199.6 A. Check at the snapshot: 199.6 A -> active 165 A = 1.89 MW in; the fan curves at
-       about 13,500 m3/min (151 MW gas) and 443 mmH2O give 1.25 MW fan power at about 755 rpm -> 1.97 MW at the motor (4 % apart).
-     PAF / SAF limit: the chart is the inlet-vane fully open line; with the vanes shut the no-flow power is lower (no vane curve in
-     the docs), so these two shares are the upper bound.
-     FA blower: beta.324 (JENNIE, Audit #5 / user finding "FA blower A trips on low current when running with B"): no share; its
-     current comes from its own curve (anFabKw / anFabI below). The 0.45 share and the straight line from 232 kW at 10,000 kg/h were
-     both wrong: the power curve bends, and an inlet-throttled blower makes less power at the same mass flow. */
-  /* Phase 11 rank 10: I0 / fI are now only the HMI estimate without the plant model (hmi2.js, AN.fanI); the plant model takes the
-     PAF / SAF / IDF pressures and currents from the design documents (AN_FD below) */
-  fI: { paf: 0.47, saf: 0.51, idf: 0.57 },
+  /* Phase 14 AOI 2026-12-27: the screen currents I0 and their no-load shares fI (HMI estimate only) are gone: the HMI air page takes
+     the engine laws at its flows (anFanAt). The motor currents: anFdEl on the TECO curves (AN_FD.mot), the FA blower anFabI */
   run: {
     paf: 'DITL-26A',
     saf: 'DITL-27A',
@@ -488,17 +461,6 @@ const anFabEl = kw => anFdEl(AN_FD.mot.fab, AN_FD.mot.fab.kW, kw);
 /* current of one FA blower: running, its flow (T/H), the header gauge pressure (mmH2O) */
 /* Phase 11 AOI 2026-11-28: the current is the TECO motor at the blower curve's machine kW (DESIGN-SRC, no other scale) */
 const anFabI = (on, q, p2) => (on ? anFabEl(anFabKw(q * 1000, p2)).I : 0);
-/* motor current: no-load share + the rest x air power over the snapshot one. Same law on the HMI (api.js fanI); the HMI fallback
-   passes only the snapshot current, so the share is found by it */
-/* beta.324: the FA blower has no share; the HMI fallback passes x = (flow ratio)^3, so it is read back as its flow and the header
-   pressure on the square of the flow, and the blower curve gives the current */
-const anFanI = (I0, on, x, f = AN_FN.fI[Object.keys(AN_FN.I0).find(k => AN_FN.I0[k] === I0)]) => {
-  if (f == null && I0 === AN_FN.I0.fa) {
-    const r = Math.cbrt(Math.max(0, x));
-    return anFabI(on, AN_FAV.q0 * r, AN_FAV.p0 * r * r) /* the design point of the header (AN_FAV) */;
-  }
-  return on ? I0 * (f + (1 - f) * Math.max(0, x)) : 0;
-};
 /* Phase 11 rank 10 (AOI, 2026-11-27, user "Go fix 11"): PAF / SAF / IDF ON THE DESIGN DOCUMENTS, in place of the 7.PNG snapshot
    anchors (pressures and currents through the 150 MW snapshot point, Rule 0). Sources (YUA PC reads, /mnt/project-files/
    aoi-fan-system-motors-2026-11-27.md and aoi-fan-curves-2026-11-27.md):
@@ -644,6 +606,41 @@ const anFdKw = (k, q, pOut) => {
   return s.P0 + ((s.Ps - s.P0) * air) / s.As;
 };
 /* speed (F37): a DITL sheet by its name, kept: these two run many times a step and made a new list of all sheets each time */
+/* Phase 14 AOI 2026-12-27 (screen audit, coordinator): THE FAN READINGS OF THE ENGINE LAWS AT GIVEN FLOWS, for the HMI air page while
+   the plant model has no value yet (hmi2.js; was the 7.PNG / 9.png currents 253.6 / 134.0 / 199.6 / 37.3 A and pressures 1551 / 1444 /
+   3257 / 3315 x the square or cube of the flow). The same laws as anFanStep: PAF / SAF on their D2-0-003 system curve (anFdSys, design
+   bed) and TECO motor curve (anFdEl); IDF at the gas of the total air (AN_FD.ga), at the speed where the p157 fan rise meets the D2-003
+   draft losses (inlet + outlet, square of the gas, furnace top -15), shaft through the coupling; FA header on the MB-054 nozzle law
+   (AN_FAV) and the blower on its chart (anFabI), its air heat kW / (m cp) (anFabDT). q = { pa, sa, fa, air } T/H, 0 = stopped. */
+const anFanAt = q => {
+  const G = AN_FD.ga,
+    pa = q.pa > 0 ? anFdSys('pa', q.pa, 1) : 0,
+    sa = q.sa > 0 ? anFdSys('sa', q.sa, 1) : 0,
+    gas = (Math.max(0, q.air || 0) * G.G) / G.A,
+    rise = (G.Li + G.Lo) * Math.pow(gas / G.G, 2) - G.top;
+  let lo = G.n0,
+    hi = G.n1;
+  for (let k = 0; k < 40; k++) {
+    const n = (lo + hi) / 2;
+    anIdFan(gas, G.T0, n).sp < rise ? (lo = n) : (hi = n);
+  }
+  const n = (lo + hi) / 2,
+    fq = Math.max(0, q.fa || 0),
+    fp = AN_FAV.p0 * Math.pow(fq / AN_FAV.q0, 2),
+    nb = q.nfa || 1;
+  return {
+    paP: pa,
+    paAh: pa ? pa - AN_FD.pa.Lah * Math.pow(q.pa / AN_FD.pa.Q, 2) : 0,
+    paI: pa ? anFdEl(AN_FD.mot.paf, AN_FD.pa.kW, anFdKw('pa', q.pa, pa)).I : 0,
+    saI: sa ? anFdEl(AN_FD.mot.saf, AN_FD.sa.kW, anFdKw('sa', q.sa, sa)).I : 0,
+    idfI: q.air > 0 ? anFdEl(AN_FD.mot.idf, G.kW, (anIdFan(gas, G.T0, n).kw * G.nm) / Math.max(G.n0, n)).I : 0,
+    faP: fp,
+    faI: fq > 0 ? anFabI(true, fq / nb, fp) : 0,
+    faDT: anFabDT(fq / nb, fp)
+  };
+};
+/* the FA blower outlet over its inlet: the shaft power goes into the air it moves (adiabatic casing), dT = kW / (m cp), cp of air 1.005 kJ/kg K */
+const anFabDT = (q, p2) => (q > 0.05 ? anFabKw(q * 1000, p2) / (((q * 1000) / 3600) * 1.005) : 0);
 const fnShC = new Map();
 let fnShK = -1;
 function fnSh(n) {
@@ -847,6 +844,7 @@ function anFanStep(U, dt) {
      springs open (100 %, P&ID 500-0ds) and the cube gave 278 A, over the 0 ~ 98 A range of IT-F1055A (I/O list); now about 65 A */
   /* beta.324: each blower on its own curve (anFabI): its flow qi into the header pressure, or into the open silencer (about 0) */
   const p2 = i => (sil[i] ? 0 : pfa);
+  U.fnFaDT = [0, 1].map(i => (fr[i] ? anFabDT(qi[i], p2(i)) : 0)) /* the heat of compression of each blower (anFabDT), TT-FA1055-A / B (unit.js) */;
   U.fnIa = lagI('ia', anFabI(fr[0], qi[0], p2(0)), 2);
   U.fnIb = lagI('ib', anFabI(fr[1], qi[1], p2(1)), 2);
   /* Phase 11 (YUI): the electrical input of the running 6.6 kV motors of this part, for the house load (port q.motor.AOI, kW / kvar).

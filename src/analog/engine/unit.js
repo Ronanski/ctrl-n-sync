@@ -5867,11 +5867,10 @@ function anUnitStepX(dt, mso) {
       const m = X.lt13.map(L => val(L)).filter(isFinite);
       if (m.length) anUnitWrite(X.lt2, m.reduce((s, x) => s + x, 0) / m.length + X.lt2Off);
     }
-    /* FA blowers: heat of compression while the air flows */
-    if (X.fab.length && X.faF0 > 0) {
-      const r = Math.max(0, Math.min(1.2, (val(X.faF) || 0) / X.faF0));
-      X.fab.forEach((L, i) => anUnitWrite(L, lag('fab' + i, U.Tamb + (L.a0[0] - U.Tamb) * r, 120)));
-    }
+    /* FA blowers: heat of compression while the air flows. Phase 14 AOI 2026-12-27: the blower's own shaft power into its air
+       (boiler.js anFabDT, U.fnFaDT: Continental chart kW / (m cp)); was the start-state value of the 150 MW screen (81 / 76 C) scaled
+       with the FA flow */
+    if (X.fab.length) X.fab.forEach((L, i) => anUnitWrite(L, lag('fab' + i, U.Tamb + ((U.fnFaDT && U.fnFaDT[i]) || 0), 120)));
   }
   /* P1 #3 MAIN STEAM STOP MOV MV-MS1391 and its warming bypass MV-MS1392 (DITL-38): the share of the turbine steam that passes
      (Phase 14 YUI 2026-12-19, PC read K1AU3-E2-0-122 RA: MV-MS1391 18" 2500SPL gate bore d 265 mm, MV-MS1392 1" 2500SPL globe bore
