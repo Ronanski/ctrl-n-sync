@@ -14,5 +14,15 @@ click path (faceplate, EXECUTE, sheet input, lamp), report works / command missi
 - Sootblower sequence faceplate (page Sootblowers): the drawing's PROGRAM RESET P.B. had no button. Source: DITL-80A input row 3
   (0-based) M.4000 "SOOTBLOWER PROGRAM RESET P.B.". Added beside SEQUENCE START / STOP / EMERGENCY RETRACT (hx-sys-pb.js).
 
+- Manual station faceplate (hmi.js): ▲ ▼ that could not act stayed open and did nothing with no reason (coal feeder speeds
+  FICCL1061A ~ C, HIC-BM, EIC-TM in AUTO; ash cooler speed SICL1060A tracking its interlock leg). They are now shut while the station
+  follows its AUTO-MV leg (unless that leg is the operator's own set, HIC-ULD) or tracks (ST trk), with the reason on the faceplate.
+- Test tests/regress/ctl_audit.js (regress lane): old app 3 FAIL (no PROGRAM RESET, arrows open in AUTO), new app ALL PASS.
+
+## Open
+- Air preheater LOW / NORMAL SPEED (DITL-43 rows 14 / 15) reach the sheet; the plant model has no low-speed drive (model change, hold rule).
+- Drum level low-low bypass (DITL-03E row 25) is refused at 150 MW with no reason on the faceplate (needs MFT, furnace < 150 °C).
+
 ## Checked, not a bug
+- Interlock-cut outputs PICFG108A (M.0202) and FICCD1121 (M.0220): the faceplate says OUTPUT CUT BY INTERLOCK.
 - IDF REMOTE / LOCAL (Furnace and flue gas): works (DITL-25A rows 9 / 20 follow, faceplate says "Selector at LOCAL").
