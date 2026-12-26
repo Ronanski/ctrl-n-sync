@@ -90,3 +90,4 @@ tests/regress/tcs_drain_valves.js
 tests/regress/tce_memory_one_scan.js
 tests/regress/ctl_audit.js
 tests/regress/aph_speed.js
+tests/regress/cold_ambient.js

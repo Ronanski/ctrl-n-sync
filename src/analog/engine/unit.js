@@ -1236,6 +1236,15 @@ function anUnitCold() {
     Trf: U.Tamb,
     Tsp: U.Tamb,
     TspB: U.Tamb,
+    /* YUI 2026-12-26 (Cold by mouse, piece 1): the cyclone lining (Tcy hot face, TcyB back), the gas leaving it (tgB) and the
+       outlet thermocouples (tcCy, gCy) kept the 150 MW anchors (844 / 855 / 316 / 824 C) in the Cold load; since the doorway
+       exchange of cfb.js (KANA, PR 970) the lining gives its heat back to the bed with the fans stopped, so the bed of a Cold plant
+       rose 30 -> 123 C in 20 plant minutes with no fire. A Cold plant is at the room, as the bed and the seal pot above. */
+    Tcy: U.Tamb,
+    TcyB: U.Tamb,
+    tgB: U.Tamb,
+    tcCy: U.Tamb,
+    gCy: [U.Tamb, U.Tamb],
     oilF: 0,
     burn: 0,
     unb: 0,
