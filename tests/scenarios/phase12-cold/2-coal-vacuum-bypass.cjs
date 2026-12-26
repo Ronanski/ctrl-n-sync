@@ -64,7 +64,11 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    const [w, plan] = await H.page.evaluate(() => { const d = []; const w = window.__aux(d); return [w, d]; });
    for (const q of plan) q.k === 'tcs' ? await H.LV.machKey(q.v, q.b) : await H.LV.press(q.sh, q.r, q.act); return w; };
  /* the blow-off holds the drum at the start pressure P0 (Cold 40 kg/cm2; Warm / Hot the pressure the restart found) until the bypass is in */
- const vent = async () => { const P = await H.page.evaluate(() => AN.unit.Pd); if (H.byp) return; if (P > P0 + 0.5) H.vm = Math.min(100, H.vm + 2); else if (P < P0 - 1 && H.vm > 0) H.vm = Math.max(0, H.vm - 2); await H.T('man', 'PICMS1002', H.vm); };
+ /* a save with the blow-off already in AUTO (the live Cold heat-up holds 35 kg/cm2 with PICMS1002 AUTO, OPERATOR_GUIDE 2.1) keeps it in
+    AUTO with SV P0: by hand it started from the save's 100 %, -2 % a pass, and was still 80 ~ 100 % open when the HP bypass went in, so
+    the drum pressure fell 54 -> 46.5 kg/cm2 and the drum swelled to +158 mm (Cold by mouse piece 3 try 2, YUI 2026-12-27) */
+ if (/AUTO/.test(await H.g('PICMS1002'))) { H.boAuto = 1; await H.T('auto', 'PICMS1002', P0); console.log('MS blow-off kept in AUTO, SV ' + P0); }
+ const vent = async () => { const P = await H.page.evaluate(() => AN.unit.Pd); if (H.byp || H.boAuto) return; if (P > P0 + 0.5) H.vm = Math.min(100, H.vm + 2); else if (P < P0 - 1 && H.vm > 0) H.vm = Math.max(0, H.vm - 2); await H.T('man', 'PICMS1002', H.vm); };
  /* the oil valves as the save left them (YUI 2026-12-27, the mouse run resumes from saves: a fixed 45 % stepped all four burners from
     the 10 ~ 27 % of the heat-up at once); 45 only when the faceplate gives no number */
  let oil = parseFloat((await H.g('FICDO1043A')).split('/')[2]), asDone = 0; if (!isFinite(oil)) oil = 45; console.log('oil valves found at ' + oil + ' %');

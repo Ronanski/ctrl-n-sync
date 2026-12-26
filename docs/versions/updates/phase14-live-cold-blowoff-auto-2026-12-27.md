@@ -16,3 +16,12 @@ save) reached the roll pressure 60 kg/cm2 with no machine stop, but when the HP 
 the drum swelled to +167 mm, above +150 for at most one 5-minute sample. The stages' drain rule adds 1 % a pass, and the live field drain
 steps CLOSE / 10 / 25 / 50 %, so the 10 % step came ten passes late (377.5 min). Stages 2 / 3 / 4 now take the first 10 % step at once in
 LIVE (as the light-off in w1). Piece 3 repeated from the coal permit save (the nearest one).
+
+## Piece 3 try 2 and the move to the roll
+
+Try 2 reached the roll pressure (60 kg/cm2, c-D.json) with no machine stop and 0 JS steps; the drum peaked +158 mm at plant 353.4 min
+(9 mm at 349.9, 111 mm at 355.1: above +150 under 2 min), when the HP bypass went in. The bypass PICMS1006 showed 96.7 % one plant minute
+after AUTO with PV 47.5 / SV 54.3 and the pressure fell 54 -> 47.5 kg/cm2. Not reproduced: from c-D, MAN 0 then AUTO (headless and live
+by mouse) is bumpless, 2.4 -> 27 % in 80 s. The cause of the 96.7 % stays open. Stage 2 now keeps a blow-off that a save left in AUTO in
+AUTO (SV = P0) instead of starting it by hand from 100 % (not yet run). Stage 3 ROLL_TEST=3600 saves c-3600.json at rated speed for the
+live breaker-open button checks.
