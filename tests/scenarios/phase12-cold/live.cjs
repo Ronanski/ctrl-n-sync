@@ -355,6 +355,11 @@ module.exports = async o => {
       await log(sheet, 'row', row, nm, '-> already', want1 === 'STOP' || want1 === 'CLOSE' || want1 === 'OFF' ? 'done' : 'in that state', '(the faceplate offers only', OPP[want1] + ')'); await closeAny(); return ''; }
     /* the row's own command shown greyed ("AUTO START (off)", debris filter S-1502 from KANA's Hot save 2026-12-25): it is already in that state */
     const offSame = allBs.find(b => /\(off\)$/.test(b) && (w => w.length && w.every(x => uw.includes(x)) && w.some(x => WORDS.includes(x)))(b.replace(/\s*\(off\)$/, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean)));
+    /* YUI 2026-12-26 (Cold by mouse, piece 1 try 4): a greyed command is "already in that state" only when the faceplate also offers
+       the other one (START greyed + STOP to press = it runs). START greyed with no STOP = the start is blocked (BFWP A before its lube
+       oil pressure): REFUSED, not done */
+    const oppOn = want1 && allBs.some(b => new RegExp('\\b' + OPP[want1] + '\\b').test(b.toUpperCase()) && !/\(off\)/.test(b));
+    if (!pick && offSame && want1 && !oppOn) { await log(sheet, 'row', row, nm, '-> REFUSED: the faceplate shows', offSame, 'greyed and no', OPP[want1], '| buttons:', allBs.join(',')); await closeAny(); return 'REFUSED'; }
     if (!pick && offSame) { await log(sheet, 'row', row, nm, '-> already in that state (', offSame, ')'); await closeAny(); return ''; }
     if (!pick) { await log('NO HMI PATH: faceplate', it.open, 'has no button for', sheet, 'row', row, nm, '| buttons:', allBs.join(',')); await closeAny(); return 'NO HMI PATH'; }
     await click('#fpop button,#fpop2 button,.fpo-box button,#plfp button', '^' + pick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', pick);

@@ -30,3 +30,13 @@ Test: `tests/regress/cold_ambient.js` (regress lane): the named stores at the am
 transmitter of the field (64) within 2 C of the ambient after 600 s with nothing started (so a store added later that reaches a
 transmitter is caught), the bed at the ambient. The OPEN five are printed on their own line. Before: 9 FAIL (22 transmitters off, bed
 86.6 C after 600 s). After: ALL PASS.
+
+## Live tool: a greyed START is not "already running"
+
+Cold by mouse, piece 1 try 4 (with the fix above): BFWP A did not start, so the drum never filled. The faceplate showed START greyed,
+because the start is blocked until the aux LOP has built the lube oil pressure (DITL-23A row 2, I.0090 LUB. OIL PRESS. LOW < 1.5
+kg/cm2). The live tool (tests/scenarios/phase12-cold/live.cjs) read a greyed command as "already in that state". Now it counts it as
+done only when the faceplate also offers the other command (START greyed with STOP to press = it runs). Otherwise it logs REFUSED with
+the buttons it saw. The test operator (w1-warm-hot-light-off.cjs) now looks at the oil pressure and waits for it (read only, up to 120 s)
+before it presses BFWP A START, as an operator does. In the earlier tries the click simply came late enough. A diagnostic run on the
+same build started the pump (BFWP A 1).
