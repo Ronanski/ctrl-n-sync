@@ -11,7 +11,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
  const mft = async () => /SER=1/.test(await H.outs('DITL-03A', 'MASTER FUEL TRIP'));
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
-   const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
+   const o0 = H.op; if (l > 100) H.op = Math.min(40, H.LV && H.op < 10 ? 10 : H.op + st) /* LIVE: the field drain steps CLOSE / 10 / 25 / 50 %, so +1 % a pass opened 10 % only after ten passes: the bypass-in swell ran to +167 mm (Cold by mouse piece 3, YUI 2026-12-27); the first step at once, as the light-off (w1) */; else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
    if (H.op !== o0) await H.lhd(H.op);
    await H.hwGuard(); /* hotwell / condensate pump guard (base.cjs): Warm / Hot after the trip and Cold stage 2 (hotwell -281 mm) */
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
@@ -64,7 +64,11 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    const [w, plan] = await H.page.evaluate(() => { const d = []; const w = window.__aux(d); return [w, d]; });
    for (const q of plan) q.k === 'tcs' ? await H.LV.machKey(q.v, q.b) : await H.LV.press(q.sh, q.r, q.act); return w; };
  /* the blow-off holds the drum at the start pressure P0 (Cold 40 kg/cm2; Warm / Hot the pressure the restart found) until the bypass is in */
- const vent = async () => { const P = await H.page.evaluate(() => AN.unit.Pd); if (H.byp) return; if (P > P0 + 0.5) H.vm = Math.min(100, H.vm + 2); else if (P < P0 - 1 && H.vm > 0) H.vm = Math.max(0, H.vm - 2); await H.T('man', 'PICMS1002', H.vm); };
+ /* a save with the blow-off already in AUTO (the live Cold heat-up holds 35 kg/cm2 with PICMS1002 AUTO, OPERATOR_GUIDE 2.1) keeps it in
+    AUTO with SV P0: by hand it started from the save's 100 %, -2 % a pass, and was still 80 ~ 100 % open when the HP bypass went in, so
+    the drum pressure fell 54 -> 46.5 kg/cm2 and the drum swelled to +158 mm (Cold by mouse piece 3 try 2, YUI 2026-12-27) */
+ if (/AUTO/.test(await H.g('PICMS1002'))) { H.boAuto = 1; await H.T('auto', 'PICMS1002', P0); console.log('MS blow-off kept in AUTO, SV ' + P0); }
+ const vent = async () => { const P = await H.page.evaluate(() => AN.unit.Pd); if (H.byp || H.boAuto) return; if (P > P0 + 0.5) H.vm = Math.min(100, H.vm + 2); else if (P < P0 - 1 && H.vm > 0) H.vm = Math.max(0, H.vm - 2); await H.T('man', 'PICMS1002', H.vm); };
  /* the oil valves as the save left them (YUI 2026-12-27, the mouse run resumes from saves: a fixed 45 % stepped all four burners from
     the 10 ~ 27 % of the heat-up at once); 45 only when the faceplate gives no number */
  let oil = parseFloat((await H.g('FICDO1043A')).split('/')[2]), asDone = 0; if (!isFinite(oil)) oil = 45; console.log('oil valves found at ' + oil + ' %');
@@ -86,7 +90,16 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    const ax = []; for (let j = 0; j < 3; j++) ax.push(await aux());
    const vac = await H.page.evaluate(() => +AN.unit.vac);
    if (!H.byp && vac > 0.5) { H.byp = 1; const msp = await H.page.evaluate(() => Math.ceil(AN.unit.Pms)); H.hp = Math.max(50, msp);
-     await spray(); await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); await H.T('man', 'PICHR1391', OV.v('BYP_RH_WARM')); console.log('BYPASS IN SERVICE at', msp); }
+     /* the HP bypass to AUTO with its SV brought down to the pressure in 5 kg/cm2 steps, 30 s apart (YUI 2026-12-27, Cold by mouse piece 3
+        try 2): the save leaves PICMS1006 MANUAL 0 with SV 127; the app's SV is for AUTO only (hmi.js, user rule 2026-10-15), so it cannot
+        be set to the PV before A as PR-OPE-5002 7150 / OPERATOR_GUIDE 3.1 ask. A press of A and the arrows straight down to the MSP gave
+        the P part kp x 73 kg/cm2: 97 % in one plant minute, pressure 54 -> 47.5, drum +158 mm. In steps the integral (Ti 100 s) takes
+        each step back while the SV is still above the PV, and the bypass opens only near the MSP */
+     await spray();
+     { let sv = parseFloat((await H.g('PICMS1006')).split('/')[1]); if (!isFinite(sv) || sv < H.hp) sv = H.hp;
+       while (sv - H.hp > 5) { sv -= 5; await H.T('auto', 'PICMS1006', sv); await go(30); }
+       console.log('HP bypass SV down in steps', await H.g('PICMS1006')); }
+     await H.T('auto', 'PICMS1006', H.hp); await H.T('auto', 'PICMS1002', H.hp + 5); await H.T('auto', 'PICHR1003', OV.v('LP_BYP_SV')); await H.T('man', 'PICHR1391', OV.v('BYP_RH_WARM')); console.log('BYPASS IN SERVICE at', msp); }
    if (H.byp && m % 1 === 0) { const msp = await H.page.evaluate(() => AN.unit.Pms); const h0 = H.hp; if (msp >= H.hp - 1 && H.hp < ROLL) H.hp = Math.min(ROLL, H.hp + 1); /* above the roll pressure (a Warm / Hot save bottled up at ~123) the HP bypass SV is not lowered: blowing the drum down to the roll
       pressure through the bypass (Warm 2026-12-24, 1 a minute, then held 5 below the pressure) opened it to 46 %, 143 T/H, drum L.L. MFT at
       minute 6 / 9. The Fig 3 / 4 boiler is below its roll pressure at the light-off (Warm 40, Hot 100); a higher one comes down in stage 3

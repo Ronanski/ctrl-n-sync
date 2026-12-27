@@ -24,7 +24,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    console.log('FW single element AUTO on the main valve', await H.g('LICBR1001A'), await H.g('FICFW1007')); };
  const fo = async () => ((await H.outs('DITL-06')) + ' | ' + (await H.outs('DITL-05'))).split(' | ').filter(x => /=1$/.test(x) && /FIRST/.test(x)).join(', ');
  const drain = async () => { const l = await lv(), P = await H.page.evaluate(() => AN.unit.Pd), st = P < 20 ? 3 : P < 60 ? 1 : 1; H.op = H.op || 0;
-   const o0 = H.op; if (l > 100) H.op = Math.min(40, H.op + st); else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
+   const o0 = H.op; if (l > 100) H.op = Math.min(40, H.LV && H.op < 10 ? 10 : H.op + st) /* LIVE: the field drain steps CLOSE / 10 / 25 / 50 %, so +1 % a pass opened 10 % only after ten passes: the bypass-in swell ran to +167 mm (Cold by mouse piece 3, YUI 2026-12-27); the first step at once, as the light-off (w1) */; else if (l < -20) H.op = 0; else if (l < 40 && H.op > 0) H.op = Math.max(0, H.op - st);
    if (H.op !== o0) await H.lhd(H.op);
    await H.hwGuard(); /* hotwell / condensate pump guard (base.cjs): Warm / Hot after the trip and Cold stage 2 (hotwell -281 mm) */
    /* OPERATOR_GUIDE 1.x: level falling below -60 mm: start-up valve LICBR1001B MAN +5 %/min (here +1 % per 10 s); back to AUTO SV 0 once it rises */
@@ -168,7 +168,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
      /* ROLL_TEST=1 (YUI 2026-12-25, roll stall): the roll test from a pre-roll save of any start type: the ATS from the rub check to 1800 rpm
         within 120 plant minutes of the roll, no trip (an MFT stops the run in go()). tests/scenarios/phase14-roll-1800.cjs runs it per save */
      if (process.env.ROLL_TEST) { const pf = 'roll test at ' + u.Pms.toFixed(1) + ' kg/cm2 (' + MODE + '): ', to = +process.env.ROLL_TEST === 3600 ? 3585 : 1785 /* ROLL_TEST=3600: to rated speed (live run, 240 min) */, lim = to > 2000 ? 240 : 120;
-       if (roll != null && u.rpm >= to) { console.log('PASS ' + pf + 'rub check -> ' + u.rpm.toFixed(0) + ' rpm, ' + (m - roll) + ' min after the roll'); await H.browser.close(); process.exit(0); }
+       if (roll != null && u.rpm >= to) { console.log('PASS ' + pf + 'rub check -> ' + u.rpm.toFixed(0) + ' rpm, ' + (m - roll) + ' min after the roll'); if (to > 2000) await H.save('c-3600.json') /* the live run goes on from rated speed (buttons with the breaker open, then sync) */; await H.browser.close(); process.exit(0); }
        if ((roll == null && m >= 90) || (roll != null && m - roll > lim)) { console.log('FAIL ' + pf + (roll == null ? 'no roll in 90 min' : 'at ' + u.rpm.toFixed(0) + ' rpm ' + (m - roll) + ' min after the roll')); await H.browser.close(); process.exit(1); } }
      if (sync == null && u.MW > 0.5 && u.step >= 5) { sync = m; console.log('SYNC at', m, 'MW', u.MW.toFixed(1)); await H.T('rem', 'PICHR1003'); } }
      /* Cold 2026-12-21: the TCS sheet keeps CRI 1.5 REHEAT STEAM PRESS. NOT LOW (TCA532 CPL A003, 7.0 barg) in the step execution criteria
