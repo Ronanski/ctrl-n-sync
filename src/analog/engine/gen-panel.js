@@ -108,8 +108,19 @@ function tcsLo86Reset(U) {
     lsEventAdd('GEN', 'GEN', 'Generator lockout relays 86G-A / 86G-B / 86T reset');
   return '';
 }
-function tcsGenCmd(U, a) {
-  if (typeof tcsMirror === 'function' && tcsMirror()) return '';
+function tcsGenCmd(U, a, dry) {
+  /* the mirror page writes no generator state (the engine's answer would be skipped, tcs-trip.js tcsMirror), but the operator must read
+     the answer of the press on the Generator panel: the same command runs on a copy of the generator state and only its words come back
+     (YUI 2026-12-27, Cold by mouse at 3600 rpm: Speed Raise / Lower, Close 41 and Close 52G showed nothing in the worker app) */
+  if (!dry && typeof tcsMirror === 'function' && tcsMirror()) {
+    if (a && a.op === 'reset86') return '';
+    try {
+      const C = Object.assign({}, U, { gen: U.gen ? JSON.parse(JSON.stringify(U.gen)) : undefined });
+      return tcsGenCmd(C, a, true) || '';
+    } catch (e) {
+      return '';
+    }
+  }
   const g = tcsGen(U),
     K = TCS_GEN,
     tb = U.tb || {},
