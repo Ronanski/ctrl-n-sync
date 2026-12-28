@@ -13,3 +13,17 @@ Test: tests/regress/gen_panel_mirror.js (old app: 3 FAIL, empty answers; new app
 At 1180 x 820 the Speed button was cut at the right of the top bar. Below 1400 px the bar now uses smaller gaps and drops the frame
 counter; below 1000 px (tablet upright) only the load stays beside the page name; below 700 px the numbers go (the overview shows them).
 UI only: no logic, tag, alarm or link change (no MOC record).
+
+## Second batch: what the UI check found (1180 x 820 and 820 x 1180 touch, 1366 x 768 and 1600 x 900 mouse; every page, four faceplates, Speed menu, Alarm list)
+- Top bar: with the page list open the Speed button was still cut at 1180 px: below 1400 px drum level and furnace pressure leave the
+  bar (they are on the overview); below 1000 px (tablet upright) the numbers leave it. Checked: every button of the bar inside the screen at
+  1180, 1366 and 820, list open and shut.
+- Alarm list: it grew above the top of the screen (title at -10 px). A popup is now never taller than the room between the top bar and
+  the alarm line; the list scrolls inside (title at 54 px at all three sizes).
+- Touch: the compact faceplate buttons (A, M, Trend, close mark) were 20 ~ 22 px high: 32 px on a touch screen. The press tags of a page
+  fitted whole (Sootblowers N-1011 ~ N-1038: 15 px high on a 1180 px tablet) get a finger area 8 drawing units above and below, never
+  sideways (left / right wall tags stand side by side); checked: a touch 4 px above or below each of N-1011, N-1027, N-1031 opens that tag,
+  with a mouse it does not.
+- Tablet upright: the page cannot be fitted whole (820 px), so it keeps its readable size and is meant to scroll under the finger, but the
+  drawing (touch-action none on every svg) stopped the finger: the right half of every page could not be reached. Now a swipe scrolls it
+  (checked: Feedwater, 569 px). A fitted page (landscape tablet, PC) stays fixed as before.

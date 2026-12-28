@@ -665,3 +665,9 @@ svg.hx-small .hx-tag { display: none; }
 .hx-atb { fill: none; stroke: var(--hx-none); stroke-width: 1.2; }
 .hx-atb.y { fill: var(--hx-run); stroke: var(--hx-run); }
 .hx-atb.n { stroke: var(--hx-stop); }
+
+/* YUI 2026-12-28 (user: the app on tablet): a press tag fitted with the whole page is ~16 px high on a 1180 px tablet (Sootblowers
+   N-1011, valve tags of Make-up water); on a touch screen its finger area reaches 8 drawing units above and below the tag, never
+   sideways (tags of the left and right wall stand side by side); with a mouse it is off */
+.hx-hook rect.hx-hkhit { fill: transparent !important; stroke: none !important; display: none; }
+@media (pointer: coarse) { .hx-hook rect.hx-hkhit { display: inline; } }
