@@ -114,7 +114,7 @@
     ['gateway', 'Gateway of unit 1', 'GCS10F', 'GCS10F-SYSERR', 4, 'I.057B', 1620, 560, 'l']
   ];
   for (const g of GROUPS) {
-    texts.push({ x: g.x - 46, y: 250, s: g.s, cls: 'hx-zone' });
+    texts.push({ x: g.x - 46, y: 236, s: g.s, cls: 'hx-zone' }); /* YUI 2026-12-28: was 250, on a tablet the 11 px heading touched the controller names below it */
     g.c.forEach(([n, name, adr], i) => {
       const x = g.x + i * DXC;
       cab(i ? 'io' : 'mpu', name, 'FCS' + n, n + '-SYSERR', g.stn, adr, x, Y1);

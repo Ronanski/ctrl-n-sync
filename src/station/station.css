@@ -205,3 +205,14 @@ body.st #plantws .st-mark { outline: 2px solid #fff !important; outline-offset: 
 /* the Trend button of the station on a faceplate of the app */
 body.st .st-fptrend { all: unset; box-sizing: border-box; margin-left: 8px; height: 24px; padding: 0 8px; border: 1px solid #5d6873; border-radius: 2px; font: 500 12px system-ui, sans-serif; color: #e6edf3; cursor: pointer; visibility: visible !important; pointer-events: auto !important; }
 body.st .st-fptrend:hover { background: #2b333b; }
+/* YUI 2026-12-28 (UI check on a tablet, touch): the compact faceplates have 22 px buttons and a 20 px close mark (A, M, Trend,
+   FIELD / LOCAL): on a touch screen they are 32 px high, the close mark 32 x 32; a mouse keeps the compact size */
+@media (pointer: coarse) {
+html body.st:not(#st0):not(#st1) #plfp:not(#st2) .body .b { height: 32px !important; line-height: 30px !important; }
+html body.st:not(#st0):not(#st1) #plfp:not(#st2) .plfph > .b[data-g="x"] { width: 32px !important; height: 32px !important; }
+html body.st:not(#st0):not(#st1) #fpop:not(#st2) button { min-height: 32px !important; }
+}
+/* YUI 2026-12-28 (UI check, tablet upright 820 x 1180): a screen that cannot hold the whole page (not st-fit) keeps the drawing at its
+   readable size and scrolls it (hx-core.js HX.fitWhole: "moves under the finger"), but #plsvg (plant.css) and the drawing (app.css svg: touch-action none) stopped
+   the finger: the right half of every page could not be reached. Here a finger scrolls the drawing; a fitted page stays fixed */
+html body.st:not(.st-fit) #plsvg, html body.st:not(.st-fit) #plantws .hx-draw > svg { touch-action: pan-x pan-y !important; }

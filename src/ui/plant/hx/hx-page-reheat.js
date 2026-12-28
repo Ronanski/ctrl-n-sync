@@ -275,7 +275,7 @@
           rot: -90,
           lab: 'l'
         }),
-        at(L('aux-steam', 'Auxiliary steam'), 630, 944, { id: 'aux2' }),
+        at(L('aux-steam', 'Auxiliary steam'), 630, 984, { id: 'aux2' }) /* YUI 2026-12-28: was 944, under the valve's Closed 0 % on a tablet */,
         at(X('MV-TS1001', 'Extraction 1 valve'), 470, 858, { id: 'ext', rot: -90, lab: 'l', yn: [-36, -34] }),
         at(L('extraction', 'High pressure heater 2'), 470, 918, { id: 'hph' }),
         at(E('spray', '', '', [], { flow: 'l:TICHR1002', noz: 'b' }), RX, 690, { id: 'dsh', rot: -90 }),
