@@ -671,3 +671,6 @@ svg.hx-small .hx-tag { display: none; }
    sideways (tags of the left and right wall stand side by side); with a mouse it is off */
 .hx-hook rect.hx-hkhit { fill: transparent !important; stroke: none !important; display: none; }
 @media (pointer: coarse) { .hx-hook rect.hx-hkhit { display: inline; } }
+/* YUI 2026-12-28 (UI check, tablet 1180 x 820): a group heading grows to 11 px on a drawing fitted under 0.85 and ran into the next one
+   (Control system: FCS102 into FCS103); there it is written in plain letters without the wide spacing, which is ~30 % shorter */
+.hx-real.hx-small .hx-zone { text-transform: none; letter-spacing: 0; }

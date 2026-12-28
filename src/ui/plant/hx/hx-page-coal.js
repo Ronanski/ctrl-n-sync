@@ -161,7 +161,7 @@
           700,
           { id: 'sd', sc: 2, lab: 'b' }
         ),
-        at(L('limestone-sand', 'Limestone and sand trains'), 1600, 520, { id: 'lsl' })
+        at(L('limestone-sand', 'Limestone and sand trains'), 1600, 570, { id: 'lsl' }) /* YUI 2026-12-28: was 520, under the silo's fourth row (Dispensing vessel) where the words grow to 11 px on a tablet */
       ],
       pipes: [
         ...T.flatMap(t => t.pipes),

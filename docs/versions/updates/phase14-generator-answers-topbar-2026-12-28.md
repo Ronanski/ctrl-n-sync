@@ -27,3 +27,10 @@ UI only: no logic, tag, alarm or link change (no MOC record).
 - Tablet upright: the page cannot be fitted whole (820 px), so it keeps its readable size and is meant to scroll under the finger, but the
   drawing (touch-action none on every svg) stopped the finger: the right half of every page could not be reached. Now a swipe scrolls it
   (checked: Feedwater, 569 px). A fitted page (landscape tablet, PC) stays fixed as before.
+- Words over words on a tablet: on a page fitted under 0.85 every word grows to 11 px (hx-core.js minText), so labels planned at 1920
+  touch their neighbours. A check of every page at 1180 x 820 (text boxes crossing by more than half their height) found ~25 pages with
+  small touches (4 ~ 15 px) and these large ones, fixed: Coal "Limestone and sand trains ›" over the silo's Dispensing vessel row (link
+  50 units lower), Reheat "Auxiliary steam ›" under the valve's Closed 0 % (40 units lower), Control system group headings into each
+  other and into the controller names (on a small drawing the headings are in plain letters without the wide spacing; 14 units higher).
+  At 1600 x 900 the same check finds none. Still open (listed in the known gaps): Combustion air "To the coal pipes ›" under blower A
+  readings, Make-up pump strainer rows under V-MU0009 / V-MU0011, Turbine states column headings, Feedwater drum level box titles.
