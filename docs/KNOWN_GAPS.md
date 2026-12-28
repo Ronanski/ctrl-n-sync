@@ -27,8 +27,8 @@ Short list for whoever picks the app up next. Detail of each item: docs/versions
 
 ## Values with no document
 - Register: node tools/audit/assumed_register.js (every NO-SOURCE / ASSUMPTION line with file and line). Ranked open list:
-  /mnt/project-files/phase14/nosource-batch2-2026-12-26/closed-open-ranked.md. No value was found that leaves a blank on the screen or
-  blocks a function; none were added as TEMPORARY ASSUMPTION in this round.
+  /mnt/project-files/phase14/nosource-batch2-2026-12-26/closed-open-ranked.md. The search for values that leave a blank on the
+  screen was NOT done in this round (usage limit); none were added as TEMPORARY ASSUMPTION.
 
 ## Known behaviour that is not a bug
 - Speed Raise / Lower on the Generator panel do nothing until the turbine control holds rated speed (ATS step 3 or later).
