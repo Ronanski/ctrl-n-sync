@@ -43,6 +43,12 @@ button:focus-visible { outline: 2px solid var(--st-tx); outline-offset: -2px; }
 /* beta.371: the five numbers stack (name over value) up to 1700 px so the page name has room */
 @media (max-width: 1700px) { .st-kv { gap: 12px; align-items: center; } .st-kv span { display: inline-grid; grid-template-columns: auto 1fr; align-items: baseline; } .st-kv i { grid-column: 1 / -1; line-height: 14px; } .st-kv b { margin: 0 4px 0 0; line-height: 18px; } }
 
+/* YUI 2026-12-28 (user: the app on PC and tablet; coordinator saw the Speed button cut at 1180 x 820): below 1400 px the bar keeps every
+   button in view: smaller gaps, the frame counter off (the Speed and Run buttons matter more), the five numbers stay; below 1000 px
+   (tablet upright) only the load stays beside the page name, below 700 px none (the overview page shows them) */
+@media (max-width: 1400px) { .st-top { gap: 10px; padding: 0 8px; } .st-tabs button { padding: 0 8px; } .st-kv { gap: 8px; } .st-sim { padding-left: 8px; gap: 6px; } .st-fps { display: none; } }
+@media (max-width: 1000px) { .st-kv span:nth-child(n+2) { display: none; } }
+@media (max-width: 700px) { .st-kv { display: none; } }
 /* alarm line: the newest alarm is always in view */
 .st-alm { position: absolute; left: var(--st-rail); right: 0; bottom: 0; height: 32px; box-sizing: border-box; background: var(--st-bar); border-top: 1px solid var(--st-line); display: flex; align-items: center; gap: 12px; padding: 0 4px 0 12px; min-width: 0; }
 .st-mk { width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--st-alm); flex: none; }
