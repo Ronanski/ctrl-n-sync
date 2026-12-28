@@ -87,7 +87,11 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
       the bed rule (+1 under 720 C) then waits */
    const dTb = u.Tb - (H.tb3 ?? u.Tb); H.tb3 = u.Tb;
    const mst = parseFloat((await H.g('TICMS1004')).split(' ')[1]) || 0, oil4 = (await H.page.evaluate(() => AN.unit.oilF || 0)) > 1.6;
-   if (u.Pms < (PT(u) - 5) && cl < 60) cl += 2; else if (u.Pms > (PT(u) + 3) && cl > 5 && u.Tb > 700) cl -= 2;
+   /* KANA 2026-12-27 (Warm by mouse, piece 4): after the 52G close this +2 T/H a minute ran on top of the pressure rule below. The Warm
+      curve at the ordered 45 MW is 100 kg/cm2 and the drum was at 87, rising 0.35 kg/cm2 a minute (under the 0.5 cut): coal 16.7 -> 36.9
+      T/H in 10 min at 34 MW (45 MW needs ~32), the HP bypass REMOTE shut, REHEATER OUTLET HEADER TEMP. > 568 C (DITL-26B M.3214) tripped
+      the boiler. After the sync the coal follows the pressure only: +1 T/H a minute while the pressure is under the curve and not rising */
+   if (sync == null) { if (u.Pms < (PT(u) - 5) && cl < 60) cl += 2; else if (u.Pms > (PT(u) + 3) && cl > 5 && u.Tb > 700) cl -= 2; }
    /* the reheat steam has its own RUB CHECK window (A2 1.72: 395 ~ 425 C at a cold RH bowl, Fig. 3; Cold 2026-12-05 run 2: coal held at
       5 T/H gave RH 386 C and the ATS waited at A2 for 30 min): +1 T/H a minute while RH is under 395 C and MS under 420 C (the TCS panel
       values the ATS reads). One step each 3 min: +1 T/H a minute (5 -> 15 T/H in 10 min) swelled the drum to H.H MFT at minute 17 (run 3) */
@@ -104,7 +108,7 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    else if (win && (mst > msHi || rht > rhHi) && cl > 5) cl -= 1; else if (win && rht < rhLo && mst < msHi && cl < 60 && m % 3 === 0) cl += 1; else if (!win && u.Tb < 720 && dTb <= 0 && cl < 60) cl += 1;
    /* after the 52G close the HP bypass goes to REMOTE (SV = MSP + 2, closed) and the steam has only the CVs at the load up rate: the coal
       follows the pressure (stage 4 rule, Fig 1), cut 2 x the rise when it rises > 0.5 kg/cm2 a minute or MSP > curve + 2, +1 when it falls under the curve */
-   { const dp = u.Pms - (H.pp ?? u.Pms); H.pp = u.Pms; if (sync != null && (dp > 0.5 || u.Pms > (PT(u) + 2))) cl = Math.max(5, cl - Math.max(1, 2 * dp)); else if (sync != null && dp < -0.5 && u.Pms < PT(u)) cl = Math.min(60, cl + 1); }
+   { const dp = u.Pms - (H.pp ?? u.Pms); H.pp = u.Pms; if (sync != null && (dp > 0.5 || u.Pms > (PT(u) + 2))) cl = Math.max(5, cl - Math.max(1, 2 * dp)); else if (sync != null && u.Pms < PT(u) - 2 && dp <= 0.1) cl = Math.min(60, cl + 1); }
    await H.T('man', 'FICCL1061A', cl);
    if (H.vb && m % 5 === 0) console.log('W' + m, 'MS', mst.toFixed(0), msHi, 'RH', (+rht).toFixed(0), rhLo + '~' + rhHi, 'Prh', u.Prh.toFixed(2), 'cl', cl, 'Fc', (+u.Fc).toFixed(1), 'Tb', u.Tb.toFixed(0), 'Pms', u.Pms.toFixed(1), 'cur', u.cur, 'win', win, await H.page.evaluate(() => { const c = (AN.tcs() || {}).crit || {}; return Object.values(c).filter(x => x && x.ok === false).map(x => x.no).join(','); }));
    /* level: start-up valve hand assist is in drain(); move to the main valve LICBR1001A when the steam passes 60 T/H (OPERATOR_GUIDE 4.2) */
