@@ -1432,6 +1432,11 @@ function anUnitCold() {
   U.hdSeed = false;
   anBoilerCold(U); /* 3.2.1 SEULGI: the boiler-side plant model (boiler.js) */
   tcsInit(U, 'cold');
+  /* YUI 2026-12-28 (Cold by mouse, ATS waited at EXCITATION for good): the generator field kept its 150 MW state, field breaker 41 closed
+     at standstill. A Cold plant is after a turbine trip (ST TRIP opens 41 and the AVR, G-4: tcsGenTrip). With 41 already closed and the
+     voltage up, criteria D4 of step 4 stood before the step was selected, and the sheet refuses the select while D4 stands (310SC90-795
+     sheet 8, tcs.js case 4), so the ATS never left step 3 complete */
+  tcsGenTrip(U);
   return true;
 }
 /* 2.2.0-beta.21 (M5 shutdown): the plant at 150 MW WITH the start-up / shutdown physics on (U.cold: the water heat storage of the
