@@ -95,3 +95,4 @@ tests/regress/cold_ambient.js
 tests/regress/screen_lag.js
 tests/regress/fp_execute_still.js
 tests/regress/gen_panel_mirror.js
+tests/regress/cold_field_breaker.js

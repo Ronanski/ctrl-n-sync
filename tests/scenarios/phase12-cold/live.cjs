@@ -431,6 +431,9 @@ module.exports = async o => {
        motors (hx-page-turbine-motors.js, hook ibd:<sheet>.<PB>) */
     if (cmd === 'ibd' && arg) { const sel = `#plantws [data-hook="ibd:${arg.id}.${arg.pb}"]`; if (!(await where(sel))) await page('Turbine oil pumps and motors');
       const ok = await click(sel, '', 'IBD ' + arg.id + ' ' + arg.pb); await log('TCS IBD', arg.id, arg.pb, ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
+    /* Generator panel Open 41 (YUI 2026-12-28): the button arms on the first press ("Press again"), the second press sends it */
+    if (cmd === 'gen' && arg && arg.op === 'open41') { await page('Generator panel'); let ok = await click('button', '^Open 41', 'Open 41'); await nap(700);
+      if (ok) await click('button', '^(Press again|Open 41)', 'Open 41 (second press)'); await log('generator panel: Open 41', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
     if (cmd === 'gen' && arg && arg.op === 'reset86') { await page('Generator panel'); const ok = await click('button', '^Reset lockout relays', 'Reset lockout relays'); await log('generator panel: Reset lockout relays', ok ? 'pressed' : 'NO HMI PATH'); return ok ? '' : 'NO HMI PATH'; }
     const b = TPB[cmd];
     if (!b) { await log('NO HMI PATH: TCS', cmd, JSON.stringify(arg)); return 'NO HMI PATH'; }

@@ -57,6 +57,10 @@ const SC = require('../../../tools/model/startup-curve.cjs'); /* FHI start-up cu
    const lo = (await H.page.evaluate(() => { const L = AN.unit.lo86 || {}; return !!(L.a || L.b || L.t); })) ? (await H.tcs('gen', { op: 'reset86' })) || 'reset' : '';
    if (lo) console.log('lockout relays -> RESET on the generator panel:', lo);
    console.log('turbine trip latched:', t, '-> TURBINE RESET', JSON.stringify(await H.tcs('tripreset'))); await H.run(5); console.log('  after reset:', JSON.stringify(await H.page.evaluate(() => (AN.unit.tc || {}).trip || 'none')), JSON.stringify(await H.page.evaluate(() => (typeof tcsTripState === 'function' ? tcsTripState(AN.unit).held : null)))); };
+ /* YUI 2026-12-28: a Cold save made before the Cold load opened the field breaker (unit.js anUnitCold tcsGenTrip) has 41 closed at
+    standstill; with D4 standing the sheet refuses ATS step 4 for good. The operator opens 41 on the Generator panel before EXCITATION */
+ { const g = await H.page.evaluate(() => { const g = AN.unit.gen || {}, c = AN.tcs(); return { f41: !!g.f41, step: c.step, st: AN.unit.tb.st }; });
+   if (g.f41 && g.step < 4 && g.st !== 'sync' && g.st !== 'load') console.log('41 closed before EXCITATION (save from before the Cold fix): Open 41', JSON.stringify(await H.tcs('gen', { op: 'open41' })), JSON.stringify(await H.page.evaluate(() => AN.unit.gen.f41))); }
  for (let m = 1; m <= 900; m++) { if (!(await go(60))) await stop('D' + m); await cep(); if (m <= 3 || m % 10 === 0) await rst();
    /* YUI 2026-12-26 (live Hot start): TURBINE PREPARATION ends only with CRI 1.25 DRAIN VALVE OPEN (TCA543 A001: the six seat drains full
       open). After a trip from load they stand closed in MANUAL (their sheets open them in AUTO on the 52G OPEN pulse, IBD TC-2 PO 60 s, long
